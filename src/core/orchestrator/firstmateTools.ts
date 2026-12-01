@@ -156,6 +156,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     // The pictures of every message the steer names, each once
     // (`docs/task-capture.md`, "Pictures stay with the task").
     carry: host.asks.actionPictures(),
+    asks: host.asks.actionAsks().map((ask) => ask.id),
   });
   const steered = (taskId: string) => {
     host.turn.delivered = true;
@@ -217,8 +218,9 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     },
     // The ask is about the task the captain named, whatever the tool then
     // says about it - a refused settle is still about that task. A steer's
-    // messages attach marked refused until the steer is accepted, so a
-    // refused one never sends their pictures by the task's later brief.
+    // messages attach marked refused, and only the steer's record on the
+    // task's lane clears the mark, so a refused one never sends their
+    // pictures by the task's later brief.
     steerCrewmate: async (taskId, message, response) => {
       host.asks.attach(taskId, "steer_crewmate", undefined, steerTie(response), true);
       // The answer waits for the message's record, never its delivery (INF-3060).
@@ -226,7 +228,6 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
         ...steerSource(response),
         behind: true,
       });
-      host.asks.attach(taskId, "steer_crewmate", undefined, steerTie(response));
       steered(taskId);
       return delivery;
     },
@@ -237,7 +238,6 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     steerAfterFiles: async (fromTask, taskId, message, response) => {
       host.asks.attach(taskId, "steer_crewmate", undefined, steerTie(response), true);
       await supervisor.steer.steerAfterFiles(fromTask, taskId, message, steerSource(response));
-      host.asks.attach(taskId, "steer_crewmate", undefined, steerTie(response));
       steered(taskId);
     },
     interruptCrewmate: async (taskId, mode, closingSentence) => {

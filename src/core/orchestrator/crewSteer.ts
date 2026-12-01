@@ -184,6 +184,10 @@ export class CrewSteer {
        * `images` and `attachments`, the rest are named under the words.
        */
       carry?: readonly AttachmentRef[];
+      /** The captain's messages a first mate steer names, which its record accepts on the task. */
+      asks?: readonly string[];
+      /** Set by `carryPictures`: whether the pictures past the riding count were left to the brief. */
+      briefed?: boolean;
       /** First mate tool messages expect answers; host/captain steers do not. */
       response?: AskedResponsePolicy;
       /**
@@ -238,7 +242,11 @@ export class CrewSteer {
     );
     return {
       message: section && typeof message === "string" ? `${message}\n\n${section}` : message,
-      checked: images ? { ...checked, images, attachments: riding } : checked,
+      checked: {
+        ...checked,
+        ...(images ? { images, attachments: riding } : {}),
+        ...(unplaced ? { briefed: true } : {}),
+      },
     };
   }
 
@@ -264,6 +272,9 @@ export class CrewSteer {
       cardId: source.cardId ?? null,
       ...(source.panel ? { panel: source.panel } : {}),
       ...(source.captainWords ? { captainWords: true } : {}),
+      ...(source.asks?.length
+        ? { named: { asks: source.asks, briefed: source.briefed === true } }
+        : {}),
     };
     return this.steerInternal(
       taskId,
@@ -552,6 +563,19 @@ export class CrewSteer {
     // check's result - waits on a started task's lane in the backlog.
     const sentByHost = given.actor === "supervisor";
     const enqueue = (): number => {
+      if (given.named) {
+        // The steer left its pictures past the riding count to the brief while
+        // the task had no live start; one made since may already have read
+        // the brief's pictures without them, so it is refused, nothing sent.
+        if (given.named.briefed && this.core.tasks.has(taskId))
+          throw new Error(
+            // i18n-exempt: a refusal served to the first mate, never shown to a person
+            "The task started while this message was being sent, so nothing was sent. Send it again.",
+          );
+        // Recorded on the lane in the same step that accepts its messages, so
+        // their pictures join the task exactly when the steer takes effect.
+        this.core.options.tasks.capture.acceptAsks(taskId, given.named.asks);
+      }
       if (this.core.restarts.observing(taskId)) {
         this.core.restarts.recordRestartOutcome(
           taskId,
