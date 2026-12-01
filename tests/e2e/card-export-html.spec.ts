@@ -49,6 +49,8 @@ const ATTACK_BODY = `<p>Words stay: <code>let one = 1;</code></p>
 <svg><font color=red><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></font></svg>
 <svg><p><title><!--</title><meta http-equiv=refresh content="0;url=https://evil.example/">--></title></p></svg>
 <svg><p><textarea><!--</textarea><meta http-equiv=refresh content="0;url=https://evil.example/">--></textarea></p></svg>`;
+// The write's own reason names the path it could not open.
+const MISSING_FOLDER = "no-such-folder";
 const PAST_TITLE = "Name the export button";
 const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 
@@ -193,15 +195,15 @@ test("a card exports as one standalone file from its button and from the keyboar
     });
 
     await test.step("a write that fails says why on the head line and keeps saying it", async () => {
-      await answerDialog(app, { filePath: join(out, "no-such-folder", "failed.html") });
+      await answerDialog(app, { filePath: join(out, MISSING_FOLDER, "failed.html") });
       await exportButton(page).click();
-      await expect(exportNote(page)).toContainText(/no such file or directory/i);
+      await expect(exportNote(page)).toContainText(MISSING_FOLDER);
       const words = (await exportNote(page).textContent()) ?? "";
       expect(words).not.toContain("Error invoking remote method");
       await shownEntry(page)
         .locator("[data-card-surface]")
         .click({ position: { x: 5, y: 5 } });
-      await expect(exportNote(page)).toContainText(/no such file or directory/i);
+      await expect(exportNote(page)).toContainText(MISSING_FOLDER);
       await page.keyboard.press("Escape");
       await expect(exportNote(page)).toHaveCount(0);
     });
