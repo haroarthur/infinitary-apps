@@ -2460,5 +2460,9 @@
   "settingsWebsiteSignInsSavedToday": "login hoje",
   "settingsWebsiteSignInsSavedYesterday": "login ontem",
   "settingsWebsiteSignInsStorage": "Eles ficam no perfil de navegador desse computador, não no armazenamento protegido.",
-  "settingsWebsiteSignInsUnreachable": "Não foi possível perguntar a {computer} quais são os sites dele agora."
+  "settingsWebsiteSignInsUnreachable": "Não foi possível perguntar a {computer} quais são os sites dele agora.",
+  "settingsPersonalSkillOffered": "{name} é oferecida aos tripulantes",
+  "settingsPersonalSkillNotOffered": "{name} não é oferecida aos tripulantes",
+  "settingsPersonalResourcesDoneOn": "instruções e habilidades globais ativadas",
+  "settingsPersonalResourcesDoneOff": "instruções e habilidades globais desativadas"
 }

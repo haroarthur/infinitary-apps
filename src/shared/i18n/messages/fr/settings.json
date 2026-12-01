@@ -2460,5 +2460,9 @@
   "settingsWebsiteSignInsSavedToday": "connecté aujourd’hui",
   "settingsWebsiteSignInsSavedYesterday": "connecté hier",
   "settingsWebsiteSignInsStorage": "Ils restent dans le profil de navigateur de cet ordinateur, et non dans le stockage protégé.",
-  "settingsWebsiteSignInsUnreachable": "Impossible de demander ses sites à {computer} pour l’instant."
+  "settingsWebsiteSignInsUnreachable": "Impossible de demander ses sites à {computer} pour l’instant.",
+  "settingsPersonalSkillOffered": "{name} est proposée aux équipiers",
+  "settingsPersonalSkillNotOffered": "{name} n’est pas proposée aux équipiers",
+  "settingsPersonalResourcesDoneOn": "instructions et compétences globales activées",
+  "settingsPersonalResourcesDoneOff": "instructions et compétences globales désactivées"
 }

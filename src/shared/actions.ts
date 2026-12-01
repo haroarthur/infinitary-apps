@@ -54,8 +54,8 @@ import {
 } from "./knowledge";
 import { reasoningChoiceSchema, slotSchema } from "./modelSlots";
 import { panelLines } from "./panelActions";
+import { personalLines } from "./personalActions";
 import { phoneOffer } from "./phoneInviteOffer";
-import { personalSkillChangeSchema } from "./personalSkills";
 import { AUTOMATIC_COMPUTER } from "./placement";
 import type { Appearance, Layout } from "./preferences";
 import { normalizePrivateSite, type PrivateSitesView } from "./privateSites";
@@ -1618,28 +1618,7 @@ const actionLines = {
     done: (v) =>
       `copied ${v.source} as ${v.name} in your personal workspace; off until you turn it on`,
   },
-  "personal-resources": {
-    area: "intelligence",
-    tier: "asked",
-    change: "inf:settings:personal-resources:set",
-    current: "inf:settings:personal-resources:get",
-    value: z.strictObject({ enabled: z.boolean() }),
-    line: `Use each ${COMPUTER.one}'s own global instructions and skills for crewmates when asked. Crew rules govern delivery; personal instructions guide style and judgment. MCP and hooks stay off.`,
-    toRequest: (v) => [v.enabled],
-    readValue: enabledValue,
-    done: (v) => `global instructions and skills ${v.enabled ? "on" : "off"}`,
-  },
-  "personal-skill": {
-    area: "intelligence",
-    tier: "asked",
-    change: "inf:settings:personal-skills:set",
-    current: "inf:settings:personal-skills:get",
-    value: personalSkillChangeSchema,
-    line: "Turn one personal skill on or off for crewmates when asked: {name, offered}, with the plugin's id as {plugin} for a Claude Code plugin's skill. Read the skills first. Turned off, crewmates are no longer offered it from their next session; the person's own agents keep it. It matters only while global instructions and skills are on.",
-    toRequest: (v) => [v],
-    readValue: (current) => ({ skills: current }),
-    done: (v) => `${v.name as string} ${v.offered ? "offered" : "not offered"} to crewmates`,
-  },
+  ...personalLines,
   ...appearanceLines,
   ...themeLines,
   "panel-collapse": {

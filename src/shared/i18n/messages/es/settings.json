@@ -2460,5 +2460,9 @@
   "settingsWebsiteSignInsSavedToday": "sesión iniciada hoy",
   "settingsWebsiteSignInsSavedYesterday": "sesión iniciada ayer",
   "settingsWebsiteSignInsStorage": "Se quedan en el perfil de navegador de esa computadora, no en el almacenamiento protegido.",
-  "settingsWebsiteSignInsUnreachable": "No se pudo preguntar a {computer} por sus sitios en este momento."
+  "settingsWebsiteSignInsUnreachable": "No se pudo preguntar a {computer} por sus sitios en este momento.",
+  "settingsPersonalSkillOffered": "{name} se ofrece a los tripulantes",
+  "settingsPersonalSkillNotOffered": "{name} no se ofrece a los tripulantes",
+  "settingsPersonalResourcesDoneOn": "instrucciones y habilidades globales activadas",
+  "settingsPersonalResourcesDoneOff": "instrucciones y habilidades globales desactivadas"
 }
