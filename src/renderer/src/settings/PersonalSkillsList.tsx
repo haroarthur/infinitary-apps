@@ -11,7 +11,7 @@ const keyOf = (skill: PersonalSkillView) => personalSkillKey(skill.name, skill.p
 /** The skill folders' skills first, then each Claude Code plugin's under the plugin's name. */
 function groups(
   skills: readonly PersonalSkillView[],
-): { heading: string | null; rows: PersonalSkillView[] }[] {
+): { id: string; heading: string; rows: PersonalSkillView[] }[] {
   const loose = skills.filter((skill) => skill.plugin === undefined);
   const byPlugin = new Map<string, PersonalSkillView[]>();
   for (const skill of skills) {
@@ -19,9 +19,12 @@ function groups(
     byPlugin.set(skill.plugin, [...(byPlugin.get(skill.plugin) ?? []), skill]);
   }
   return [
-    ...(loose.length > 0 ? [{ heading: m.settingsPersonalSkillsFolders(), rows: loose }] : []),
-    ...[...byPlugin.values()].map((rows) => ({
-      heading: rows[0]?.pluginName ?? rows[0]?.plugin ?? null,
+    ...(loose.length > 0
+      ? [{ id: "folders", heading: m.settingsPersonalSkillsFolders(), rows: loose }]
+      : []),
+    ...[...byPlugin].map(([id, rows]) => ({
+      id: `plugin:${id}`,
+      heading: rows[0]?.pluginName ?? id,
       rows,
     })),
   ];
@@ -83,15 +86,25 @@ export function PersonalSkillsList() {
         />
       ) : (
         <div>
-          {groups(skills).map((group) => (
+          <div
+            style={{
+              marginTop: SECTION_GAP,
+              fontSize: "var(--text-base)",
+              fontWeight: 500,
+              color: "var(--fg-1)",
+            }}
+          >
+            {m.settingsPersonalSkillsLabel()}
+          </div>
+          {groups(skills).map((group, index) => (
             <section
-              key={group.heading ?? ""}
-              aria-label={group.heading ?? m.settingsPersonalSkillsLabel()}
-              style={{ marginTop: SECTION_GAP }}
+              key={group.id}
+              aria-label={group.heading}
+              style={{ marginTop: index === 0 ? ROW_GAP : SECTION_GAP }}
             >
-              {group.heading !== null && <SectionLabel>{group.heading}</SectionLabel>}
+              <SectionLabel>{group.heading}</SectionLabel>
               <ul
-                aria-label={group.heading ?? m.settingsPersonalSkillsLabel()}
+                aria-label={group.heading}
                 style={{
                   listStyle: "none",
                   margin: 0,
@@ -114,7 +127,7 @@ export function PersonalSkillsList() {
                         if (event.target === event.currentTarget) setFocused(key);
                       }}
                       onKeyDown={(event) => onKey(event, skill)}
-                      style={{ outlineOffset: -1 }}
+                      style={{ outlineOffset: -1, borderRadius: "var(--radius-m)" }}
                     >
                       <SettingRow
                         title={skill.name}

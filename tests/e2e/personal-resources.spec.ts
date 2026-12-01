@@ -101,9 +101,8 @@ test("a person opts in by keyboard, new crew receives local resources and the ch
   }
 });
 
-// SCR-62's approved plan: a person turns one personal skill off by keyboard; a
-// new crewmate's served request lacks it but carries another, and the choice
-// survives a restart.
+// A person turns one personal skill off by keyboard; a new crewmate's served
+// request lacks it but carries another, and the choice survives a restart.
 test("a person turns one personal skill off by keyboard and new crew is no longer offered it", async () => {
   const TURNED_OFF = "personal-local-bolts";
   let launched = await launchApp({
