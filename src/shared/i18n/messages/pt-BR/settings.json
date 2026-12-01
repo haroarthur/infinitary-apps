@@ -1,15 +1,15 @@
 {
   "settingsAccountsCount": {
-    "plural": "count",
-    "one": "{count} conta",
     "many": "{count} contas",
-    "other": "{count} contas"
+    "one": "{count} conta",
+    "other": "{count} contas",
+    "plural": "count"
   },
   "settingsAccountsWaiting": {
-    "plural": "count",
-    "one": "{accounts} · {count} precisa de login",
     "many": "{accounts} · {count} precisam de login",
-    "other": "{accounts} · {count} precisam de login"
+    "one": "{accounts} · {count} precisa de login",
+    "other": "{accounts} · {count} precisam de login",
+    "plural": "count"
   },
   "settingsAddProjectAdd": "Adicionar",
   "settingsAddProjectAddFolder": "Adicionar pasta",
@@ -217,25 +217,25 @@
   "settingsAutomationReviewSendsEvents": "Este pedido e um breve resumo de cada evento vão para sua assinatura de IA e ficam na conversa do seu imediato. Nada mais ganha novo acesso.",
   "settingsAutomationRunCatchingUp": "Prevista {planned}, enviada {sent}, recuperando depois que o app foi fechado",
   "settingsAutomationRunCatchingUpMissed": {
-    "plural": "count",
-    "one": "Prevista {planned}, enviada {sent}, recuperando {count} execução perdida",
     "many": "Prevista {planned}, enviada {sent}, recuperando {count} execuções perdidas",
-    "other": "Prevista {planned}, enviada {sent}, recuperando {count} execuções perdidas"
+    "one": "Prevista {planned}, enviada {sent}, recuperando {count} execução perdida",
+    "other": "Prevista {planned}, enviada {sent}, recuperando {count} execuções perdidas",
+    "plural": "count"
   },
   "settingsAutomationRunEvents": {
-    "plural": "count",
-    "one": "{count} evento, enviado {sent}",
     "many": "{count} eventos, enviados {sent}",
-    "other": "{count} eventos, enviados {sent}"
+    "one": "{count} evento, enviado {sent}",
+    "other": "{count} eventos, enviados {sent}",
+    "plural": "count"
   },
   "settingsAutomationRunPlanned": "Prevista {planned}, enviada {sent}",
   "settingsAutomationRuns": "Execuções",
   "settingsAutomationRunsEachTime": "Sempre que chegam novos eventos.",
   "settingsAutomationRunsEachTimeLooks": {
-    "plural": "count",
-    "one": "Sempre que chegam novos eventos. O Infinitary verifica a cada minuto.",
     "many": "Sempre que chegam novos eventos. O Infinitary verifica a cada {count} minutos.",
-    "other": "Sempre que chegam novos eventos. O Infinitary verifica a cada {count} minutos."
+    "one": "Sempre que chegam novos eventos. O Infinitary verifica a cada minuto.",
+    "other": "Sempre que chegam novos eventos. O Infinitary verifica a cada {count} minutos.",
+    "plural": "count"
   },
   "settingsAutomationSat": "Sáb",
   "settingsAutomationSaturday": "Sábado",
@@ -493,18 +493,18 @@
   "settingsDevicesBringingWorkOf": "Trazendo o trabalho não mesclado de {projects} para este computador…",
   "settingsDevicesCancel": "Cancelar",
   "settingsDevicesCarryAsk": {
-    "plural": "count",
-    "one": "A tarefa dele continua em {to}, a partir do último commit que este computador trouxe.",
     "many": "As {count} tarefas dele continuam em {to}, cada uma a partir do último commit que este computador trouxe.",
-    "other": "As {count} tarefas dele continuam em {to}, cada uma a partir do último commit que este computador trouxe."
+    "one": "A tarefa dele continua em {to}, a partir do último commit que este computador trouxe.",
+    "other": "As {count} tarefas dele continuam em {to}, cada uma a partir do último commit que este computador trouxe.",
+    "plural": "count"
   },
   "settingsDevicesCarryAskNone": "Nenhuma tarefa roda nele agora.",
   "settingsDevicesCarryConfirm": "Continuar",
   "settingsDevicesCarryEarlier": {
-    "plural": "count",
-    "one": "Uma entrada anterior com este nome e usuário está fora de alcance, com {count} tarefa esperando.",
     "many": "Uma entrada anterior com este nome e usuário está fora de alcance, com {count} tarefas esperando.",
-    "other": "Uma entrada anterior com este nome e usuário está fora de alcance, com {count} tarefas esperando."
+    "one": "Uma entrada anterior com este nome e usuário está fora de alcance, com {count} tarefa esperando.",
+    "other": "Uma entrada anterior com este nome e usuário está fora de alcance, com {count} tarefas esperando.",
+    "plural": "count"
   },
   "settingsDevicesCarryEarlierProjects": "Uma entrada anterior com este nome e usuário está fora de alcance, e ainda há projetos rodando nela.",
   "settingsDevicesCarryFailed": "Não foi possível continuar as tarefas dele. Tente de novo.",
@@ -657,24 +657,24 @@
   "settingsDevicesRemoveOnceUpdated": "Remover depois de atualizado",
   "settingsDevicesRemoveOtherFirstmate": "Remover {device}? Agora ele roda trabalho para outro imediato.",
   "settingsDevicesRemoveRunsAfter": {
-    "plural": "count",
-    "one": "Depois, {projects} roda neste computador.",
     "many": "Depois, {projects} rodam neste computador.",
-    "other": "Depois, {projects} rodam neste computador."
+    "one": "Depois, {projects} roda neste computador.",
+    "other": "Depois, {projects} rodam neste computador.",
+    "plural": "count"
   },
   "settingsDevicesRemoveStaysThere": "O trabalho não mesclado dele fica lá. Nada muda lá para o outro imediato.",
   "settingsDevicesRemoveStaysThereOn": "O trabalho não mesclado dele em {projects} fica lá. Nada muda lá para o outro imediato.",
   "settingsDevicesRemoveTasksStop": {
-    "plural": "count",
-    "one": "A tarefa dele para. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
     "many": "As {count} tarefas dele param. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
-    "other": "As {count} tarefas dele param. Depois, o Infinitary remove o que configurou lá, junto com os logins."
+    "one": "A tarefa dele para. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
+    "other": "As {count} tarefas dele param. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
+    "plural": "count"
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "plural": "count",
-    "one": "A tarefa dele em {projects} para. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
     "many": "As {count} tarefas dele em {projects} param. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
-    "other": "As {count} tarefas dele em {projects} param. Depois, o Infinitary remove o que configurou lá, junto com os logins."
+    "one": "A tarefa dele em {projects} para. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
+    "other": "As {count} tarefas dele em {projects} param. Depois, o Infinitary remove o que configurou lá, junto com os logins.",
+    "plural": "count"
   },
   "settingsDevicesRemoveUpdateIt": "O trabalho não mesclado dele ainda está lá. Atualize-o, e o trabalho vem para este computador antes de {device} ser removido.",
   "settingsDevicesRemoveUpdateItOn": "O trabalho não mesclado dele em {projects} ainda está lá. Atualize-o, e o trabalho vem para este computador antes de {device} ser removido.",
@@ -733,10 +733,10 @@
   "settingsDevicesStandbyAway": "Cópia das {time}",
   "settingsDevicesStandbyAwayNone": "Ainda sem cópia",
   "settingsDevicesStandbyCatchingUp": {
-    "plural": "count",
-    "one": "Cópia se atualizando · {count} mudança",
     "many": "Cópia se atualizando · {count} mudanças",
-    "other": "Cópia se atualizando · {count} mudanças"
+    "one": "Cópia se atualizando · {count} mudança",
+    "other": "Cópia se atualizando · {count} mudanças",
+    "plural": "count"
   },
   "settingsDevicesStandbyClose": "Fechar",
   "settingsDevicesStandbyCopying": "Fazendo uma cópia completa do seu imediato",
@@ -784,16 +784,16 @@
   "settingsDevicesTakeoverAddress": "Últimos endereços informados para assumir o controle",
   "settingsDevicesTakesWorkOnly": "Só aceita trabalho",
   "settingsDevicesTasks": {
-    "plural": "count",
-    "one": "{count} tarefa",
     "many": "{count} tarefas",
-    "other": "{count} tarefas"
+    "one": "{count} tarefa",
+    "other": "{count} tarefas",
+    "plural": "count"
   },
   "settingsDevicesTasksWait": {
-    "plural": "count",
-    "one": "Sua tarefa espera até ele voltar.",
     "many": "Suas {count} tarefas esperam até ele voltar.",
-    "other": "Suas {count} tarefas esperam até ele voltar."
+    "one": "Sua tarefa espera até ele voltar.",
+    "other": "Suas {count} tarefas esperam até ele voltar.",
+    "plural": "count"
   },
   "settingsDevicesThisComputerAlone": "Este computador",
   "settingsDevicesThisComputerAloneDetail": "Seus outros dispositivos aparecem quando {name} responder.",
@@ -804,10 +804,10 @@
   "settingsDevicesUpdateFailed": "Não foi possível atualizar o Infinitary lá.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "plural": "count",
-    "one": "{count} computador",
     "many": "{count} computadores",
-    "other": "{count} computadores"
+    "one": "{count} computador",
+    "other": "{count} computadores",
+    "plural": "count"
   },
   "settingsDevicesWaysCopyCommand": "Copiar um comando",
   "settingsDevicesWaysCopyLink": "Copiar um link",
@@ -918,16 +918,16 @@
   "settingsGeneralKeptFilesDescription": "As evidências, a pasta temporária e os rascunhos de um tripulante, contados a partir do fechamento de cada tarefa. Um tempo maior os move para uma pasta de arquivos de trabalho mantidos, separada do registro da tarefa. Arquivos já excluídos não voltam.",
   "settingsGeneralKeptFilesForever": "Até eu removê-los",
   "settingsGeneralKeptFilesHeld": {
-    "plural": "count",
-    "one": "Mantidos agora: {size} de {count} tarefa.",
     "many": "Mantidos agora: {size} de {count} tarefas.",
-    "other": "Mantidos agora: {size} de {count} tarefas."
+    "one": "Mantidos agora: {size} de {count} tarefa.",
+    "other": "Mantidos agora: {size} de {count} tarefas.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "plural": "count",
-    "one": "Em {computer}: {size} de {count} tarefa.",
     "many": "Em {computer}: {size} de {count} tarefas.",
-    "other": "Em {computer}: {size} de {count} tarefas."
+    "one": "Em {computer}: {size} de {count} tarefa.",
+    "other": "Em {computer}: {size} de {count} tarefas.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesKeep": "Mantê-los",
   "settingsGeneralKeptFilesLength": "Por quanto tempo manter os arquivos de trabalho",
@@ -937,10 +937,10 @@
   "settingsGeneralKeptFilesRemoveQuestion": "Excluir para sempre todos os arquivos de trabalho mantidos?",
   "settingsGeneralKeptFilesShorterConfirm": "Excluir e salvar",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "plural": "count",
-    "one": "{length} exclui agora, para sempre, os arquivos mantidos de {count} tarefa.",
     "many": "{length} exclui agora, para sempre, os arquivos mantidos de {count} tarefas.",
-    "other": "{length} exclui agora, para sempre, os arquivos mantidos de {count} tarefas."
+    "one": "{length} exclui agora, para sempre, os arquivos mantidos de {count} tarefa.",
+    "other": "{length} exclui agora, para sempre, os arquivos mantidos de {count} tarefas.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesWeek": "Uma semana",
   "settingsGeneralKeptFilesYear": "Um ano",
@@ -968,10 +968,10 @@
   "settingsGeneralResetKeeps": "Os projetos nas suas próprias pastas mantêm todos os arquivos e commits. Para apagar só as tarefas, use Excluir dados das tarefas.",
   "settingsGeneralResetKeptFiles": "Os arquivos de trabalho mantidos de tarefas fechadas, {size}, também são excluídos.",
   "settingsGeneralResetOpenTasks": {
-    "plural": "count",
-    "one": "{count} tarefa aberta para.",
     "many": "{count} tarefas abertas param.",
-    "other": "{count} tarefas abertas param."
+    "one": "{count} tarefa aberta para.",
+    "other": "{count} tarefas abertas param.",
+    "plural": "count"
   },
   "settingsGeneralResetQuestion": "Redefinir o Infinitary neste computador?",
   "settingsGeneralResetQuestionBoth": "Redefinir o Infinitary em {home} e neste computador?",
@@ -982,19 +982,19 @@
   "settingsGeneralStartAtLogin": "Abrir ao fazer login",
   "settingsGeneralStartAtLoginDescription": "Abre o Infinitary quando você faz login.",
   "settingsGeneralTasksPurged": {
-    "plural": "count",
-    "one": "{count} tarefa excluída.",
     "many": "{count} tarefas excluídas.",
-    "other": "{count} tarefas excluídas."
+    "one": "{count} tarefa excluída.",
+    "other": "{count} tarefas excluídas.",
+    "plural": "count"
   },
   "settingsGeneralYourPanels": "Seus painéis",
   "settingsGeneralYourPanelsOn": "Os painéis que seu imediato criou para você e os que você adicionou. Desligado, todos saem até você ligá-los de novo.",
   "settingsGeneralYourPanelsSafeMode": "Desligados porque o app fechou duas vezes logo depois de abrir. Ligue-os de novo quando quiser.",
   "settingsIntegrationsActionCount": {
-    "plural": "count",
-    "one": "{count} ação",
     "many": "{count} ações",
-    "other": "{count} ações"
+    "one": "{count} ação",
+    "other": "{count} ações",
+    "plural": "count"
   },
   "settingsIntegrationsActionsLabel": "Ações de {name}",
   "settingsIntegrationsAs": "como {account}",
@@ -1231,6 +1231,9 @@
   "settingsPanelsWaitsForKnowledge": "Aparece quando houver conhecimento",
   "settingsPanelsWaitsForRule": "Aparece quando uma regra é salva",
   "settingsPersonalResourcesPolicyRefused": "A política da sua organização desativa as instruções e habilidades globais neste computador, então elas continuam desativadas.",
+  "settingsPersonalSkillsEmpty": "Nenhuma habilidade pessoal encontrada. As habilidades das suas pastas de habilidades ou dos plugins de agente aparecem aqui.",
+  "settingsPersonalSkillsFolders": "Pastas de habilidades",
+  "settingsPersonalSkillsLabel": "Habilidades oferecidas aos tripulantes",
   "settingsPhoneAccountsThere": "Os logins ficam em {home}. Adicione, pause ou remova uma conta lá.",
   "settingsPhoneAutomationLead": "Pedidos que seu imediato recebe em horários agendados.",
   "settingsPhoneAutomationsThere": "Para criar, alterar ou apagar uma automação, abra Ajustes → Automação em {home}.",
@@ -1241,10 +1244,10 @@
   "settingsPhoneNoAutomations": "Ainda não há automações. Crie uma em {home} ou diga ao seu imediato o que executar e quando.",
   "settingsPhoneNoProjects": "Ainda não há projetos. Adicione um em Ajustes → Projetos em {home}.",
   "settingsPhonePauseAllAsk": {
-    "plural": "count",
-    "one": "Pausar a {count} automação em execução?",
     "many": "Pausar todas as {count} automações em execução?",
-    "other": "Pausar todas as {count} automações em execução?"
+    "one": "Pausar a {count} automação em execução?",
+    "other": "Pausar todas as {count} automações em execução?",
+    "plural": "count"
   },
   "settingsPhoneProjectsThere": "Para adicionar ou remover um projeto, ou mudar a pasta dele, abra Ajustes → Projetos em {home}.",
   "settingsPhoneRunbooksLead": "Orientações que seu imediato e a tripulação seguem. Desative uma para trabalhar sem ela.",
@@ -1350,38 +1353,38 @@
   "settingsProjectsBatchGap": "Quando um lote começa",
   "settingsProjectsBatchGapDescription": "Um intervalo maior coloca mais alterações aprovadas em cada lote, então as verificações rodam com menos frequência. O reparo de um lote retido nunca espera.",
   "settingsProjectsBatchGapHours": {
-    "plural": "count",
-    "one": "No máximo a cada hora",
     "many": "No máximo a cada {count} horas",
-    "other": "No máximo a cada {count} horas"
+    "one": "No máximo a cada hora",
+    "other": "No máximo a cada {count} horas",
+    "plural": "count"
   },
   "settingsProjectsBatchGapMinutes": {
-    "plural": "count",
-    "one": "No máximo a cada minuto",
     "many": "No máximo a cada {count} minutos",
-    "other": "No máximo a cada {count} minutos"
+    "one": "No máximo a cada minuto",
+    "other": "No máximo a cada {count} minutos",
+    "plural": "count"
   },
   "settingsProjectsBatchGapNow": "Assim que uma alteração é aprovada",
   "settingsProjectsBatchGapPaused": "Você pausou novos lotes às {time}. O painel Lotes começa ou retoma os lotes.",
   "settingsProjectsBatchHeld": "Lote retido",
   "settingsProjectsBatchHeldChecks": {
-    "plural": "count",
-    "one": "Retido desde as {since}: houve falha em {checks}, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
     "many": "Retido desde as {since}: houve falha em {checks}, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
-    "other": "Retido desde as {since}: houve falha em {checks}, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
+    "one": "Retido desde as {since}: houve falha em {checks}, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "other": "Retido desde as {since}: houve falha em {checks}, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "plural": "count",
-    "one": "Retido desde as {since}: as verificações falharam, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
     "many": "Retido desde as {since}: as verificações falharam, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
-    "other": "Retido desde as {since}: as verificações falharam, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
+    "one": "Retido desde as {since}: as verificações falharam, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "other": "Retido desde as {since}: as verificações falharam, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldNoWay": "Retido desde as {since}: este projeto não permite nenhuma mesclagem que mantenha um commit para cada alteração. Permita mesclagens com rebase ou commits de mesclagem onde o projeto fica e tente de novo.",
   "settingsProjectsBatchHeldNotCarried": {
-    "plural": "count",
-    "one": "Retido desde as {since}: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
     "many": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
-    "other": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
+    "one": "Retido desde as {since}: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "other": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldRefused": "Retido desde as {since}: a mesclagem foi recusada onde o projeto fica: {detail}",
   "settingsProjectsBatchHeldRules": "Retido desde as {since}: as verificações passaram, mas uma regra onde o projeto fica o retém, como uma revisão obrigatória. Ele é mesclado sozinho assim que essa regra permitir.",
@@ -1423,10 +1426,10 @@
   "settingsProjectsBatchReviewFix": "Revisar a correção",
   "settingsProjectsBatchSendBack": "Devolver com um motivo",
   "settingsProjectsBatchSentBack": {
-    "plural": "count",
-    "one": "Uma alteração devolvida. O resto do lote é combinado de novo.",
     "many": "{count} alterações devolvidas. O resto do lote é combinado de novo.",
-    "other": "{count} alterações devolvidas. O resto do lote é combinado de novo."
+    "one": "Uma alteração devolvida. O resto do lote é combinado de novo.",
+    "other": "{count} alterações devolvidas. O resto do lote é combinado de novo.",
+    "plural": "count"
   },
   "settingsProjectsBatchTryAgain": "Tentar de novo",
   "settingsProjectsBatchTryAgainEffect": "Tentar de novo combina o lote novamente e roda todas as verificações outra vez.",
@@ -1446,10 +1449,10 @@
   "settingsProjectsCostOwn": "Valor próprio",
   "settingsProjectsCostTitle": "Limite de custo",
   "settingsProjectsCount": {
-    "plural": "count",
-    "one": "{count} projeto",
     "many": "{count} projetos",
-    "other": "{count} projetos"
+    "one": "{count} projeto",
+    "other": "{count} projetos",
+    "plural": "count"
   },
   "settingsProjectsDecisionCards": "Cartões de decisão",
   "settingsProjectsDecisionCardsAsk": "Me perguntar",
@@ -1509,10 +1512,10 @@
   "settingsProjectsRemoving": "Removendo...",
   "settingsProjectsRepositoriesLabel": "Repositórios",
   "settingsProjectsRepositoryCount": {
-    "plural": "count",
-    "one": "{count} repositório",
     "many": "{count} repositórios",
-    "other": "{count} repositórios"
+    "one": "{count} repositório",
+    "other": "{count} repositórios",
+    "plural": "count"
   },
   "settingsProjectsRequireChecks": "Exigir verificações nas solicitações de pull",
   "settingsProjectsRequireChecksFound": "Desativado desde {date}, quando o tripulante de {task} não encontrou verificações.",
@@ -1545,16 +1548,16 @@
   "settingsProjectsTagsCheck": "Verificar tarefas existentes",
   "settingsProjectsTagsCheckAll": "Todas as tarefas",
   "settingsProjectsTagsCheckCost": {
-    "plural": "count",
-    "one": "Uma solicitação, respondida por {answerer}.",
     "many": "{count} de solicitações, uma por tarefa, respondidas por {answerer}.",
-    "other": "{count} solicitações, uma por tarefa, respondidas por {answerer}."
+    "one": "Uma solicitação, respondida por {answerer}.",
+    "other": "{count} solicitações, uma por tarefa, respondidas por {answerer}.",
+    "plural": "count"
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "plural": "count",
-    "one": "Uma solicitação, respondida pelos seus próprios modelos.",
     "many": "{count} de solicitações, uma por tarefa, respondidas pelos seus próprios modelos.",
-    "other": "{count} solicitações, uma por tarefa, respondidas pelos seus próprios modelos."
+    "one": "Uma solicitação, respondida pelos seus próprios modelos.",
+    "other": "{count} solicitações, uma por tarefa, respondidas pelos seus próprios modelos.",
+    "plural": "count"
   },
   "settingsProjectsTagsCheckElsewhere": "Há uma verificação das tarefas de {project} em andamento. Pare-a ou deixe-a terminar para verificar este projeto.",
   "settingsProjectsTagsCheckNamed": "Verificar tarefas existentes para {name}",
@@ -1562,10 +1565,10 @@
   "settingsProjectsTagsCheckNotNow": "Agora não",
   "settingsProjectsTagsCheckOpen": "Tarefas abertas",
   "settingsProjectsTagsCheckProgress": {
-    "plural": "total",
-    "one": "{done} de {total} tarefa verificada",
     "many": "{done} de {total} de tarefas verificadas",
-    "other": "{done} de {total} tarefas verificadas"
+    "one": "{done} de {total} tarefa verificada",
+    "other": "{done} de {total} tarefas verificadas",
+    "plural": "total"
   },
   "settingsProjectsTagsCheckReach": "Quais tarefas",
   "settingsProjectsTagsCheckStart": "Iniciar",
@@ -1584,10 +1587,10 @@
   "settingsProjectsTagsRemove": "Remover",
   "settingsProjectsTagsRemoveNamed": "Remover {name}",
   "settingsProjectsTagsRemoveQuestion": {
-    "plural": "count",
-    "one": "Remover {name}? Ela sai da {count} tarefa que a leva.",
     "many": "Remover {name}? Ela sai das {count} de tarefas que a levam.",
-    "other": "Remover {name}? Ela sai das {count} tarefas que a levam."
+    "one": "Remover {name}? Ela sai da {count} tarefa que a leva.",
+    "other": "Remover {name}? Ela sai das {count} tarefas que a levam.",
+    "plural": "count"
   },
   "settingsProjectsTagsRemoveQuestionNone": "Remover {name}? Nenhuma tarefa a leva.",
   "settingsProjectsTagsSave": "Salvar",
@@ -1600,10 +1603,10 @@
   "settingsProjectsTagsSuggestUnknown": "Este projeto não existe mais, então nada foi enviado.",
   "settingsProjectsTagsSuggestWords": "Sugira etiquetas para {project}",
   "settingsProjectsTagsTasks": {
-    "plural": "count",
-    "one": "{count} tarefa",
     "many": "{count} de tarefas",
-    "other": "{count} tarefas"
+    "one": "{count} tarefa",
+    "other": "{count} tarefas",
+    "plural": "count"
   },
   "settingsProjectsTasksLabel": "Tarefas",
   "settingsProjectsWorkingBranch": "Branch de trabalho",
@@ -1898,24 +1901,24 @@
   "settingsSpendAddPrices": "Adicionar preços",
   "settingsSpendModelNoPrice": "{model} não tem preço",
   "settingsSpendModelsNoPrice": {
-    "plural": "count",
-    "one": "{count} modelo não tem preço",
     "many": "{count} modelos não têm preço",
-    "other": "{count} modelos não têm preço"
+    "one": "{count} modelo não tem preço",
+    "other": "{count} modelos não têm preço",
+    "plural": "count"
   },
   "settingsSpendMonth": "Cerca de {amount} este mês, estimado",
   "settingsSpendNoCounts": {
-    "plural": "count",
-    "one": "{count} resposta não informou tokens",
     "many": "{count} respostas não informaram tokens",
-    "other": "{count} respostas não informaram tokens"
+    "one": "{count} resposta não informou tokens",
+    "other": "{count} respostas não informaram tokens",
+    "plural": "count"
   },
   "settingsSpendNoEstimate": "Sem estimativa este mês",
   "settingsSpendNoPrice": {
-    "plural": "count",
-    "one": "{count} resposta não tinha preço",
     "many": "{count} respostas não tinham preço",
-    "other": "{count} respostas não tinham preço"
+    "one": "{count} resposta não tinha preço",
+    "other": "{count} respostas não tinham preço",
+    "plural": "count"
   },
   "settingsSpendNothing": "Nada registrado este mês",
   "settingsSteppedDownKept": "Este Mac guarda à parte o próprio registro desse período, e nada o abre de novo.",
@@ -2038,10 +2041,10 @@
   "settingsSubscriptionsRetrying": "Tentando de novo...",
   "settingsSubscriptionsRowActions": "Ações de {account}",
   "settingsSubscriptionsSavedResets": {
-    "plural": "count",
-    "one": "{count} redefinição salva · use em {site}",
     "many": "{count} redefinições salvas · use uma em {site}",
-    "other": "{count} redefinições salvas · use uma em {site}"
+    "one": "{count} redefinição salva · use em {site}",
+    "other": "{count} redefinições salvas · use uma em {site}",
+    "plural": "count"
   },
   "settingsSubscriptionsSentThrough": "enviado por {host}",
   "settingsSubscriptionsSignIn": "Fazer login",
@@ -2059,10 +2062,10 @@
   "settingsSubscriptionsUseOnAll": "Todos os projetos",
   "settingsSubscriptionsUseOnCancel": "Cancelar",
   "settingsSubscriptionsUseOnCount": {
-    "plural": "count",
-    "one": "{count} projeto",
     "many": "{count} de projetos",
-    "other": "{count} projetos"
+    "one": "{count} projeto",
+    "other": "{count} projetos",
+    "plural": "count"
   },
   "settingsSubscriptionsUseOnLegend": "Usar {account} em",
   "settingsSubscriptionsUseOnNone": "Escolha pelo menos um projeto",
@@ -2173,41 +2176,41 @@
   "settingsUsageCostMedian": "Mediana",
   "settingsUsageCostMiddleHalf": "Metade central",
   "settingsUsageCostMissingTokens": {
-    "plural": "count",
-    "one": "{count} tarefa que não informou tokens fica de fora.",
     "many": "{count} de tarefas que não informaram tokens ficam de fora.",
-    "other": "{count} tarefas que não informaram tokens ficam de fora."
+    "one": "{count} tarefa que não informou tokens fica de fora.",
+    "other": "{count} tarefas que não informaram tokens ficam de fora.",
+    "plural": "count"
   },
   "settingsUsageCostMissingUsd": {
-    "plural": "count",
-    "one": "{count} tarefa sem estimativa fica de fora.",
     "many": "{count} de tarefas sem estimativa ficam de fora.",
-    "other": "{count} tarefas sem estimativa ficam de fora."
+    "one": "{count} tarefa sem estimativa fica de fora.",
+    "other": "{count} tarefas sem estimativa ficam de fora.",
+    "plural": "count"
   },
   "settingsUsageCostNow": "Mediana atual",
   "settingsUsageCostNowNote": {
-    "plural": "count",
-    "one": "{count} tarefa nos últimos {days} dias",
     "many": "{count} de tarefas nos últimos {days} dias",
-    "other": "{count} tarefas nos últimos {days} dias"
+    "one": "{count} tarefa nos últimos {days} dias",
+    "other": "{count} tarefas nos últimos {days} dias",
+    "plural": "count"
   },
   "settingsUsageCostPicked": {
-    "plural": "count",
-    "one": "{count} escolhido",
     "many": "{count} escolhidos",
-    "other": "{count} escolhidos"
+    "one": "{count} escolhido",
+    "other": "{count} escolhidos",
+    "plural": "count"
   },
   "settingsUsageCostPoint": {
-    "plural": "count",
-    "one": "{when}: mediana {median}, metade central {low} – {high}, {count} tarefa",
     "many": "{when}: mediana {median}, metade central {low} – {high}, {count} de tarefas",
-    "other": "{when}: mediana {median}, metade central {low} – {high}, {count} tarefas"
+    "one": "{when}: mediana {median}, metade central {low} – {high}, {count} tarefa",
+    "other": "{when}: mediana {median}, metade central {low} – {high}, {count} tarefas",
+    "plural": "count"
   },
   "settingsUsageCostPointTooFew": {
-    "plural": "count",
-    "one": "{when}: {count} tarefa, poucas para uma mediana (pelo menos {least})",
     "many": "{when}: {count} de tarefas, poucas para uma mediana (pelo menos {least})",
-    "other": "{when}: {count} tarefas, poucas para uma mediana (pelo menos {least})"
+    "one": "{when}: {count} tarefa, poucas para uma mediana (pelo menos {least})",
+    "other": "{when}: {count} tarefas, poucas para uma mediana (pelo menos {least})",
+    "plural": "count"
   },
   "settingsUsageCostProjects": "Projetos",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2386,16 +2389,16 @@
   "settingsUsageWrappedReading": "Lendo seus números…",
   "settingsUsageWrappedReset": "Redefinir números",
   "settingsUsageWrappedRoom": {
-    "plural": "count",
-    "one": "{look} mostra {count} número. Pressione-o na imagem para trocá-lo.",
     "many": "{look} mostra {count} números. Pressione um deles na imagem para trocá-lo.",
-    "other": "{look} mostra {count} números. Pressione um deles na imagem para trocá-lo."
+    "one": "{look} mostra {count} número. Pressione-o na imagem para trocá-lo.",
+    "other": "{look} mostra {count} números. Pressione um deles na imagem para trocá-lo.",
+    "plural": "count"
   },
   "settingsUsageWrappedRoomOrbit": {
-    "plural": "count",
-    "one": "{look} mostra {count} número, e o pico da tripulação sempre vem primeiro. Pressione-o na imagem para trocá-lo.",
     "many": "{look} mostra {count} números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.",
-    "other": "{look} mostra {count} números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo."
+    "one": "{look} mostra {count} número, e o pico da tripulação sempre vem primeiro. Pressione-o na imagem para trocá-lo.",
+    "other": "{look} mostra {count} números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.",
+    "plural": "count"
   },
   "settingsUsageWrappedSave": "Salvar imagem…",
   "settingsUsageWrappedSaveFailed": "Não foi possível salvar a imagem. Tente de novo.",
