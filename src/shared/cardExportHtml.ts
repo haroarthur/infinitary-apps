@@ -158,8 +158,8 @@ export function cleanedBody(
   const doc = parseDocument(html);
   for (const tag of tagsOf(doc)) if (DROPPED.has(tag.name)) DomUtils.removeElement(tag);
   // A browser leaves SVG and MathML where this parser stays in them, so it may read a
-  // style, title or textarea as raw text that ends at a `</style>` this parser saw
-  // inside a comment; no comment or directive survives, and no `<` reaches a style.
+  // style, title or textarea as raw text that ends at its own closing tag where this
+  // parser saw a comment; no comment or directive survives, and no `<` reaches a style.
   const notes = (nodes: Doc["children"]): void => {
     for (const node of [...nodes]) {
       if (node.type === "comment" || node.type === "directive") DomUtils.removeElement(node);
