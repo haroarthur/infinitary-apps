@@ -157,8 +157,16 @@ export function cleanedBody(
 ): string {
   const doc = parseDocument(html);
   for (const tag of tagsOf(doc)) if (DROPPED.has(tag.name)) DomUtils.removeElement(tag);
-  // Whether a style's text is raw depends on the parser's context, and the browser
-  // may read the same text in another one (MathML), so no `<` may reach it.
+  // A browser leaves SVG and MathML where this parser stays in them, so it may read a
+  // style, title or textarea as raw text that ends at a `</style>` this parser saw
+  // inside a comment; no comment or directive survives, and no `<` reaches a style.
+  const notes = (nodes: Doc["children"]): void => {
+    for (const node of [...nodes]) {
+      if (node.type === "comment" || node.type === "directive") DomUtils.removeElement(node);
+      else if ("children" in node) notes(node.children);
+    }
+  };
+  notes(doc.children);
   for (const tag of tagsOf(doc))
     if (tag.name === "style")
       for (const node of tag.children)

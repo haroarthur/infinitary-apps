@@ -43,7 +43,11 @@ const ATTACK_BODY = `<p>Words stay: <code>let one = 1;</code></p>
 <img src="https://evil.example/pixel.png" onerror="fetch('https://evil.example/error')">
 <math><annotation-xml><style><meta http-equiv=refresh content="0;url=https://evil.example/annotation"></style></annotation-xml></math>
 <math><mi><mglyph><style><meta http-equiv=refresh content="0;url=https://evil.example/mglyph"></style></mglyph></mi></math>
-<math><mtext><malignmark><style><meta http-equiv=refresh content="0;url=https://evil.example/malignmark"></style></malignmark></mtext></math>`;
+<math><mtext><malignmark><style><meta http-equiv=refresh content="0;url=https://evil.example/malignmark"></style></malignmark></mtext></math>
+<svg><p><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></p></svg>
+<svg><font color=red><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></font></svg>
+<svg><p><title><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></title></p></svg>
+<svg><p><textarea><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></textarea></p></svg>`;
 const PAST_TITLE = "Name the export button";
 const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 

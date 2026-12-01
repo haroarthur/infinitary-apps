@@ -136,6 +136,34 @@ describe("a card exported as HTML", () => {
       "meta",
     ],
     [
+      '<svg><p><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></p></svg>',
+      "meta",
+    ],
+    [
+      '<svg><font color=red><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></font></svg>',
+      "meta",
+    ],
+    [
+      '<svg><div><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></div></svg>',
+      "meta",
+    ],
+    [
+      '<svg><b><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></b></svg>',
+      "meta",
+    ],
+    [
+      '<math><p><style><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></style></p></math>',
+      "meta",
+    ],
+    [
+      '<svg><p><title><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></title></p></svg>',
+      "meta",
+    ],
+    [
+      '<svg><p><textarea><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></textarea></p></svg>',
+      "meta",
+    ],
+    [
       '<math><mtext><malignmark><style><meta http-equiv=refresh content="0;url=https://evil.example/"></style></malignmark></mtext></math>',
       "meta",
     ],
