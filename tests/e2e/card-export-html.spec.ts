@@ -10,6 +10,7 @@ import { launchApp } from "./launch";
 import { encodePng } from "./pictureFixtures";
 import { heroShot, regionShot } from "./pictures";
 import { showCard, shownEntry } from "./stack";
+import { setThemeViaSettings } from "./theme";
 import { focusOn, pressWindowKey } from "./windowKeys";
 
 /**
@@ -279,6 +280,50 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(attacked.page.scripts).toBe(0);
       expect(attacked.page.refresh).toBe(0);
       expect(attacked.page.code).toBe("let one = 1;");
+    });
+
+    await test.step("a dark file prints on white paper with dark words", async () => {
+      await page.keyboard.press("Escape");
+      await setThemeViaSettings(page, "dark");
+      await showCard(page, TITLE);
+      const dark = join(out, "dark.html");
+      await answerDialog(app, { filePath: dark });
+      await exportButton(page).click();
+      await expect(exportNote(page)).toContainText("dark.html");
+      const seen = await app.evaluate(
+        async ({ BrowserWindow }, { path, pdf }) => {
+          const window = new BrowserWindow({
+            show: false,
+            width: 900,
+            height: 1000,
+            webPreferences: { sandbox: true },
+          });
+          await window.loadFile(path);
+          const read = () =>
+            window.webContents.executeJavaScript(`({
+              theme: document.body.dataset.theme,
+              background: getComputedStyle(document.body).backgroundColor,
+              color: getComputedStyle(document.body).color,
+            })`) as Promise<{ theme: string; background: string; color: string }>;
+          const onScreen = await read();
+          window.webContents.debugger.attach("1.3");
+          await window.webContents.debugger.sendCommand("Emulation.setEmulatedMedia", {
+            media: "print",
+          });
+          const onPaper = await read();
+          const pages = pdf ? (await window.webContents.printToPDF({})).toString("base64") : "";
+          window.destroy();
+          return { onScreen, onPaper, pages };
+        },
+        { path: dark, pdf: Boolean(evidence) },
+      );
+      expect(seen.onScreen.theme).toBe("dark");
+      expect(seen.onScreen.background).not.toBe("rgb(255, 255, 255)");
+      expect(seen.onPaper.background).toBe("rgb(255, 255, 255)");
+      expect(seen.onPaper.color).not.toBe(seen.onScreen.color);
+      if (evidence)
+        writeFileSync(join(evidence, "export-print.pdf"), Buffer.from(seen.pages, "base64"));
+      await setThemeViaSettings(page, "light");
     });
 
     await test.step("an export line left on one card does not take the Escape another card needs", async () => {
