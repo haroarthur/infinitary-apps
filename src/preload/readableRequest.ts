@@ -25,6 +25,11 @@ const PROJECT_CHANGE = {
   prefix: "",
 } as const;
 
+const PERSONAL_SETTING = {
+  fallback: "Could not save your instructions and skills setting. Please try again.",
+  prefix: "",
+} as const;
+
 // Only requests whose caught rejection is shown directly to the captain.
 // Other channels retain their existing error contract.
 export const REQUEST_COPY = {
@@ -224,14 +229,8 @@ export const REQUEST_COPY = {
     fallback: "Could not save this runbook. Please try again.",
     prefix: "",
   },
-  "inf:settings:personal-resources:set": {
-    fallback: "Could not save your instructions and skills setting. Please try again.",
-    prefix: "",
-  },
-  "inf:settings:personal-skills:set": {
-    fallback: "Could not save your skills setting. Please try again.",
-    prefix: "",
-  },
+  "inf:settings:personal-resources:set": PERSONAL_SETTING,
+  "inf:settings:personal-skills:set": PERSONAL_SETTING,
   "inf:settings:cost-limit:set": {
     fallback: "Could not save the cost limit. Please try again.",
     prefix: "",

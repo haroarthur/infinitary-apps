@@ -2413,5 +2413,9 @@
   "settingsWebsiteSignInsSavedToday": "heute angemeldet",
   "settingsWebsiteSignInsSavedYesterday": "gestern angemeldet",
   "settingsWebsiteSignInsStorage": "Sie bleiben im Browserprofil dieses Computers, nicht im geschützten Speicher.",
-  "settingsWebsiteSignInsUnreachable": "{computer} konnte gerade nicht nach seinen Websites gefragt werden."
+  "settingsWebsiteSignInsUnreachable": "{computer} konnte gerade nicht nach seinen Websites gefragt werden.",
+  "settingsPersonalSkillOffered": "{name} wird Crewmitgliedern angeboten",
+  "settingsPersonalSkillNotOffered": "{name} wird Crewmitgliedern nicht angeboten",
+  "settingsPersonalResourcesDoneOn": "globale Anweisungen und Skills an",
+  "settingsPersonalResourcesDoneOff": "globale Anweisungen und Skills aus"
 }
