@@ -156,11 +156,11 @@ describe("a card exported as HTML", () => {
       "meta",
     ],
     [
-      '<svg><p><title><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></title></p></svg>',
+      '<svg><p><title><!--</title><meta http-equiv=refresh content="0;url=https://evil.example/">--></title></p></svg>',
       "meta",
     ],
     [
-      '<svg><p><textarea><!--</style><meta http-equiv=refresh content="0;url=https://evil.example/">--></textarea></p></svg>',
+      '<svg><p><textarea><!--</textarea><meta http-equiv=refresh content="0;url=https://evil.example/">--></textarea></p></svg>',
       "meta",
     ],
     [
