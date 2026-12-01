@@ -4027,6 +4027,10 @@
 "settingsPanelsTop" = "Em cima";
 "settingsPanelsWaitsForKnowledge" = "Aparece quando houver conhecimento";
 "settingsPanelsWaitsForRule" = "Aparece quando uma regra é salva";
+"settingsPersonalResourcesDoneOff" = "instruções e habilidades globais desativadas";
+"settingsPersonalResourcesDoneOn" = "instruções e habilidades globais ativadas";
+"settingsPersonalSkillNotOffered" = "%1$@ não é oferecida aos tripulantes";
+"settingsPersonalSkillOffered" = "%1$@ é oferecida aos tripulantes";
 "settingsPersonalSkillsEmpty" = "Nenhuma habilidade pessoal encontrada. As habilidades das suas pastas de habilidades ou dos plugins de agente aparecem aqui.";
 "settingsPersonalSkillsFolders" = "Pastas de habilidades";
 "settingsPersonalSkillsLabel" = "Habilidades oferecidas aos tripulantes";

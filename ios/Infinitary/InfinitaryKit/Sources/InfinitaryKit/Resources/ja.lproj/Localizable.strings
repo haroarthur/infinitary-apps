@@ -4027,6 +4027,10 @@
 "settingsPanelsTop" = "上";
 "settingsPanelsWaitsForKnowledge" = "ナレッジができると表示されます";
 "settingsPanelsWaitsForRule" = "ルールが保存されると表示されます";
+"settingsPersonalResourcesDoneOff" = "全体の指示とスキルをオフにしました";
+"settingsPersonalResourcesDoneOn" = "全体の指示とスキルをオンにしました";
+"settingsPersonalSkillNotOffered" = "%1$@ を乗組員に提供しません";
+"settingsPersonalSkillOffered" = "%1$@ を乗組員に提供します";
 "settingsPersonalSkillsEmpty" = "個人のスキルが見つかりません。スキルフォルダやエージェントプラグインのスキルがここに表示されます。";
 "settingsPersonalSkillsFolders" = "スキルフォルダ";
 "settingsPersonalSkillsLabel" = "乗組員に提供するスキル";

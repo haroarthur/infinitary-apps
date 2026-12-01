@@ -4027,6 +4027,10 @@
 "settingsPanelsTop" = "위";
 "settingsPanelsWaitsForKnowledge" = "지식이 생기면 나타나요";
 "settingsPanelsWaitsForRule" = "규칙을 저장하면 나타나요";
+"settingsPersonalResourcesDoneOff" = "전역 지침과 스킬 꺼짐";
+"settingsPersonalResourcesDoneOn" = "전역 지침과 스킬 켜짐";
+"settingsPersonalSkillNotOffered" = "%1$@ 스킬을 선원에게 제공하지 않아요";
+"settingsPersonalSkillOffered" = "%1$@ 스킬을 선원에게 제공해요";
 "settingsPersonalSkillsEmpty" = "개인 스킬이 없어요. 스킬 폴더나 에이전트 플러그인에 있는 스킬이 여기에 나타나요.";
 "settingsPersonalSkillsFolders" = "스킬 폴더";
 "settingsPersonalSkillsLabel" = "선원에게 제공할 스킬";

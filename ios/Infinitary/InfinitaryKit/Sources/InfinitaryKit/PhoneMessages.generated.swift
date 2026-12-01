@@ -4195,6 +4195,10 @@ public enum PhoneMessages {
     public static func `settingsPanelsTop`() -> String { PhoneWords.format("settingsPanelsTop", []) }
     public static func `settingsPanelsWaitsForKnowledge`() -> String { PhoneWords.format("settingsPanelsWaitsForKnowledge", []) }
     public static func `settingsPanelsWaitsForRule`() -> String { PhoneWords.format("settingsPanelsWaitsForRule", []) }
+    public static func `settingsPersonalResourcesDoneOff`() -> String { PhoneWords.format("settingsPersonalResourcesDoneOff", []) }
+    public static func `settingsPersonalResourcesDoneOn`() -> String { PhoneWords.format("settingsPersonalResourcesDoneOn", []) }
+    public static func `settingsPersonalSkillNotOffered`(`name`: String) -> String { PhoneWords.format("settingsPersonalSkillNotOffered", [`name`]) }
+    public static func `settingsPersonalSkillOffered`(`name`: String) -> String { PhoneWords.format("settingsPersonalSkillOffered", [`name`]) }
     public static func `settingsPersonalSkillsEmpty`() -> String { PhoneWords.format("settingsPersonalSkillsEmpty", []) }
     public static func `settingsPersonalSkillsFolders`() -> String { PhoneWords.format("settingsPersonalSkillsFolders", []) }
     public static func `settingsPersonalSkillsLabel`() -> String { PhoneWords.format("settingsPersonalSkillsLabel", []) }
@@ -9548,6 +9552,10 @@ extension PhoneWords {
         "settingsPanelsTop": [],
         "settingsPanelsWaitsForKnowledge": [],
         "settingsPanelsWaitsForRule": [],
+        "settingsPersonalResourcesDoneOff": [],
+        "settingsPersonalResourcesDoneOn": [],
+        "settingsPersonalSkillNotOffered": ["name"],
+        "settingsPersonalSkillOffered": ["name"],
         "settingsPersonalSkillsEmpty": [],
         "settingsPersonalSkillsFolders": [],
         "settingsPersonalSkillsLabel": [],
