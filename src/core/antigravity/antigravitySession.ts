@@ -10,6 +10,7 @@ import { hostEnv, withTaskShell } from "../hostEnv";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { stageRunbookSkills } from "../runbooks/runbooks";
 import {
+  hiddenPersonalSkills,
   PERSONAL_RESOURCE_RULES,
   personalInstructionsText,
   personalResources,
@@ -941,7 +942,12 @@ export class AntigravitySession implements ModelSession {
     }
     const projectSkills = projectSkillFolders(this.spec.cwd);
     const personal = this.spec.personalResources
-      ? personalResources(this.deps.home, new Set(projectSkills.map((skill) => skill.name)))
+      ? personalResources(
+          this.deps.home,
+          new Set(projectSkills.map((skill) => skill.name)),
+          undefined,
+          hiddenPersonalSkills(this.spec),
+        )
       : undefined;
     if (personal) {
       parts.push(

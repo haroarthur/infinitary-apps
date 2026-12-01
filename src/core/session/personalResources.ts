@@ -3,6 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
+import { type PersonalSkillView, personalSkillKey } from "@shared/personalSkills";
 import {
   type ClaudePlugin,
   type EnabledClaudePlugins,
@@ -65,6 +66,9 @@ export function personalResources(
   excluded: ReadonlySet<string> = new Set(),
   // Unknown is never on: a caller that read no setting serves no plugin.
   source: PersonalPluginSource = { enabled: undefined },
+  // The skills the person turned off, by `personalSkillKey`: left out here,
+  // before the cap, so a turned-off skill never takes a listed one's place.
+  hidden: ReadonlySet<string> = new Set(),
 ): PersonalResources {
   let instructions: ProjectInstructions | undefined;
   for (const name of PERSONAL_INSTRUCTION_FILES) {
@@ -79,7 +83,10 @@ export function personalResources(
     // The skill `infinitary-axi setup` writes is the person's own: it points
     // their agents at a command that reads Infinitary as them, so it stays in
     // their folder and is never handed to a crewmate.
-    .filter((skill) => skill.name !== INFINITARY_COMMAND && !excluded.has(skill.name))
+    .filter(
+      (skill) =>
+        skill.name !== INFINITARY_COMMAND && !excluded.has(skill.name) && !hidden.has(skill.name),
+    )
     .slice(0, 256)
     .flatMap((skill) => {
       const content = read(join(skill.dir, "SKILL.md"));
@@ -92,7 +99,7 @@ export function personalResources(
     "kept" in source ? keptClaudePlugins(home) : turnedOnClaudePlugins(home, source.enabled)
   ).flatMap((plugin) => {
     const own = plugin.skills.flatMap((skill) => {
-      if (taken.has(skill.name)) return [];
+      if (taken.has(skill.name) || hidden.has(personalSkillKey(skill.name, plugin.id))) return [];
       const content = read(join(skill.dir, "SKILL.md"));
       if (content === undefined) return [];
       taken.add(skill.name);
@@ -123,6 +130,40 @@ export function personalResources(
       ),
     },
   };
+}
+
+/**
+ * The turned-off list a session carries, as the reader takes it: the one
+ * place every provider's open and its reopen check read it, so the digest
+ * they compare is made from the same skills.
+ */
+export function hiddenPersonalSkills(spec: {
+  personalSkillsHidden?: readonly string[];
+}): ReadonlySet<string> {
+  return new Set(spec.personalSkillsHidden);
+}
+
+/**
+ * Every skill the reader would offer with the switch on and nothing turned
+ * off, each with whether the turned-off list leaves it on: what Settings lists.
+ */
+export function personalSkillViews(
+  home: string,
+  source: PersonalPluginSource,
+  hidden: ReadonlySet<string>,
+): PersonalSkillView[] {
+  const all = personalResources(home, new Set(), source);
+  return [
+    ...all.skills.map(({ name }) => ({ name, offered: !hidden.has(name) })),
+    ...all.plugins.flatMap((plugin) =>
+      plugin.skills.map(({ name }) => ({
+        name,
+        plugin: plugin.id,
+        pluginName: plugin.name,
+        offered: !hidden.has(personalSkillKey(name, plugin.id)),
+      })),
+    ),
+  ];
 }
 
 export const PERSONAL_RESOURCE_RULES =

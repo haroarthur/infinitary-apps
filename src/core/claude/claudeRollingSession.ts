@@ -7,6 +7,7 @@ import { TICK_PERIOD_MS } from "../orchestrator/ticker";
 import { hostPlatform } from "../platform";
 import { outputCapErrorMessage, type SessionClock } from "../session/bounds";
 import {
+  hiddenPersonalSkills,
   type PersonalResourceDigests,
   personalPluginSource,
   personalResources,
@@ -352,6 +353,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
           this.spec.personalRoot ?? this.config.env.HOME,
           new Set(projectSkillFolders(this.spec.cwd).map((skill) => skill.name)),
           await personalPluginSource(this.spec.personalRoot),
+          hiddenPersonalSkills(this.spec),
         ).digests
       : undefined;
     if (JSON.stringify(previous) !== JSON.stringify(current)) this.renewFor(["instructions"]);
