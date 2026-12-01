@@ -157,6 +157,12 @@ export function cleanedBody(
 ): string {
   const doc = parseDocument(html);
   for (const tag of tagsOf(doc)) if (DROPPED.has(tag.name)) DomUtils.removeElement(tag);
+  // Whether a style's text is raw depends on the parser's context, and the browser
+  // may read the same text in another one (MathML), so no `<` may reach it.
+  for (const tag of tagsOf(doc))
+    if (tag.name === "style")
+      for (const node of tag.children)
+        if (node.type === "text") node.data = node.data.replaceAll("<", "\\3c ");
   for (const tag of tagsOf(doc)) {
     for (const name of Object.keys(tag.attribs))
       if (name.startsWith("on")) delete tag.attribs[name];

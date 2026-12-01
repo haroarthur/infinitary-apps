@@ -282,6 +282,12 @@ export async function exportShownCard(byButton: boolean): Promise<void> {
   if (button) focusWithRing(button);
 }
 
+/** Whether the head of the card with this id draws the line an export left. */
+export function exportLineShownOn(cardId: string | undefined): boolean {
+  const state = useCardExport.getState();
+  return (state.phase === "exported" || state.phase === "failed") && state.cardId === cardId;
+}
+
 /** Gives the head's meta line its place back. */
 export function closeCardExportNote(): void {
   useCardExport.setState({ phase: "idle" });

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { guardStrayFileDrops } from "../attachments/strayDrops";
-import { closeCardExportNote, useCardExport } from "../cards/cardExport";
+import { closeCardExportNote, exportLineShownOn } from "../cards/cardExport";
 import { closeCardFind, useCardFind } from "../cards/cardFind";
 import { markShellPainted } from "../design/reveals";
 import { CommandStoppedNotice } from "../devices/CommandStopped";
@@ -110,7 +110,7 @@ export function App() {
         // The line an export left in the head gives its place back the same way.
         if (
           store.view === "home" &&
-          ["exported", "failed"].includes(useCardExport.getState().phase) &&
+          exportLineShownOn(shownEntry(store)?.id) &&
           !event.defaultPrevented &&
           !event.isComposing &&
           !store.recording

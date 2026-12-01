@@ -8,6 +8,9 @@ const INTEGRATION_SIGN_IN = {
   prefix: "",
 } as const;
 
+// i18n-exempt: only the fallback reason; the export line around it comes from the catalog
+const CARD_EXPORT = { fallback: "Could not read or write a file.", prefix: "" } as const;
+
 const PROJECT_CHANGE = {
   fallback: "Could not save this project change. Please try again.",
   prefix: "",
@@ -105,6 +108,9 @@ export const REQUEST_COPY = {
   },
   "inf:cards:act": { fallback: "Could not use this choice. Please try again.", prefix: "" },
   "inf:cards:reply": { fallback: "Could not send this reply. Please try again.", prefix: "" },
+  "inf:cards:export-html": CARD_EXPORT,
+  "inf:cards:media": CARD_EXPORT,
+  "inf:cards:picture": CARD_EXPORT,
   "inf:cards:save-file": { fallback: "Could not save this file. Please try again.", prefix: "" },
   "inf:cards:save-files": { fallback: "Could not save these files. Please try again.", prefix: "" },
   "inf:quota:refresh": {

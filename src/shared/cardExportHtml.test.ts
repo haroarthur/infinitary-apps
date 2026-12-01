@@ -127,12 +127,27 @@ describe("a card exported as HTML", () => {
     ["<sc<script>ript>fetch('https://evil.example/')</sc</script>ript>", "script"],
     ["<ifr<noscript></noscript>ame src=https://evil.example/>", "iframe"],
     ["<svg><script>1</script><animate attributeName=href values=javascript:1 /></svg>", "script"],
+    [
+      '<math><annotation-xml><style><meta http-equiv=refresh content="0;url=https://evil.example/"></style></annotation-xml></math>',
+      "meta",
+    ],
+    [
+      '<math><mi><mglyph><style><meta http-equiv=refresh content="0;url=https://evil.example/"></style></mglyph></mi></math>',
+      "meta",
+    ],
+    [
+      '<math><mtext><malignmark><style><meta http-equiv=refresh content="0;url=https://evil.example/"></style></malignmark></mtext></math>',
+      "meta",
+    ],
   ])("never lets %s come out as a live %s", (attack, name) => {
     const html = buildCardExportHtml(input({ bodyHtml: attack }));
     const inside = (n: string) =>
       DomUtils.findAll((node) => node.name === n, all(html, "main")[0]?.children ?? []);
     expect(inside(name)).toHaveLength(0);
     expect(inside("animate")).toHaveLength(0);
+    // A browser may read a style's text in another parser context than ours, so the
+    // text itself must hold no tag.
+    expect(html).not.toMatch(/<meta[^>]*refresh/i);
     expect(
       DomUtils.findAll((node) => "http-equiv" in node.attribs, doc(html).children).filter(
         (node) => node.attribs["http-equiv"] !== "Content-Security-Policy",

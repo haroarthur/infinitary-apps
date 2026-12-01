@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
+import { MAXIMIZE_LABEL, RESTORE_LABEL } from "../../src/renderer/src/design/cards/cardSizeWords";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
@@ -39,7 +40,10 @@ const ATTACK_BODY = `<p>Words stay: <code>let one = 1;</code></p>
 <me<audio></audio>ta http-equiv=refresh content="0;url=https://evil.example/second">
 <sc<script>ript>fetch("https://evil.example/script")</sc</script>ript>
 <ifr<noscript></noscript>ame src="https://evil.example/frame">
-<img src="https://evil.example/pixel.png" onerror="fetch('https://evil.example/error')">`;
+<img src="https://evil.example/pixel.png" onerror="fetch('https://evil.example/error')">
+<math><annotation-xml><style><meta http-equiv=refresh content="0;url=https://evil.example/annotation"></style></annotation-xml></math>
+<math><mi><mglyph><style><meta http-equiv=refresh content="0;url=https://evil.example/mglyph"></style></mglyph></mi></math>
+<math><mtext><malignmark><style><meta http-equiv=refresh content="0;url=https://evil.example/malignmark"></style></malignmark></mtext></math>`;
 const PAST_TITLE = "Name the export button";
 const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 
@@ -271,6 +275,20 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(attacked.page.scripts).toBe(0);
       expect(attacked.page.refresh).toBe(0);
       expect(attacked.page.code).toBe("let one = 1;");
+    });
+
+    await test.step("an export line left on one card does not take the Escape another card needs", async () => {
+      await showCard(page, ATTACK_TITLE);
+      await answerDialog(app, { filePath: join(out, "left-behind.html") });
+      await exportButton(page).click();
+      await expect(exportNote(page)).toContainText("left-behind.html");
+      await page.evaluate(() => window.infinitary.cards.showPast("card-export-past"));
+      const past = page.locator('[data-past-card="card-export-past"]');
+      await expect(past).toBeVisible();
+      await expect(exportNote(page)).toHaveCount(0);
+      // The line belongs to the card it was written on; the first Escape here puts this card away.
+      await page.keyboard.press("Escape");
+      await expect(past).toHaveCount(0);
     });
 
     await test.step("a past card exports with the choice it ended on", async () => {
