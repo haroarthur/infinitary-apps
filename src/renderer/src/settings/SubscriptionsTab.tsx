@@ -37,6 +37,7 @@ import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./General
 import { ModelsSection } from "./ModelsSection";
 import { checkModels, offersModelCheck, useModelChecks } from "./modelChecks";
 import { PolicyLockedLine, PolicyLockedValue, useManagedPolicy } from "./policyLock";
+import { PersonalSkillsList } from "./PersonalSkillsList";
 import { SummaryPointRow } from "./SummaryPointRow";
 import { ROW_GAP, SECTION_GAP, SettingError } from "./settingRows";
 import { PERSONAL_RESOURCES_WORDS } from "./subscriptionsWords";
@@ -868,6 +869,7 @@ export function SubscriptionsTab() {
                   )
                 }
               />
+              {!personalOff && personalSave.value === true && <PersonalSkillsList />}
             </>
           }
         />

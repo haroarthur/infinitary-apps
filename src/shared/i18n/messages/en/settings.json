@@ -1,13 +1,13 @@
 {
   "settingsAccountsCount": {
-    "plural": "count",
     "one": "{count} account",
-    "other": "{count} accounts"
+    "other": "{count} accounts",
+    "plural": "count"
   },
   "settingsAccountsWaiting": {
-    "plural": "count",
     "one": "{accounts} · {count} needs a sign-in",
-    "other": "{accounts} · {count} need a sign-in"
+    "other": "{accounts} · {count} need a sign-in",
+    "plural": "count"
   },
   "settingsAddProjectAdd": "Add",
   "settingsAddProjectAddFolder": "Add folder",
@@ -215,22 +215,22 @@
   "settingsAutomationReviewSendsEvents": "This prompt and a short summary of each event go to your AI subscription and stay in your first mate's conversation. Nothing else gets new access.",
   "settingsAutomationRunCatchingUp": "Planned {planned}, sent {sent}, catching up after the app was closed",
   "settingsAutomationRunCatchingUpMissed": {
-    "plural": "count",
     "one": "Planned {planned}, sent {sent}, catching up {count} missed run",
-    "other": "Planned {planned}, sent {sent}, catching up {count} missed runs"
+    "other": "Planned {planned}, sent {sent}, catching up {count} missed runs",
+    "plural": "count"
   },
   "settingsAutomationRunEvents": {
-    "plural": "count",
     "one": "{count} event, sent {sent}",
-    "other": "{count} events, sent {sent}"
+    "other": "{count} events, sent {sent}",
+    "plural": "count"
   },
   "settingsAutomationRunPlanned": "Planned {planned}, sent {sent}",
   "settingsAutomationRuns": "Runs",
   "settingsAutomationRunsEachTime": "Each time new events arrive.",
   "settingsAutomationRunsEachTimeLooks": {
-    "plural": "count",
     "one": "Each time new events arrive. Infinitary looks every minute.",
-    "other": "Each time new events arrive. Infinitary looks every {count} minutes."
+    "other": "Each time new events arrive. Infinitary looks every {count} minutes.",
+    "plural": "count"
   },
   "settingsAutomationSat": "Sat",
   "settingsAutomationSaturday": "Saturday",
@@ -488,16 +488,16 @@
   "settingsDevicesBringingWorkOf": "Bringing {projects}'s unmerged work to this computer…",
   "settingsDevicesCancel": "Cancel",
   "settingsDevicesCarryAsk": {
-    "plural": "count",
     "one": "Its task continues on {to}, from the last commit this computer brought home.",
-    "other": "Its {count} tasks continue on {to}, each from the last commit this computer brought home."
+    "other": "Its {count} tasks continue on {to}, each from the last commit this computer brought home.",
+    "plural": "count"
   },
   "settingsDevicesCarryAskNone": "No task runs on it now.",
   "settingsDevicesCarryConfirm": "Carry them on",
   "settingsDevicesCarryEarlier": {
-    "plural": "count",
     "one": "An earlier entry with this name and user is out of reach, with {count} task waiting.",
-    "other": "An earlier entry with this name and user is out of reach, with {count} tasks waiting."
+    "other": "An earlier entry with this name and user is out of reach, with {count} tasks waiting.",
+    "plural": "count"
   },
   "settingsDevicesCarryEarlierProjects": "An earlier entry with this name and user is out of reach, and projects still run on it.",
   "settingsDevicesCarryFailed": "Could not carry its tasks on. Please try again.",
@@ -650,21 +650,21 @@
   "settingsDevicesRemoveOnceUpdated": "Remove once it is updated",
   "settingsDevicesRemoveOtherFirstmate": "Remove {device}? It runs work for another first mate now.",
   "settingsDevicesRemoveRunsAfter": {
-    "plural": "count",
     "one": "{projects} runs on this computer after.",
-    "other": "{projects} run on this computer after."
+    "other": "{projects} run on this computer after.",
+    "plural": "count"
   },
   "settingsDevicesRemoveStaysThere": "Its unmerged work stays there. Nothing changes there for the other first mate.",
   "settingsDevicesRemoveStaysThereOn": "Its unmerged work on {projects} stays there. Nothing changes there for the other first mate.",
   "settingsDevicesRemoveTasksStop": {
-    "plural": "count",
     "one": "Its task stops. Infinitary then removes what it set up there, with its sign-ins.",
-    "other": "Its {count} tasks stop. Infinitary then removes what it set up there, with its sign-ins."
+    "other": "Its {count} tasks stop. Infinitary then removes what it set up there, with its sign-ins.",
+    "plural": "count"
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "plural": "count",
     "one": "Its task on {projects} stops. Infinitary then removes what it set up there, with its sign-ins.",
-    "other": "Its {count} tasks on {projects} stop. Infinitary then removes what it set up there, with its sign-ins."
+    "other": "Its {count} tasks on {projects} stop. Infinitary then removes what it set up there, with its sign-ins.",
+    "plural": "count"
   },
   "settingsDevicesRemoveUpdateIt": "Its unmerged work is still there. Update it, and its work comes to this computer before {device} is removed.",
   "settingsDevicesRemoveUpdateItOn": "Its unmerged work on {projects} is still there. Update it, and its work comes to this computer before {device} is removed.",
@@ -723,9 +723,9 @@
   "settingsDevicesStandbyAway": "Copy from {time}",
   "settingsDevicesStandbyAwayNone": "No copy yet",
   "settingsDevicesStandbyCatchingUp": {
-    "plural": "count",
     "one": "Copy catching up · {count} change",
-    "other": "Copy catching up · {count} changes"
+    "other": "Copy catching up · {count} changes",
+    "plural": "count"
   },
   "settingsDevicesStandbyClose": "Close",
   "settingsDevicesStandbyCopying": "Taking a full copy of your first mate",
@@ -773,14 +773,14 @@
   "settingsDevicesTakeoverAddress": "Last reported for takeover",
   "settingsDevicesTakesWorkOnly": "Takes work only",
   "settingsDevicesTasks": {
-    "plural": "count",
     "one": "{count} task",
-    "other": "{count} tasks"
+    "other": "{count} tasks",
+    "plural": "count"
   },
   "settingsDevicesTasksWait": {
-    "plural": "count",
     "one": "Its task waits until it is back.",
-    "other": "Its {count} tasks wait until it is back."
+    "other": "Its {count} tasks wait until it is back.",
+    "plural": "count"
   },
   "settingsDevicesThisComputerAlone": "This computer",
   "settingsDevicesThisComputerAloneDetail": "Your other devices show once {name} answers.",
@@ -791,9 +791,9 @@
   "settingsDevicesUpdateFailed": "Could not update Infinitary there.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "plural": "count",
     "one": "{count} computer",
-    "other": "{count} computers"
+    "other": "{count} computers",
+    "plural": "count"
   },
   "settingsDevicesWaysCopyCommand": "Copy a command",
   "settingsDevicesWaysCopyLink": "Copy a link",
@@ -904,14 +904,14 @@
   "settingsGeneralKeptFilesDescription": "A crewmate's evidence, temporary folder and scratch, counted from each task's close. A longer time moves them into a Kept working files folder, apart from the task's record. Files already deleted cannot come back.",
   "settingsGeneralKeptFilesForever": "Until I remove them",
   "settingsGeneralKeptFilesHeld": {
-    "plural": "count",
     "one": "Kept now: {size} from {count} task.",
-    "other": "Kept now: {size} from {count} tasks."
+    "other": "Kept now: {size} from {count} tasks.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "plural": "count",
     "one": "On {computer}: {size} from {count} task.",
-    "other": "On {computer}: {size} from {count} tasks."
+    "other": "On {computer}: {size} from {count} tasks.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesKeep": "Keep them",
   "settingsGeneralKeptFilesLength": "How long to keep working files",
@@ -921,9 +921,9 @@
   "settingsGeneralKeptFilesRemoveQuestion": "Delete every kept working file for good?",
   "settingsGeneralKeptFilesShorterConfirm": "Delete and save",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "plural": "count",
     "one": "{length} deletes the kept files of {count} task now, for good.",
-    "other": "{length} deletes the kept files of {count} tasks now, for good."
+    "other": "{length} deletes the kept files of {count} tasks now, for good.",
+    "plural": "count"
   },
   "settingsGeneralKeptFilesWeek": "A week",
   "settingsGeneralKeptFilesYear": "A year",
@@ -951,9 +951,9 @@
   "settingsGeneralResetKeeps": "Projects in your own folders keep every file and commit. To clear tasks only, use Purge task data.",
   "settingsGeneralResetKeptFiles": "Kept working files of closed tasks, {size}, go too.",
   "settingsGeneralResetOpenTasks": {
-    "plural": "count",
     "one": "{count} open task stops.",
-    "other": "{count} open tasks stop."
+    "other": "{count} open tasks stop.",
+    "plural": "count"
   },
   "settingsGeneralResetQuestion": "Reset Infinitary on this computer?",
   "settingsGeneralResetQuestionBoth": "Reset Infinitary on {home} and this computer?",
@@ -964,17 +964,17 @@
   "settingsGeneralStartAtLogin": "Start at login",
   "settingsGeneralStartAtLoginDescription": "Launch Infinitary when you sign in.",
   "settingsGeneralTasksPurged": {
-    "plural": "count",
     "one": "{count} task purged.",
-    "other": "{count} tasks purged."
+    "other": "{count} tasks purged.",
+    "plural": "count"
   },
   "settingsGeneralYourPanels": "Your panels",
   "settingsGeneralYourPanelsOn": "The panels your first mate built for you and the ones you added. Off takes them all down until you turn them back on.",
   "settingsGeneralYourPanelsSafeMode": "Turned off after the app closed twice just after starting. Turn them back on when you are ready.",
   "settingsIntegrationsActionCount": {
-    "plural": "count",
     "one": "{count} action",
-    "other": "{count} actions"
+    "other": "{count} actions",
+    "plural": "count"
   },
   "settingsIntegrationsActionsLabel": "{name} actions",
   "settingsIntegrationsAs": "as {account}",
@@ -1211,6 +1211,9 @@
   "settingsPanelsWaitsForKnowledge": "Shows once there is knowledge",
   "settingsPanelsWaitsForRule": "Shows when a rule is saved",
   "settingsPersonalResourcesPolicyRefused": "Your organization's policy turns off global instructions and skills on this computer, so they stay off.",
+  "settingsPersonalSkillsEmpty": "No personal skills found. Skills in your skill folders or agent plugins appear here.",
+  "settingsPersonalSkillsFolders": "Skill folders",
+  "settingsPersonalSkillsLabel": "Skills offered to crewmates",
   "settingsPhoneAccountsThere": "Sign-ins stay on {home}. Add, pause or remove an account there.",
   "settingsPhoneAutomationLead": "Prompts your first mate gets on a schedule.",
   "settingsPhoneAutomationsThere": "To make, change or delete an automation, open Settings → Automation on {home}.",
@@ -1221,9 +1224,9 @@
   "settingsPhoneNoAutomations": "No automations yet. Make one on {home}, or tell your first mate what to run and when.",
   "settingsPhoneNoProjects": "No projects yet. Add one in Settings → Projects on {home}.",
   "settingsPhonePauseAllAsk": {
-    "plural": "count",
     "one": "Pause the {count} automation that runs?",
-    "other": "Pause all {count} automations that run?"
+    "other": "Pause all {count} automations that run?",
+    "plural": "count"
   },
   "settingsPhoneProjectsThere": "To add or remove a project, or change its folder, open Settings → Projects on {home}.",
   "settingsPhoneRunbooksLead": "Guidance your first mate and crew follow. Turn one off to work without it.",
@@ -1329,33 +1332,33 @@
   "settingsProjectsBatchGap": "When a batch starts",
   "settingsProjectsBatchGapDescription": "A longer time between batches puts more approved changes in each one, so their checks run less often. A held batch's repair never waits.",
   "settingsProjectsBatchGapHours": {
-    "plural": "count",
     "one": "At most every hour",
-    "other": "At most every {count} hours"
+    "other": "At most every {count} hours",
+    "plural": "count"
   },
   "settingsProjectsBatchGapMinutes": {
-    "plural": "count",
     "one": "At most every minute",
-    "other": "At most every {count} minutes"
+    "other": "At most every {count} minutes",
+    "plural": "count"
   },
   "settingsProjectsBatchGapNow": "As soon as a change is approved",
   "settingsProjectsBatchGapPaused": "You paused new batches at {time}. The Batches panel starts or resumes them.",
   "settingsProjectsBatchHeld": "Batch held",
   "settingsProjectsBatchHeldChecks": {
-    "plural": "count",
     "one": "Held since {since}: {checks} failed, so one approved change waits. Changes you approve meanwhile wait in line behind it.",
-    "other": "Held since {since}: {checks} failed, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it."
+    "other": "Held since {since}: {checks} failed, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "plural": "count",
     "one": "Held since {since}: its checks failed, so one approved change waits. Changes you approve meanwhile wait in line behind it.",
-    "other": "Held since {since}: its checks failed, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it."
+    "other": "Held since {since}: its checks failed, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldNoWay": "Held since {since}: this project allows no merge that keeps one commit for each change. Allow rebase merges or merge commits where the project lives, then try again.",
   "settingsProjectsBatchHeldNotCarried": {
-    "plural": "count",
     "one": "Held since {since}: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.",
-    "other": "Held since {since}: a change could not be carried, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it."
+    "other": "Held since {since}: a change could not be carried, so {count} approved changes wait. Changes you approve meanwhile wait in line behind it.",
+    "plural": "count"
   },
   "settingsProjectsBatchHeldRefused": "Held since {since}: the merge was refused where the project lives: {detail}",
   "settingsProjectsBatchHeldRules": "Held since {since}: its checks passed, and a rule where the project lives holds it, such as a required review. It merges by itself once that rule lets it through.",
@@ -1397,9 +1400,9 @@
   "settingsProjectsBatchReviewFix": "Review the fix",
   "settingsProjectsBatchSendBack": "Send back with a reason",
   "settingsProjectsBatchSentBack": {
-    "plural": "count",
     "one": "Sent one change back. The rest of the batch is combined again.",
-    "other": "Sent {count} changes back. The rest of the batch is combined again."
+    "other": "Sent {count} changes back. The rest of the batch is combined again.",
+    "plural": "count"
   },
   "settingsProjectsBatchTryAgain": "Try again",
   "settingsProjectsBatchTryAgainEffect": "Try again combines the batch again and runs every check over.",
@@ -1419,9 +1422,9 @@
   "settingsProjectsCostOwn": "Own amount",
   "settingsProjectsCostTitle": "Cost limit",
   "settingsProjectsCount": {
-    "plural": "count",
     "one": "{count} project",
-    "other": "{count} projects"
+    "other": "{count} projects",
+    "plural": "count"
   },
   "settingsProjectsDecisionCards": "Decision cards",
   "settingsProjectsDecisionCardsAsk": "Ask me",
@@ -1481,9 +1484,9 @@
   "settingsProjectsRemoving": "Removing...",
   "settingsProjectsRepositoriesLabel": "Repositories",
   "settingsProjectsRepositoryCount": {
-    "plural": "count",
     "one": "{count} repository",
-    "other": "{count} repositories"
+    "other": "{count} repositories",
+    "plural": "count"
   },
   "settingsProjectsRequireChecks": "Require pull request checks",
   "settingsProjectsRequireChecksFound": "Off since {date}, when the crewmate of {task} found no checks.",
@@ -1516,14 +1519,14 @@
   "settingsProjectsTagsCheck": "Check existing tasks",
   "settingsProjectsTagsCheckAll": "Every task",
   "settingsProjectsTagsCheckCost": {
-    "plural": "count",
     "one": "One request, answered by {answerer}.",
-    "other": "{count} requests, one per task, answered by {answerer}."
+    "other": "{count} requests, one per task, answered by {answerer}.",
+    "plural": "count"
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "plural": "count",
     "one": "One request, answered by your own models.",
-    "other": "{count} requests, one per task, answered by your own models."
+    "other": "{count} requests, one per task, answered by your own models.",
+    "plural": "count"
   },
   "settingsProjectsTagsCheckElsewhere": "A check of {project}'s tasks is under way. Stop it or let it finish to check this project.",
   "settingsProjectsTagsCheckNamed": "Check existing tasks for {name}",
@@ -1531,9 +1534,9 @@
   "settingsProjectsTagsCheckNotNow": "Not now",
   "settingsProjectsTagsCheckOpen": "Open tasks",
   "settingsProjectsTagsCheckProgress": {
-    "plural": "total",
     "one": "Checked {done} of {total} task",
-    "other": "Checked {done} of {total} tasks"
+    "other": "Checked {done} of {total} tasks",
+    "plural": "total"
   },
   "settingsProjectsTagsCheckReach": "Which tasks",
   "settingsProjectsTagsCheckStart": "Start",
@@ -1552,9 +1555,9 @@
   "settingsProjectsTagsRemove": "Remove",
   "settingsProjectsTagsRemoveNamed": "Remove {name}",
   "settingsProjectsTagsRemoveQuestion": {
-    "plural": "count",
     "one": "Remove {name}? It comes off the {count} task that carries it.",
-    "other": "Remove {name}? It comes off the {count} tasks that carry it."
+    "other": "Remove {name}? It comes off the {count} tasks that carry it.",
+    "plural": "count"
   },
   "settingsProjectsTagsRemoveQuestionNone": "Remove {name}? No task carries it.",
   "settingsProjectsTagsSave": "Save",
@@ -1567,9 +1570,9 @@
   "settingsProjectsTagsSuggestUnknown": "This project is gone, so nothing was sent.",
   "settingsProjectsTagsSuggestWords": "Suggest tags for {project}",
   "settingsProjectsTagsTasks": {
-    "plural": "count",
     "one": "{count} task",
-    "other": "{count} tasks"
+    "other": "{count} tasks",
+    "plural": "count"
   },
   "settingsProjectsTasksLabel": "Tasks",
   "settingsProjectsWorkingBranch": "Working branch",
@@ -1864,21 +1867,21 @@
   "settingsSpendAddPrices": "Add prices",
   "settingsSpendModelNoPrice": "{model} has no price",
   "settingsSpendModelsNoPrice": {
-    "plural": "count",
     "one": "{count} model has no price",
-    "other": "{count} models have no price"
+    "other": "{count} models have no price",
+    "plural": "count"
   },
   "settingsSpendMonth": "About {amount} this month, estimated",
   "settingsSpendNoCounts": {
-    "plural": "count",
     "one": "{count} reply reported no tokens",
-    "other": "{count} replies reported no tokens"
+    "other": "{count} replies reported no tokens",
+    "plural": "count"
   },
   "settingsSpendNoEstimate": "No estimate this month",
   "settingsSpendNoPrice": {
-    "plural": "count",
     "one": "{count} reply had no price",
-    "other": "{count} replies had no price"
+    "other": "{count} replies had no price",
+    "plural": "count"
   },
   "settingsSpendNothing": "Nothing recorded this month",
   "settingsSteppedDownKept": "This Mac keeps its own record of that time set aside, and nothing opens it again.",
@@ -2001,9 +2004,9 @@
   "settingsSubscriptionsRetrying": "Retrying...",
   "settingsSubscriptionsRowActions": "{account} actions",
   "settingsSubscriptionsSavedResets": {
-    "plural": "count",
     "one": "{count} saved reset · use it on {site}",
-    "other": "{count} saved resets · use one on {site}"
+    "other": "{count} saved resets · use one on {site}",
+    "plural": "count"
   },
   "settingsSubscriptionsSentThrough": "sent through {host}",
   "settingsSubscriptionsSignIn": "Sign in",
@@ -2021,9 +2024,9 @@
   "settingsSubscriptionsUseOnAll": "All projects",
   "settingsSubscriptionsUseOnCancel": "Cancel",
   "settingsSubscriptionsUseOnCount": {
-    "plural": "count",
     "one": "{count} project",
-    "other": "{count} projects"
+    "other": "{count} projects",
+    "plural": "count"
   },
   "settingsSubscriptionsUseOnLegend": "Use {account} on",
   "settingsSubscriptionsUseOnNone": "Choose at least one project",
@@ -2134,35 +2137,35 @@
   "settingsUsageCostMedian": "Median",
   "settingsUsageCostMiddleHalf": "Middle half",
   "settingsUsageCostMissingTokens": {
-    "plural": "count",
     "one": "{count} task that reported no tokens is left out.",
-    "other": "{count} tasks that reported no tokens are left out."
+    "other": "{count} tasks that reported no tokens are left out.",
+    "plural": "count"
   },
   "settingsUsageCostMissingUsd": {
-    "plural": "count",
     "one": "{count} task with no estimate is left out.",
-    "other": "{count} tasks with no estimate are left out."
+    "other": "{count} tasks with no estimate are left out.",
+    "plural": "count"
   },
   "settingsUsageCostNow": "Median now",
   "settingsUsageCostNowNote": {
-    "plural": "count",
     "one": "{count} task in the last {days} days",
-    "other": "{count} tasks in the last {days} days"
+    "other": "{count} tasks in the last {days} days",
+    "plural": "count"
   },
   "settingsUsageCostPicked": {
-    "plural": "count",
     "one": "{count} picked",
-    "other": "{count} picked"
+    "other": "{count} picked",
+    "plural": "count"
   },
   "settingsUsageCostPoint": {
-    "plural": "count",
     "one": "{when}: median {median}, middle half {low} – {high}, {count} task",
-    "other": "{when}: median {median}, middle half {low} – {high}, {count} tasks"
+    "other": "{when}: median {median}, middle half {low} – {high}, {count} tasks",
+    "plural": "count"
   },
   "settingsUsageCostPointTooFew": {
-    "plural": "count",
     "one": "{when}: {count} task, too few for a median (at least {least})",
-    "other": "{when}: {count} tasks, too few for a median (at least {least})"
+    "other": "{when}: {count} tasks, too few for a median (at least {least})",
+    "plural": "count"
   },
   "settingsUsageCostProjects": "Projects",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2341,14 +2344,14 @@
   "settingsUsageWrappedReading": "Reading your numbers…",
   "settingsUsageWrappedReset": "Reset numbers",
   "settingsUsageWrappedRoom": {
-    "plural": "count",
     "one": "{look} shows {count} number. Press it on the picture to change it.",
-    "other": "{look} shows {count} numbers. Press one on the picture to change it."
+    "other": "{look} shows {count} numbers. Press one on the picture to change it.",
+    "plural": "count"
   },
   "settingsUsageWrappedRoomOrbit": {
-    "plural": "count",
     "one": "{look} shows {count} number, and peak crew always leads. Press one on the picture to change it.",
-    "other": "{look} shows {count} numbers, and peak crew always leads. Press one on the picture to change it."
+    "other": "{look} shows {count} numbers, and peak crew always leads. Press one on the picture to change it.",
+    "plural": "count"
   },
   "settingsUsageWrappedSave": "Save picture…",
   "settingsUsageWrappedSaveFailed": "Couldn't save the picture. Try again.",

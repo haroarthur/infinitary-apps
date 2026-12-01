@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import {
   type ApprovalMode,
   allowedApprovalModes,
@@ -6,6 +7,11 @@ import {
 } from "@shared/approvalMode";
 import * as m from "@shared/i18n/messages.generated";
 import { PolicyLocked } from "@shared/managedPolicy";
+import {
+  type PersonalSkillChange,
+  type PersonalSkillView,
+  personalSkillKey,
+} from "@shared/personalSkills";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
 import {
   type SearchService,
@@ -15,9 +21,21 @@ import {
   type WebSearchView,
   webSearchView,
 } from "@shared/webSearch";
+import { readEnabledClaudePlugins } from "./claude/claudePlugins";
 import type { CoreServices } from "./coreServices";
 import { priceSteps } from "./models/priceSteps";
 import { modelLookup } from "./pi/modelRuntime";
+import { personalSkillViews } from "./session/personalResources";
+
+async function personalSkills(
+  services: Pick<CoreServices, "settings">,
+): Promise<PersonalSkillView[]> {
+  return personalSkillViews(
+    homedir(),
+    { enabled: await readEnabledClaudePlugins() },
+    new Set(services.settings.getPersonalSkillsHidden()),
+  );
+}
 
 /**
  * Settings' channels that only hand their arguments to one service and emit
@@ -67,6 +85,16 @@ export function plainSettingsChannels(
       // Turned on, the home's set goes to each computer in reach at once.
       if (enabled) void services.placed?.bringPersonal?.();
       return !personalOff() && services.settings.getPersonalResourcesEnabled();
+    },
+    "inf:settings:personal-skills:get": () => personalSkills(services),
+    "inf:settings:personal-skills:set": (change: PersonalSkillChange) => {
+      services.settings.setPersonalSkillHidden(
+        personalSkillKey(change.name, change.plugin),
+        !change.offered,
+      );
+      // The home's set changed, so each computer in reach is sent it at once.
+      if (services.settings.getPersonalResourcesEnabled()) void services.placed?.bringPersonal?.();
+      return personalSkills(services);
     },
     "inf:settings:cost-limit:get": () => services.costLimit.view(),
     "inf:settings:cost-limit:set": (limit: Parameters<CoreServices["costLimit"]["set"]>[0]) =>
