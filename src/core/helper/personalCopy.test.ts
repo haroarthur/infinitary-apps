@@ -183,8 +183,8 @@ describe("the personal set a computer keeps", () => {
     ]);
   });
 
-  // SCR-62's approved plan: a turned-off skill is never staged or sent, and the
-  // set's version moves so each computer is sent it once.
+  // A turned-off skill is never staged or sent, and the set's version moves so
+  // each computer is sent it once.
   it("leaves a turned-off skill's files out of the set and moves its version", async () => {
     const home = scratchDir("infinitary-personal-hidden-set-");
     for (const name of ["lavish", "vision"]) {

@@ -89,6 +89,13 @@ export function personalResources(
     break;
   }
   const folders = skillFolders([join(home, ".agents", "skills"), join(home, ".claude", "skills")]);
+  // A turned-off skill keeps holding its name, so the skill it shadows stays
+  // out too, as Settings, which lists with nothing turned off, shows it.
+  const taken = new Set([
+    ...excluded,
+    INFINITARY_COMMAND,
+    ...folders.filter((skill) => hidden.has(skill.name)).map((skill) => skill.name),
+  ]);
   const skills = folders
     // The skill `infinitary-axi setup` writes is the person's own: it points
     // their agents at a command that reads Infinitary as them, so it stays in
@@ -104,7 +111,7 @@ export function personalResources(
     });
   // A name already taken - the project's, the person's own skill folders,
   // an earlier plugin's - wins over a plugin's skill, on every provider.
-  const taken = new Set([...excluded, INFINITARY_COMMAND, ...skills.map((skill) => skill.name)]);
+  for (const skill of skills) taken.add(skill.name);
   const plugins = (
     "none" in source
       ? []
@@ -113,11 +120,13 @@ export function personalResources(
         : turnedOnClaudePlugins(home, source.enabled)
   ).flatMap((plugin) => {
     const own = plugin.skills.flatMap((skill) => {
-      if (taken.has(skill.name) || hidden.has(personalSkillKey(skill.name, plugin.id))) return [];
+      if (taken.has(skill.name)) return [];
       const content = read(join(skill.dir, "SKILL.md"));
       if (content === undefined) return [];
       taken.add(skill.name);
-      return [{ ...skill, digest: sha(content) }];
+      return hidden.has(personalSkillKey(skill.name, plugin.id))
+        ? []
+        : [{ ...skill, digest: sha(content) }];
     });
     return own.length > 0 ? [{ ...plugin, skills: own }] : [];
   });
