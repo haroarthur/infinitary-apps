@@ -562,6 +562,8 @@
 "cardExportDialogTitle" = "カードを書き出す";
 "cardExportFiles" = "ファイル";
 "cardExportFooter" = "Infinitary から書き出し";
+"cardExportPictures" = "画像";
+"cardExportVersion" = "%1$@の版";
 "cardFileInChange" = "変更に含まれる";
 "cardFileInFolder" = "フォルダ %1$@ に保存しました";
 "cardFileLabel" = "ファイル";
@@ -4963,9 +4965,10 @@
 "trayOpen" = "Infinitary を開く";
 "trayQuit" = "Infinitary を終了";
 "uiButtonPending" = "処理中...";
-"uiCardExportFailed" = "カードを書き出せませんでした。";
 "uiCardExportHtml" = "HTMLとして書き出す";
+"uiCardExportNotWritten" = "カードを書き込めませんでした: %1$@";
 "uiCardExportOpen" = "開く";
+"uiCardExportTooBig" = "カードが大きすぎて書き出せません。画像や録画を減らしてもう一度お試しください。";
 "uiCardExported" = "%1$@ として書き出しました";
 "uiCardExporting" = "書き出し中";
 "uiCardFind" = "このカード内を検索";

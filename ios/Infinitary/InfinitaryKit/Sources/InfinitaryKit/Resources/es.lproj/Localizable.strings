@@ -562,6 +562,8 @@
 "cardExportDialogTitle" = "Exportar tarjeta";
 "cardExportFiles" = "Archivos";
 "cardExportFooter" = "Exportada desde Infinitary";
+"cardExportPictures" = "Imágenes";
+"cardExportVersion" = "Versión del %1$@";
 "cardFileInChange" = "en el cambio";
 "cardFileInFolder" = "guardado en la carpeta %1$@";
 "cardFileLabel" = "Archivo";
@@ -4963,9 +4965,10 @@
 "trayOpen" = "Abrir Infinitary";
 "trayQuit" = "Salir de Infinitary";
 "uiButtonPending" = "Trabajando...";
-"uiCardExportFailed" = "No se pudo exportar la tarjeta.";
 "uiCardExportHtml" = "Exportar como HTML";
+"uiCardExportNotWritten" = "No se pudo escribir la tarjeta: %1$@";
 "uiCardExportOpen" = "Abrir";
+"uiCardExportTooBig" = "La tarjeta es demasiado grande para exportarla. Quita algunas imágenes o grabaciones e inténtalo de nuevo.";
 "uiCardExported" = "Exportada como %1$@";
 "uiCardExporting" = "Exportando";
 "uiCardFind" = "Buscar en esta tarjeta";

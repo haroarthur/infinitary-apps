@@ -562,6 +562,8 @@
 "cardExportDialogTitle" = "카드 내보내기";
 "cardExportFiles" = "파일";
 "cardExportFooter" = "Infinitary에서 내보냄";
+"cardExportPictures" = "그림";
+"cardExportVersion" = "%1$@ 버전";
 "cardFileInChange" = "변경에 포함됨";
 "cardFileInFolder" = "%1$@ 폴더에 저장됨";
 "cardFileLabel" = "파일";
@@ -4965,9 +4967,10 @@
 "trayOpen" = "Infinitary 열기";
 "trayQuit" = "Infinitary 종료";
 "uiButtonPending" = "처리 중...";
-"uiCardExportFailed" = "카드를 내보낼 수 없었어요.";
 "uiCardExportHtml" = "HTML로 내보내기";
+"uiCardExportNotWritten" = "카드를 쓰지 못했습니다: %1$@";
 "uiCardExportOpen" = "열기";
+"uiCardExportTooBig" = "카드가 너무 커서 내보낼 수 없습니다. 그림이나 녹화를 줄이고 다시 시도하세요.";
 "uiCardExported" = "%1$@(으)로 내보냈어요";
 "uiCardExporting" = "내보내는 중";
 "uiCardFind" = "이 카드에서 찾기";

@@ -285,7 +285,7 @@ One Escape, or Close, closes the field back into the magnifying glass, clears th
 
 **Export as HTML.**
 A decision, a note, an attention card and a past card carry an `IconButton` first in the corner, before the magnifying glass, with a page and an upward arrow (a 24-unit, 1.5 stroke icon of our own), labelled `Export as HTML`, with its installed key hint (default ⇧⌘E); a task's record, its other tabs, a panel's card and the conversation carry none.
-Pressed, it opens the system's save dialog; once a file is written the head's meta line gives its place to `Exported as <name>` in `--font-mono` at `--text-xs` and a ghost `Open` button, which goes after eight seconds, on Escape or on a press outside, and stays while the pointer or focus is on it.
+Pressed, it opens the system's save dialog; once a file is written the head's meta line gives its place to `Exported as <name>` in `--font-mono` at `--text-xs` and a ghost `Open` button, which goes after eight seconds, on Escape or on a press outside, and stays while the pointer or focus is on it; a failure reads its reason there until the next press.
 While the dialog is open the button is marked off, and focus comes back to it after a press (`docs/card-authoring.md`, "Exporting a card as HTML").
 
 **Maximize.**

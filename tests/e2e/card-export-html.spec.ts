@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { CardStore } from "../../src/core/storage/cardStore";
@@ -6,17 +6,17 @@ import { openDatabase } from "../../src/core/storage/db";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
+import { encodePng } from "./pictureFixtures";
 import { heroShot, regionShot } from "./pictures";
 import { showCard, shownEntry } from "./stack";
-import { focusOn, pressKey, pressWindowKey } from "./windowKeys";
+import { focusOn, pressWindowKey } from "./windowKeys";
 
 /**
- * Export as HTML (the captain's ask, INA-11: "export decision cards and their
- * rendered content as standalone HTML files"; docs/card-authoring.md,
- * "Exporting a card as HTML"): a button first in the card's corner and
- * ⇧⌘E write the shown card as one file where the system's save dialog says,
- * a past card exports with the choice it ended on, and the file opens with
- * nothing to run and nothing to fetch.
+ * Export as HTML (docs/card-authoring.md, "Exporting a card as HTML"): a
+ * button first in the card's corner and ⇧⌘E write the shown card as one file
+ * where the system's save dialog says, a past card exports with the choice it
+ * ended on, and the file opens with nothing to run and nothing to fetch, even
+ * from a body written to get past the cleaning.
  */
 
 const TITLE = "Which pages stay signed in";
@@ -30,7 +30,16 @@ const QUESTION = `<fieldset><legend>Which pages should stay signed in for later 
 <tr data-inf-option="redirects-only"><th>Only pages the site sent you through</th><td data-inf-level="high">pages you opened stay yours</td><td data-inf-level="high">every sign-in still works</td><td data-inf-level="medium">a medium change</td></tr>
 <tr data-inf-option="site-only"><th>The site only</th><td data-inf-level="high">nothing extra is kept</td><td data-inf-level="low">sign-in through another service breaks</td><td data-inf-level="high">a small change</td></tr>
 </table></fieldset>`;
-const BODY = `<p>Pick one. <a href="https://example.com/doc">The design note</a> explains each.</p>${QUESTION}`;
+const PICTURE_TASK = "export-task";
+const PICTURE = `${PICTURE_TASK}-${"d".repeat(32)}.png`;
+const BODY = `<p>Pick one. <a href="https://example.com/doc">The design note</a> explains each.</p><img src="app-frame://images/${PICTURE}" alt="The sign-in page">${QUESTION}`;
+const ATTACK_TITLE = "A body written to get past the cleaning";
+const ATTACK_BODY = `<p>Words stay: <code>let one = 1;</code></p>
+<me onx="1"ta http-equiv="refresh" content="0;url=https://evil.example/refresh">
+<me<audio></audio>ta http-equiv=refresh content="0;url=https://evil.example/second">
+<sc<script>ript>fetch("https://evil.example/script")</sc</script>ript>
+<ifr<noscript></noscript>ame src="https://evil.example/frame">
+<img src="https://evil.example/pixel.png" onerror="fetch('https://evil.example/error')">`;
 const PAST_TITLE = "Name the export button";
 const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
 
@@ -92,9 +101,27 @@ test("a card exports as one standalone file from its button and from the keyboar
       ],
     });
     store.resolve("card-export-past", "build");
+    store.upsert({
+      id: "card-export-attack",
+      author: "firstmate",
+      meta: "first mate",
+      priority: 20,
+      title: ATTACK_TITLE,
+      body: ATTACK_BODY,
+      status: "ready",
+      createdAt: Date.now(),
+      actions: [{ id: "go", label: "Approve", variant: "primary", default: true }],
+    });
   } finally {
     db.close();
   }
+  const folder = join(userDataDir, "crewmates", PICTURE_TASK, "cards");
+  mkdirSync(folder, { recursive: true });
+  // e2e-fixture: input -- Author the picture file the seeded card names, as a crewmate writes it.
+  writeFileSync(
+    join(folder, PICTURE),
+    encodePng(48, 24, (x) => (x < 24 ? [230, 80, 60] : [60, 110, 230])),
+  );
   const { app, page, close } = await launchApp({ userDataDir, withMockProvider: true });
   try {
     const out = scratchDir("infinitary-card-export-out-");
@@ -123,6 +150,9 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(html).toContain("data-inf-tradeoff-pick");
       expect(html).toContain(m.cardExportFooter());
       expect(html).not.toContain("<script");
+      expect(html).toMatch(/<img[^>]*src="data:image\/png;base64,[^"]+"/);
+      expect(html).toContain('alt="The sign-in page"');
+      expect(html).not.toContain("app-frame://");
       if (evidence) {
         await regionShot(
           shownEntry(page).locator("[data-card-surface]"),
@@ -145,19 +175,21 @@ test("a card exports as one standalone file from its button and from the keyboar
     await test.step("cancelling the dialog writes nothing and says nothing", async () => {
       await page.keyboard.press("Escape");
       await expect(exportNote(page)).toHaveCount(0);
-      const never = join(out, "never.html");
+      const before = readdirSync(out).sort();
       await answerDialog(app, { canceled: true });
       await exportButton(page).click();
       await expect(exportButton(page)).toBeEnabled();
       await expect(exportNote(page)).toHaveCount(0);
-      expect(existsSync(never)).toBe(false);
+      expect(readdirSync(out).sort()).toEqual(before);
     });
 
-    await test.step("Tab reaches the button and Enter exports; focus comes back to it", async () => {
+    await test.step("Shift+Tab from Find reaches the button and Enter exports; focus comes back to it", async () => {
       const file = join(out, "from-tab.html");
       await answerDialog(app, { filePath: file });
-      await focusOn(exportButton(page));
-      await pressKey(exportButton(page), "Enter");
+      await focusOn(shownEntry(page).locator("[data-card-corner] button").nth(1));
+      await page.keyboard.press("Shift+Tab");
+      await expect(exportButton(page)).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(exportNote(page)).toContainText("from-tab.html");
       await expect(exportButton(page)).toBeFocused();
       expect(readFileSync(file, "utf8")).toContain(TITLE);
@@ -172,44 +204,59 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(readFileSync(file, "utf8")).toContain(TITLE);
     });
 
-    await test.step("the file opens with nothing to run and nothing to fetch", async () => {
-      const file = join(out, "from-key.html");
-      const seen = await app.evaluate(
-        async ({ BrowserWindow, session }, { path, shots }) => {
-          const requests: string[] = [];
-          const partition = session.fromPartition(`export-check-${Date.now()}`);
-          partition.webRequest.onBeforeRequest((details, callback) => {
-            requests.push(details.url);
-            callback({});
-          });
-          const window = new BrowserWindow({
-            show: false,
-            width: 900,
-            height: 1000,
-            webPreferences: { session: partition, javascript: true, sandbox: true },
-          });
-          await window.loadFile(path);
-          const page = (await window.webContents.executeJavaScript(`({
-          scripts: document.scripts.length,
-          fontsLoaded: [...document.fonts].filter((face) => face.status === "loaded").length,
-          marks: document.querySelectorAll("[data-inf-tradeoff-pick]").length,
-          disabled: [...document.querySelectorAll("input, button")].every((c) => c.disabled),
-          width: document.querySelector("[data-export-card]").getBoundingClientRect().width,
-        })`)) as {
-            scripts: number;
-            fontsLoaded: number;
-            marks: number;
-            disabled: boolean;
-            width: number;
-          };
-          const picture = shots
-            ? (await window.webContents.capturePage()).toPNG().toString("base64")
-            : "";
-          window.destroy();
-          return { requests, page, picture };
-        },
-        { path: file, shots: Boolean(evidence) },
-      );
+    await test.step("the files open with nothing to run and nothing to fetch, the attack body's too", async () => {
+      await page.keyboard.press("Escape");
+      await showCard(page, ATTACK_TITLE);
+      const attackFile = join(out, "attack.html");
+      await answerDialog(app, { filePath: attackFile });
+      await exportButton(page).click();
+      await expect(exportNote(page)).toContainText("attack.html");
+      const check = (path: string, shots: boolean) =>
+        app.evaluate(
+          async ({ BrowserWindow, session }, { path, shots }) => {
+            const requests: string[] = [];
+            const partition = session.fromPartition(`export-check-${Date.now()}`);
+            partition.webRequest.onBeforeRequest((details, callback) => {
+              requests.push(details.url);
+              callback({});
+            });
+            const window = new BrowserWindow({
+              show: false,
+              width: 900,
+              height: 1000,
+              webPreferences: { session: partition, javascript: true, sandbox: true },
+            });
+            await window.loadFile(path);
+            // A refresh tag would move the page away from the file within a second.
+            await new Promise((done) => setTimeout(done, 1500));
+            const page = (await window.webContents.executeJavaScript(`({
+              url: location.href,
+              scripts: document.scripts.length,
+              fontsLoaded: [...document.fonts].filter((face) => face.status === "loaded").length,
+              marks: document.querySelectorAll("[data-inf-tradeoff-pick]").length,
+              disabled: [...document.querySelectorAll("input, button")].every((c) => c.disabled),
+              refresh: document.querySelectorAll("meta[http-equiv]:not([http-equiv='Content-Security-Policy'])").length,
+              code: document.querySelector("code")?.textContent ?? "",
+              width: document.querySelector("[data-export-card]").getBoundingClientRect().width,
+            })`)) as {
+              url: string;
+              scripts: number;
+              fontsLoaded: number;
+              marks: number;
+              disabled: boolean;
+              refresh: number;
+              code: string;
+              width: number;
+            };
+            const picture = shots
+              ? (await window.webContents.capturePage()).toPNG().toString("base64")
+              : "";
+            window.destroy();
+            return { requests, page, picture };
+          },
+          { path, shots },
+        );
+      const seen = await check(join(out, "from-key.html"), Boolean(evidence));
       if (evidence)
         writeFileSync(join(evidence, "export-file.png"), Buffer.from(seen.picture, "base64"));
       expect(seen.requests).toHaveLength(1);
@@ -218,6 +265,12 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(seen.page.marks).toBeGreaterThanOrEqual(3);
       expect(seen.page.disabled).toBe(true);
       expect(seen.page.fontsLoaded).toBeGreaterThan(0);
+      const attacked = await check(attackFile, false);
+      expect(attacked.requests).toHaveLength(1);
+      expect(attacked.page.url.startsWith("file://")).toBe(true);
+      expect(attacked.page.scripts).toBe(0);
+      expect(attacked.page.refresh).toBe(0);
+      expect(attacked.page.code).toBe("let one = 1;");
     });
 
     await test.step("a past card exports with the choice it ended on", async () => {
@@ -227,6 +280,10 @@ test("a card exports as one standalone file from its button and from the keyboar
       await answerDialog(app, { filePath: file });
       await exportButton(page).click();
       await expect(exportNote(page)).toContainText("past.html");
+      // Focus is on the button, and an Escape there gives the head its line back, not the card.
+      await page.keyboard.press("Escape");
+      await expect(exportNote(page)).toHaveCount(0);
+      await expect(page.locator('[data-past-card="card-export-past"]')).toBeVisible();
       const html = readFileSync(file, "utf8");
       expect(html).toContain(PAST_TITLE);
       expect(html).toMatch(/data-chosen[^>]*>Approve and build ✓/);

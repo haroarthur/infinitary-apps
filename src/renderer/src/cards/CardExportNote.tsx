@@ -19,9 +19,10 @@ const line: React.CSSProperties = {
 /**
  * What an export says in the head's meta line's place (design skill
  * `components/cards/ResponseCard.prompt.md`, "Export as HTML"): where the file
- * went, with Open, or why it was not written. It gives the place back on
- * Escape, a press elsewhere, or after eight seconds with neither the pointer
- * nor the focus on it.
+ * went, with Open, or why it was not written. A file's line gives the place
+ * back on Escape (from the line or anywhere in the window), a press
+ * elsewhere, or after eight seconds with neither the pointer nor the focus on
+ * it; a failure's reason stays until the next press of the button.
  */
 export function CardExportNote({
   state,
@@ -32,20 +33,21 @@ export function CardExportNote({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [held, setHeld] = useState(false);
+  const failed = state.phase === "failed";
   useEffect(() => {
-    if (held) return;
+    if (held || failed) return;
     const timer = setTimeout(closeCardExportNote, NOTE_MS);
     return () => clearTimeout(timer);
-  }, [held]);
+  }, [held, failed]);
   useEffect(() => {
+    if (failed) return;
     const away = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) closeCardExportNote();
     };
     window.addEventListener("pointerdown", away, true);
     return () => window.removeEventListener("pointerdown", away, true);
-  }, []);
-  const words =
-    state.phase === "exported" ? m.uiCardExported({ name: state.name }) : m.uiCardExportFailed();
+  }, [failed]);
+  const words = state.phase === "exported" ? m.uiCardExported({ name: state.name }) : state.reason;
   return (
     <span
       ref={ref}

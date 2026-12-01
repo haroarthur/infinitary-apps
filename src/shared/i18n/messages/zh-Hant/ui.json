@@ -1,8 +1,9 @@
 {
   "uiButtonPending": "處理中…",
-  "uiCardExportFailed": "無法匯出這張卡片。",
   "uiCardExportHtml": "匯出為 HTML",
+  "uiCardExportNotWritten": "無法寫入卡片:{reason}",
   "uiCardExportOpen": "打開",
+  "uiCardExportTooBig": "卡片太大,無法匯出。請移除一些圖片或錄影後再試。",
   "uiCardExported": "已匯出為 {name}",
   "uiCardExporting": "正在匯出",
   "uiCardFind": "在這張卡片中尋找",

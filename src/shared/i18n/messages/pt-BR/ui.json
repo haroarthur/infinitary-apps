@@ -1,8 +1,9 @@
 {
   "uiButtonPending": "Trabalhando...",
-  "uiCardExportFailed": "Não foi possível exportar o cartão.",
   "uiCardExportHtml": "Exportar como HTML",
+  "uiCardExportNotWritten": "Não foi possível gravar o cartão: {reason}",
   "uiCardExportOpen": "Abrir",
+  "uiCardExportTooBig": "O cartão é grande demais para exportar. Remova algumas imagens ou gravações e tente de novo.",
   "uiCardExported": "Exportado como {name}",
   "uiCardExporting": "Exportando",
   "uiCardFind": "Buscar neste cartão",

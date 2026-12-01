@@ -596,6 +596,8 @@ public enum PhoneMessages {
     public static func `cardExportDialogTitle`() -> String { PhoneWords.format("cardExportDialogTitle", []) }
     public static func `cardExportFiles`() -> String { PhoneWords.format("cardExportFiles", []) }
     public static func `cardExportFooter`() -> String { PhoneWords.format("cardExportFooter", []) }
+    public static func `cardExportPictures`() -> String { PhoneWords.format("cardExportPictures", []) }
+    public static func `cardExportVersion`(`time`: String) -> String { PhoneWords.format("cardExportVersion", [`time`]) }
     public static func `cardFileInChange`() -> String { PhoneWords.format("cardFileInChange", []) }
     public static func `cardFileInFolder`(`folder`: String) -> String { PhoneWords.format("cardFileInFolder", [`folder`]) }
     public static func `cardFileLabel`() -> String { PhoneWords.format("cardFileLabel", []) }
@@ -5153,9 +5155,10 @@ public enum PhoneMessages {
     public static func `trayOpen`() -> String { PhoneWords.format("trayOpen", []) }
     public static func `trayQuit`() -> String { PhoneWords.format("trayQuit", []) }
     public static func `uiButtonPending`() -> String { PhoneWords.format("uiButtonPending", []) }
-    public static func `uiCardExportFailed`() -> String { PhoneWords.format("uiCardExportFailed", []) }
     public static func `uiCardExportHtml`() -> String { PhoneWords.format("uiCardExportHtml", []) }
+    public static func `uiCardExportNotWritten`(`reason`: String) -> String { PhoneWords.format("uiCardExportNotWritten", [`reason`]) }
     public static func `uiCardExportOpen`() -> String { PhoneWords.format("uiCardExportOpen", []) }
+    public static func `uiCardExportTooBig`() -> String { PhoneWords.format("uiCardExportTooBig", []) }
     public static func `uiCardExported`(`name`: String) -> String { PhoneWords.format("uiCardExported", [`name`]) }
     public static func `uiCardExporting`() -> String { PhoneWords.format("uiCardExporting", []) }
     public static func `uiCardFind`() -> String { PhoneWords.format("uiCardFind", []) }
@@ -5958,6 +5961,8 @@ extension PhoneWords {
         "cardExportDialogTitle": [],
         "cardExportFiles": [],
         "cardExportFooter": [],
+        "cardExportPictures": [],
+        "cardExportVersion": ["time"],
         "cardFileInChange": [],
         "cardFileInFolder": ["folder"],
         "cardFileLabel": [],
@@ -10515,9 +10520,10 @@ extension PhoneWords {
         "trayOpen": [],
         "trayQuit": [],
         "uiButtonPending": [],
-        "uiCardExportFailed": [],
         "uiCardExportHtml": [],
+        "uiCardExportNotWritten": ["reason"],
         "uiCardExportOpen": [],
+        "uiCardExportTooBig": [],
         "uiCardExported": ["name"],
         "uiCardExporting": [],
         "uiCardFind": [],

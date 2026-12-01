@@ -562,6 +562,8 @@
 "cardExportDialogTitle" = "匯出卡片";
 "cardExportFiles" = "檔案";
 "cardExportFooter" = "從 Infinitary 匯出";
+"cardExportPictures" = "圖片";
+"cardExportVersion" = "%1$@ 的版本";
 "cardFileInChange" = "在這次變更中";
 "cardFileInFolder" = "已儲存到檔案夾 %1$@";
 "cardFileLabel" = "檔案";
@@ -4963,9 +4965,10 @@
 "trayOpen" = "開啟 Infinitary";
 "trayQuit" = "結束 Infinitary";
 "uiButtonPending" = "處理中…";
-"uiCardExportFailed" = "無法匯出這張卡片。";
 "uiCardExportHtml" = "匯出為 HTML";
+"uiCardExportNotWritten" = "無法寫入卡片:%1$@";
 "uiCardExportOpen" = "打開";
+"uiCardExportTooBig" = "卡片太大,無法匯出。請移除一些圖片或錄影後再試。";
 "uiCardExported" = "已匯出為 %1$@";
 "uiCardExporting" = "正在匯出";
 "uiCardFind" = "在這張卡片中尋找";

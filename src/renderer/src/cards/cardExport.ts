@@ -1,11 +1,25 @@
 import { fileSizeWords } from "@shared/attachments";
 import { buildCardExportHtml, type CardExportChoice } from "@shared/cardExportHtml";
-import { CARD_PICTURE_HOST, parseCardPictureFileName } from "@shared/cardPictures";
-import { type CardWidth, cardMetaWords, cardPresentation, type PastCard } from "@shared/cards";
+import { CARD_EXPORT_HTML_MAX } from "@shared/cardFiles";
+import {
+  CARD_MEDIA_HOST,
+  CARD_MEDIA_PIECE_BYTES,
+  CARD_PICTURE_HOST,
+  parseCardMediaFileName,
+  parseCardPictureFileName,
+} from "@shared/cardPictures";
+import {
+  type Card,
+  type CardWidth,
+  cardMetaWords,
+  cardPresentation,
+  type PastCard,
+} from "@shared/cards";
 import { APP_FRAME_SCHEME } from "@shared/csp";
 import { currentDirection, currentLanguage } from "@shared/i18n/current";
 import { formatDateTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { wordedCardText } from "@shared/i18n/said";
 import { frameFontUrl } from "@shared/plugins/frameDocument";
 import { wordedTitle } from "@shared/welcome";
 import { create } from "zustand";
@@ -17,6 +31,8 @@ import { focusWithRing } from "../design/focus";
 import colorsCss from "../design/tokens/colors.css?raw";
 import { frameFontFileNames } from "../plugins/frames/frameStylesheet";
 import { afterMergeStrip, stepsWaitForMerge } from "./afterMergeStrip";
+import { riskExportHtml } from "./cardExportRisk";
+import { requestedCardWidth } from "./cardGeometry";
 import { cardTaskOf } from "./cardTask";
 import { footerGroups } from "./footerGroups";
 import { cardBodyMarkup, cardStylesheet } from "./prototypeSrcdoc";
@@ -35,12 +51,9 @@ export type CardExportState =
   | { phase: "idle" }
   | { phase: "exporting"; cardId: string }
   | { phase: "exported"; cardId: string; name: string; path: string }
-  | { phase: "failed"; cardId: string };
+  | { phase: "failed"; cardId: string; reason: string };
 
 export const useCardExport = create<CardExportState>(() => ({ phase: "idle" }));
-
-/** The width each size of card is drawn at, in px (docs/card-authoring.md, "Card width"). */
-const WIDTHS: Record<CardWidth, number> = { regular: 560, wide: 800, full: 1040 };
 
 const FONT_FILES = import.meta.glob("../design/assets/fonts/*.woff2", {
   query: "?inline",
@@ -57,9 +70,13 @@ async function inlinedStyle(): Promise<string> {
   return style;
 }
 
-/** The light tokens of the stylesheet, which paper takes whatever the window's theme. */
+/**
+ * The light tokens of the stylesheet, which paper takes whatever the window's
+ * theme. The file's theme sits on `html` and on `body`, and the theme's own rule
+ * names both, so this must name both, a step more specific.
+ */
 function printTokens(): string {
-  return colorsCss.replaceAll('[data-theme="light"]', "html[data-theme]");
+  return colorsCss.replaceAll('[data-theme="light"]', ":is(html, body)[data-theme]");
 }
 
 const PICTURE_SOURCE = new RegExp(
@@ -79,6 +96,41 @@ async function pictureData(html: string): Promise<Record<string, string>> {
   return pictures;
 }
 
+const MEDIA_SOURCE = new RegExp(`${APP_FRAME_SCHEME}://${CARD_MEDIA_HOST}/[A-Za-z0-9._-]+`, "g");
+
+/** Each recording or sound the markup names, as the `data:` address of the file the home holds, read a piece at a time. */
+async function mediaData(html: string): Promise<Record<string, string>> {
+  const media: Record<string, string> = {};
+  for (const source of new Set(html.match(MEDIA_SOURCE) ?? [])) {
+    const name = source.slice(source.lastIndexOf("/") + 1);
+    if (!parseCardMediaFileName(name)) continue;
+    const pieces: Uint8Array[] = [];
+    let contentType = "";
+    for (let offset = 0, size = 1; offset < size; ) {
+      const piece = await window.infinitary.cards.media(name, offset, CARD_MEDIA_PIECE_BYTES);
+      contentType = piece.contentType;
+      size = piece.size;
+      const bytes = Uint8Array.from(atob(piece.data), (char) => char.charCodeAt(0));
+      if (!bytes.length) break;
+      pieces.push(bytes);
+      offset += bytes.length;
+    }
+    media[source] = `data:${contentType};base64,${await bytesBase64(pieces)}`;
+  }
+  return media;
+}
+
+/** The bytes as base64, through the platform's own reader so a large file never builds one huge string by hand. */
+async function bytesBase64(pieces: Uint8Array[]): Promise<string> {
+  const url = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(new Blob(pieces as BlobPart[]));
+  });
+  return url.slice(url.indexOf(",") + 1);
+}
+
 type Shown = {
   id: string;
   title: string;
@@ -92,6 +144,9 @@ type Shown = {
   choices: CardExportChoice[];
   answers: PastCard["answers"] | undefined;
   files: { name: string; size: string }[];
+  risk: Card["risk"];
+  /** When the version shown was written or, on a past card, ended. */
+  versionAt: number;
 };
 
 /** What the shown entry draws: a live card, or a past card read again. */
@@ -110,17 +165,19 @@ async function shownCard(): Promise<Shown | null> {
       meta: cardMetaWords(past.meta),
       model: past.model,
       body: past.body,
-      lead: afterMergeStrip(past.requiredActions, past.afterMerge, true),
+      lead: afterMergeStrip(past.requiredActions, past.afterMerge, stepsWaitForMerge(past)),
       width: past.width,
       choices: footerGroups(past.actions).flatMap((group) =>
         group.actions.map((action) => ({
-          label: action.label,
+          label: wordedCardText(action.label, past.body),
           default: action.default === true,
           chosen: past.ending.how === "chose" && past.ending.actionId === action.id,
         })),
       ),
       answers: past.answers,
       files: [],
+      risk: past.risk,
+      versionAt: past.ending.at,
     };
   }
   const card = entry;
@@ -135,10 +192,15 @@ async function shownCard(): Promise<Shown | null> {
     lead: afterMergeStrip(card.requiredActions, card.afterMerge, stepsWaitForMerge(card)),
     width: card.width,
     choices: footerGroups(card.actions).flatMap((group) =>
-      group.actions.map((action) => ({ label: action.label, default: action.default === true })),
+      group.actions.map((action) => ({
+        label: wordedCardText(action.label, card.body),
+        default: action.default === true,
+      })),
     ),
     answers: undefined,
     files: (card.files ?? []).map((file) => ({ name: file.name, size: fileSizeWords(file.bytes) })),
+    risk: card.risk,
+    versionAt: card.createdAt,
   };
 }
 
@@ -166,16 +228,22 @@ export async function cardExportFile(): Promise<{ name: string; html: string } |
     model: shown.model,
     bodyHtml,
     pictures: await pictureData(bodyHtml),
+    media: await mediaData(bodyHtml),
+    riskHtml: shown.risk ? riskExportHtml(shown.risk) : undefined,
     answers: shown.answers,
     choices: shown.choices,
     files: shown.files,
-    width: WIDTHS[shown.width ?? "wide"],
+    width: requestedCardWidth({ width: shown.width }),
     style: `${await inlinedStyle()}\n${fontFrameStyle()}\n${themeFrameStyle(theme)}`,
     printStyle: printTokens(),
     words: {
       exportedFrom: m.cardExportFooter(),
       files: m.cardExportFiles(),
       chosen: m.cardExportChosen(),
+      pictures: m.cardExportPictures(),
+      version: m.cardExportVersion({
+        time: formatDateTime(shown.versionAt, { dateStyle: "medium", timeStyle: "short" }),
+      }),
     },
     exportedAt: formatDateTime(Date.now(), { dateStyle: "medium", timeStyle: "short" }),
   });
@@ -191,12 +259,20 @@ export async function exportShownCard(byButton: boolean): Promise<void> {
   let next: CardExportState = { phase: "idle" };
   try {
     const file = await cardExportFile();
-    if (file) {
+    if (file && file.html.length > CARD_EXPORT_HTML_MAX) {
+      next = { phase: "failed", cardId, reason: m.uiCardExportTooBig() };
+    } else if (file) {
       const saved = await window.infinitary.cards.exportHtml(file.name, file.html);
       if (saved.saved) next = { phase: "exported", cardId, name: saved.name, path: saved.path };
     }
-  } catch {
-    next = { phase: "failed", cardId };
+  } catch (error) {
+    next = {
+      phase: "failed",
+      cardId,
+      reason: m.uiCardExportNotWritten({
+        reason: error instanceof Error ? error.message : String(error),
+      }),
+    };
   }
   useCardExport.setState(next);
   // A press on the button gets the keyboard's focus back, ringed, as the dialog closes.

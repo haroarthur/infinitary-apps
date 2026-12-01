@@ -186,6 +186,8 @@
   "cardExportDialogTitle": "Karte exportieren",
   "cardExportFiles": "Dateien",
   "cardExportFooter": "Aus Infinitary exportiert",
+  "cardExportPictures": "Bilder",
+  "cardExportVersion": "Stand vom {time}",
   "cardFileInChange": "in der Änderung",
   "cardFileInFolder": "im Ordner {folder} gesichert",
   "cardFileLabel": "Datei",

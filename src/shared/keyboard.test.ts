@@ -182,7 +182,6 @@ describe("the command catalog", () => {
       "cards.find",
       "cards.find-next",
       "cards.find-previous",
-      // The approved plan for exporting a card as HTML (INA-11).
       "cards.export-html",
       "cards.next-revision",
       // INF-3963's approved plan: the footer's stepper through a card's questions.

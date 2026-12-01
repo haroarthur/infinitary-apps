@@ -562,6 +562,8 @@
 "cardExportDialogTitle" = "Exporter la carte";
 "cardExportFiles" = "Fichiers";
 "cardExportFooter" = "Exportée depuis Infinitary";
+"cardExportPictures" = "Images";
+"cardExportVersion" = "Version du %1$@";
 "cardFileInChange" = "dans la modification";
 "cardFileInFolder" = "enregistré dans le dossier %1$@";
 "cardFileLabel" = "Fichier";
@@ -4963,9 +4965,10 @@
 "trayOpen" = "Ouvrir Infinitary";
 "trayQuit" = "Quitter Infinitary";
 "uiButtonPending" = "En cours...";
-"uiCardExportFailed" = "La carte n’a pas pu être exportée.";
 "uiCardExportHtml" = "Exporter en HTML";
+"uiCardExportNotWritten" = "La carte n'a pas pu être écrite : %1$@";
 "uiCardExportOpen" = "Ouvrir";
+"uiCardExportTooBig" = "La carte est trop grande pour être exportée. Retire des images ou des enregistrements et réessaie.";
 "uiCardExported" = "Exportée sous %1$@";
 "uiCardExporting" = "Exportation";
 "uiCardFind" = "Rechercher dans cette carte";

@@ -805,6 +805,12 @@ export type FirstmateApi = {
      * mint is refused.
      */
     picture: (name: string) => Promise<InvokeResponse<"inf:cards:picture">>;
+    /** A piece of a card's recording or sound by its file name, for the file an export writes. */
+    media: (
+      name: string,
+      offset: number,
+      length: number,
+    ) => Promise<InvokeResponse<"inf:cards:media">>;
     /** The captain's reply, verbatim; the core routes it to the card's author. */
     reply: (
       cardId: string,

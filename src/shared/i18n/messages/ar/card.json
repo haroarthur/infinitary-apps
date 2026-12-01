@@ -238,6 +238,8 @@
   "cardExportDialogTitle": "تصدير البطاقة",
   "cardExportFiles": "الملفات",
   "cardExportFooter": "مُصدَّر من Infinitary",
+  "cardExportPictures": "الصور",
+  "cardExportVersion": "نسخة {time}",
   "cardFileInChange": "ضمن التغيير",
   "cardFileInFolder": "حُفظ في المجلد {folder}",
   "cardFileLabel": "ملف",

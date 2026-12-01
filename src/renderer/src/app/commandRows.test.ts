@@ -156,7 +156,7 @@ describe("command search's list", () => {
       },
       { id: "cards.maximize", label: "Maximize or restore card", keys: undefined, refusal: null },
       { id: "cards.find", label: "Find in this card", keys: "⌘F", refusal: null },
-      // INA-11's accepted plan: Export as HTML is a searchable command on ⇧⌘E.
+      // Export as HTML is a searchable command on ⇧⌘E.
       { id: "cards.export-html", label: "Export the card as HTML", keys: "⇧⌘E", refusal: null },
       // The approved desktop annotation plan makes Point at a searchable keyboard command.
       {

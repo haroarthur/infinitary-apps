@@ -21488,6 +21488,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Exported from Infinitary`;
   }
+  function cardExportPictures() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصور`;
+      case "de":
+        return `Bilder`;
+      case "es":
+        return `Imágenes`;
+      case "fr":
+        return `Images`;
+      case "ja":
+        return `画像`;
+      case "ko":
+        return `그림`;
+      case "pt-BR":
+        return `Imagens`;
+      case "zh-Hans":
+        return `图片`;
+      case "zh-Hant":
+        return `圖片`;
+      case "en-XA":
+        return `[Þîçţûŕéš ~~~]`;
+      case "ar-XB":
+        return `‮Pictures‬`;
+    }
+    return `Pictures`;
+  }
+  function cardExportVersion(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخة ${time2}`;
+      case "de":
+        return `Stand vom ${time2}`;
+      case "es":
+        return `Versión del ${time2}`;
+      case "fr":
+        return `Version du ${time2}`;
+      case "ja":
+        return `${time2}の版`;
+      case "ko":
+        return `${time2} 버전`;
+      case "pt-BR":
+        return `Versão de ${time2}`;
+      case "zh-Hans":
+        return `${time2} 的版本`;
+      case "zh-Hant":
+        return `${time2} 的版本`;
+      case "en-XA":
+        return `[Ṽéŕšîöñ öƒ ${time2} ~~~~]`;
+      case "ar-XB":
+        return `‮Version of ‬${time2}`;
+    }
+    return `Version of ${time2}`;
+  }
   function cardFileInChange() {
     switch (currentLanguage()) {
       case "ar":
@@ -123029,33 +123084,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Working...`;
   }
-  function uiCardExportFailed() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `تعذّر تصدير البطاقة.`;
-      case "de":
-        return `Die Karte konnte nicht exportiert werden.`;
-      case "es":
-        return `No se pudo exportar la tarjeta.`;
-      case "fr":
-        return `La carte n’a pas pu être exportée.`;
-      case "ja":
-        return `カードを書き出せませんでした。`;
-      case "ko":
-        return `카드를 내보낼 수 없었어요.`;
-      case "pt-BR":
-        return `Não foi possível exportar o cartão.`;
-      case "zh-Hans":
-        return `无法导出这张卡片。`;
-      case "zh-Hant":
-        return `無法匯出這張卡片。`;
-      case "en-XA":
-        return `[Ţĥé çáŕð çöûļð ñöţ ƀé éẋþöŕţéð. ~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮The card could not be exported.‬`;
-    }
-    return `The card could not be exported.`;
-  }
   function uiCardExportHtml() {
     switch (currentLanguage()) {
       case "ar":
@@ -123083,6 +123111,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Export as HTML`;
   }
+  function uiCardExportNotWritten(input2) {
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت كتابة البطاقة: ${reason}`;
+      case "de":
+        return `Die Karte konnte nicht geschrieben werden: ${reason}`;
+      case "es":
+        return `No se pudo escribir la tarjeta: ${reason}`;
+      case "fr":
+        return `La carte n'a pas pu être écrite : ${reason}`;
+      case "ja":
+        return `カードを書き込めませんでした: ${reason}`;
+      case "ko":
+        return `카드를 쓰지 못했습니다: ${reason}`;
+      case "pt-BR":
+        return `Não foi possível gravar o cartão: ${reason}`;
+      case "zh-Hans":
+        return `无法写入卡片:${reason}`;
+      case "zh-Hant":
+        return `無法寫入卡片:${reason}`;
+      case "en-XA":
+        return `[Ţĥé çáŕð çöûļð ñöţ ƀé ŵŕîţţéñ: ${reason} ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The card could not be written: ‬${reason}`;
+    }
+    return `The card could not be written: ${reason}`;
+  }
   function uiCardExportOpen() {
     switch (currentLanguage()) {
       case "ar":
@@ -123109,6 +123165,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Open‬`;
     }
     return `Open`;
+  }
+  function uiCardExportTooBig() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البطاقة كبيرة جدًا للتصدير. أزل بعض الصور أو التسجيلات وحاول مرة أخرى.`;
+      case "de":
+        return `Die Karte ist zu groß zum Exportieren. Entferne einige Bilder oder Aufnahmen und versuche es erneut.`;
+      case "es":
+        return `La tarjeta es demasiado grande para exportarla. Quita algunas imágenes o grabaciones e inténtalo de nuevo.`;
+      case "fr":
+        return `La carte est trop grande pour être exportée. Retire des images ou des enregistrements et réessaie.`;
+      case "ja":
+        return `カードが大きすぎて書き出せません。画像や録画を減らしてもう一度お試しください。`;
+      case "ko":
+        return `카드가 너무 커서 내보낼 수 없습니다. 그림이나 녹화를 줄이고 다시 시도하세요.`;
+      case "pt-BR":
+        return `O cartão é grande demais para exportar. Remova algumas imagens ou gravações e tente de novo.`;
+      case "zh-Hans":
+        return `卡片太大,无法导出。请去掉一些图片或录屏后再试。`;
+      case "zh-Hant":
+        return `卡片太大,無法匯出。請移除一些圖片或錄影後再試。`;
+      case "en-XA":
+        return `[Ţĥé çáŕð îš ţöö ƀîĝ ţö éẋþöŕţ. Ŕéɱöṽé šöɱé þîçţûŕéš öŕ ŕéçöŕðîñĝš áñð ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The card is too big to export. Remove some pictures or recordings and try again.‬`;
+    }
+    return `The card is too big to export. Remove some pictures or recordings and try again.`;
   }
   function uiCardExported(input2) {
     const name = input2.name;
@@ -129702,6 +129785,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardExportDialogTitle,
     cardExportFiles,
     cardExportFooter,
+    cardExportPictures,
+    cardExportVersion,
     cardFileInChange,
     cardFileInFolder,
     cardFileLabel,
@@ -133161,9 +133246,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     trayOpen,
     trayQuit,
     uiButtonPending,
-    uiCardExportFailed,
     uiCardExportHtml,
+    uiCardExportNotWritten,
     uiCardExportOpen,
+    uiCardExportTooBig,
     uiCardExported,
     uiCardExporting,
     uiCardFind,
@@ -133867,6 +133953,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardExportDialogTitle": [],
     "cardExportFiles": [],
     "cardExportFooter": [],
+    "cardExportPictures": [],
+    "cardExportVersion": ["time"],
     "cardFileInChange": [],
     "cardFileInFolder": ["folder"],
     "cardFileLabel": [],
@@ -137326,9 +137414,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "trayOpen": [],
     "trayQuit": [],
     "uiButtonPending": [],
-    "uiCardExportFailed": [],
     "uiCardExportHtml": [],
+    "uiCardExportNotWritten": ["reason"],
     "uiCardExportOpen": [],
+    "uiCardExportTooBig": [],
     "uiCardExported": ["name"],
     "uiCardExporting": [],
     "uiCardFind": [],

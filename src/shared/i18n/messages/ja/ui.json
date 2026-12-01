@@ -1,8 +1,9 @@
 {
   "uiButtonPending": "処理中...",
-  "uiCardExportFailed": "カードを書き出せませんでした。",
   "uiCardExportHtml": "HTMLとして書き出す",
+  "uiCardExportNotWritten": "カードを書き込めませんでした: {reason}",
   "uiCardExportOpen": "開く",
+  "uiCardExportTooBig": "カードが大きすぎて書き出せません。画像や録画を減らしてもう一度お試しください。",
   "uiCardExported": "{name} として書き出しました",
   "uiCardExporting": "書き出し中",
   "uiCardFind": "このカード内を検索",

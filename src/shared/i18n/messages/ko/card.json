@@ -173,6 +173,8 @@
   "cardExportDialogTitle": "카드 내보내기",
   "cardExportFiles": "파일",
   "cardExportFooter": "Infinitary에서 내보냄",
+  "cardExportPictures": "그림",
+  "cardExportVersion": "{time} 버전",
   "cardFileInChange": "변경에 포함됨",
   "cardFileInFolder": "{folder} 폴더에 저장됨",
   "cardFileLabel": "파일",

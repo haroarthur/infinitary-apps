@@ -173,6 +173,8 @@
   "cardExportDialogTitle": "匯出卡片",
   "cardExportFiles": "檔案",
   "cardExportFooter": "從 Infinitary 匯出",
+  "cardExportPictures": "圖片",
+  "cardExportVersion": "{time} 的版本",
   "cardFileInChange": "在這次變更中",
   "cardFileInFolder": "已儲存到檔案夾 {folder}",
   "cardFileLabel": "檔案",

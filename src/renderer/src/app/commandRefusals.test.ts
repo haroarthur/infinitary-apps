@@ -259,7 +259,7 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("computers.next", HOME, grouped)).toBe(m.refuseACardCoversTheProjects());
   });
 
-  // INA-11, the captain's accepted plan: a card and a past card export; a task's record does not.
+  // A card and a past card export; a task's record does not.
   it("exports a shown card but not a task's record", () => {
     expect(commandRefusal("cards.export-html", HOME, CLEAR)).toBeNull();
     expect(commandRefusal("cards.export-html", { ...HOME, cards: [] }, CLEAR)).toBe(

@@ -173,6 +173,8 @@
   "cardExportDialogTitle": "カードを書き出す",
   "cardExportFiles": "ファイル",
   "cardExportFooter": "Infinitary から書き出し",
+  "cardExportPictures": "画像",
+  "cardExportVersion": "{time}の版",
   "cardFileInChange": "変更に含まれる",
   "cardFileInFolder": "フォルダ {folder} に保存しました",
   "cardFileLabel": "ファイル",

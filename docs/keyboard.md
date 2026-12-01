@@ -106,7 +106,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.decline`, Decline every choice on the card | window, run by the shell page | none: chosen by name (no, not now, none and reject find it too) |
 | `cards.maximize`, Maximize or restore card | window, run by the shell page | none: chosen by name (full, screen, enlarge, expand and bigger find it too) |
 | `cards.find`, Find in this card | window, run by the shell page | ⌘F (Ctrl+F on Linux and Windows; search, look for, words, text, match and highlight find it too); "Finding in the shown card" |
-| `cards.export-html`, Export card as HTML | window, run by the shell page | ⇧⌘E (Ctrl+Shift+E on Linux and Windows; export, save, file, html and download find it too); "Exporting the shown card" |
+| `cards.export-html`, Export the card as HTML | window, run by the shell page | ⇧⌘E (Ctrl+Shift+E on Linux and Windows; export, save, file, html and download find it too); "Exporting the shown card" |
 | `cards.find-next`, Find next match; `cards.find-previous`, Find previous match | window, run by the shell page | ⌘G and ⇧⌘G (Ctrl+G and Ctrl+Shift+G on Linux and Windows), while the find field is open |
 | `cards.next-revision`, Go to the next revised area | window, run by the shell page | none: chosen by name; selected revision, otherwise newest released list |
 | `cards.next-question`, Go to the next question; `cards.previous-question`, Go to the previous question | window, run by the shell page | ⌘J and ⇧⌘J (Ctrl+J and Ctrl+Shift+J on Linux); the shown card's body ("Moving between a card's questions") |
@@ -624,7 +624,7 @@ The phone has no find field.
 ⇧⌘E, or the page icon first in the card's corner, saves the shown card as one HTML file (`docs/card-authoring.md`, "Exporting a card as HTML").
 It works on a decision, a note, an attention card and a past card, and is refused, with the reason command search shows, when no card is shown, Settings is open, or the entry is a task's record, a panel's card or the conversation (`commandRefusals.ts`).
 The button is an `IconButton` in the Tab order, so Enter or Space presses it; the system's save dialog takes focus, and when it closes focus returns to the button, or to where it was before the key.
-The head's "Exported as" line and its Open button are reached by Tab, and Escape dismisses the line.
+The head's "Exported as" line and its Open button are reached by Tab, and Escape gives the line back wherever focus is, before it would put a card aside.
 
 ## Where focus lands
 

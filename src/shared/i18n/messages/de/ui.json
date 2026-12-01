@@ -1,8 +1,9 @@
 {
   "uiButtonPending": "Wird ausgeführt ...",
-  "uiCardExportFailed": "Die Karte konnte nicht exportiert werden.",
   "uiCardExportHtml": "Als HTML exportieren",
+  "uiCardExportNotWritten": "Die Karte konnte nicht geschrieben werden: {reason}",
   "uiCardExportOpen": "Öffnen",
+  "uiCardExportTooBig": "Die Karte ist zu groß zum Exportieren. Entferne einige Bilder oder Aufnahmen und versuche es erneut.",
   "uiCardExported": "Exportiert als {name}",
   "uiCardExporting": "Wird exportiert",
   "uiCardFind": "In dieser Karte suchen",

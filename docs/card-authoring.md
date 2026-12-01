@@ -291,23 +291,25 @@ On the iPhone and iPad (INF-7850 part 2) each file is a row with Open in place o
 
 ## Exporting a card as HTML
 
-The captain's INA-11 ask: export a decision card and its rendered content as a standalone HTML file.
+A decision card, a note, an attention card or a past card can be exported with its rendered content as a standalone HTML file.
 The window assembles the file and the computer writes it, so the card never leaves the person's machine.
 
 - **What it is.**
-  `buildCardExportHtml` (`src/shared/cardExportHtml.ts`) turns the shown card into one UTF-8 file: the card's head, title, the body the frame draws (tradeoff charts included, `withTradeoffCharts`), its files as names, its choices as disabled buttons with the default marked and, on a past card, the chosen one marked, and the foot "Exported from Infinitary".
-  The frame's stylesheet, the fonts and the pictures are inlined as data, so the file needs nothing beside it.
+  `buildCardExportHtml` (`src/shared/cardExportHtml.ts`) turns the shown card into one UTF-8 file: the card's head, title, the body the frame draws (tradeoff charts included, `withTradeoffCharts`), its files as names, its choices as disabled buttons worded as the card words them, with the default marked and, on a past card, the chosen one marked, a merge card's risk chart with each level's line, a "Pictures" section holding each picture of a group full size, and the foot "Exported from Infinitary" with the time of the version shown.
+  The frame's stylesheet, the fonts, the pictures and any recording or sound are inlined as data, so the file needs nothing beside it.
+  The tags the card's own script writes (Recommended, Default, As built, and the picked mark on a tradeoff chart) are written into the markup, and a past card's typed answers and Something else words are filled in.
 - **What it never holds.**
-  The body is static: scripts, frames, objects, forms' actions, handlers, meta refreshes, base and link elements are dropped, every control is disabled, a picture or video poster is a data picture and audio is left out, and only `http` and `https` links stay, with `rel="noopener"`.
-  A `Content-Security-Policy` meta (`CARD_EXPORT_CSP`) of `default-src 'none'` allows only inline styles and `data:` pictures and fonts, so the file runs nothing and fetches nothing even if the cleaning missed something.
+  The body is parsed once with htmlparser2 and cleaned on the tree (`cleanedBody`), never by patterns over the text, so no pass can put back a tag an earlier one removed: scripts, frames, objects, meta, base and link elements, and every attribute that names an address to load or send to, are dropped, as are handlers, every control is disabled, and a link keeps its address only where `isSafeCardHref` allows it, with `rel="noopener noreferrer"`.
+  A `Content-Security-Policy` meta (`CARD_EXPORT_CSP`) of `default-src 'none'` allows only inline styles and `data:` pictures, media and fonts, so a script or a load that got past the cleaning still does nothing.
+  The policy does not stop a meta refresh, so the cleaning alone holds that line, and its test feeds it tags split so that a pattern pass would rebuild one.
 - **Who writes it.**
   The window gathers the card (`src/renderer/src/cards/cardExport.ts`: a live card as the stage shows it, a past card through `cards.past`), and `inf:cards:export-html` shows the system's save dialog (title "Export card", default name `<title>.html` in Downloads with `/\:*?"<>|` made `-`, button "Export", an HTML filter) and writes the file.
   `inf:cards:open-export` opens only a path that call wrote in this run, so the Open button cannot open another file.
 - **Where it shows.**
   A button first in the card's corner and the command `cards.export-html` (⇧⌘E) on a decision, a note, an attention card and a past card (`cardExportable`, `src/renderer/src/app/stack.ts`); a task's record, its tabs, a panel's card and the conversation draw none.
-  The head then reads "Exported as <name>" with Open, for eight seconds unless the pointer or focus is on it (`CardExportNote.tsx`).
+  The head then reads "Exported as <name>" with Open, for eight seconds unless the pointer or focus is on it, and Escape gives the line back wherever focus is (`CardExportNote.tsx`, `App.tsx`); a failed export reads why on the same line, over the size limit or the write's own error, until the next press.
 - **Its test.**
-  `src/shared/cardExportHtml.test.ts` holds the assembler, and `tests/e2e/card-export-html.spec.ts` exports from the button, the keyboard and a past card, answers the save dialog by overriding `dialog.showSaveDialog`, and opens the written file in a window that counts its requests.
+  `src/shared/cardExportHtml.test.ts` holds the assembler, and `tests/e2e/card-export-html.spec.ts` exports from the button, the keyboard and a past card, answers the save dialog by overriding `dialog.showSaveDialog`, and opens the written file, and one written from a body made to get past the cleaning, in a window that counts its requests.
 
 ## The picture check
 
