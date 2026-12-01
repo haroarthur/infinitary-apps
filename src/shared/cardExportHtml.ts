@@ -437,7 +437,8 @@ const EXPORT_STYLE = `
 function printRules(printStyle: string): string {
   return `@media print { ${printStyle}
   html, body { background: #fff; } [data-export-card] { box-shadow: none; border-color: #ccc; }
-  [data-export-choice] { break-inside: avoid; } }`;
+  [data-export-choice] { break-inside: avoid; }
+  [data-export-choice][data-default] { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`;
 }
 
 // i18n-exempt: a check mark, a symbol every language reads alike

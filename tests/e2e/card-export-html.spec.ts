@@ -192,6 +192,20 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(readdirSync(out).sort()).toEqual(before);
     });
 
+    await test.step("a write that fails says why on the head line and keeps saying it", async () => {
+      await answerDialog(app, { filePath: join(out, "no-such-folder", "failed.html") });
+      await exportButton(page).click();
+      await expect(exportNote(page)).toContainText(/no such file or directory/i);
+      const words = (await exportNote(page).textContent()) ?? "";
+      expect(words).not.toContain("Error invoking remote method");
+      await shownEntry(page)
+        .locator("[data-card-surface]")
+        .click({ position: { x: 5, y: 5 } });
+      await expect(exportNote(page)).toContainText(/no such file or directory/i);
+      await page.keyboard.press("Escape");
+      await expect(exportNote(page)).toHaveCount(0);
+    });
+
     await test.step("Shift+Tab from Find reaches the button and Enter exports; focus comes back to it", async () => {
       const file = join(out, "from-tab.html");
       await answerDialog(app, { filePath: file });
@@ -304,7 +318,13 @@ test("a card exports as one standalone file from its button and from the keyboar
               theme: document.body.dataset.theme,
               background: getComputedStyle(document.body).backgroundColor,
               color: getComputedStyle(document.body).color,
-            })`) as Promise<{ theme: string; background: string; color: string }>;
+              keepsFill: getComputedStyle(document.querySelector("[data-export-choice][data-default]")).printColorAdjust,
+            })`) as Promise<{
+              theme: string;
+              background: string;
+              color: string;
+              keepsFill: string;
+            }>;
           const onScreen = await read();
           window.webContents.debugger.attach("1.3");
           await window.webContents.debugger.sendCommand("Emulation.setEmulatedMedia", {
@@ -321,6 +341,8 @@ test("a card exports as one standalone file from its button and from the keyboar
       expect(seen.onScreen.background).not.toBe("rgb(255, 255, 255)");
       expect(seen.onPaper.background).toBe("rgb(255, 255, 255)");
       expect(seen.onPaper.color).not.toBe(seen.onScreen.color);
+      // The default choice's fill is what its light words stand on; paper drops it unless asked.
+      expect(seen.onPaper.keepsFill).toBe("exact");
       if (evidence)
         writeFileSync(join(evidence, "export-print.pdf"), Buffer.from(seen.pages, "base64"));
       await setThemeViaSettings(page, "light");
