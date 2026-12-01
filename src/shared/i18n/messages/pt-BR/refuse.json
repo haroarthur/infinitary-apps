@@ -41,6 +41,7 @@
   "refuseTheseAreTheLastComputers": "Estes são os últimos computadores",
   "refuseTheseAreTheLastProjects": "Estes são os últimos projetos",
   "refuseThisCardAsksNoQuestions": "Este cartão não faz perguntas",
+  "refuseThisCardCannotBeExported": "Um cartão ou um cartão passado pode ser exportado, o registro de uma tarefa não",
   "refuseThisCardCannotBeFound": "As palavras são buscadas em um cartão, um cartão anterior ou o registro de uma tarefa",
   "refuseThisCardHasNoButtons": "Este cartão não tem botões",
   "refuseThisCardHasNoChangeLinks": "Este cartão não tem links de alteração",

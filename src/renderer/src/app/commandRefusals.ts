@@ -29,6 +29,7 @@ import {
 import { secretsMoveRefusal } from "../settings/secretsMove";
 import { mainMessageRefusal } from "./composer";
 import {
+  cardExportable,
   cardFindable,
   isHeldEntry,
   newCardIndex,
@@ -139,6 +140,14 @@ function findRefusal(s: RefusalState): string | null {
   const entry = shownEntry(s);
   if (entry?.browserTaskId) return m.refuseBrowserTabCannotBeFound();
   return entry && cardFindable(entry) ? null : m.refuseThisCardCannotBeFound();
+}
+
+/** Exporting a card as HTML: a card or a past card, never a task's record or its other tabs. */
+function exportRefusal(s: RefusalState): string | null {
+  const refused = cardRefusal(s);
+  if (refused) return refused;
+  const entry = shownEntry(s);
+  return entry && cardExportable(entry) ? null : m.refuseThisCardCannotBeExported();
 }
 
 /** The next or previous match: only while the find field is open. */
@@ -340,6 +349,7 @@ const REFUSALS: Readonly<
     cardRefusal(s) ?? (facts.declineReady ? null : m.refuseThisCardHasNoWayToSay()),
   "cards.maximize": cardRefusal,
   "cards.find": findRefusal,
+  "cards.export-html": exportRefusal,
   "cards.find-next": (s, facts) => findStepRefusal(s, facts),
   "cards.find-previous": (s, facts) => findStepRefusal(s, facts),
   // A thread exists once its first message is sent; a recording keeps focus

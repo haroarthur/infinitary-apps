@@ -558,6 +558,10 @@
 "cardCrewmateSendFailed" = "この行は今は送信できませんでした。";
 "cardCrewmateSurface" = "乗組員";
 "cardDecline" = "お断り";
+"cardExportChosen" = "選択済み";
+"cardExportDialogTitle" = "カードを書き出す";
+"cardExportFiles" = "ファイル";
+"cardExportFooter" = "Infinitary から書き出し";
 "cardFileInChange" = "変更に含まれる";
 "cardFileInFolder" = "フォルダ %1$@ に保存しました";
 "cardFileLabel" = "ファイル";
@@ -795,6 +799,8 @@
 "commandCardsDeclineWords" = "カード, 断る, いいえ, 今はしない, なし, 却下";
 "commandCardsDone" = "お知らせの「完了」または「了解」を押す";
 "commandCardsDoneWords" = "カード, お知らせ, 回答, 完了, 了解";
+"commandCardsExportHtml" = "カードをHTMLとして書き出す";
+"commandCardsExportHtmlWords" = "書き出し, エクスポート, html, 保存, ダウンロード, ファイル, 共有, 記録, 印刷";
 "commandCardsFind" = "このカード内を検索";
 "commandCardsFindNext" = "次の一致を検索";
 "commandCardsFindPrevious" = "前の一致を検索";
@@ -2983,6 +2989,7 @@
 "refuseTheseAreTheLastComputers" = "最後のコンピューターを表示しています";
 "refuseTheseAreTheLastProjects" = "最後のプロジェクトを表示しています";
 "refuseThisCardAsksNoQuestions" = "このカードには質問がありません";
+"refuseThisCardCannotBeExported" = "書き出せるのはカードと過去のカードで、タスクの記録は書き出せません";
 "refuseThisCardCannotBeFound" = "言葉を検索できるのはカード、過去のカード、タスクの記録です";
 "refuseThisCardHasNoButtons" = "このカードにはボタンがありません";
 "refuseThisCardHasNoChangeLinks" = "このカードには変更箇所へのリンクがありません";
@@ -4956,6 +4963,11 @@
 "trayOpen" = "Infinitary を開く";
 "trayQuit" = "Infinitary を終了";
 "uiButtonPending" = "処理中...";
+"uiCardExportFailed" = "カードを書き出せませんでした。";
+"uiCardExportHtml" = "HTMLとして書き出す";
+"uiCardExportOpen" = "開く";
+"uiCardExported" = "%1$@ として書き出しました";
+"uiCardExporting" = "書き出し中";
 "uiCardFind" = "このカード内を検索";
 "uiCardFindClose" = "検索を閉じる";
 "uiCardFindCount" = "%1$@ / %2$@";

@@ -1,5 +1,10 @@
 {
   "uiButtonPending": "Trabalhando...",
+  "uiCardExportFailed": "Não foi possível exportar o cartão.",
+  "uiCardExportHtml": "Exportar como HTML",
+  "uiCardExportOpen": "Abrir",
+  "uiCardExported": "Exportado como {name}",
+  "uiCardExporting": "Exportando",
   "uiCardFind": "Buscar neste cartão",
   "uiCardFindClose": "Fechar a busca",
   "uiCardFindCount": "{current} de {total}",

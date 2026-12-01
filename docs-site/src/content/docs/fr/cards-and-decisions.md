@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: f50ff35cfabf3cb7
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -124,6 +124,14 @@ Un compteur comme « 2 sur 7 » dit sur quel résultat vous êtes.
 La recherche parcourt toute la carte : son titre, son corps, ses sections repliées et son fil.
 Une section repliée s’ouvre quand le résultat s’y trouve.
 Elle marche de la même façon dans une carte passée, dans [toute la conversation](/fr/the-first-mate/#the-whole-conversation) et sur la carte d’une tâche, sauf sur son onglet Navigateur.
+
+## Exporter une carte en HTML {#exporting-a-card-as-html}
+
+Appuie sur ⇧⌘E (Ctrl+Maj+E sous Linux et Windows), ou sur l'icône de page en haut de la carte, pour enregistrer la carte affichée dans un fichier HTML.
+La fenêtre d'enregistrement de ton ordinateur s'ouvre, au nom de la carte, puis le haut de la carte indique « Exportée sous » avec le nom du fichier et un bouton **Ouvrir** qui l'affiche dans ton navigateur par défaut.
+Le fichier contient les mots, les images et les graphiques de compromis de la carte, et montre les choix tels qu'ils étaient : le choix recommandé est marqué et, sur une carte passée, celui que tu as retenu aussi.
+Rien n'y tourne et rien n'y est chargé depuis Internet, tu peux donc l'envoyer à quelqu'un qui n'utilise pas Infinitary ; un lien qu'il contient s'ouvre dans le navigateur de la personne qui le lit.
+Cela marche sur une décision, une note et une carte passée, mais pas sur le dossier d'une tâche.
 
 ## Liens dans une carte {#links-in-a-card}
 

@@ -289,6 +289,26 @@ A desktop older than major 16 whose hello does not list `card-files` gets the ca
 The crewmate's instructions tell it to hand the captain files on its card only where its computer takes work on the home's own major, and the first mate's sends a file for the captain back to its card only while every computer that runs work does (`computersFor`, `everyComputerTakesCardFiles`, `src/core/orchestrator/taskPlacement.ts`).
 On the iPhone and iPad (INF-7850 part 2) each file is a row with Open in place of Save, folding at five as the window's do, with no Save all; Open reads the file a piece at a time through the same `inf:cards:file` read and shows it in the system viewer, whose Share hands it on, keeping its copy only while the viewer shows it (`docs/ios.md`, "Files on a card").
 
+## Exporting a card as HTML
+
+The captain's INA-11 ask: export a decision card and its rendered content as a standalone HTML file.
+The window assembles the file and the computer writes it, so the card never leaves the person's machine.
+
+- **What it is.**
+  `buildCardExportHtml` (`src/shared/cardExportHtml.ts`) turns the shown card into one UTF-8 file: the card's head, title, the body the frame draws (tradeoff charts included, `withTradeoffCharts`), its files as names, its choices as disabled buttons with the default marked and, on a past card, the chosen one marked, and the foot "Exported from Infinitary".
+  The frame's stylesheet, the fonts and the pictures are inlined as data, so the file needs nothing beside it.
+- **What it never holds.**
+  The body is static: scripts, frames, objects, forms' actions, handlers, meta refreshes, base and link elements are dropped, every control is disabled, a picture or video poster is a data picture and audio is left out, and only `http` and `https` links stay, with `rel="noopener"`.
+  A `Content-Security-Policy` meta (`CARD_EXPORT_CSP`) of `default-src 'none'` allows only inline styles and `data:` pictures and fonts, so the file runs nothing and fetches nothing even if the cleaning missed something.
+- **Who writes it.**
+  The window gathers the card (`src/renderer/src/cards/cardExport.ts`: a live card as the stage shows it, a past card through `cards.past`), and `inf:cards:export-html` shows the system's save dialog (title "Export card", default name `<title>.html` in Downloads with `/\:*?"<>|` made `-`, button "Export", an HTML filter) and writes the file.
+  `inf:cards:open-export` opens only a path that call wrote in this run, so the Open button cannot open another file.
+- **Where it shows.**
+  A button first in the card's corner and the command `cards.export-html` (⇧⌘E) on a decision, a note, an attention card and a past card (`cardExportable`, `src/renderer/src/app/stack.ts`); a task's record, its tabs, a panel's card and the conversation draw none.
+  The head then reads "Exported as <name>" with Open, for eight seconds unless the pointer or focus is on it (`CardExportNote.tsx`).
+- **Its test.**
+  `src/shared/cardExportHtml.test.ts` holds the assembler, and `tests/e2e/card-export-html.spec.ts` exports from the button, the keyboard and a past card, answers the save dialog by overriding `dialog.showSaveDialog`, and opens the written file in a window that counts its requests.
+
 ## The picture check
 
 For a crewmate card whose action merges, `lintCrewmateCard` reads only what the body declares, under the Before and After headings (`COMPLETION_PICTURES_REFUSAL`, `src/core/pi/cardLint.ts`): a `data-inf-no-picture` element with words in it passes; otherwise After holds at least one picture, and when any After picture is not inside a `data-inf-new` element Before holds at least one too.

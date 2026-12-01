@@ -276,12 +276,17 @@ Inside the body, prose (paragraphs, lists, headings, captions, summaries) keeps 
 The body's document carries `data-width` (`regular`, `wide`, `full`) for the size it is shown at.
 
 **Find in this card.**
-A card, a past card, a task's record and its Crewmate tab carry a magnifying glass just before Maximize: an `IconButton` with the app's search icon (Lucide `search`), labelled `Find in this card`, with its installed key hint (default ⌘F); a panel's card and a task's Browser tab carry none; the conversation carries one, which finds words in the rounds it has read.
+A card, a past card, a task's record and its Crewmate tab carry a magnifying glass just before Maximize, after Export as HTML where the card has one: an `IconButton` with the app's search icon (Lucide `search`), labelled `Find in this card`, with its installed key hint (default ⌘F); a panel's card and a task's Browser tab carry none; the conversation carries one, which finds words in the rounds it has read.
 Pressed, or on ⌘F, the head's meta line, the task's key and the model chip give their place to a find field: the search icon, the words, a count such as `2 of 7` or `No matches` in `--font-mono` at `--text-xs`, then Previous (Lucide `chevron-up`), Next (`chevron-down`) and Close (`x`) as 26 px icon buttons with their key hints.
 The field is 28 px tall on `--surface-input` with a `--line-1` hairline and `--radius-m`, and draws the focus ring round all of it; no row is added and nothing under the head moves.
 Every match is lit in `--accent-dim` and the current one in `--accent` with `--bg-0` words, drawn as highlights over the words and never into them, so they never look like Point at's marks.
 Enter goes to the next match and Shift+Enter to the previous one; the current match comes into sight and a closed folded section holding it opens.
 One Escape, or Close, closes the field back into the magnifying glass, clears the highlights and gives focus back (`docs/keyboard.md`, "Finding in the shown card").
+
+**Export as HTML.**
+A decision, a note, an attention card and a past card carry an `IconButton` first in the corner, before the magnifying glass, with a page and an upward arrow (a 24-unit, 1.5 stroke icon of our own), labelled `Export as HTML`, with its installed key hint (default ⇧⌘E); a task's record, its other tabs, a panel's card and the conversation carry none.
+Pressed, it opens the system's save dialog; once a file is written the head's meta line gives its place to `Exported as <name>` in `--font-mono` at `--text-xs` and a ghost `Open` button, which goes after eight seconds, on Escape or on a press outside, and stays while the pointer or focus is on it.
+While the dialog is open the button is marked off, and focus comes back to it after a press (`docs/card-authoring.md`, "Exporting a card as HTML").
 
 **Maximize.**
 Every card on the stage - a decision, a note, an attention card, a task's record, a past card, a panel's card such as the task board, and a task's browser where the build offers it - carries one size control immediately before its minimize minus, after the magnifying glass where there is one: an `IconButton` with outward diagonal arrows (Lucide `maximize-2`), labelled `Maximize card`.

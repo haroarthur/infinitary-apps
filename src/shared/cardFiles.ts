@@ -82,6 +82,16 @@ export const cardFileSavedSchema = z.object({
 });
 export type CardFileSaved = z.infer<typeof cardFileSavedSchema>;
 
+/** The most an exported card's file may hold: its pictures ride it as `data:` addresses. */
+export const CARD_EXPORT_HTML_MAX = 200_000_000;
+
+/** Where Export as HTML wrote a card, or that the person cancelled the dialog. */
+export const cardHtmlExportedSchema = z.discriminatedUnion("saved", [
+  z.object({ saved: z.literal(false) }),
+  z.object({ saved: z.literal(true), name: z.string(), path: z.string() }),
+]);
+export type CardHtmlExported = z.infer<typeof cardHtmlExportedSchema>;
+
 /**
  * What the picture viewer's Save to Downloads saves (the design skill's
  * PictureViewer, "The picture's menu"): a card picture or a demo recording

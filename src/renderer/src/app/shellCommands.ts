@@ -7,6 +7,7 @@ import {
   type WindowCommandId,
 } from "@shared/keyboard";
 import { openStyleList } from "../ambient/styleList";
+import { exportShownCard } from "../cards/cardExport";
 import { openCardFind, stepCardFind, useCardFind } from "../cards/cardFind";
 import { cardTaskOf } from "../cards/cardTask";
 import { askQuestionStep } from "../cards/questionEvent";
@@ -354,6 +355,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     toShownPart(declineButton, (button) => pressForCommand(button, "cards.decline", via)),
   "cards.maximize": () => onShownCard((stage) => stage.toggleSize()),
   "cards.find": () => openCardFind(false),
+  "cards.export-html": () => void exportShownCard(false),
   "cards.find-next": () => stepCardFind(1),
   "cards.find-previous": () => stepCardFind(-1),
   "cards.next-revision": () =>

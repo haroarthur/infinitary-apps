@@ -5,6 +5,7 @@ import type React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { fixedKeys } from "../core/fixedKeys";
 import { IconButton } from "../core/IconButton";
+import { CardExportButton } from "./CardExport";
 import { CardFindButton } from "./CardFind";
 
 /**
@@ -127,8 +128,8 @@ function useOptionHeld(): [boolean, (event: { altKey: boolean }) => void] {
 }
 
 /**
- * The only card corner: the magnifying glass where the stage lends finding,
- * maximize, then a minus that never ends work. With
+ * The only card corner: the export arrow and the magnifying glass where the
+ * stage lends exporting and finding, maximize, then a minus that never ends work. With
  * ⌥ held the minus puts every card aside, and its label says so (INF-4002).
  */
 export function CardCorner({
@@ -156,6 +157,7 @@ export function CardCorner({
         ...style,
       }}
     >
+      <CardExportButton />
       <CardFindButton />
       <CardSizeToggle />
       <IconButton

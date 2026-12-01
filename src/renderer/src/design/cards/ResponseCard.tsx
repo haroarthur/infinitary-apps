@@ -4,6 +4,7 @@ import type React from "react";
 import { Badge, type BadgeTone } from "../core/Badge";
 import { ICON_BUTTON_SIZE } from "../core/IconButton";
 import { ModelChip } from "../core/ModelChip";
+import { useCardExportNote } from "./CardExport";
 import { useCardFindField } from "./CardFind";
 import { CardCorner } from "./CardSize";
 
@@ -260,7 +261,9 @@ export function ResponseCard({
   const k = cardKinds[kind] || cardKinds.note;
   // While the find field is open it stands where the meta line, the task's
   // key and the model chip were, so nothing under the head moves.
-  const findField = useCardFindField();
+  // What an export just did takes the same place once the field is closed.
+  const exportNote = useCardExportNote();
+  const findField = useCardFindField() ?? exportNote;
   // The title and the revised line give way to the chrome beside them.
   const asideRoom = aside ? `calc(20px + ${aside.width}px + var(--space-4))` : "20px";
   return (

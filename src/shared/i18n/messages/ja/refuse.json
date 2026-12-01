@@ -41,6 +41,7 @@
   "refuseTheseAreTheLastComputers": "最後のコンピューターを表示しています",
   "refuseTheseAreTheLastProjects": "最後のプロジェクトを表示しています",
   "refuseThisCardAsksNoQuestions": "このカードには質問がありません",
+  "refuseThisCardCannotBeExported": "書き出せるのはカードと過去のカードで、タスクの記録は書き出せません",
   "refuseThisCardCannotBeFound": "言葉を検索できるのはカード、過去のカード、タスクの記録です",
   "refuseThisCardHasNoButtons": "このカードにはボタンがありません",
   "refuseThisCardHasNoChangeLinks": "このカードには変更箇所へのリンクがありません",

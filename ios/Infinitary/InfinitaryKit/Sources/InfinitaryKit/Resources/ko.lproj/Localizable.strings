@@ -558,6 +558,10 @@
 "cardCrewmateSendFailed" = "지금은 이 줄을 보낼 수 없어요.";
 "cardCrewmateSurface" = "선원";
 "cardDecline" = "거절";
+"cardExportChosen" = "선택됨";
+"cardExportDialogTitle" = "카드 내보내기";
+"cardExportFiles" = "파일";
+"cardExportFooter" = "Infinitary에서 내보냄";
 "cardFileInChange" = "변경에 포함됨";
 "cardFileInFolder" = "%1$@ 폴더에 저장됨";
 "cardFileLabel" = "파일";
@@ -795,6 +799,8 @@
 "commandCardsDeclineWords" = "카드, 거절, 아니요, 나중에, 없음, 거부";
 "commandCardsDone" = "알림의 완료 또는 확인 누르기";
 "commandCardsDoneWords" = "카드, 알림, 답변, 완료, 확인";
+"commandCardsExportHtml" = "카드를 HTML로 내보내기";
+"commandCardsExportHtmlWords" = "내보내기, html, 저장, 다운로드, 파일, 공유, 보관, 인쇄, 기록";
 "commandCardsFind" = "이 카드에서 찾기";
 "commandCardsFindNext" = "다음 일치 항목 찾기";
 "commandCardsFindPrevious" = "이전 일치 항목 찾기";
@@ -2983,6 +2989,7 @@
 "refuseTheseAreTheLastComputers" = "마지막 컴퓨터들이에요";
 "refuseTheseAreTheLastProjects" = "마지막 프로젝트들이에요";
 "refuseThisCardAsksNoQuestions" = "이 카드에는 질문이 없어요";
+"refuseThisCardCannotBeExported" = "카드와 지난 카드는 내보낼 수 있지만 작업 기록은 내보낼 수 없어요";
 "refuseThisCardCannotBeFound" = "단어는 카드, 지난 카드, 작업 기록에서 찾을 수 있어요";
 "refuseThisCardHasNoButtons" = "이 카드에는 버튼이 없어요";
 "refuseThisCardHasNoChangeLinks" = "이 카드에는 변경 링크가 없어요";
@@ -4958,6 +4965,11 @@
 "trayOpen" = "Infinitary 열기";
 "trayQuit" = "Infinitary 종료";
 "uiButtonPending" = "처리 중...";
+"uiCardExportFailed" = "카드를 내보낼 수 없었어요.";
+"uiCardExportHtml" = "HTML로 내보내기";
+"uiCardExportOpen" = "열기";
+"uiCardExported" = "%1$@(으)로 내보냈어요";
+"uiCardExporting" = "내보내는 중";
 "uiCardFind" = "이 카드에서 찾기";
 "uiCardFindClose" = "찾기 닫기";
 "uiCardFindCount" = "%2$@개 중 %1$@";

@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "卡片, 婉拒, 不要, 暫時不要, 都不要, 拒絕",
   "commandCardsDone": "按下筆記的「完成」或「知道了」",
   "commandCardsDoneWords": "卡片, 筆記, 回答, 完成, 知道了",
+  "commandCardsExportHtml": "將卡片匯出為 HTML",
+  "commandCardsExportHtmlWords": "匯出, html, 儲存, 下載, 檔案, 分享, 留存, 列印, 紀錄",
   "commandCardsFind": "在這張卡片中尋找",
   "commandCardsFindNext": "尋找下一個相符項目",
   "commandCardsFindPrevious": "尋找上一個相符項目",

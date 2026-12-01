@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { importChosenFile, inspectPath } from "@core/attachments";
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { setUpHere, setUpStandIns } from "@core/devices/setUpHere";
@@ -399,6 +400,34 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:cards:open-saved-file", rendererSource, (_event, cardId, fileId) =>
     savedCardFiles.open(cardId, fileId, systemShell),
   );
+
+  // Export as HTML: where the card goes is the person's to choose in the system's own dialog,
+  // so the window builds the file and only learns the path it was written to. The files this
+  // window wrote are the only ones Open will open.
+  const exportedCards = new Set<string>();
+  handleInvoke("inf:cards:export-html", rendererSource, async (event, name, html) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options = {
+      title: m.cardExportDialogTitle(),
+      defaultPath: join(
+        app.getPath("downloads"),
+        `${name.replace(/[\\/:*?"<>|]/g, "-").replace(/\.html$/i, "")}.html`,
+      ),
+      buttonLabel: m.dialogExport(),
+      filters: [{ name: "HTML", extensions: ["html"] }],
+    };
+    const picked = owner
+      ? await dialog.showSaveDialog(owner, options)
+      : await dialog.showSaveDialog(options);
+    if (picked.canceled || !picked.filePath) return { saved: false as const };
+    await writeFile(picked.filePath, html, "utf8");
+    exportedCards.add(picked.filePath);
+    return { saved: true as const, name: basename(picked.filePath), path: picked.filePath };
+  });
+  handleInvoke("inf:cards:open-export", rendererSource, async (_event, path) => {
+    if (!exportedCards.has(path)) return { opened: false };
+    return { opened: (await systemShell.openPath(path)) === "" };
+  });
 
   // Metadata only, chosen by the captain in the trusted window. No value or recovery key enters this export.
   handleInvoke("inf:secrets:export", rendererSource, async (event) => {

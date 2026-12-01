@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "카드, 거절, 아니요, 나중에, 없음, 거부",
   "commandCardsDone": "알림의 완료 또는 확인 누르기",
   "commandCardsDoneWords": "카드, 알림, 답변, 완료, 확인",
+  "commandCardsExportHtml": "카드를 HTML로 내보내기",
+  "commandCardsExportHtmlWords": "내보내기, html, 저장, 다운로드, 파일, 공유, 보관, 인쇄, 기록",
   "commandCardsFind": "이 카드에서 찾기",
   "commandCardsFindNext": "다음 일치 항목 찾기",
   "commandCardsFindPrevious": "이전 일치 항목 찾기",

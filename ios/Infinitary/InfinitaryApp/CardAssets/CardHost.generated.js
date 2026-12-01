@@ -21172,6 +21172,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Decline`;
   }
+  function cardExportChosen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مختار`;
+      case "de":
+        return `gewählt`;
+      case "es":
+        return `elegida`;
+      case "fr":
+        return `choisi`;
+      case "ja":
+        return `選択済み`;
+      case "ko":
+        return `선택됨`;
+      case "pt-BR":
+        return `escolhido`;
+      case "zh-Hans":
+        return `已选`;
+      case "zh-Hant":
+        return `已選`;
+      case "en-XA":
+        return `[çĥöšéñ ~~]`;
+      case "ar-XB":
+        return `‮chosen‬`;
+    }
+    return `chosen`;
+  }
+  function cardExportDialogTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصدير البطاقة`;
+      case "de":
+        return `Karte exportieren`;
+      case "es":
+        return `Exportar tarjeta`;
+      case "fr":
+        return `Exporter la carte`;
+      case "ja":
+        return `カードを書き出す`;
+      case "ko":
+        return `카드 내보내기`;
+      case "pt-BR":
+        return `Exportar cartão`;
+      case "zh-Hans":
+        return `导出卡片`;
+      case "zh-Hant":
+        return `匯出卡片`;
+      case "en-XA":
+        return `[Éẋþöŕţ çáŕð ~~~~]`;
+      case "ar-XB":
+        return `‮Export card‬`;
+    }
+    return `Export card`;
+  }
+  function cardExportFiles() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الملفات`;
+      case "de":
+        return `Dateien`;
+      case "es":
+        return `Archivos`;
+      case "fr":
+        return `Fichiers`;
+      case "ja":
+        return `ファイル`;
+      case "ko":
+        return `파일`;
+      case "pt-BR":
+        return `Arquivos`;
+      case "zh-Hans":
+        return `文件`;
+      case "zh-Hant":
+        return `檔案`;
+      case "en-XA":
+        return `[Ƒîļéš ~~]`;
+      case "ar-XB":
+        return `‮Files‬`;
+    }
+    return `Files`;
+  }
+  function cardExportFooter() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مُصدَّر من Infinitary`;
+      case "de":
+        return `Aus Infinitary exportiert`;
+      case "es":
+        return `Exportada desde Infinitary`;
+      case "fr":
+        return `Exportée depuis Infinitary`;
+      case "ja":
+        return `Infinitary から書き出し`;
+      case "ko":
+        return `Infinitary에서 내보냄`;
+      case "pt-BR":
+        return `Exportado do Infinitary`;
+      case "zh-Hans":
+        return `从 Infinitary 导出`;
+      case "zh-Hant":
+        return `從 Infinitary 匯出`;
+      case "en-XA":
+        return `[Éẋþöŕţéð ƒŕöɱ Îñƒîñîţáŕý ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Exported from Infinitary‬`;
+    }
+    return `Exported from Infinitary`;
+  }
   function cardFileInChange() {
     switch (currentLanguage()) {
       case "ar":
@@ -29247,6 +29355,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮card, note, answer, done, got it‬`;
     }
     return `card, note, answer, done, got it`;
+  }
+  function commandCardsExportHtml() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصدير البطاقة بصيغة HTML`;
+      case "de":
+        return `Karte als HTML exportieren`;
+      case "es":
+        return `Exportar la tarjeta como HTML`;
+      case "fr":
+        return `Exporter la carte en HTML`;
+      case "ja":
+        return `カードをHTMLとして書き出す`;
+      case "ko":
+        return `카드를 HTML로 내보내기`;
+      case "pt-BR":
+        return `Exportar o cartão como HTML`;
+      case "zh-Hans":
+        return `将卡片导出为 HTML`;
+      case "zh-Hant":
+        return `將卡片匯出為 HTML`;
+      case "en-XA":
+        return `[Éẋþöŕţ ţĥé çáŕð áš ĤŢṀĻ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Export the card as HTML‬`;
+    }
+    return `Export the card as HTML`;
+  }
+  function commandCardsExportHtmlWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصدير, html, حفظ, تنزيل, ملف, مشاركة, احتفاظ, طباعة, سجل`;
+      case "de":
+        return `exportieren, html, speichern, herunterladen, datei, teilen, aufbewahren, drucken, protokoll`;
+      case "es":
+        return `exportar, html, guardar, descargar, archivo, compartir, conservar, imprimir, registro`;
+      case "fr":
+        return `exporter, html, enregistrer, télécharger, fichier, partager, conserver, imprimer, historique`;
+      case "ja":
+        return `書き出し, エクスポート, html, 保存, ダウンロード, ファイル, 共有, 記録, 印刷`;
+      case "ko":
+        return `내보내기, html, 저장, 다운로드, 파일, 공유, 보관, 인쇄, 기록`;
+      case "pt-BR":
+        return `exportar, html, salvar, baixar, arquivo, compartilhar, guardar, imprimir, registro`;
+      case "zh-Hans":
+        return `导出, html, 保存, 下载, 文件, 分享, 留存, 打印, 记录`;
+      case "zh-Hant":
+        return `匯出, html, 儲存, 下載, 檔案, 分享, 留存, 列印, 紀錄`;
+      case "en-XA":
+        return `[éẋþöŕţ, ĥţɱļ, šáṽé, ðöŵñļöáð, ƒîļé, šĥáŕé, ķééþ, þŕîñţ, ŕéçöŕð ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮export, html, save, download, file, share, keep, print, record‬`;
+    }
+    return `export, html, save, download, file, share, keep, print, record`;
   }
   function commandCardsFind() {
     switch (currentLanguage()) {
@@ -64462,6 +64624,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮This card asks no questions‬`;
     }
     return `This card asks no questions`;
+  }
+  function refuseThisCardCannotBeExported() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُصدَّر البطاقة والبطاقة السابقة، ولا يُصدَّر سجل المهمة`;
+      case "de":
+        return `Eine Karte oder eine frühere Karte lässt sich exportieren, der Verlauf einer Aufgabe nicht`;
+      case "es":
+        return `Se exporta una tarjeta o una tarjeta pasada, no el registro de una tarea`;
+      case "fr":
+        return `Une carte ou une carte passée s’exporte, pas le dossier d’une tâche`;
+      case "ja":
+        return `書き出せるのはカードと過去のカードで、タスクの記録は書き出せません`;
+      case "ko":
+        return `카드와 지난 카드는 내보낼 수 있지만 작업 기록은 내보낼 수 없어요`;
+      case "pt-BR":
+        return `Um cartão ou um cartão passado pode ser exportado, o registro de uma tarefa não`;
+      case "zh-Hans":
+        return `可以导出卡片和过去的卡片，不能导出任务记录`;
+      case "zh-Hant":
+        return `可以匯出卡片和過去的卡片，不能匯出任務紀錄`;
+      case "en-XA":
+        return `[Å çáŕð öŕ á þášţ çáŕð îš éẋþöŕţéð; á ţášķ'š ŕéçöŕð îš ñöţ ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A card or a past card is exported; a task's record is not‬`;
+    }
+    return `A card or a past card is exported; a task's record is not`;
   }
   function refuseThisCardCannotBeFound() {
     switch (currentLanguage()) {
@@ -122632,6 +122821,142 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Working...`;
   }
+  function uiCardExportFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تصدير البطاقة.`;
+      case "de":
+        return `Die Karte konnte nicht exportiert werden.`;
+      case "es":
+        return `No se pudo exportar la tarjeta.`;
+      case "fr":
+        return `La carte n’a pas pu être exportée.`;
+      case "ja":
+        return `カードを書き出せませんでした。`;
+      case "ko":
+        return `카드를 내보낼 수 없었어요.`;
+      case "pt-BR":
+        return `Não foi possível exportar o cartão.`;
+      case "zh-Hans":
+        return `无法导出这张卡片。`;
+      case "zh-Hant":
+        return `無法匯出這張卡片。`;
+      case "en-XA":
+        return `[Ţĥé çáŕð çöûļð ñöţ ƀé éẋþöŕţéð. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The card could not be exported.‬`;
+    }
+    return `The card could not be exported.`;
+  }
+  function uiCardExportHtml() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصدير بصيغة HTML`;
+      case "de":
+        return `Als HTML exportieren`;
+      case "es":
+        return `Exportar como HTML`;
+      case "fr":
+        return `Exporter en HTML`;
+      case "ja":
+        return `HTMLとして書き出す`;
+      case "ko":
+        return `HTML로 내보내기`;
+      case "pt-BR":
+        return `Exportar como HTML`;
+      case "zh-Hans":
+        return `导出为 HTML`;
+      case "zh-Hant":
+        return `匯出為 HTML`;
+      case "en-XA":
+        return `[Éẋþöŕţ áš ĤŢṀĻ ~~~~~]`;
+      case "ar-XB":
+        return `‮Export as HTML‬`;
+    }
+    return `Export as HTML`;
+  }
+  function uiCardExportOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح`;
+      case "de":
+        return `Öffnen`;
+      case "es":
+        return `Abrir`;
+      case "fr":
+        return `Ouvrir`;
+      case "ja":
+        return `開く`;
+      case "ko":
+        return `열기`;
+      case "pt-BR":
+        return `Abrir`;
+      case "zh-Hans":
+        return `打开`;
+      case "zh-Hant":
+        return `打開`;
+      case "en-XA":
+        return `[Öþéñ ~~]`;
+      case "ar-XB":
+        return `‮Open‬`;
+    }
+    return `Open`;
+  }
+  function uiCardExported(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم التصدير باسم ${name}`;
+      case "de":
+        return `Exportiert als ${name}`;
+      case "es":
+        return `Exportada como ${name}`;
+      case "fr":
+        return `Exportée sous ${name}`;
+      case "ja":
+        return `${name} として書き出しました`;
+      case "ko":
+        return `${name}(으)로 내보냈어요`;
+      case "pt-BR":
+        return `Exportado como ${name}`;
+      case "zh-Hans":
+        return `已导出为 ${name}`;
+      case "zh-Hant":
+        return `已匯出為 ${name}`;
+      case "en-XA":
+        return `[Éẋþöŕţéð áš ${name} ~~~~]`;
+      case "ar-XB":
+        return `‮Exported as ‬${name}`;
+    }
+    return `Exported as ${name}`;
+  }
+  function uiCardExporting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التصدير`;
+      case "de":
+        return `Wird exportiert`;
+      case "es":
+        return `Exportando`;
+      case "fr":
+        return `Exportation`;
+      case "ja":
+        return `書き出し中`;
+      case "ko":
+        return `내보내는 중`;
+      case "pt-BR":
+        return `Exportando`;
+      case "zh-Hans":
+        return `正在导出`;
+      case "zh-Hant":
+        return `正在匯出`;
+      case "en-XA":
+        return `[Éẋþöŕţîñĝ ~~~]`;
+      case "ar-XB":
+        return `‮Exporting‬`;
+    }
+    return `Exporting`;
+  }
   function uiCardFind() {
     switch (currentLanguage()) {
       case "ar":
@@ -129165,6 +129490,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCrewmateSendFailed,
     cardCrewmateSurface,
     cardDecline,
+    cardExportChosen,
+    cardExportDialogTitle,
+    cardExportFiles,
+    cardExportFooter,
     cardFileInChange,
     cardFileInFolder,
     cardFileLabel,
@@ -129419,6 +129748,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCardsDeclineWords,
     commandCardsDone,
     commandCardsDoneWords,
+    commandCardsExportHtml,
+    commandCardsExportHtmlWords,
     commandCardsFind,
     commandCardsFindNext,
     commandCardsFindPrevious,
@@ -130603,6 +130934,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseTheseAreTheLastComputers,
     refuseTheseAreTheLastProjects,
     refuseThisCardAsksNoQuestions,
+    refuseThisCardCannotBeExported,
     refuseThisCardCannotBeFound,
     refuseThisCardHasNoButtons,
     refuseThisCardHasNoChangeLinks,
@@ -132621,6 +132953,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     trayOpen,
     trayQuit,
     uiButtonPending,
+    uiCardExportFailed,
+    uiCardExportHtml,
+    uiCardExportOpen,
+    uiCardExported,
+    uiCardExporting,
     uiCardFind,
     uiCardFindClose,
     uiCardFindCount,
@@ -133318,6 +133655,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCrewmateSendFailed": [],
     "cardCrewmateSurface": [],
     "cardDecline": [],
+    "cardExportChosen": [],
+    "cardExportDialogTitle": [],
+    "cardExportFiles": [],
+    "cardExportFooter": [],
     "cardFileInChange": [],
     "cardFileInFolder": ["folder"],
     "cardFileLabel": [],
@@ -133572,6 +133913,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCardsDeclineWords": [],
     "commandCardsDone": [],
     "commandCardsDoneWords": [],
+    "commandCardsExportHtml": [],
+    "commandCardsExportHtmlWords": [],
     "commandCardsFind": [],
     "commandCardsFindNext": [],
     "commandCardsFindPrevious": [],
@@ -134756,6 +135099,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseTheseAreTheLastComputers": [],
     "refuseTheseAreTheLastProjects": [],
     "refuseThisCardAsksNoQuestions": [],
+    "refuseThisCardCannotBeExported": [],
     "refuseThisCardCannotBeFound": [],
     "refuseThisCardHasNoButtons": [],
     "refuseThisCardHasNoChangeLinks": [],
@@ -136774,6 +137118,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "trayOpen": [],
     "trayQuit": [],
     "uiButtonPending": [],
+    "uiCardExportFailed": [],
+    "uiCardExportHtml": [],
+    "uiCardExportOpen": [],
+    "uiCardExported": ["name"],
+    "uiCardExporting": [],
     "uiCardFind": [],
     "uiCardFindClose": [],
     "uiCardFindCount": ["current", "total"],
@@ -137281,6 +137630,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** The full path on the computer that saved it, for showing it in the file browser. */
     path: string()
   });
+  discriminatedUnion("saved", [
+    object({ saved: literal(false) }),
+    object({ saved: literal(true), name: string(), path: string() })
+  ]);
   union([
     strictObject({ picture: string().min(1).max(128) }),
     strictObject({ demo: string().min(1).max(128) }),
@@ -142715,6 +143068,21 @@ ${FRAME_KEYBOARD_SCRIPT}
       repeat: false,
       risk: "navigate",
       keys: [{ key: "g", meta: true, shift: true }]
+    },
+    // Export as HTML (docs/card-authoring.md, "Exporting a card as HTML"): the
+    // shown card as one standalone file, where the system's save dialog says.
+    "cards.export-html": {
+      get label() {
+        return commandCardsExportHtml();
+      },
+      get searchWords() {
+        return searchWords(commandCardsExportHtmlWords());
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [{ key: "e", meta: true, shift: true }]
     },
     "cards.next-revision": {
       get label() {

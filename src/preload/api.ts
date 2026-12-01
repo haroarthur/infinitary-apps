@@ -438,6 +438,8 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       saveFile: (cardId, fileId) =>
         readableRequest("inf:cards:save-file", () => invoke("inf:cards:save-file", cardId, fileId)),
       savePicture: (name, source) => invoke("inf:cards:save-picture", name, source),
+      exportHtml: (name, html) => invoke("inf:cards:export-html", name, html),
+      openExport: (path) => invoke("inf:cards:open-export", path),
       savedFiles: (cardId, fileIds) => invoke("inf:cards:saved-files", cardId, fileIds),
       openSavedFile: (cardId, fileId) => invoke("inf:cards:open-saved-file", cardId, fileId),
       saveFiles: (cardId, fileIds, name) =>

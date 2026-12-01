@@ -8,6 +8,7 @@ import type { FramePicture } from "@shared/plugins/bridge";
 import { wordedTitle } from "@shared/welcome";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, MicroLabel } from "../design";
+import { useCardExportNote } from "../design/cards/CardExport";
 import { useCardFindField } from "../design/cards/CardFind";
 import { CardCorner } from "../design/cards/CardSize";
 import { ResponseCard } from "../design/cards/ResponseCard";
@@ -120,7 +121,8 @@ export function PastCardColumn({
     .join(" · ");
   const endingCut = useCutWords(strip);
   // The find field stands where the ending's line was while it is open.
-  const findField = useCardFindField();
+  const exportNote = useCardExportNote();
+  const findField = useCardFindField() ?? exportNote;
   // The risk chart the card showed, at the title's top right as it stood
   // (docs/card-authoring.md "The risk chart").
   const asideRef = useRef<HTMLDivElement>(null);

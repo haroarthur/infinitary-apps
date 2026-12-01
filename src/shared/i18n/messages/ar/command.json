@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "بطاقة, رفض, لا, ليس الآن, لا شيء",
   "commandCardsDone": "ضغط «تم» أو «فهمت» في الملاحظة",
   "commandCardsDoneWords": "بطاقة, ملاحظة, إجابة, تم, فهمت",
+  "commandCardsExportHtml": "تصدير البطاقة بصيغة HTML",
+  "commandCardsExportHtmlWords": "تصدير, html, حفظ, تنزيل, ملف, مشاركة, احتفاظ, طباعة, سجل",
   "commandCardsFind": "البحث في هذه البطاقة",
   "commandCardsFindNext": "إيجاد التطابق التالي",
   "commandCardsFindPrevious": "إيجاد التطابق السابق",

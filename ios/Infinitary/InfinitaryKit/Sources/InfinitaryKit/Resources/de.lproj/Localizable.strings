@@ -558,6 +558,10 @@
 "cardCrewmateSendFailed" = "Diese Zeile konnte gerade nicht gesendet werden.";
 "cardCrewmateSurface" = "Crewmitglied";
 "cardDecline" = "Ablehnen";
+"cardExportChosen" = "gewählt";
+"cardExportDialogTitle" = "Karte exportieren";
+"cardExportFiles" = "Dateien";
+"cardExportFooter" = "Aus Infinitary exportiert";
 "cardFileInChange" = "in der Änderung";
 "cardFileInFolder" = "im Ordner %1$@ gesichert";
 "cardFileLabel" = "Datei";
@@ -795,6 +799,8 @@
 "commandCardsDeclineWords" = "Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen";
 "commandCardsDone" = "„Fertig“ oder „Verstanden“ der Notiz drücken";
 "commandCardsDoneWords" = "Karte, Notiz, Antwort, fertig, verstanden";
+"commandCardsExportHtml" = "Karte als HTML exportieren";
+"commandCardsExportHtmlWords" = "exportieren, html, speichern, herunterladen, datei, teilen, aufbewahren, drucken, protokoll";
 "commandCardsFind" = "In dieser Karte suchen";
 "commandCardsFindNext" = "Nächsten Treffer suchen";
 "commandCardsFindPrevious" = "Vorherigen Treffer suchen";
@@ -2983,6 +2989,7 @@
 "refuseTheseAreTheLastComputers" = "Das sind die letzten Computer";
 "refuseTheseAreTheLastProjects" = "Das sind die letzten Projekte";
 "refuseThisCardAsksNoQuestions" = "Diese Karte stellt keine Fragen";
+"refuseThisCardCannotBeExported" = "Eine Karte oder eine frühere Karte lässt sich exportieren, der Verlauf einer Aufgabe nicht";
 "refuseThisCardCannotBeFound" = "Wörter werden in einer Karte, einer früheren Karte oder der Akte einer Aufgabe gefunden";
 "refuseThisCardHasNoButtons" = "Diese Karte hat keine Tasten";
 "refuseThisCardHasNoChangeLinks" = "Diese Karte hat keine Änderungslinks";
@@ -4956,6 +4963,11 @@
 "trayOpen" = "Infinitary öffnen";
 "trayQuit" = "Infinitary beenden";
 "uiButtonPending" = "Wird ausgeführt ...";
+"uiCardExportFailed" = "Die Karte konnte nicht exportiert werden.";
+"uiCardExportHtml" = "Als HTML exportieren";
+"uiCardExportOpen" = "Öffnen";
+"uiCardExported" = "Exportiert als %1$@";
+"uiCardExporting" = "Wird exportiert";
 "uiCardFind" = "In dieser Karte suchen";
 "uiCardFindClose" = "Suche schließen";
 "uiCardFindCount" = "%1$@ von %2$@";

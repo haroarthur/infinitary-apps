@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "card-export-html",
+      "kind": "feature",
+      "area": "cards",
+      "title": "Export a card as an HTML file",
+      "body": "The page icon at the top of a card, or ⇧⌘E (Ctrl+Shift+E on Linux and Windows), saves the card on screen as one HTML file you choose the place for. It keeps the card's words, pictures and tradeoff charts, shows the choices as they stood, and works on a decision, a note and a past card. Nothing in the file runs or loads from the internet, so you can send it to someone who does not use Infinitary.",
+      "picture": {
+        "dark": "card-export-html-dark.webp",
+        "light": "card-export-html-light.webp",
+        "alt": "A decision card with the new page icon first in its top corner, and its head saying the card was exported as a file, with an Open button"
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

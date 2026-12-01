@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: f50ff35cfabf3cb7
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -124,6 +124,14 @@ Ein Zähler wie „2 von 7“ sagt, bei welchem Treffer du bist.
 Die Suche geht durch die ganze Karte: ihren Titel, ihren Text, ihre eingeklappten Abschnitte und ihren Verlauf.
 Ein eingeklappter Abschnitt öffnet sich, wenn der Treffer darin liegt.
 Sie funktioniert genauso in einer früheren Karte, in [der ganzen Unterhaltung](/de/the-first-mate/#the-whole-conversation) und auf der Karte einer Aufgabe, außer auf ihrem Tab „Browser“.
+
+## Eine Karte als HTML exportieren {#exporting-a-card-as-html}
+
+Drücke ⇧⌘E (Strg+Umschalt+E unter Linux und Windows) oder das Seitensymbol oben an der Karte, um die Karte auf dem Bildschirm als eine HTML-Datei zu speichern.
+Der Speichern-Dialog deines Computers öffnet sich, nach der Karte benannt, und oben an der Karte steht dann „Exportiert als“ mit dem Dateinamen und einer Schaltfläche **Öffnen**, die die Datei in deinem Standardbrowser zeigt.
+Die Datei enthält die Worte, Bilder und Abwägungsdiagramme der Karte und zeigt die Auswahlmöglichkeiten, wie sie waren: die empfohlene ist markiert und bei einer vergangenen Karte auch die, die du gewählt hast.
+In ihr läuft nichts und sie lädt nichts aus dem Internet, du kannst sie also an jemanden schicken, der Infinitary nicht nutzt; ein Link darin öffnet sich im Browser der lesenden Person.
+Sie funktioniert bei einer Entscheidung, einer Notiz und einer vergangenen Karte, nicht aber im Verlauf einer Aufgabe.
 
 ## Links in einer Karte {#links-in-a-card}
 

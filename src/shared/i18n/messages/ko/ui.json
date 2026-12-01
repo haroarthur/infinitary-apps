@@ -1,5 +1,10 @@
 {
   "uiButtonPending": "처리 중...",
+  "uiCardExportFailed": "카드를 내보낼 수 없었어요.",
+  "uiCardExportHtml": "HTML로 내보내기",
+  "uiCardExportOpen": "열기",
+  "uiCardExported": "{name}(으)로 내보냈어요",
+  "uiCardExporting": "내보내는 중",
   "uiCardFind": "이 카드에서 찾기",
   "uiCardFindClose": "찾기 닫기",
   "uiCardFindCount": "{total}개 중 {current}",

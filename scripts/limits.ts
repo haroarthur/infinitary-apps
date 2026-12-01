@@ -570,6 +570,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ATTACHMENT_MAX_BYTES: physical("a notice says it is too big; nothing attaches, not even its path"),
     CHOSEN_FILES_MAX: physical("files past twenty are silently not read; choose them again"),
   },
+  "src/shared/cardFiles.ts": {
+    CARD_EXPORT_HTML_MAX: physical("the export is refused with a notice; a card with fewer or smaller pictures exports"),
+  },
   "src/shared/cardNotes.ts": {
     NOTE_LINE_POINTS_MAX: physical("a longer line is thinned evenly as it is drawn; its start and end are kept"),
     NOTE_PLACE_LINES_MAX: physical("refused as an invalid note; the window writes one line to a note"),

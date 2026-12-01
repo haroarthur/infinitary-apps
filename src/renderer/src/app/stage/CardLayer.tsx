@@ -14,8 +14,10 @@ import {
   useState,
 } from "react";
 import type { PictureMark } from "../../cards/annotationBridge";
+import { CardExportNote } from "../../cards/CardExportNote";
 import { CardFindField } from "../../cards/CardFindField";
 import { CardPictureViewer } from "../../cards/CardPictureViewer";
+import { exportShownCard, useCardExport } from "../../cards/cardExport";
 import { closeCardFind, openCardFind, useCardFind, useCardFindStage } from "../../cards/cardFind";
 import { CARD_DRAG_MIN, CARD_SIZES, cardPlacement, shownCardSize } from "../../cards/cardGeometry";
 import {
@@ -56,6 +58,7 @@ import {
 import { cardWidth, THREAD_CARD_MAX, THREAD_STAGE_MARGIN } from "../../cards/threadGeometry";
 import { useSeenReport } from "../../cards/useSeenReport";
 import { CardStack } from "../../design";
+import { type CardExport, CardExportContext } from "../../design/cards/CardExport";
 import { type CardFind, CardFindContext } from "../../design/cards/CardFind";
 import { type CardSize, CardSizeContext } from "../../design/cards/CardSize";
 import { CardPeeks } from "../../design/cards/CardStack";
@@ -76,6 +79,7 @@ import { oncePressesHeard, pressesSoFar } from "../presses";
 import { firstTabbable, lastTabbable } from "../regions";
 import { foldRails, useShellLayout } from "../shellLayout";
 import {
+  cardExportable,
   cardFindable,
   dismissalSuccessor,
   isHeldEntry,
@@ -200,6 +204,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const minimizeKeys = useCommandKeys("cards.minimize");
   const minimizeAllKeys = useCommandKeys("cards.minimize-all");
   const findKeys = useCommandKeys("cards.find");
+  const exportKeys = useCommandKeys("cards.export-html");
   const finding = useCardFind((s) => s.open);
   const putEveryCardAside = useShellStore((s) => s.putEveryCardAside);
   const cards = useShellStore((s) => s.cards);
@@ -873,6 +878,30 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const cardFind: CardFind | null = findable
     ? { open: finding, start: () => openCardFind(true), field: <CardFindField />, ...findKeys }
     : null;
+  // Exporting the shown entry as an HTML file (docs/card-authoring.md,
+  // "Exporting a card as HTML"): a card or a past card, never a record or a panel's card.
+  // What an export did belongs to the card it was made on.
+  const exportOf = useCardExport();
+  const exported =
+    exportOf.phase !== "idle" && exportOf.cardId === cardId ? exportOf : { phase: "idle" as const };
+  const exportable = card !== undefined && cardExportable(card);
+  const cardExport: CardExport | null = exportable
+    ? {
+        exporting: exported.phase === "exporting",
+        start: () => void exportShownCard(true),
+        note:
+          exported.phase === "exported" || exported.phase === "failed" ? (
+            <CardExportNote
+              state={exported}
+              open={() =>
+                exported.phase === "exported" &&
+                void window.infinitary.cards.openExport(exported.path)
+              }
+            />
+          ) : null,
+        ...exportKeys,
+      }
+    : null;
   useCardFindStage(cardId && findable ? `${cardId}:${card?.recordView ?? ""}` : undefined);
   useEffect(() => {
     if (!findable) closeCardFind();
@@ -1158,30 +1187,32 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
                   />
                   {/* Always provided, so a prepared entry promoted in place keeps its tree. */}
                   <CardSizeContext.Provider value={isShown ? cardSize : null}>
-                    <CardFindContext.Provider value={isShown ? cardFind : null}>
-                      {/* Offered to every entry, so a prepared entry promoted in place
+                    <CardExportContext.Provider value={isShown ? cardExport : null}>
+                      <CardFindContext.Provider value={isShown ? cardFind : null}>
+                        {/* Offered to every entry, so a prepared entry promoted in place
                       offers full screen from birth; only a shown card opens it. */}
-                      <ExpandPartContext.Provider value={isShown ? openPart : noop}>
-                        <EntrySurface
-                          entry={entry}
-                          view={at}
-                          role={role}
-                          active={isShown}
-                          theme={theme}
-                          slot={key}
-                          drawKey={drawKey(entry, at)}
-                          onDrawn={markDrawn}
-                          onHeld={markHeld}
-                          onBorn={markBorn}
-                          onInteraction={isShown ? presentation.cancelGeometry : undefined}
-                          onClose={isShown ? closeRecord : noop}
-                          onAction={isShown ? onCardAction : noAction}
-                          onPicture={isShown ? openPictures : undefined}
-                          onThread={isShown ? showThread : undefined}
-                          working={working(entry)}
-                        />
-                      </ExpandPartContext.Provider>
-                    </CardFindContext.Provider>
+                        <ExpandPartContext.Provider value={isShown ? openPart : noop}>
+                          <EntrySurface
+                            entry={entry}
+                            view={at}
+                            role={role}
+                            active={isShown}
+                            theme={theme}
+                            slot={key}
+                            drawKey={drawKey(entry, at)}
+                            onDrawn={markDrawn}
+                            onHeld={markHeld}
+                            onBorn={markBorn}
+                            onInteraction={isShown ? presentation.cancelGeometry : undefined}
+                            onClose={isShown ? closeRecord : noop}
+                            onAction={isShown ? onCardAction : noAction}
+                            onPicture={isShown ? openPictures : undefined}
+                            onThread={isShown ? showThread : undefined}
+                            working={working(entry)}
+                          />
+                        </ExpandPartContext.Provider>
+                      </CardFindContext.Provider>
+                    </CardExportContext.Provider>
                   </CardSizeContext.Provider>
                 </StageEntry>
               );

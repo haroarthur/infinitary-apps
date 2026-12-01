@@ -284,10 +284,13 @@ describe("ipc contract", () => {
       "inf:app:restart-command",
       "inf:app:start-here",
       "inf:app:stop-command",
+      "inf:cards:export-html",
+      "inf:cards:open-export",
       "inf:cards:open-saved-file",
       // A card's file saved into the Downloads of the computer whose window
       // the captain clicked Save in (docs/card-authoring.md, "Files for the captain").
       "inf:cards:save-file",
+      // Export as HTML: a card as one file where the save dialog on that computer chose.
       // Save all: every file of a card into one new folder in that computer's Downloads.
       "inf:cards:save-files",
       // The picture viewer's Save to Downloads, into that computer's Downloads.

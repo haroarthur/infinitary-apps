@@ -626,6 +626,21 @@ export const KEYBOARD_COMMANDS = {
     risk: "navigate",
     keys: [{ key: "g", meta: true, shift: true }],
   },
+  // Export as HTML (docs/card-authoring.md, "Exporting a card as HTML"): the
+  // shown card as one standalone file, where the system's save dialog says.
+  "cards.export-html": {
+    get label() {
+      return m.commandCardsExportHtml();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsExportHtmlWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "e", meta: true, shift: true }],
+  },
   "cards.next-revision": {
     get label() {
       return m.commandCardsNextRevision();

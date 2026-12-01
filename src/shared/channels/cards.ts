@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { cardDraftChangedSchema, cardDraftChangeSchema, cardDraftsSchema } from "../cardDrafts";
 import {
+  CARD_EXPORT_HTML_MAX,
   cardFilePieceSchema,
   cardFileSavedSchema,
   cardFilesSavedSchema,
+  cardHtmlExportedSchema,
   openCardFileResultSchema,
   pictureSaveSourceSchema,
   savedCardFilesSchema,
@@ -265,6 +267,24 @@ export const cardChannels = {
     surface: "host",
     request: z.tuple([z.string().min(1).max(1024), pictureSaveSourceSchema]),
     response: cardFileSavedSchema,
+  },
+  // Export as HTML: the card the window drew, as one standalone file where the
+  // system's save dialog on the computer whose window asked chose
+  // (docs/card-authoring.md, "Exporting a card as HTML"). The window builds the
+  // document; the host only asks where it goes and writes it.
+  "inf:cards:export-html": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(1024), z.string().min(1).max(CARD_EXPORT_HTML_MAX)]),
+    response: cardHtmlExportedSchema,
+  },
+  // The Open beside an exported card's line: the file this window exported,
+  // in that computer's default browser. Any other path is refused.
+  "inf:cards:open-export": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(4096)]),
+    response: z.object({ opened: z.boolean() }),
   },
   // Save all on a card's files: every named file into one new folder in
   // Downloads on the computer whose window asked, named for the task

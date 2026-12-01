@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen",
   "commandCardsDone": "„Fertig“ oder „Verstanden“ der Notiz drücken",
   "commandCardsDoneWords": "Karte, Notiz, Antwort, fertig, verstanden",
+  "commandCardsExportHtml": "Karte als HTML exportieren",
+  "commandCardsExportHtmlWords": "exportieren, html, speichern, herunterladen, datei, teilen, aufbewahren, drucken, protokoll",
   "commandCardsFind": "In dieser Karte suchen",
   "commandCardsFindNext": "Nächsten Treffer suchen",
   "commandCardsFindPrevious": "Vorherigen Treffer suchen",

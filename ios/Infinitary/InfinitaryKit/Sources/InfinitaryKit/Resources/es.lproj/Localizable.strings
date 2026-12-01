@@ -558,6 +558,10 @@
 "cardCrewmateSendFailed" = "No se pudo enviar esta línea en este momento.";
 "cardCrewmateSurface" = "Tripulante";
 "cardDecline" = "Rechazar";
+"cardExportChosen" = "elegida";
+"cardExportDialogTitle" = "Exportar tarjeta";
+"cardExportFiles" = "Archivos";
+"cardExportFooter" = "Exportada desde Infinitary";
 "cardFileInChange" = "en el cambio";
 "cardFileInFolder" = "guardado en la carpeta %1$@";
 "cardFileLabel" = "Archivo";
@@ -795,6 +799,8 @@
 "commandCardsDeclineWords" = "tarjeta, rechazar, no, ahora no, ninguna, descartar";
 "commandCardsDone" = "Presionar Hecho o Entendido en la nota";
 "commandCardsDoneWords" = "tarjeta, nota, respuesta, hecho, entendido";
+"commandCardsExportHtml" = "Exportar la tarjeta como HTML";
+"commandCardsExportHtmlWords" = "exportar, html, guardar, descargar, archivo, compartir, conservar, imprimir, registro";
 "commandCardsFind" = "Buscar en esta tarjeta";
 "commandCardsFindNext" = "Buscar la siguiente coincidencia";
 "commandCardsFindPrevious" = "Buscar la coincidencia anterior";
@@ -2983,6 +2989,7 @@
 "refuseTheseAreTheLastComputers" = "Estas son las últimas computadoras";
 "refuseTheseAreTheLastProjects" = "Estos son los últimos proyectos";
 "refuseThisCardAsksNoQuestions" = "Esta tarjeta no hace preguntas";
+"refuseThisCardCannotBeExported" = "Se exporta una tarjeta o una tarjeta pasada, no el registro de una tarea";
 "refuseThisCardCannotBeFound" = "Las palabras se buscan en una tarjeta, una tarjeta anterior o el registro de una tarea";
 "refuseThisCardHasNoButtons" = "Esta tarjeta no tiene botones";
 "refuseThisCardHasNoChangeLinks" = "Esta tarjeta no tiene enlaces de cambios";
@@ -4956,6 +4963,11 @@
 "trayOpen" = "Abrir Infinitary";
 "trayQuit" = "Salir de Infinitary";
 "uiButtonPending" = "Trabajando...";
+"uiCardExportFailed" = "No se pudo exportar la tarjeta.";
+"uiCardExportHtml" = "Exportar como HTML";
+"uiCardExportOpen" = "Abrir";
+"uiCardExported" = "Exportada como %1$@";
+"uiCardExporting" = "Exportando";
 "uiCardFind" = "Buscar en esta tarjeta";
 "uiCardFindClose" = "Cerrar la búsqueda";
 "uiCardFindCount" = "%1$@ de %2$@";

@@ -174,6 +174,27 @@ export function cardFindable(entry: {
   return !entry.panelCard && !entry.browserTaskId;
 }
 
+/**
+ * Whether a stage entry exports as a file (docs/card-authoring.md, "Exporting
+ * a card as HTML"): a card or a past card, never a task's record, its
+ * Crewmate tab or browser, the conversation or a panel's card.
+ */
+export function cardExportable(entry: {
+  panelCard?: unknown;
+  browserTaskId?: string | undefined;
+  recordTaskId?: string | undefined;
+  crewmateTaskId?: string | undefined;
+  conversation?: unknown;
+}): boolean {
+  return (
+    !entry.panelCard &&
+    entry.browserTaskId === undefined &&
+    entry.recordTaskId === undefined &&
+    entry.crewmateTaskId === undefined &&
+    entry.conversation === undefined
+  );
+}
+
 export const isHeldEntry = (entry: StackEntry | undefined): boolean =>
   entry?.recordTaskId !== undefined ||
   entry?.pastCardId !== undefined ||

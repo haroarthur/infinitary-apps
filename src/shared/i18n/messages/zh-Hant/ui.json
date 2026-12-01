@@ -1,5 +1,10 @@
 {
   "uiButtonPending": "處理中…",
+  "uiCardExportFailed": "無法匯出這張卡片。",
+  "uiCardExportHtml": "匯出為 HTML",
+  "uiCardExportOpen": "打開",
+  "uiCardExported": "已匯出為 {name}",
+  "uiCardExporting": "正在匯出",
   "uiCardFind": "在這張卡片中尋找",
   "uiCardFindClose": "關閉尋找",
   "uiCardFindCount": "第 {current} 個，共 {total} 個",

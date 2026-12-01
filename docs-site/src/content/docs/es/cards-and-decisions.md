@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: f50ff35cfabf3cb7
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -124,6 +124,14 @@ Un contador como «2 de 7» dice en qué coincidencia estás.
 Busca en toda la tarjeta: su título, su cuerpo, sus secciones plegadas y su hilo.
 Una sección plegada se abre cuando la coincidencia está dentro.
 Funciona igual en una tarjeta anterior, en [toda la conversación](/es/the-first-mate/#the-whole-conversation) y en la tarjeta de una tarea, salvo en su pestaña Navegador.
+
+## Exportar una tarjeta como HTML {#exporting-a-card-as-html}
+
+Pulsa ⇧⌘E (Ctrl+Mayús+E en Linux y Windows), o el icono de página en la parte superior de la tarjeta, para guardar la tarjeta en pantalla como un archivo HTML.
+Se abre el cuadro de guardado de tu equipo, con el nombre de la tarjeta, y la parte superior de la tarjeta dice después «Exportada como» con el nombre del archivo y un botón **Abrir** que lo muestra en tu navegador predeterminado.
+El archivo contiene las palabras, las imágenes y los gráficos de compromiso de la tarjeta, y muestra las opciones tal como estaban: la recomendada va marcada y, en una tarjeta pasada, también la que elegiste.
+Nada en él se ejecuta y no carga nada de internet, así que puedes enviarlo a alguien que no use Infinitary; un enlace en él se abre en el navegador de quien lo lee.
+Funciona en una decisión, una nota y una tarjeta pasada, pero no en el registro de una tarea.
 
 ## Enlaces en una tarjeta {#links-in-a-card}
 

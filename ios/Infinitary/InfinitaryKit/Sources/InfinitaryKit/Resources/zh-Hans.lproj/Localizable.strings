@@ -558,6 +558,10 @@
 "cardCrewmateSendFailed" = "这条消息暂时无法发送。";
 "cardCrewmateSurface" = "船员";
 "cardDecline" = "拒绝";
+"cardExportChosen" = "已选";
+"cardExportDialogTitle" = "导出卡片";
+"cardExportFiles" = "文件";
+"cardExportFooter" = "从 Infinitary 导出";
 "cardFileInChange" = "在这次更改中";
 "cardFileInFolder" = "已保存到文件夹 %1$@";
 "cardFileLabel" = "文件";
@@ -795,6 +799,8 @@
 "commandCardsDeclineWords" = "卡片, 拒绝, 不, 暂不, 都不要, 驳回";
 "commandCardsDone" = "点击便笺的“完成”或“知道了”";
 "commandCardsDoneWords" = "卡片, 便笺, 回答, 完成, 知道了";
+"commandCardsExportHtml" = "将卡片导出为 HTML";
+"commandCardsExportHtmlWords" = "导出, html, 保存, 下载, 文件, 分享, 留存, 打印, 记录";
 "commandCardsFind" = "在此卡片中查找";
 "commandCardsFindNext" = "查找下一个匹配";
 "commandCardsFindPrevious" = "查找上一个匹配";
@@ -2983,6 +2989,7 @@
 "refuseTheseAreTheLastComputers" = "这已是最后一组电脑";
 "refuseTheseAreTheLastProjects" = "这已是最后一组项目";
 "refuseThisCardAsksNoQuestions" = "这张卡片没有提问";
+"refuseThisCardCannotBeExported" = "可以导出卡片和过去的卡片，不能导出任务记录";
 "refuseThisCardCannotBeFound" = "只能在卡片、过去的卡片或任务记录中查找文字";
 "refuseThisCardHasNoButtons" = "这张卡片没有按钮";
 "refuseThisCardHasNoChangeLinks" = "这张卡片没有改动链接";
@@ -4956,6 +4963,11 @@
 "trayOpen" = "打开 Infinitary";
 "trayQuit" = "退出 Infinitary";
 "uiButtonPending" = "处理中...";
+"uiCardExportFailed" = "无法导出这张卡片。";
+"uiCardExportHtml" = "导出为 HTML";
+"uiCardExportOpen" = "打开";
+"uiCardExported" = "已导出为 %1$@";
+"uiCardExporting" = "正在导出";
 "uiCardFind" = "在此卡片中查找";
 "uiCardFindClose" = "关闭查找";
 "uiCardFindCount" = "第 %1$@ 个，共 %2$@ 个";

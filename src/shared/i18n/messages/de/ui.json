@@ -1,5 +1,10 @@
 {
   "uiButtonPending": "Wird ausgeführt ...",
+  "uiCardExportFailed": "Die Karte konnte nicht exportiert werden.",
+  "uiCardExportHtml": "Als HTML exportieren",
+  "uiCardExportOpen": "Öffnen",
+  "uiCardExported": "Exportiert als {name}",
+  "uiCardExporting": "Wird exportiert",
   "uiCardFind": "In dieser Karte suchen",
   "uiCardFindClose": "Suche schließen",
   "uiCardFindCount": "{current} von {total}",

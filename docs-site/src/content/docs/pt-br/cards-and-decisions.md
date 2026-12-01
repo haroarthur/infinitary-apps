@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: f50ff35cfabf3cb7
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -124,6 +124,14 @@ Um contador como “2 de 7” diz em qual resultado você está.
 A busca percorre o cartão inteiro: o título, o corpo, as seções recolhidas e a conversa do cartão.
 Uma seção recolhida se abre quando o resultado está dentro dela.
 Funciona do mesmo jeito em um cartão anterior, na [conversa inteira](/pt-br/the-first-mate/#the-whole-conversation) e no cartão de uma tarefa, menos na aba Navegador.
+
+## Exportar um cartão como HTML {#exporting-a-card-as-html}
+
+Pressione ⇧⌘E (Ctrl+Shift+E no Linux e no Windows), ou o ícone de página no topo do cartão, para salvar o cartão da tela como um arquivo HTML.
+A caixa de salvar do seu computador abre, com o nome do cartão, e o topo do cartão passa a dizer "Exportado como" com o nome do arquivo e um botão **Abrir** que o mostra no seu navegador padrão.
+O arquivo guarda as palavras, as imagens e os gráficos de compromisso do cartão, e mostra as escolhas como estavam: a recomendada vem marcada e, num cartão passado, a que você escolheu também.
+Nada nele executa e ele não carrega nada da internet, então você pode enviá-lo a quem não usa o Infinitary; um link nele abre no navegador de quem o lê.
+Funciona em uma decisão, uma nota e um cartão passado, mas não no registro de uma tarefa.
 
 ## Links em um cartão {#links-in-a-card}
 

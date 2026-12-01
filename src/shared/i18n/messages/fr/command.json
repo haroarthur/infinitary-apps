@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "carte, refuser, non, pas maintenant, aucun, rejeter",
   "commandCardsDone": "Appuyer sur Terminé ou Compris de la note",
   "commandCardsDoneWords": "carte, note, réponse, terminé, compris",
+  "commandCardsExportHtml": "Exporter la carte en HTML",
+  "commandCardsExportHtmlWords": "exporter, html, enregistrer, télécharger, fichier, partager, conserver, imprimer, historique",
   "commandCardsFind": "Rechercher dans cette carte",
   "commandCardsFindNext": "Résultat suivant",
   "commandCardsFindPrevious": "Résultat précédent",

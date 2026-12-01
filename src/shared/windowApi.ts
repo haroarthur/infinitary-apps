@@ -12,6 +12,7 @@ import type { CardDraft, CardDraftChange, CardDraftChanged } from "./cardDrafts"
 import type {
   CardFileSaved,
   CardFilesSaved,
+  CardHtmlExported,
   OpenCardFileResult,
   PictureSaveSource,
   SavedCardFiles,
@@ -783,6 +784,8 @@ export type FirstmateApi = {
      * as its own file named for `name`, into this computer's Downloads.
      */
     savePicture: (name: string, source: PictureSaveSource) => Promise<CardFileSaved>;
+    exportHtml: (name: string, html: string) => Promise<CardHtmlExported>;
+    openExport: (path: string) => Promise<{ opened: boolean }>;
     /** Save all: every named file into one new Downloads folder named `name` (the task's title). */
     saveFiles: (cardId: string, fileIds: string[], name: string) => Promise<CardFilesSaved>;
     /** Only this computer's saved display names, and a folder if Save all made one. */

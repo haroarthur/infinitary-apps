@@ -592,6 +592,10 @@ public enum PhoneMessages {
     public static func `cardCrewmateSendFailed`() -> String { PhoneWords.format("cardCrewmateSendFailed", []) }
     public static func `cardCrewmateSurface`() -> String { PhoneWords.format("cardCrewmateSurface", []) }
     public static func `cardDecline`() -> String { PhoneWords.format("cardDecline", []) }
+    public static func `cardExportChosen`() -> String { PhoneWords.format("cardExportChosen", []) }
+    public static func `cardExportDialogTitle`() -> String { PhoneWords.format("cardExportDialogTitle", []) }
+    public static func `cardExportFiles`() -> String { PhoneWords.format("cardExportFiles", []) }
+    public static func `cardExportFooter`() -> String { PhoneWords.format("cardExportFooter", []) }
     public static func `cardFileInChange`() -> String { PhoneWords.format("cardFileInChange", []) }
     public static func `cardFileInFolder`(`folder`: String) -> String { PhoneWords.format("cardFileInFolder", [`folder`]) }
     public static func `cardFileLabel`() -> String { PhoneWords.format("cardFileLabel", []) }
@@ -846,6 +850,8 @@ public enum PhoneMessages {
     public static func `commandCardsDeclineWords`() -> String { PhoneWords.format("commandCardsDeclineWords", []) }
     public static func `commandCardsDone`() -> String { PhoneWords.format("commandCardsDone", []) }
     public static func `commandCardsDoneWords`() -> String { PhoneWords.format("commandCardsDoneWords", []) }
+    public static func `commandCardsExportHtml`() -> String { PhoneWords.format("commandCardsExportHtml", []) }
+    public static func `commandCardsExportHtmlWords`() -> String { PhoneWords.format("commandCardsExportHtmlWords", []) }
     public static func `commandCardsFind`() -> String { PhoneWords.format("commandCardsFind", []) }
     public static func `commandCardsFindNext`() -> String { PhoneWords.format("commandCardsFindNext", []) }
     public static func `commandCardsFindPrevious`() -> String { PhoneWords.format("commandCardsFindPrevious", []) }
@@ -3128,6 +3134,7 @@ public enum PhoneMessages {
     public static func `refuseTheseAreTheLastComputers`() -> String { PhoneWords.format("refuseTheseAreTheLastComputers", []) }
     public static func `refuseTheseAreTheLastProjects`() -> String { PhoneWords.format("refuseTheseAreTheLastProjects", []) }
     public static func `refuseThisCardAsksNoQuestions`() -> String { PhoneWords.format("refuseThisCardAsksNoQuestions", []) }
+    public static func `refuseThisCardCannotBeExported`() -> String { PhoneWords.format("refuseThisCardCannotBeExported", []) }
     public static func `refuseThisCardCannotBeFound`() -> String { PhoneWords.format("refuseThisCardCannotBeFound", []) }
     public static func `refuseThisCardHasNoButtons`() -> String { PhoneWords.format("refuseThisCardHasNoButtons", []) }
     public static func `refuseThisCardHasNoChangeLinks`() -> String { PhoneWords.format("refuseThisCardHasNoChangeLinks", []) }
@@ -5146,6 +5153,11 @@ public enum PhoneMessages {
     public static func `trayOpen`() -> String { PhoneWords.format("trayOpen", []) }
     public static func `trayQuit`() -> String { PhoneWords.format("trayQuit", []) }
     public static func `uiButtonPending`() -> String { PhoneWords.format("uiButtonPending", []) }
+    public static func `uiCardExportFailed`() -> String { PhoneWords.format("uiCardExportFailed", []) }
+    public static func `uiCardExportHtml`() -> String { PhoneWords.format("uiCardExportHtml", []) }
+    public static func `uiCardExportOpen`() -> String { PhoneWords.format("uiCardExportOpen", []) }
+    public static func `uiCardExported`(`name`: String) -> String { PhoneWords.format("uiCardExported", [`name`]) }
+    public static func `uiCardExporting`() -> String { PhoneWords.format("uiCardExporting", []) }
     public static func `uiCardFind`() -> String { PhoneWords.format("uiCardFind", []) }
     public static func `uiCardFindClose`() -> String { PhoneWords.format("uiCardFindClose", []) }
     public static func `uiCardFindCount`(`current`: String, `total`: String) -> String { PhoneWords.format("uiCardFindCount", [`current`, `total`]) }
@@ -5942,6 +5954,10 @@ extension PhoneWords {
         "cardCrewmateSendFailed": [],
         "cardCrewmateSurface": [],
         "cardDecline": [],
+        "cardExportChosen": [],
+        "cardExportDialogTitle": [],
+        "cardExportFiles": [],
+        "cardExportFooter": [],
         "cardFileInChange": [],
         "cardFileInFolder": ["folder"],
         "cardFileLabel": [],
@@ -6196,6 +6212,8 @@ extension PhoneWords {
         "commandCardsDeclineWords": [],
         "commandCardsDone": [],
         "commandCardsDoneWords": [],
+        "commandCardsExportHtml": [],
+        "commandCardsExportHtmlWords": [],
         "commandCardsFind": [],
         "commandCardsFindNext": [],
         "commandCardsFindPrevious": [],
@@ -8478,6 +8496,7 @@ extension PhoneWords {
         "refuseTheseAreTheLastComputers": [],
         "refuseTheseAreTheLastProjects": [],
         "refuseThisCardAsksNoQuestions": [],
+        "refuseThisCardCannotBeExported": [],
         "refuseThisCardCannotBeFound": [],
         "refuseThisCardHasNoButtons": [],
         "refuseThisCardHasNoChangeLinks": [],
@@ -10496,6 +10515,11 @@ extension PhoneWords {
         "trayOpen": [],
         "trayQuit": [],
         "uiButtonPending": [],
+        "uiCardExportFailed": [],
+        "uiCardExportHtml": [],
+        "uiCardExportOpen": [],
+        "uiCardExported": ["name"],
+        "uiCardExporting": [],
         "uiCardFind": [],
         "uiCardFindClose": [],
         "uiCardFindCount": ["current", "total"],

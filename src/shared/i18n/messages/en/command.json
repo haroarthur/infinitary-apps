@@ -27,6 +27,8 @@
   "commandCardsDeclineWords": "card, decline, no, not now, none, reject",
   "commandCardsDone": "Press the note's Done or Got it",
   "commandCardsDoneWords": "card, note, answer, done, got it",
+  "commandCardsExportHtml": "Export the card as HTML",
+  "commandCardsExportHtmlWords": "export, html, save, download, file, share, keep, print, record",
   "commandCardsFind": "Find in this card",
   "commandCardsFindNext": "Find next match",
   "commandCardsFindPrevious": "Find previous match",

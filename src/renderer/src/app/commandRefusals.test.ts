@@ -259,6 +259,18 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("computers.next", HOME, grouped)).toBe(m.refuseACardCoversTheProjects());
   });
 
+  // INA-11, the captain's accepted plan: a card and a past card export; a task's record does not.
+  it("exports a shown card but not a task's record", () => {
+    expect(commandRefusal("cards.export-html", HOME, CLEAR)).toBeNull();
+    expect(commandRefusal("cards.export-html", { ...HOME, cards: [] }, CLEAR)).toBe(
+      m.refuseNoCardIsShown(),
+    );
+    const record = { ...HOME, records: [{ taskId: "t1" }] };
+    expect(commandRefusal("cards.export-html", record, CLEAR)).toBe(
+      m.refuseThisCardCannotBeExported(),
+    );
+  });
+
   it("shows the next new card only while one besides the shown card is new", () => {
     expect(commandRefusal("cards.next-new", HOME, CLEAR)).toBe(m.refuseNoOtherCardIsNew());
     expect(commandRefusal("cards.next-new", { ...HOME, unreadCardIds: ["a"] }, CLEAR)).toBe(

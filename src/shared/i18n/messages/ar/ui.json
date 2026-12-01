@@ -1,5 +1,10 @@
 {
   "uiButtonPending": "جارٍ العمل...",
+  "uiCardExportFailed": "تعذّر تصدير البطاقة.",
+  "uiCardExportHtml": "تصدير بصيغة HTML",
+  "uiCardExportOpen": "فتح",
+  "uiCardExported": "تم التصدير باسم {name}",
+  "uiCardExporting": "جارٍ التصدير",
   "uiCardFind": "البحث في هذه البطاقة",
   "uiCardFindClose": "إغلاق البحث",
   "uiCardFindCount": "{current} من {total}",

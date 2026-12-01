@@ -124,6 +124,14 @@ It looks through the whole card: its title, its body, its folded sections and it
 A folded section opens when the match is inside it.
 It works the same in a past card, in [the whole conversation](/the-first-mate/#the-whole-conversation) and on a task's card, except on its Browser tab.
 
+## Exporting a card as HTML
+
+Press ⇧⌘E (Ctrl+Shift+E on Linux and Windows), or the page icon at the card's top, to save the card on screen as one HTML file.
+Your computer's save dialog opens, named for the card, and the card's top then says "Exported as" with the file's name and an **Open** button that shows it in your default browser.
+The file holds the card's words, pictures and tradeoff charts, and shows the choices as they stood, with the recommended one marked and, on a past card, the one you picked.
+Nothing in it runs and it loads nothing from the internet, so you can send it to someone who does not use Infinitary; a link in it opens in the reader's browser.
+It works on a decision, a note and a past card, but not on a task's record.
+
 ## Links in a card
 
 A web address in a card opens in your default browser when you click it, tap it or press Enter on it.

@@ -41,6 +41,7 @@
   "refuseTheseAreTheLastComputers": "这已是最后一组电脑",
   "refuseTheseAreTheLastProjects": "这已是最后一组项目",
   "refuseThisCardAsksNoQuestions": "这张卡片没有提问",
+  "refuseThisCardCannotBeExported": "可以导出卡片和过去的卡片，不能导出任务记录",
   "refuseThisCardCannotBeFound": "只能在卡片、过去的卡片或任务记录中查找文字",
   "refuseThisCardHasNoButtons": "这张卡片没有按钮",
   "refuseThisCardHasNoChangeLinks": "这张卡片没有改动链接",
