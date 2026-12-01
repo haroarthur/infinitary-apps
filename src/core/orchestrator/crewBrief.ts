@@ -252,7 +252,7 @@ export class CrewBrief {
     taskId: string,
     refs: readonly AttachmentRef[],
     inBrief: boolean,
-  ): Promise<{ section: string; riding: AttachmentRef[]; images?: TurnImage[] }> {
+  ): Promise<{ section: string; riding: AttachmentRef[]; more: number; images?: TurnImage[] }> {
     const machine = this.host.machineOf(taskId);
     const machines = this.options.machines;
     const deliver = async (path: string, name: string, sha256: string) => {
@@ -270,6 +270,7 @@ export class CrewBrief {
     return {
       section: renderSteerPicturesSection(facts, inBrief),
       riding,
+      more: facts.more.length,
       ...(images.length > 0 ? { images } : {}),
     };
   }
