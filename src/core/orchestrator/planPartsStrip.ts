@@ -30,6 +30,7 @@ export function planPartsStrip(
   { tasks, repos }: Pick<CrewSupervisorOptions, "tasks" | "repos">,
   planId: string,
   input: { body?: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  careful?: CarefulTicks,
 ): string {
   const parts = input.planParts ?? [];
   if (!parts.length) return "";
@@ -130,6 +131,10 @@ export function planPartsStrip(
     return { from: key, at: from.start + (approved ? APPROVED_AT : 1) };
   };
   const startOf = (waits: Wait[]) => Math.max(0, ...waits.map((wait) => wait.at));
+  const tick = (id: string) => {
+    const label = careful?.ticks.get(id);
+    return label ? `<div class="inf-plan-part-careful">${label}</div>` : "";
+  };
 
   function partRow(part: PlanPart): ChartRow {
     const at = parts.indexOf(part);
@@ -211,7 +216,7 @@ export function planPartsStrip(
       id: part.id,
       number: String(at + 1),
       label: `<strong>${escapeCardText(part.title)}</strong>`,
-      lines: `${starts}${onlyIf}${plans}`,
+      lines: `${starts}${onlyIf}${plans}${tick(part.id)}`,
       start: startOf(waits),
       waits,
       order: PLAN_ROWS + at,
@@ -254,7 +259,15 @@ export function planPartsStrip(
 
   for (const part of parts) place(partKey(part.id));
   for (const step of steps.values()) place(stepKey(step.id));
-  return `<section class="inf-plan-parts" data-inf-plan-parts>${saidMark(said("planPartsLead"), "div", 'class="inf-plan-parts-k"')}${chart([...rows.values()])}</section>`;
+  // The lifted ticks keep their one question: the section is its group,
+  // worded by the legend's words, as the fieldset was (frameFormScript's
+  // `promptOf`).
+  const question = careful
+    ? `<p class="inf-plan-careful-q" id="inf-plan-careful-q">${careful.legend}</p>`
+    : "";
+  // i18n-exempt: markup attributes, no words a person reads
+  const group = careful ? ' role="group" aria-labelledby="inf-plan-careful-q"' : "";
+  return `<section class="inf-plan-parts" data-inf-plan-parts${group}>${saidMark(said("planPartsLead"), "div", 'class="inf-plan-parts-k"')}${question}${chart([...rows.values()])}</section>`;
 }
 
 /**
@@ -354,6 +367,108 @@ function chart(unsorted: ChartRow[]): string {
 }
 
 /**
+ * A plan card's body as the host shows it (INF-7986's plan): the author's
+ * words and questions, then when each part and step starts, with each
+ * part's careful-review tick in its row, then on a card that merges nothing
+ * the steps only the captain can do, then the author's folded sections. A
+ * card that declares no parts keeps its body as written.
+ */
+export function planCardBody(
+  options: Pick<CrewSupervisorOptions, "tasks" | "repos">,
+  planId: string,
+  input: { body: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  merges: boolean,
+): string {
+  if (!input.planParts?.length) return input.body;
+  const careful = carefulTicks(input.body, input.planParts);
+  const parts = planPartsStrip(options, planId, input, careful);
+  const steps = merges ? "" : planStepsPanel(input.requiredActions ?? []);
+  return placePlanStrips(careful?.body ?? input.body, `${parts}${steps}`);
+}
+
+/** The careful question lifted out of a plan card's body: its words, and each part's own option. */
+export type CarefulTicks = { body: string; legend: string; ticks: ReadonlyMap<string, string> };
+
+/**
+ * The plan card's careful question (docs/task-graph.md, "An approved plan's
+ * chain"), moved into the chart so each part is listed once, its tick in its
+ * own row: a fieldset of checkboxes under one name, each value a part with
+ * no `when`, each in a label of its own, with nothing else in it but its
+ * legend. The labels move whole, the captain's control and the author's
+ * reason inside, so the answer the card sends is unchanged; only a label's
+ * opening part title becomes "Careful review". Any other shape
+ * stays where the author wrote it: undefined.
+ */
+export function carefulTicks(body: string, parts: readonly PlanPart[]): CarefulTicks | undefined {
+  const ids = new Set(parts.filter((part) => !part.when).map((part) => part.id));
+  const asked = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
+  const titles = new Map(parts.map((part) => [part.id, escapeCardText(part.title)]));
+  const document = parseDocument(body, { withStartIndices: true, withEndIndices: true });
+  const source = (node: DomNode) =>
+    body.slice((node as LabelNode).startIndex ?? 0, ((node as LabelNode).endIndex ?? -1) + 1);
+  const elements = (node: DomNode, tag: string): LabelNode[] =>
+    ((node as LabelNode).children ?? []).flatMap((child) => {
+      const element = child as LabelNode;
+      if (!ELEMENT_TYPES.has(element.type)) return [];
+      return [...(element.name?.toLowerCase() === tag ? [element] : []), ...elements(element, tag)];
+    });
+  // In its row the part's title already stands above the tick, so a label
+  // that opens with that title says "Careful review" in its place.
+  const tickLabel = (label: LabelNode, control: LabelNode, title: string) => {
+    const siblings = (control.parent?.children ?? []) as LabelNode[];
+    const words = siblings[siblings.indexOf(control) + 1];
+    const text = words?.type === "text" ? source(words) : "";
+    const lead = text.length - text.trimStart().length;
+    if (!title || !text.trimStart().startsWith(title)) return source(label);
+    const start = words?.startIndex ?? 0;
+    const replaced = `${text.slice(0, lead)}${saidMark(said("planPartCareful"), "span")}${text.slice(lead + title.length)}`;
+    return `${body.slice(label.startIndex ?? 0, start)}${replaced}${body.slice((words?.endIndex ?? -1) + 1, (label.endIndex ?? -1) + 1)}`;
+  };
+  for (const fieldset of elements(document as unknown as DomNode, "fieldset")) {
+    let legend: LabelNode | undefined;
+    const labels: LabelNode[] = [];
+    const shapeOk = (fieldset.children ?? []).every((child) => {
+      const node = child as LabelNode;
+      if (node.type === "comment" || (node.type === "text" && !textOf(node).trim())) return true;
+      const tag = ELEMENT_TYPES.has(node.type) ? node.name?.toLowerCase() : undefined;
+      if (tag === "legend" && !legend) legend = node;
+      else if (tag === "label") labels.push(node);
+      else if (tag !== "br") return false;
+      return true;
+    });
+    if (!shapeOk || !legend || !labels.length) continue;
+    const ticks = new Map<string, string>();
+    const names = new Set<string>();
+    const fits = labels.every((label) => {
+      const controls = [
+        ...elements(label, "input"),
+        ...elements(label, "select"),
+        ...elements(label, "textarea"),
+      ];
+      const control = controls[0];
+      const attrs = control?.attribs ?? {};
+      if (controls.length !== 1 || control?.name !== "input" || attrs.type !== "checkbox")
+        return false;
+      if (!attrs.name || !attrs.value || !ids.has(attrs.value) || ticks.has(attrs.value))
+        return false;
+      names.add(attrs.name);
+      ticks.set(attrs.value, tickLabel(label, control, titles.get(attrs.value) ?? ""));
+      return true;
+    });
+    const [name] = names;
+    if (!fits || names.size !== 1 || asked.has(name as string)) continue;
+    const start = fieldset.startIndex ?? 0;
+    const end = (fieldset.endIndex ?? body.length - 1) + 1;
+    const inner = (legend.children ?? []) as LabelNode[];
+    const words = inner.length
+      ? body.slice(inner[0]?.startIndex ?? 0, ((inner.at(-1) as LabelNode).endIndex ?? -1) + 1)
+      : "";
+    return { body: `${body.slice(0, start)}${body.slice(end)}`, legend: words, ticks };
+  }
+  return undefined;
+}
+
+/**
  * Where the host puts a plan card's own strips in the author's body: after
  * the plan's words and questions, before the trailing run of top-level
  * folded sections that ends the body (whitespace and comments between them
@@ -399,7 +514,12 @@ export function planStepsPanel(steps: readonly RequiredAction[]): string {
 /** Work a part may start at the approval of, keyed by kind and id. */
 type Approval = { key: string; part?: PlanPart; task?: TaskRecord };
 
-type LabelNode = DomNode & { attribs?: Record<string, string>; parent?: LabelNode | null };
+type LabelNode = DomNode & {
+  attribs?: Record<string, string>;
+  parent?: LabelNode | null;
+  startIndex?: number | null;
+  endIndex?: number | null;
+};
 
 /**
  * Each choice option's words in a body, by its control name and value: the

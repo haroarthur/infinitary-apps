@@ -2797,6 +2797,7 @@
 "planNeedTaskApproved" = "%1$@ “%2$@” for aprovada para mesclagem";
 "planNeedTaskDone" = "%1$@ “%2$@” estiver concluída";
 "planNeedTaskMerged" = "%1$@ “%2$@” for mesclada";
+"planPartCareful" = "Revisão cuidadosa";
 "planPartOnlyIf" = "Só se você escolher “%1$@”";
 "planPartPlansFirst" = "Planeja primeiro e pergunta a você antes de construir";
 "planPartStartsAfter" = "Começa quando %1$@";

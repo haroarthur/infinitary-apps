@@ -1,5 +1,5 @@
 ---
-source: 3f3f1f398e5eebe7
+source: 354764d510158661
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -169,6 +169,7 @@ O cartão dele lista isso em “Etapas que só você pode fazer”, e depois que
 Um plano dividido em partes mostra “Quando cada parte e etapa começa” como um gráfico depois do próprio texto e das perguntas, com essas etapas logo em seguida; qualquer outro plano lista as etapas no topo.
 No gráfico, cada parte e etapa é uma barra onde começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, com uma linha tracejada saindo de cada coisa que ela espera.
 Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começam, não quanto tempo cada uma leva.
+Se o plano pergunta quais partes revisar com cuidado, a caixa de seleção de cada parte fica na própria linha dela no gráfico.
 O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
 
 Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta como um cartão próprio.

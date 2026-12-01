@@ -7,6 +7,7 @@
   "planNeedTaskApproved": "{key}「{title}」獲准合併",
   "planNeedTaskDone": "{key}「{title}」完成",
   "planNeedTaskMerged": "{key}「{title}」合併",
+  "planPartCareful": "仔細審查",
   "planPartOnlyIf": "只有在你選擇「{choice}」時",
   "planPartPlansFirst": "先做計畫，開始建置前會問你",
   "planPartStartsAfter": "等{need}後開始",

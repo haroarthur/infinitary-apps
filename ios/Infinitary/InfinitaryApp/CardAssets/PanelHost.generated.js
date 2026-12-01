@@ -57530,6 +57530,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${key} “${title}” merges`;
   }
+  function planPartCareful() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة متأنية`;
+      case "de":
+        return `Sorgfältige Prüfung`;
+      case "es":
+        return `Revisión cuidadosa`;
+      case "fr":
+        return `Revue minutieuse`;
+      case "ja":
+        return `慎重なレビュー`;
+      case "ko":
+        return `신중한 검토`;
+      case "pt-BR":
+        return `Revisão cuidadosa`;
+      case "zh-Hans":
+        return `仔细审查`;
+      case "zh-Hant":
+        return `仔細審查`;
+      case "en-XA":
+        return `[Çáŕéƒûļ ŕéṽîéŵ ~~~~~]`;
+      case "ar-XB":
+        return `‮Careful review‬`;
+    }
+    return `Careful review`;
+  }
   function planPartOnlyIf(input2) {
     const choice = input2.choice;
     switch (currentLanguage()) {
@@ -129962,6 +129989,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planNeedTaskApproved,
     planNeedTaskDone,
     planNeedTaskMerged,
+    planPartCareful,
     planPartOnlyIf,
     planPartPlansFirst,
     planPartStartsAfter,
@@ -134092,6 +134120,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planNeedTaskApproved": ["key", "title"],
     "planNeedTaskDone": ["key", "title"],
     "planNeedTaskMerged": ["key", "title"],
+    "planPartCareful": [],
     "planPartOnlyIf": ["choice"],
     "planPartPlansFirst": [],
     "planPartStartsAfter": ["need"],

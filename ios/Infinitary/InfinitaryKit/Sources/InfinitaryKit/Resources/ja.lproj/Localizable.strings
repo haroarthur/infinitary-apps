@@ -2797,6 +2797,7 @@
 "planNeedTaskApproved" = "%1$@「%2$@」のマージが承認される";
 "planNeedTaskDone" = "%1$@「%2$@」が完了する";
 "planNeedTaskMerged" = "%1$@「%2$@」がマージされる";
+"planPartCareful" = "慎重なレビュー";
 "planPartOnlyIf" = "「%1$@」を選んだ場合のみ";
 "planPartPlansFirst" = "先に計画を立て、作成する前に確認します";
 "planPartStartsAfter" = "%1$@と開始します";

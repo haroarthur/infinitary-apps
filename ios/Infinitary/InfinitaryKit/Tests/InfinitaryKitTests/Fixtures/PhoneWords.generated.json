@@ -1883,6 +1883,7 @@
   {"said":{"m":"planNeedTaskApproved","a":{"key":"‹key›","title":"‹title›"}},"words":"‹key› “‹title›” is approved to merge"},
   {"said":{"m":"planNeedTaskDone","a":{"key":"‹key›","title":"‹title›"}},"words":"‹key› “‹title›” is done"},
   {"said":{"m":"planNeedTaskMerged","a":{"key":"‹key›","title":"‹title›"}},"words":"‹key› “‹title›” merges"},
+  {"said":{"m":"planPartCareful"},"words":"Careful review"},
   {"said":{"m":"planPartOnlyIf","a":{"choice":"‹choice›"}},"words":"Only if you choose “‹choice›”"},
   {"said":{"m":"planPartPlansFirst"},"words":"Plans first, and asks you before it builds"},
   {"said":{"m":"planPartStartsAfter","a":{"need":"‹need›"}},"words":"Starts after ‹need›"},

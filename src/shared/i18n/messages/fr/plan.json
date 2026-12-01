@@ -7,6 +7,7 @@
   "planNeedTaskApproved": "{key} « {title} » est approuvée pour la fusion",
   "planNeedTaskDone": "{key} « {title} » est terminée",
   "planNeedTaskMerged": "{key} « {title} » est fusionnée",
+  "planPartCareful": "Revue minutieuse",
   "planPartOnlyIf": "Seulement si vous choisissez « {choice} »",
   "planPartPlansFirst": "Planifie d’abord, et vous demande avant de construire",
   "planPartStartsAfter": "Démarre quand {need}",

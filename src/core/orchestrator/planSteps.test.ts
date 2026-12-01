@@ -695,6 +695,51 @@ describe("an approved plan's chain", () => {
       });
     };
 
+    // The captain's reply on this change: "we merged another change that adds a tick on each
+    // step here to set whether it needs a careful review. can we reconcile this with that?" The
+    // chart lists every part, so each part's tick moves into its own row, whole.
+    it("puts each part's careful-review tick in its row of the chart, its question's words above them", async () => {
+      const ticks = {
+        "privacy-page":
+          '<label><input type="checkbox" name="careful" value="privacy-page"> Publish the privacy page</label>',
+        guard:
+          '<label><input type="checkbox" name="careful" value="guard" checked data-inf-recommended> Add the sign-in guard: it decides which sign-ins show</label>',
+        "sign-in":
+          '<label><input type="checkbox" name="careful" value="sign-in"> Add the Gemini sign-in</label>',
+      };
+      const question = `<fieldset data-inf-options-only><legend>Which parts get a careful review?</legend>${ticks["privacy-page"]}<br>${ticks.guard}<br>${ticks["sign-in"]}</fieldset>`;
+      const h = await plannerWithPlanCard(CHAIN);
+      await h.planCard({ ...CHAIN, body: `<p>Part 1 adds the guard.</p>${question}` });
+      const body = shownBody(h);
+      expect(body).not.toContain("<fieldset");
+      expect(body).toContain(
+        '<p>Part 1 adds the guard.</p><section class="inf-plan-parts" data-inf-plan-parts role="group" aria-labelledby="inf-plan-careful-q">',
+      );
+      expect(body).toContain(
+        '<p class="inf-plan-careful-q" id="inf-plan-careful-q">Which parts get a careful review?</p>',
+      );
+      // Each row runs to the next row's start; a row holds lists of its own.
+      const rows = Object.fromEntries(
+        body
+          .split("<li data-inf-plan-part=")
+          .slice(1)
+          .map((row) => [row.slice(1, row.indexOf('"', 1)), row]),
+      );
+      // The part's title stands above its tick, so a label that repeats it says Careful review.
+      const careful =
+        '<span data-inf-said="{&quot;m&quot;:&quot;planPartCareful&quot;}">Careful review</span>';
+      expect(rows["privacy-page"]).toContain(
+        `<div class="inf-plan-part-careful"><label><input type="checkbox" name="careful" value="privacy-page"> ${careful}</label></div>`,
+      );
+      expect(rows.guard).toContain(
+        `<div class="inf-plan-part-careful"><label><input type="checkbox" name="careful" value="guard" checked data-inf-recommended> ${careful}: it decides which sign-ins show</label></div>`,
+      );
+      expect(rows["sign-in"]).toContain(
+        `<div class="inf-plan-part-careful"><label><input type="checkbox" name="careful" value="sign-in"> ${careful}</label></div>`,
+      );
+      expect(rows["google-request"]).not.toContain("inf-plan-part-careful");
+    });
+
     it("draws each part's and step's start after the plan's words, by the rule the graph starts them by", async () => {
       const h = await plannerWithPlanCard(CHAIN);
       const body = shownBody(h);

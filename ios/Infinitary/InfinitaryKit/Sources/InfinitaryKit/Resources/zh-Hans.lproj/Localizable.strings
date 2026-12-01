@@ -2797,6 +2797,7 @@
 "planNeedTaskApproved" = "%1$@“%2$@”获准合并";
 "planNeedTaskDone" = "%1$@“%2$@”完成";
 "planNeedTaskMerged" = "%1$@“%2$@”合并";
+"planPartCareful" = "仔细审查";
 "planPartOnlyIf" = "仅当你选择“%1$@”时";
 "planPartPlansFirst" = "先做计划，开始构建前会问你";
 "planPartStartsAfter" = "等%1$@后开始";

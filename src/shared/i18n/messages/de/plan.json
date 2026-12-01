@@ -7,6 +7,7 @@
   "planNeedTaskApproved": "{key} „{title}“ zum Zusammenführen freigegeben ist",
   "planNeedTaskDone": "{key} „{title}“ fertig ist",
   "planNeedTaskMerged": "{key} „{title}“ zusammengeführt ist",
+  "planPartCareful": "Sorgfältige Prüfung",
   "planPartOnlyIf": "Nur wenn du „{choice}“ wählst",
   "planPartPlansFirst": "Plant zuerst und fragt dich, bevor er baut",
   "planPartStartsAfter": "Startet, sobald {need}",

@@ -305,11 +305,14 @@ export const FRAME_BASE_STYLE = `
   .inf-plan-parts ol > li + li { border-top: 1px solid var(--line-1); }
   .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); line-height: calc(1.5 * var(--text-base)); color: var(--fg-3); }
   [data-inf-plan-step] > .inf-plan-part-n { color: var(--captain); text-transform: uppercase; }
-  .inf-plan-parts strong { display: block; color: var(--fg-1); font-weight: 500; }
+  .inf-plan-parts ol > li > div > strong { display: block; color: var(--fg-1); font-weight: 500; }
   .inf-plan-parts p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
   .inf-plan-parts ul { margin: 0; padding-inline-start: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
   .inf-plan-parts ul > li { margin: 0; }
   .inf-plan-part-out { color: var(--fg-3); }
+  /* The plan's careful question, lifted from its fieldset (carefulTicks): its words above the chart, each part's tick in its row. */
+  .inf-plan-careful-q { margin-bottom: var(--space-1); }
+  .inf-plan-part-careful { margin-top: var(--space-1); font-size: var(--text-sm); }
   .inf-gantt { position: relative; align-self: stretch; margin-block: calc(-1 * var(--space-1)); margin-inline-end: var(--space-1); border-inline-start: 1px solid var(--accent); }
   .inf-gantt > i { position: absolute; display: block; box-sizing: border-box; }
   .inf-gantt-axis { position: absolute; inset-inline-start: 0; bottom: 100%; margin-bottom: 2px; font-size: var(--text-xs); line-height: 1.3; color: var(--accent); white-space: nowrap; }
