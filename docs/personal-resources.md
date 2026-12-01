@@ -14,6 +14,7 @@ SettingsStore keeps the turned-off skills under `personal-skills-hidden`, each a
 The `personal-skill` action lets the first mate change one when asked, through the `inf:settings:personal-skills:get` and `:set` channels, which read every skill offered with the main switch on, whatever is turned off.
 The reader leaves a turned-off skill out where it leaves out `infinitary-axi`, before the 256 cap, and takes the list as an argument, as it takes the project's skill names.
 A session carries the list it opened with (`personalSkillsHidden` on its spec), and Pi, Claude's open, Claude's reopen check and Antigravity all read it through `hiddenPersonalSkills`, so the reopen digest compares the same skills.
+A turned-off skill keeps holding its name, so a plugin's or a later plugin's skill it shadows stays out too, as the Settings list, which is built with nothing turned off, shows it.
 The set kept for other computers leaves a turned-off skill out, so its files are never staged or sent, and the set's version changes; the existing triggers send it once to each computer.
 The open order still carries only the `personalResources` boolean.
 A change applies from the next crewmate session; a running one keeps its list, and a reopened Claude conversation renews through the seam below.

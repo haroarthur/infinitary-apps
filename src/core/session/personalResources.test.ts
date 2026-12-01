@@ -165,8 +165,8 @@ describe("the skills of the person's turned-on Claude Code plugins", () => {
   });
 });
 
-// SCR-62's approved plan: a person chooses which personal skills crewmates are
-// offered; a turned-off skill is left out like infinitary-axi, before the cap.
+// A person chooses which personal skills crewmates are offered; a turned-off
+// skill is left out like infinitary-axi, before the cap.
 describe("the personal skills the person turned off", () => {
   it("leaves a turned-off folder skill out of the list and the digest, before the 256 cap", () => {
     const home = scratchDir("infinitary-personal-hidden-folder-");
@@ -233,6 +233,30 @@ describe("the personal skills the person turned off", () => {
     expect(names([personalSkillKey("claude-security", security.id)]).folders).toEqual([
       "claude-security",
     ]);
+  });
+
+  it("keeps a turned-off skill holding its name, so the skill it shadows stays out", () => {
+    const home = scratchDir("infinitary-personal-hidden-shadow-");
+    const first = installClaudePlugin(home, { name: "claude-security", marketplace: "first" });
+    const second = installClaudePlugin(home, { name: "claude-security", marketplace: "second" });
+    put(join(home, ".claude", "skills", "claude-security", "SKILL.md"), "the person's own");
+    const source = {
+      enabled: { plugins: { [first.id]: true, [second.id]: true }, skillsDir: true },
+    };
+    const offered = (hidden: string[]) => {
+      const read = personalResources(home, new Set(), source, new Set(hidden));
+      return [
+        ...read.skills.map((skill) => skill.name),
+        ...read.plugins.flatMap((plugin) => plugin.skills.map(() => plugin.id)),
+      ];
+    };
+    // The folder skill shadows both plugins' copies, offered or not.
+    expect(offered([])).toEqual(["claude-security"]);
+    expect(offered(["claude-security"])).toEqual([]);
+    // With no folder skill, the first plugin's copy shadows the second's the same way.
+    rmSync(join(home, ".claude", "skills", "claude-security"), { recursive: true });
+    expect(offered([])).toEqual([first.id]);
+    expect(offered([personalSkillKey("claude-security", first.id)])).toEqual([]);
   });
 
   it("lists every skill with whether it is offered, whatever is turned off", () => {
