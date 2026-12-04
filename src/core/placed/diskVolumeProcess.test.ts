@@ -24,7 +24,11 @@ async function helperAnswering(path: unknown): Promise<string[]> {
     },
     postMessage: (message: unknown) => {
       port.posted.push(message);
-      steps.push(message && typeof message === "object" && "freeBytes" in message ? "posted reading" : `posted ${message}`);
+      steps.push(
+        message && typeof message === "object" && "freeBytes" in message
+          ? "posted reading"
+          : `posted ${message}`,
+      );
     },
   };
   const exited = new Promise<void>((resolve) => {
@@ -45,7 +49,10 @@ it("posts a real folder's reading, then exits", async () => {
 });
 
 it("answers a missing folder with null, then exits", async () => {
-  expect(await helperAnswering(`${tmpdir()}/no-such-folder-${process.pid}`)).toEqual(["posted null", "exit 0"]);
+  expect(await helperAnswering(`${tmpdir()}/no-such-folder-${process.pid}`)).toEqual([
+    "posted null",
+    "exit 0",
+  ]);
 });
 
 it("answers a malformed request with nothing, then exits", async () => {

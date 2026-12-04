@@ -53,7 +53,9 @@ it("reads a helper's answer when it exits by itself, without killing it", async 
   helper = new Helper();
   helper.answer = READING;
 
-  await expect(diskDiscovery("diskVolumeProcess.js")("/Users/someone/work")).resolves.toEqual(READING);
+  await expect(diskDiscovery("diskVolumeProcess.js")("/Users/someone/work")).resolves.toEqual(
+    READING,
+  );
   expect(helper.kill).not.toHaveBeenCalled();
 });
 
