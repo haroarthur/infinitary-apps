@@ -4,8 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 /**
  * The disk reader's helper answers and ends itself, so the main thread never
- * calls Electron's waiting `kill()` on it (INA-25: each such call held the
- * main thread until the helper had exited, stalling the 2-second beat). The
+ * calls Electron's waiting `kill()` on it: on a Mac each such call held the
+ * main thread until the helper had exited, stalling the 2-second beat. The
  * stand-in is Electron's utility process as the app sees it: "spawn", then
  * the helper's message, then its exit, in that order.
  */

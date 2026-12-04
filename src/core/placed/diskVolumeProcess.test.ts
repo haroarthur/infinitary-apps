@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 /**
  * The disk reader's helper posts its reading and then ends itself, so its
- * parent never kills it (INA-25, src/main/host/diskDiscovery.ts). The
+ * parent never kills it (src/main/host/diskDiscovery.ts). The
  * stand-in is Electron's parent port; the volume read is real.
  */
 

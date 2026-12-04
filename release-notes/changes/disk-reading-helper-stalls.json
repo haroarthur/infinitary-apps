@@ -5,7 +5,7 @@
       "kind": "fix",
       "area": "other",
       "title": "Fewer short pauses every two seconds while the crew works",
-      "body": "Every two seconds the app reads free disk space for your work folders in small helper processes. It used to wait for each helper to close, one after another, so the app could pause briefly. Each helper now closes by itself and the app no longer waits for it.",
+      "body": "Every two seconds the app checks how much disk space your work folders have left. It used to wait for each check to finish closing, one after another, so the app could pause briefly. It no longer waits.",
       "noPicture": "The fix changes how long a background reading holds the app, not how any view looks.",
       "provenance": { "origin": "change" }
     }

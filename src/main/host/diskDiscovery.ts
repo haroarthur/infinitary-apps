@@ -7,9 +7,9 @@ const DISCOVERY_TIME_LIMIT_MS = 2_000;
 /**
  * Proves a folder in a utility process (src/core/placed/diskVolumeProcess.ts),
  * which answers and ends itself. The main thread never calls
- * `probe.kill()`: in Electron it waits for the child's exit on the calling
- * thread, up to 2 seconds, and the resource feed starts these every 2
- * seconds.
+ * `probe.kill()`: on a Mac, Electron's kill waits for the child's exit on the
+ * calling thread, up to 2 seconds, and the resource feed starts these every
+ * 2 seconds.
  */
 export function diskDiscovery(entry: string): DiskDiscovery {
   return (path) =>

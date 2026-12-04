@@ -47,6 +47,8 @@ for (const file of PROBE_FILES) {
 const isolatedUnit = [
   // Sets Electron's process.parentPort and stands in for process.exit.
   "src/core/placed/diskVolumeProcess.test.ts",
+  // Mocks the electron module and stands in for process.kill.
+  "src/main/host/diskDiscovery.test.ts",
   // Sets Node's process-wide TLS key exchange default.
   "src/main/hybridKeyExchange.test.ts",
   "src/core/selfSource/resolveAsync.test.ts",
