@@ -259,7 +259,7 @@ function readWake(found) {
 function woke(found) {
   found.woke = true;
   lastSleep = { wokeAt: new Date(found.toWall).toISOString(), sleptMs: found.sleptMs };
-  if (stall && stall.pause === found && !stall.written) persistStarted(stall);
+  if (stall && stall.pause === found) persistStarted(stall);
 }
 
 // The pause a silence that began at since followed, when the main thread had
@@ -586,7 +586,7 @@ function watch() {
   const jumpMs = wall - tickWall - (now - tickAt);
   tickAt = now;
   tickWall = wall;
-  look(now, jumpMs);
+  look(now, process.platform === "linux" ? jumpMs : 0);
   let next = watchMs;
   if (record !== null && !stall && beatCpu !== null) {
     const since = Math.max(heard(), pausedAt);

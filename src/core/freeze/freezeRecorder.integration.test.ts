@@ -21,7 +21,7 @@ import {
   RECORD_MAX_LINES,
   type WindowState,
 } from "./freezeRecorder";
-import { FreezeTally, type VersionSummary } from "./freezeTally";
+import { FreezeTally, type VersionSummary, type VersionTally } from "./freezeTally";
 import { MEMORY_READING_MS, readMemoryRecord } from "./memoryRecorder";
 import { PassSteps, type PassTiming } from "./passSteps";
 import { armWatchdog } from "./watchdog";
@@ -177,6 +177,94 @@ function readLines(stream: NodeJS.ReadableStream): { next(): Promise<string> } {
       return value;
     },
   };
+}
+
+/**
+ * Runs the real recorder, tally and watchdog in a disposable process, pauses
+ * the whole process once (SIGSTOP) part way through its main thread's work,
+ * and answers the completed record, the tally's version and how long the run
+ * was awake: its length less the pause. A whole-process pause stands in for
+ * sleep: every thread stops and the monotonic clock runs on through it. The
+ * main thread's work counts processor time, which stops in the pause, so it
+ * goes on after the resume while the watchdog already runs, as at a wake.
+ * With `wakes`, a stand-in sysctl answers a kernel wake time inside the
+ * pause, as a Mac records one; without, one a minute before the run. The
+ * line is raised past the time the parent takes to pause the process, so the
+ * hold before the pause is never noticed as a stall of its own.
+ */
+async function pauseRecorder(wakes: boolean): Promise<{
+  completed: FreezeLine[];
+  tally: VersionTally;
+  awakeMs: number;
+}> {
+  const dir = scratchDir("infinitary-freeze-waking-");
+  const recordPath = join(dir, "freezes.jsonl");
+  const tallyPath = join(dir, "freeze-tally.json");
+  const wakeFile = join(dir, "waketime");
+  const standIns = join(dir, "bin");
+  mkdirSync(standIns);
+  writeFileSync(join(standIns, "sysctl"), `#!/bin/sh\ncat "${wakeFile}"\n`, { mode: 0o755 });
+  const kernelWake = (ms: number) =>
+    `{ sec = ${Math.floor(ms / 1000)}, usec = ${Math.round((ms % 1000) * 1000)} } (stand-in)\n`;
+  writeFileSync(wakeFile, kernelWake(Date.now() - 60_000));
+  await buildRecorder(dir);
+  const entry = join(dir, "waking.mjs");
+  writeFileSync(
+    entry,
+    `import { FreezeRecorder } from "./recorder.mjs";
+    import { FreezeTally } from "./tally.mjs";
+    import { armWatchdog } from "./watchdog.mjs";
+    armWatchdog();
+    const cpuMs = () => {
+      const { user, system } = process.threadCpuUsage();
+      return (user + system) / 1000;
+    };
+    const recorder = new FreezeRecorder({
+      recordPath: process.argv[2],
+      build: { computer: "disposable recorder process", version: "test", commit: null, mutable: true },
+      thresholdMs: ${WAKING_LINE_MS},
+      tally: new FreezeTally(process.argv[3], "test"),
+      childEnv: { ...process.env, PATH: process.argv[4] + ":" + process.env.PATH },
+      onFreeze() {},
+    });
+    const startedAt = performance.now();
+    recorder.start();
+    setTimeout(() => {
+      process.stdout.write("holding\\n");
+      const until = cpuMs() + ${WAKING_HOLD_MS};
+      while (cpuMs() < until);
+      setTimeout(() => {
+        recorder.stop();
+        process.stdout.write(JSON.stringify({ elapsedMs: performance.now() - startedAt }) + "\\n");
+      }, ${WAKING_LINE_MS});
+    }, ${WAKING_LINE_MS});`,
+  );
+  const child = spawn(process.execPath, [entry, recordPath, tallyPath, standIns], {
+    env: hostEnv(),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const ended = once(child, "exit");
+  try {
+    const output = readLines(child.stdout);
+    expect(await output.next()).toBe("holding");
+    const from = performance.now();
+    child.kill("SIGSTOP");
+    await new Promise((done) => setTimeout(done, WAKING_PAUSE_MS));
+    if (wakes) writeFileSync(wakeFile, kernelWake(Date.now()));
+    const pausedMs = performance.now() - from;
+    child.kill("SIGCONT");
+    const { elapsedMs } = JSON.parse(await output.next());
+    await ended;
+    const completed = readFreezes(recordPath).filter(
+      (line): line is FreezeLine => "wallMs" in line,
+    );
+    const [tally] = JSON.parse(readFileSync(tallyPath, "utf8")).versions;
+    console.info("Record:", JSON.stringify(completed), "tally:", JSON.stringify(tally));
+    return { completed, tally, awakeMs: elapsedMs - pausedMs };
+  } finally {
+    child.kill("SIGKILL");
+    await ended;
+  }
 }
 
 /**
@@ -731,112 +819,37 @@ describe("the freeze recorder", () => {
     }
   });
 
-  // On one alpha's record every stall of 250 ms or more was the Mac
-  // waking: the watchdog thread ran again about 290 ms before the main thread,
-  // and the tally counted each wake as a freeze. The tally's awake minutes ran
-  // on through sleep, since a Mac's monotonic clock does. A pause is sleep
-  // only when the system recorded a wake inside it (the captain's choice on
-  // the review of this change), so a stall after any other pause stays a
-  // freeze.
-  // A whole-process pause (SIGSTOP) stands in for the sleep itself: every
-  // thread stops, and the monotonic clock runs on through it. A stand-in
-  // sysctl answers the kernel's last wake time from a file, which the case
-  // sets inside the first pause and leaves there for the second. The main
-  // thread's work counts processor time, which stops in a pause, so it goes on
-  // after the resume while the watchdog already runs, as at a wake. Its
-  // fastest measured run is 4.6 s on a Mac, two one-second pauses and two
-  // holds among it (docs/test-cohorts.md, "Budgets").
-  it.runIf(process.platform === "darwin")(
-    "marks a stall that begins as the computer wakes as waking, keeps one after any other pause, and leaves both pauses out of the awake time",
-    { timeout: 25_000 },
-    async () => {
-      const dir = scratchDir("infinitary-freeze-waking-");
-      const recordPath = join(dir, "freezes.jsonl");
-      const tallyPath = join(dir, "freeze-tally.json");
-      const wakeFile = join(dir, "waketime");
-      const standIns = join(dir, "bin");
-      mkdirSync(standIns);
-      writeFileSync(join(standIns, "sysctl"), `#!/bin/sh\ncat "${wakeFile}"\n`, { mode: 0o755 });
-      const kernelWake = (ms: number) =>
-        `{ sec = ${Math.floor(ms / 1000)}, usec = ${Math.round((ms % 1000) * 1000)} } (stand-in)\n`;
-      writeFileSync(wakeFile, kernelWake(Date.now() - 60_000));
-      await buildRecorder(dir);
-      const entry = join(dir, "waking.mjs");
-      // The line is raised past the time the parent takes to pause the
-      // process, so a hold before a pause is never noticed as a stall of its own.
-      writeFileSync(
-        entry,
-        `import { FreezeRecorder } from "./recorder.mjs";
-        import { FreezeTally } from "./tally.mjs";
-        import { armWatchdog } from "./watchdog.mjs";
-        armWatchdog();
-        const cpuMs = () => {
-          const { user, system } = process.threadCpuUsage();
-          return (user + system) / 1000;
-        };
-        const holdCpu = (ms) => {
-          const until = cpuMs() + ms;
-          while (cpuMs() < until);
-        };
-        const recorder = new FreezeRecorder({
-          recordPath: process.argv[2],
-          build: { computer: "disposable recorder process", version: "test", commit: null, mutable: true },
-          thresholdMs: ${WAKING_LINE_MS},
-          tally: new FreezeTally(process.argv[3], "test"),
-          childEnv: { ...process.env, PATH: process.argv[4] + ":" + process.env.PATH },
-          onFreeze() {},
-        });
-        const startedAt = performance.now();
-        recorder.start();
-        const holdThen = (next) => setTimeout(() => {
-          process.stdout.write("holding\\n");
-          holdCpu(${WAKING_HOLD_MS});
-          next();
-        }, ${WAKING_LINE_MS});
-        holdThen(() => holdThen(() => setTimeout(() => {
-          recorder.stop();
-          process.stdout.write(JSON.stringify({ elapsedMs: performance.now() - startedAt }) + "\\n");
-        }, ${WAKING_LINE_MS})));`,
-      );
-      const child = spawn(process.execPath, [entry, recordPath, tallyPath, standIns], {
-        env: hostEnv(),
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      const ended = once(child, "exit");
-      try {
-        const output = readLines(child.stdout);
-        const pauseAt = async (wakes: boolean) => {
-          expect(await output.next()).toBe("holding");
-          const from = performance.now();
-          child.kill("SIGSTOP");
-          await new Promise((done) => setTimeout(done, WAKING_PAUSE_MS));
-          if (wakes) writeFileSync(wakeFile, kernelWake(Date.now()));
-          const pausedMs = performance.now() - from;
-          child.kill("SIGCONT");
-          return pausedMs;
-        };
-        const pausedMs = (await pauseAt(true)) + (await pauseAt(false));
-        const { elapsedMs } = JSON.parse(await output.next());
-        await ended;
+  // On one alpha's record every stall of 250 ms or more was the Mac waking:
+  // the watchdog thread ran again about 290 ms before the main thread, and the
+  // tally counted each wake as a freeze. The tally's awake minutes ran on
+  // through sleep, since a Mac's monotonic clock does. A pause is sleep only
+  // when the system recorded a wake inside it, so a stall after any other
+  // pause stays a freeze. Its fastest measured run is 2.6 s on a Mac
+  // (docs/test-cohorts.md, "Budgets").
+  it("counts a stall after a pause with no recorded wake, and leaves the pause out of the awake time", {
+    timeout: 15_000,
+  }, async () => {
+    const { completed, tally, awakeMs } = await pauseRecorder(false);
+    expect(completed).toHaveLength(1);
+    expect(completed[0]).not.toHaveProperty("waking");
+    expect(completed[0]).not.toHaveProperty("sleep");
+    expect(tally).toMatchObject({ version: "test", stalls: 1 });
+    expect(Math.abs(tally.runningMs - awakeMs)).toBeLessThanOrEqual(100);
+  });
 
-        const completed = readFreezes(recordPath).filter((line) => "wallMs" in line);
-        console.info("Record:", JSON.stringify(completed));
-        expect(completed).toHaveLength(2);
-        const [waking, afterPause] = completed;
-        expect(waking).toMatchObject({ waking: true });
-        expect(afterPause).not.toHaveProperty("waking");
-        expect(waking?.sleep?.sleptMs).toBeGreaterThanOrEqual(WAKING_PAUSE_MS);
-        expect(afterPause?.sleep).toEqual(waking?.sleep);
-        const tally = JSON.parse(readFileSync(tallyPath, "utf8"));
-        console.info("Tally:", JSON.stringify(tally), "elapsed", elapsedMs, "paused", pausedMs);
-        expect(tally.versions).toMatchObject([{ version: "test", stalls: 1 }]);
-        expect(Math.abs(tally.versions[0].runningMs - (elapsedMs - pausedMs))).toBeLessThanOrEqual(
-          100,
-        );
-      } finally {
-        child.kill("SIGKILL");
-        await ended;
-      }
+  // On a Mac the recorded wake is the kernel's last wake time, which a
+  // stand-in sysctl sets inside the pause. Its fastest measured run is 2.5 s
+  // (docs/test-cohorts.md, "Budgets").
+  it.runIf(process.platform === "darwin")(
+    "marks a stall that begins as the computer wakes as waking and leaves it out of the tally",
+    { timeout: 15_000 },
+    async () => {
+      const { completed, tally, awakeMs } = await pauseRecorder(true);
+      expect(completed).toHaveLength(1);
+      expect(completed[0]).toMatchObject({ waking: true });
+      expect(completed[0]?.sleep?.sleptMs).toBeGreaterThanOrEqual(WAKING_PAUSE_MS);
+      expect(tally).toMatchObject({ version: "test", stalls: 0 });
+      expect(Math.abs(tally.runningMs - awakeMs)).toBeLessThanOrEqual(100);
     },
   );
 
