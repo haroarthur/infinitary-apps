@@ -110,10 +110,11 @@ const schedulingSchema = z.object({
 });
 
 /**
- * The newest pause of the whole process or computer, such as sleep, before
- * or during a stall, as the watchdog saw it: it went the freeze line without
- * running, its own work aside, or its wall clock ran on past its monotonic
- * clock by the line. A clock set by hand reads the same way.
+ * The newest time the computer slept before or during a stall, as the
+ * watchdog saw it: it went the freeze line without running, its own work
+ * aside, or its wall clock ran on past its monotonic clock by the line, and
+ * the system recorded a wake inside that pause. On Linux a clock set forward
+ * by hand reads the same way.
  */
 const sleepSchema = z.object({
   wokeAt: z.string(),
@@ -160,9 +161,9 @@ const frameSchema = z.object({
  * spent under half the stall on its own processor, so it was waiting on
  * something outside JavaScript and the names were read after the wait;
  * `late`, the names were read only after the stall had ended, from code that
- * ran later. `waking` says it began as a pause of the whole process or
- * computer, such as sleep, ended, before the main thread had beaten again:
- * the process still waking, which the tally counts as no freeze.
+ * ran later. `waking` says it began as the computer woke from sleep, before
+ * the main thread had beaten again: the process still waking, which the
+ * tally counts as no freeze.
  */
 export const freezeLineSchema = z.object({
   incidentId: z.string().optional(),
