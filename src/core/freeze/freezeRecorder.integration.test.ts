@@ -4,6 +4,7 @@ import { pbkdf2Sync } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext, runInThisContext } from "node:vm";
 import { Worker } from "node:worker_threads";
@@ -155,6 +156,58 @@ function fillRecord(recordPath: string, started = 0): void {
     };
   });
   writeFileSync(recordPath, `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
+}
+
+/**
+ * The waking case's line, hold and pause: the hold is the main thread's
+ * processor time on each side of the line, and the pause is long enough that
+ * the watchdog cannot take it for its own slow look.
+ */
+const WAKING_LINE_MS = 300;
+const WAKING_HOLD_MS = 700;
+const WAKING_PAUSE_MS = 1_000;
+
+/** Reads a stream's lines one at a time. */
+function readLines(stream: NodeJS.ReadableStream): { next(): Promise<string> } {
+  const lines = createInterface({ input: stream })[Symbol.asyncIterator]();
+  return {
+    async next() {
+      const { value, done } = await lines.next();
+      if (done) throw new Error("the process ended before its next line");
+      return value;
+    },
+  };
+}
+
+/**
+ * Builds the recorder, its tally and its watchdog into `dir` as
+ * `recorder.mjs`, `tally.mjs` and `watchdog.mjs`, for a disposable process
+ * of its own.
+ */
+async function buildRecorder(dir: string): Promise<void> {
+  const root = resolve(__dirname, "../../..");
+  await build({
+    configFile: false,
+    logLevel: "silent",
+    root,
+    resolve: { alias: { "@shared": resolve(root, "src/shared") } },
+    ssr: { noExternal: true, target: "node" },
+    build: {
+      ssr: true,
+      outDir: dir,
+      emptyOutDir: false,
+      minify: false,
+      target: "node24",
+      rollupOptions: {
+        input: {
+          recorder: resolve(__dirname, "freezeRecorder.ts"),
+          tally: resolve(__dirname, "freezeTally.ts"),
+          watchdog: resolve(__dirname, "watchdog.ts"),
+        },
+        output: { format: "es", entryFileNames: "[name].mjs" },
+      },
+    },
+  });
 }
 
 /** Busy work on the main thread, the way a long synchronous database walk is. */
@@ -594,22 +647,7 @@ describe("the freeze recorder", () => {
     const dir = scratchDir("infinitary-freeze-interrupted-");
     const ENDED = "0.0.1-alpha.1";
     const recordPath = join(dir, "freezes.jsonl");
-    const root = resolve(__dirname, "../../..");
-    await build({
-      configFile: false,
-      logLevel: "silent",
-      root,
-      resolve: { alias: { "@shared": resolve(root, "src/shared") } },
-      ssr: { noExternal: true, target: "node" },
-      build: {
-        ssr: resolve(__dirname, "freezeRecorder.ts"),
-        outDir: dir,
-        emptyOutDir: false,
-        minify: false,
-        target: "node24",
-        rollupOptions: { output: { format: "es", entryFileNames: "recorder.mjs" } },
-      },
-    });
+    await buildRecorder(dir);
     const entry = join(dir, "wait.mjs");
     writeFileSync(
       entry,
@@ -687,6 +725,96 @@ describe("the freeze recorder", () => {
       expect(kept).toContainEqual(interrupted);
       expect(kept.filter((line) => line.incidentId === started.incidentId)).toEqual([interrupted]);
       console.info("After isolated process restart:", JSON.stringify(interrupted));
+    } finally {
+      child.kill("SIGKILL");
+      await ended;
+    }
+  });
+
+  // On one alpha's record every stall of 250 ms or more was the Mac
+  // waking: the watchdog thread ran again about 290 ms before the main thread,
+  // and the tally counted each wake as a freeze. The tally's
+  // awake minutes ran on through sleep, since a Mac's monotonic clock does.
+  // A whole-process pause (SIGSTOP) stands in for sleep: every thread stops,
+  // and on a Mac and Linux alike the monotonic clock runs on through it. The
+  // main thread's work counts processor time, which stops in the pause, so it
+  // goes on after the resume while the watchdog already runs, as at a wake.
+  // Its fastest measured run is 3.6 s on a Mac, a one-second pause and two
+  // holds among it (docs/test-cohorts.md, "Budgets").
+  it("marks a stall that begins as the process wakes as waking and leaves the pause out of the awake time", {
+    timeout: 20_000,
+  }, async () => {
+    const dir = scratchDir("infinitary-freeze-waking-");
+    const recordPath = join(dir, "freezes.jsonl");
+    const tallyPath = join(dir, "freeze-tally.json");
+    await buildRecorder(dir);
+    const entry = join(dir, "waking.mjs");
+    // The line is raised past the time the parent takes to pause the process,
+    // so the hold before the pause is never noticed as a stall of its own.
+    writeFileSync(
+      entry,
+      `import { FreezeRecorder } from "./recorder.mjs";
+      import { FreezeTally } from "./tally.mjs";
+      import { armWatchdog } from "./watchdog.mjs";
+      armWatchdog();
+      const cpuMs = () => {
+        const { user, system } = process.threadCpuUsage();
+        return (user + system) / 1000;
+      };
+      const holdCpu = (ms) => {
+        const until = cpuMs() + ms;
+        while (cpuMs() < until);
+      };
+      const recorder = new FreezeRecorder({
+        recordPath: process.argv[2],
+        build: { computer: "disposable recorder process", version: "test", commit: null, mutable: true },
+        thresholdMs: ${WAKING_LINE_MS},
+        tally: new FreezeTally(process.argv[3], "test"),
+        onFreeze() {},
+      });
+      const startedAt = performance.now();
+      recorder.start();
+      setTimeout(() => {
+        process.stdout.write("holding\\n");
+        holdCpu(${WAKING_HOLD_MS});
+        setTimeout(() => {
+          holdCpu(${WAKING_HOLD_MS});
+          setTimeout(() => {
+            recorder.stop();
+            process.stdout.write(JSON.stringify({ elapsedMs: performance.now() - startedAt }) + "\\n");
+          }, ${WAKING_LINE_MS});
+        }, ${WAKING_LINE_MS});
+      }, ${WAKING_LINE_MS});`,
+    );
+    const child = spawn(process.execPath, [entry, recordPath, tallyPath], {
+      env: hostEnv(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const ended = once(child, "exit");
+    try {
+      const output = readLines(child.stdout);
+      expect(await output.next()).toBe("holding");
+      const pausedFrom = performance.now();
+      child.kill("SIGSTOP");
+      await new Promise((done) => setTimeout(done, WAKING_PAUSE_MS));
+      const pausedMs = performance.now() - pausedFrom;
+      child.kill("SIGCONT");
+      const { elapsedMs } = JSON.parse(await output.next());
+      await ended;
+
+      const completed = readFreezes(recordPath).filter((line) => "wallMs" in line);
+      console.info("Record:", JSON.stringify(completed));
+      expect(completed).toHaveLength(2);
+      const [waking, ordinary] = completed;
+      expect(waking).toMatchObject({ waking: true });
+      expect(ordinary).not.toHaveProperty("waking");
+      expect(ordinary?.sleep?.sleptMs).toBeGreaterThanOrEqual(WAKING_PAUSE_MS);
+      const tally = JSON.parse(readFileSync(tallyPath, "utf8"));
+      console.info("Tally:", JSON.stringify(tally), "elapsed", elapsedMs, "paused", pausedMs);
+      expect(tally.versions).toMatchObject([{ version: "test", stalls: 1 }]);
+      expect(Math.abs(tally.versions[0].runningMs - (elapsedMs - pausedMs))).toBeLessThanOrEqual(
+        100,
+      );
     } finally {
       child.kill("SIGKILL");
       await ended;

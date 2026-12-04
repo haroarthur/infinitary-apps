@@ -71,12 +71,14 @@ export function isFreezeRecorderEnabled(build: {
  * also adds the main thread's garbage
  * collections that heartbeat says ran since the one before, and the
  * process's page faults and resident memory across the stall. Each line notes the newest
- * time the computer slept, seen as its wall clock running on past the
- * monotonic one, which stops in sleep, and the newest reading of the whole
+ * pause of the whole process or computer, such as sleep, and the newest reading of the whole
  * computer's memory pressure and swap, read here every few seconds and again
  * as each stall begins. A gap through which the
- * watchdog itself did not run for the line, its own work aside, is the whole
- * process or computer pausing, such as for sleep, and is no freeze.
+ * watchdog itself did not run for the line, its own work aside, is such a
+ * pause and is no freeze; a stall that begins as it ends, before the main
+ * thread has beaten again, is marked `waking`. The watchdog keeps the awake
+ * clock, the monotonic clock less every pause, in `awakeClock`, which the
+ * recorder reads for the tally's awake time.
  */
 const WATCHDOG_SOURCE = String.raw`
 const { parentPort, workerData } = require("node:worker_threads");
@@ -87,8 +89,10 @@ const { execFile } = require("node:child_process");
 const { watchMs, lateMs, systemMs, armed } = workerData;
 
 // Milliseconds on the process's monotonic clock, which every thread reads
-// alike and which stops while the computer sleeps. The main thread stamps
-// each heartbeat on it as a bigint of nanoseconds.
+// alike. The main thread stamps each heartbeat on it as a bigint of
+// nanoseconds. It stops while the computer sleeps on Linux and runs on
+// through sleep on a Mac, so neither the awake clock nor the sleep reading
+// may rest on it alone.
 const msOf = (ns) => Number(ns / 1000n) / 1000;
 const monoNow = () => msOf(process.hrtime.bigint());
 
@@ -155,9 +159,10 @@ let passLines = null;
 let passWriting = Promise.resolve();
 let tickAt = monoNow();
 let tickWall = Date.now();
-// The newest time the computer slept: the wall clock ran on while the
-// monotonic one, which stops while the computer sleeps, did not.
+// The newest pause of the whole process or computer, such as sleep.
 let lastSleep = null;
+// The monotonic clock less every such pause, for the tally's awake minutes.
+let awakeMs = 0;
 // The process's page faults and resident memory at the last heartbeat, read
 // here, since both are the whole process's, to see memory paged back in.
 let beatMemory = null;
@@ -172,9 +177,12 @@ let lookAt = monoNow();
 let ownMs = 0;
 let lookOwnMs = 0;
 let owning = false;
-// When the watchdog last found it had itself gone the line without running:
-// the main thread's silence before then is the whole process pausing.
+// When the watchdog last found the whole process had paused: the main
+// thread's silence before then is no freeze. When the main thread had not
+// beaten through that pause either (pauseHeldMain), its silence from then
+// until its next heartbeat is the process still waking.
 let pausedAt = 0;
+let pauseHeldMain = false;
 
 const cpuOf = (usage) => usage.user + usage.system;
 
@@ -199,15 +207,33 @@ function own(work) {
   }
 }
 
-// A watchdog that went the line without running, its own work aside, was
-// paused with the whole process or computer, such as for sleep, so the main
-// thread's silence until now is no freeze. A stall already noticed goes on.
-function look(now) {
-  const away = now - lookAt - (ownMs - lookOwnMs);
+// The whole process or computer paused, such as for sleep, when the watchdog
+// went the line without running, its own work aside; on Linux, whose
+// monotonic clock stops in sleep, the wall clock running on past it by the
+// line says so instead (jumpMs). A pause leaves the awake clock, and the main
+// thread's silence until now is no freeze. A main thread that beat during the
+// pause, or after it before this look, was already awake. A stall already
+// noticed goes on.
+function look(now, jumpMs = 0) {
+  const ranMs = now - lookAt;
+  const away = ranMs - (ownMs - lookOwnMs);
+  const lookedAt = lookAt;
   lookAt = now;
   lookOwnMs = ownMs;
-  if (record !== null && !stall && away >= record.thresholdMs) pausedAt = now;
+  if (record === null) return;
+  const paused = away >= record.thresholdMs ? away : 0;
+  awakeMs += ranMs - paused;
+  Atomics.store(record.awakeClock, 0, BigInt(Math.round(awakeMs * 1e6)));
+  const slept = Math.max(paused, jumpMs);
+  if (slept < record.thresholdMs) return;
+  lastSleep = { wokeAt: new Date().toISOString(), sleptMs: Math.round(slept) };
+  if (stall) return;
+  pausedAt = now;
+  pauseHeldMain = heard() <= lookedAt;
 }
+
+// Whether a silence that began at since is the process still waking.
+const waking = (since) => since === pausedAt && pauseHeldMain;
 
 // The steps a step mark says were running or unsettled, if any.
 function stepOf(mark) {
@@ -390,6 +416,7 @@ function write(done) {
   const uncertain = cpuMs * 2 < wallMs ? "waited" : done.late ? "late" : undefined;
   const line = { incidentId: done.incidentId, status: "completed", at: done.at,
     completedAt: done.completedAt, wallMs, cpuMs, frames: done.frames || [] };
+  if (done.waking) line.waking = true;
   if (record.build) line.build = record.build;
   if (done.captureRequestedAt !== undefined) line.captureRequestedAt = new Date(done.captureRequestedAt).toISOString();
   if (done.capturedAt !== undefined) line.capturedAt = new Date(done.capturedAt).toISOString();
@@ -401,6 +428,7 @@ function write(done) {
 
 function persistStarted(target) {
   const line = { incidentId: target.incidentId, status: "started", at: target.at };
+  if (target.waking) line.waking = true;
   if (record.build) line.build = record.build;
   if (target.captureRequestedAt !== undefined) line.captureRequestedAt = new Date(target.captureRequestedAt).toISOString();
   if (target.capturedAt !== undefined) line.capturedAt = new Date(target.capturedAt).toISOString();
@@ -500,6 +528,7 @@ parentPort.on("message", (message) => {
     // just before the line: complete at once, with what stood as it began.
     const startedAt = Math.max(beatAt, pausedAt);
     const done = { incidentId: randomUUID(), at: wallAt(startedAt), startedAt, cpuBefore: beatCpu };
+    if (waking(startedAt)) done.waking = true;
     if (windowState) done.window = windowState;
     if (beatProbe !== null) done.probeBefore = beatProbe;
     if (beatMemory) done.memoryBefore = beatMemory;
@@ -521,13 +550,10 @@ parentPort.on("message", (message) => {
 function watch() {
   const now = monoNow();
   const wall = Date.now();
-  const asleepMs = wall - tickWall - (now - tickAt);
-  if (record !== null && asleepMs >= record.thresholdMs) {
-    lastSleep = { wokeAt: new Date(wall).toISOString(), sleptMs: Math.round(asleepMs) };
-  }
+  const jumpMs = wall - tickWall - (now - tickAt);
   tickAt = now;
   tickWall = wall;
-  look(now);
+  look(now, jumpMs);
   let next = watchMs;
   if (record !== null && !stall && beatCpu !== null) {
     const since = Math.max(heard(), pausedAt);
@@ -540,6 +566,7 @@ function watch() {
 
 function begin(since) {
   stall = { incidentId: randomUUID(), at: wallAt(since), startedAt: since, cpuBefore: beatCpu };
+  if (waking(since)) stall.waking = true;
   if (windowState) stall.window = windowState;
   if (beatProbe !== null) stall.probeBefore = beatProbe;
   if (beatMemory) stall.memoryBefore = beatMemory;

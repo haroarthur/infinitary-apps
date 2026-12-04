@@ -13,6 +13,7 @@ A stable build and an ordinary development run never start it.
 ## How it notices a freeze
 
 The main thread sends a heartbeat every 10 ms (`HEARTBEAT_MS`) to a watchdog on its own worker thread, each stamped on the process's monotonic clock (`process.hrtime`), which both threads read alike, and carrying `process.threadCpuUsage()`.
+That clock stops while the computer sleeps on Linux, and runs on through sleep on a Mac, so nothing that must leave sleep out rests on it alone.
 The main thread also writes each stamp to memory the two threads share, so the watchdog reads how long the main thread has been silent even before it has handled every heartbeat sent.
 The watchdog looks at least every 20 ms (`WATCH_MS`) and again the moment a silence would reach the line, so it notices a stall within a millisecond or two of the line when its own work is not holding it.
 When no heartbeat has come for 50 ms (`FREEZE_THRESHOLD_MS`, INF-2078's plan: the stall a person feels while typing or scrolling), the watchdog asks the main thread once for its call path, through the inspector (`inspector.Session.connectToMainThread()`).
@@ -22,6 +23,9 @@ A stall's length is the gap between the stamps of the heartbeat before it and th
 A gap the watchdog did not see while it lasted, such as one just past the line or one that fell while the watchdog was busy with its own work, is recorded complete when its ending heartbeat arrives, with no start, no call path and no capture times.
 Elapsed times use the monotonic clock; wall time labels the record only.
 A gap through which the watchdog itself did not run for 50 ms, less the time its own work took, is the whole process or computer pausing, such as for sleep, and is not recorded; the watchdog's own work, such as rewriting a large record, never counts as such a pause.
+On Linux, whose monotonic clock stops in sleep, the watchdog's wall clock running on past that clock by 50 ms is such a pause too.
+When the main thread did not beat during the pause either, its silence from the pause's end until its next heartbeat is the process still waking: a stall that begins there is recorded marked `waking` and is no freeze (on one alpha's record every stall of 250 ms or more began as the Mac woke, the watchdog running again about 290 ms before the main thread, about as long as macOS said waking took).
+A main thread that beat during the pause was already awake, so a stall after that is an ordinary one.
 
 The main thread answers where it is running, the next time V8 lets the inspector in: busy JavaScript answers within milliseconds, and a long built-in call or a wait on a file or another program answers once it returns.
 The answer is a short script the main thread runs there (`readCallPath` in the watchdog), which asks V8 for the stack's frames through Node's `getCallSites` and reads each one's function, file, line and column, and nothing else.
@@ -62,8 +66,9 @@ Each line also notes what the main thread's last heartbeat before the stall said
 A before or after several times the fastest is the main thread running slowly, such as on an efficiency core or while the system throttles the app, rather than doing more work; the main thread's processor time alone cannot tell the two apart.
 A start carries the window and the speed before; only a completion has the speed after.
 Each line also notes sleep and paging, so a stall right after the computer wakes can be told from the app's own work (INF-4224, which could only infer that a 3-second stall followed the captain's Mac sleeping, and saw the app's resident memory at 539 MB just after it against 930 MB before).
-`sleep` is the newest time the computer slept in this run, as the watchdog saw it: `wokeAt`, when its next look found the wall clock had run on past the monotonic clock, which stops while the computer sleeps, and `sleptMs`, by how much.
-It is the newest sleep up to the line's writing, however long ago, so a reader compares `wokeAt` with `at`; a clock set by hand reads the same way.
+`sleep` is the newest pause of the whole process or computer in this run, such as sleep, as the watchdog saw it ("How it notices a freeze"): `wokeAt`, when its next look found the pause, and `sleptMs`, how long the watchdog had not run, or on Linux how far the wall clock had run on past the monotonic clock.
+It is the newest pause up to the line's writing, however long ago, so a reader compares `wokeAt` with `at`; a clock set by hand reads the same way.
+`waking` marks a stall that began as such a pause ended, before the main thread had beaten again; its start carries the mark too.
 `paging` holds the whole process's page faults between the heartbeat before the stall and the one that ended it, `majorFaults` for pages it waited on the disk for, from a file or swap, and `minorFaults` for the rest, with its resident memory at each (`rssBeforeBytes`, `rssAfterBytes`); resident memory growing across a stall is memory paged back in.
 The watchdog reads both on its own thread, since both are the process's, at each heartbeat; only a completion has `paging`.
 A completion also notes `gc` when the main thread collected garbage between the heartbeat before the stall and the one that ended it (INF-4506, which found task closes of 589 to 735 ms in the record that took under 100 ms on a copy of the same saved record, and could not tell whether collections filled the rest).
@@ -180,7 +185,9 @@ It records no values or text, and nothing sends it anywhere.
 
 Beside the record, the recorder keeps every stall each installed version had, over every run of it on this computer (INF-3044's plan, the captain's ask that the once-per-version summary "cover all freezses that happened from that app version").
 The tally is `freeze-tally.json` in the app's data folder (`AppPaths.freezeTallyPath`, `src/core/freeze/freezeTally.ts`), written only by the main thread, and the record's 500-line bound does not cut it short.
-For each version it holds the runs the recorder started, the time those runs were awake on the monotonic clock, which a sleeping computer stops, the completed stalls with their time between heartbeats and processor time in all, the unfinished ones, and every captured location with its count, time, processor time, longest stall, first and last seen and how many of its stalls were marked `waited` or `late`.
+For each version it holds the runs the recorder started, the time those runs were awake, the completed stalls with their time between heartbeats and processor time in all, the unfinished ones, and every captured location with its count, time, processor time, longest stall, first and last seen and how many of its stalls were marked `waited` or `late`.
+The awake time is the watchdog's awake clock: the monotonic clock less every pause the watchdog saw, which it keeps in memory the two threads share for the recorder to read; a run whose watchdog could not start counts the monotonic clock instead, which on a Mac includes sleep.
+A completed stall marked `waking` is the computer still waking and is not counted; an unfinished one is, since how it would have ended is unknown.
 A location is the exact captured call path; a stall with no frames captured has a location of its own.
 It also keeps the longest completed stall whole, or the newest unfinished one when none completed, as the summary's example.
 Each stall counts toward the version in its own build identity, so an unfinished stall recovered at the next start counts for the version that had it.
