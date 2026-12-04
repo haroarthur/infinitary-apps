@@ -4,6 +4,13 @@ import { utilityProcess } from "electron";
 
 const DISCOVERY_TIME_LIMIT_MS = 2_000;
 
+/**
+ * Proves a folder in a utility process (src/core/placed/diskVolumeProcess.ts),
+ * which answers and ends itself. The main thread never calls
+ * `probe.kill()`: in Electron it waits for the child's exit on the calling
+ * thread, up to 2 seconds, and the resource feed starts these every 2
+ * seconds.
+ */
 export function diskDiscovery(entry: string): DiskDiscovery {
   return (path) =>
     new Promise((resolve) => {
@@ -17,12 +24,18 @@ export function diskDiscovery(entry: string): DiskDiscovery {
       let expired = false;
       const timer = setTimeout(() => {
         expired = true;
-        probe.kill();
+        // A helper stuck on a hung volume: signal it and let "exit" report it.
+        if (probe.pid !== undefined) {
+          try {
+            process.kill(probe.pid, "SIGKILL");
+          } catch {
+            // Already gone; its "exit" is on the way.
+          }
+        }
       }, DISCOVERY_TIME_LIMIT_MS);
       timer.unref();
       probe.once("message", (result: PathReading) => {
         reading = result;
-        probe.kill();
       });
       // A slot is not reusable until the old process has actually exited.
       probe.once("exit", () => {

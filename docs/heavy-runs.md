@@ -137,6 +137,7 @@ The registered soft hold `load-line` passes only through the existing recorded c
 When a disk reading is ready, the resource sampler adds free and total space on the distinct volumes that hold the app's data, work and task folders.
 While the crew and resource views are idle, the home asks for disk facts alone every five seconds, including on paired computers that support the disk-only order.
 The disk watch terminates stalled discovery processes and reuses their slots after they exit; previously readable roots retain separate slots.
+Each discovery process ends itself after answering, and a stalled one gets a signal: the main thread never calls Electron's `utilityProcess.kill()`, which waits on the calling thread for the child to exit (`src/main/host/diskDiscovery.ts`).
 A volume is filling when both the five-minute and one-minute rates would fill it within two hours and at least 1 GiB disappeared in five minutes.
 A volume under 20 GiB is low even when it is steady.
 A missing reading is unknown, not clear.

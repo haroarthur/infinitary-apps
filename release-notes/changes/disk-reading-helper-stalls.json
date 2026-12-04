@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "disk-reading-helper-stalls",
+      "kind": "fix",
+      "area": "other",
+      "title": "Fewer short pauses every two seconds while the crew works",
+      "body": "Every two seconds the app reads free disk space for your work folders in small helper processes. It used to wait for each helper to close, one after another, so the app could pause briefly. Each helper now closes by itself and the app no longer waits for it.",
+      "noPicture": "The fix changes how long a background reading holds the app, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
