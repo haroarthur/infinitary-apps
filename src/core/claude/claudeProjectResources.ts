@@ -224,12 +224,7 @@ export async function claudeProjectResources(
   }
   const names = new Set(projectSkillFolders(spec).map((skill) => skill.name));
   const personal = spec.personalResources
-    ? personalResources(
-        home,
-        names,
-        await personalPluginSource(spec),
-        hiddenPersonalSkills(spec),
-      )
+    ? personalResources(home, names, await personalPluginSource(spec), hiddenPersonalSkills(spec))
     : undefined;
   if (personal) {
     project.personalInstructions = personal.instructions

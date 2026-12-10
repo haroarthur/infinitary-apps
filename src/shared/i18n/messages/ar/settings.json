@@ -1,21 +1,21 @@
 {
   "settingsAccountsCount": {
+    "plural": "count",
+    "zero": "{count} حساب",
+    "one": "{count} حساب",
+    "two": "{count} حسابان",
     "few": "{count} حسابات",
     "many": "{count} حسابًا",
-    "one": "{count} حساب",
-    "other": "{count} حساب",
-    "plural": "count",
-    "two": "{count} حسابان",
-    "zero": "{count} حساب"
+    "other": "{count} حساب"
   },
   "settingsAccountsWaiting": {
+    "plural": "count",
+    "zero": "{accounts} · {count} تحتاج إلى تسجيل الدخول",
+    "one": "{accounts} · {count} يحتاج إلى تسجيل الدخول",
+    "two": "{accounts} · {count} يحتاجان إلى تسجيل الدخول",
     "few": "{accounts} · {count} تحتاج إلى تسجيل الدخول",
     "many": "{accounts} · {count} تحتاج إلى تسجيل الدخول",
-    "one": "{accounts} · {count} يحتاج إلى تسجيل الدخول",
-    "other": "{accounts} · {count} تحتاج إلى تسجيل الدخول",
-    "plural": "count",
-    "two": "{accounts} · {count} يحتاجان إلى تسجيل الدخول",
-    "zero": "{accounts} · {count} تحتاج إلى تسجيل الدخول"
+    "other": "{accounts} · {count} تحتاج إلى تسجيل الدخول"
   },
   "settingsAddProjectAdd": "إضافة",
   "settingsAddProjectAddFolder": "إضافة مجلد",
@@ -223,34 +223,34 @@
   "settingsAutomationReviewSendsEvents": "تذهب هذه الرسالة وملخص قصير لكل حدث إلى اشتراكك في الذكاء الاصطناعي وتبقى في محادثة نائب القبطان. لا يحصل أي شيء آخر على صلاحية جديدة.",
   "settingsAutomationRunCatchingUp": "المخطط {planned}، الإرسال {sent}، جارٍ التعويض بعد أن كان التطبيق مغلقًا",
   "settingsAutomationRunCatchingUpMissed": {
+    "plural": "count",
+    "zero": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة",
+    "one": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة",
+    "two": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عمليتي تشغيل فائتتين",
     "few": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عمليات تشغيل فائتة",
     "many": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عمليةَ تشغيل فائتة",
-    "one": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة",
-    "other": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة",
-    "plural": "count",
-    "two": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عمليتي تشغيل فائتتين",
-    "zero": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة"
+    "other": "المخطط {planned}، الإرسال {sent}، جارٍ تعويض {count} عملية تشغيل فائتة"
   },
   "settingsAutomationRunEvents": {
+    "plural": "count",
+    "zero": "{count} حدث، الإرسال {sent}",
+    "one": "{count} حدث، الإرسال {sent}",
+    "two": "{count} حدثان، الإرسال {sent}",
     "few": "{count} أحداث، الإرسال {sent}",
     "many": "{count} حدثًا، الإرسال {sent}",
-    "one": "{count} حدث، الإرسال {sent}",
-    "other": "{count} حدث، الإرسال {sent}",
-    "plural": "count",
-    "two": "{count} حدثان، الإرسال {sent}",
-    "zero": "{count} حدث، الإرسال {sent}"
+    "other": "{count} حدث، الإرسال {sent}"
   },
   "settingsAutomationRunPlanned": "المخطط {planned}، الإرسال {sent}",
   "settingsAutomationRuns": "التشغيل",
   "settingsAutomationRunsEachTime": "في كل مرة تصل فيها أحداث جديدة.",
   "settingsAutomationRunsEachTimeLooks": {
+    "plural": "count",
+    "zero": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقة.",
+    "one": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل دقيقة.",
+    "two": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقتين.",
     "few": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقائق.",
     "many": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقة.",
-    "one": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل دقيقة.",
-    "other": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقة.",
-    "plural": "count",
-    "two": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقتين.",
-    "zero": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقة."
+    "other": "في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل {count} دقيقة."
   },
   "settingsAutomationSat": "سبت",
   "settingsAutomationSaturday": "السبت",
@@ -508,24 +508,24 @@
   "settingsDevicesBringingWorkOf": "جارٍ نقل عمل {projects} غير المدموج إلى هذا الحاسوب…",
   "settingsDevicesCancel": "إلغاء",
   "settingsDevicesCarryAsk": {
+    "plural": "count",
+    "zero": "لا تكمل أي مهمة على {to}.",
+    "one": "تكمل مهمته على {to}، من آخر إيداع أحضره هذا الحاسوب.",
+    "two": "تكمل مهمتاه على {to}، كل منهما من آخر إيداع أحضره هذا الحاسوب.",
     "few": "تكمل مهامه الـ{count} على {to}، كل منها من آخر إيداع أحضره هذا الحاسوب.",
     "many": "تكمل مهامه الـ{count} على {to}، كل منها من آخر إيداع أحضره هذا الحاسوب.",
-    "one": "تكمل مهمته على {to}، من آخر إيداع أحضره هذا الحاسوب.",
-    "other": "تكمل مهامه الـ{count} على {to}، كل منها من آخر إيداع أحضره هذا الحاسوب.",
-    "plural": "count",
-    "two": "تكمل مهمتاه على {to}، كل منهما من آخر إيداع أحضره هذا الحاسوب.",
-    "zero": "لا تكمل أي مهمة على {to}."
+    "other": "تكمل مهامه الـ{count} على {to}، كل منها من آخر إيداع أحضره هذا الحاسوب."
   },
   "settingsDevicesCarryAskNone": "لا تعمل عليه أي مهمة الآن.",
   "settingsDevicesCarryConfirm": "إكمالها",
   "settingsDevicesCarryEarlier": {
+    "plural": "count",
+    "zero": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ولا مهام تنتظر.",
+    "one": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ومهمة واحدة تنتظر.",
+    "two": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ومهمتان تنتظران.",
     "few": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، و{count} مهام تنتظر.",
     "many": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، و{count} مهمة تنتظر.",
-    "one": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ومهمة واحدة تنتظر.",
-    "other": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، و{count} مهمة تنتظر.",
-    "plural": "count",
-    "two": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ومهمتان تنتظران.",
-    "zero": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، ولا مهام تنتظر."
+    "other": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، و{count} مهمة تنتظر."
   },
   "settingsDevicesCarryEarlierProjects": "إدخال سابق بهذا الاسم والمستخدم خارج المتناول، وما زالت مشاريع تعمل عليه.",
   "settingsDevicesCarryFailed": "تعذّر إكمال مهامه. يُرجى المحاولة مرة أخرى.",
@@ -678,33 +678,33 @@
   "settingsDevicesRemoveOnceUpdated": "الإزالة بعد تحديثه",
   "settingsDevicesRemoveOtherFirstmate": "إزالة {device}؟ إنه يشغّل الآن عملًا لنائب قبطان آخر.",
   "settingsDevicesRemoveRunsAfter": {
+    "plural": "count",
+    "zero": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك.",
+    "one": "يعمل {projects} على هذا الحاسوب بعد ذلك.",
+    "two": "يعمل المشروعان {projects} على هذا الحاسوب بعد ذلك.",
     "few": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك.",
     "many": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك.",
-    "one": "يعمل {projects} على هذا الحاسوب بعد ذلك.",
-    "other": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك.",
-    "plural": "count",
-    "two": "يعمل المشروعان {projects} على هذا الحاسوب بعد ذلك.",
-    "zero": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك."
+    "other": "تعمل المشاريع {projects} على هذا الحاسوب بعد ذلك."
   },
   "settingsDevicesRemoveStaysThere": "يبقى عمله غير المدموج هناك. لا يتغير شيء هناك بالنسبة إلى نائب القبطان الآخر.",
   "settingsDevicesRemoveStaysThereOn": "يبقى عمله غير المدموج في {projects} هناك. لا يتغير شيء هناك بالنسبة إلى نائب القبطان الآخر.",
   "settingsDevicesRemoveTasksStop": {
+    "plural": "count",
+    "zero": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
+    "one": "تتوقف مهمته. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
+    "two": "تتوقف مهمتاه. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
     "few": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
     "many": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "one": "تتوقف مهمته. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "other": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "plural": "count",
-    "two": "تتوقف مهمتاه. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "zero": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول."
+    "other": "تتوقف مهامه الـ{count}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول."
   },
   "settingsDevicesRemoveTasksStopOn": {
+    "plural": "count",
+    "zero": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
+    "one": "تتوقف مهمته في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
+    "two": "تتوقف مهمتاه في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
     "few": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
     "many": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "one": "تتوقف مهمته في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "other": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "plural": "count",
-    "two": "تتوقف مهمتاه في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول.",
-    "zero": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول."
+    "other": "تتوقف مهامه الـ{count} في {projects}. ثم يزيل Infinitary ما أعدّه هناك، مع تسجيلات الدخول."
   },
   "settingsDevicesRemoveUpdateIt": "لا يزال عمله غير المدموج هناك. حدّثه، فينتقل عمله إلى هذا الحاسوب قبل إزالة {device}.",
   "settingsDevicesRemoveUpdateItOn": "لا يزال عمله غير المدموج في {projects} هناك. حدّثه، فينتقل عمله إلى هذا الحاسوب قبل إزالة {device}.",
@@ -763,13 +763,13 @@
   "settingsDevicesStandbyAway": "نسخة من {time}",
   "settingsDevicesStandbyAwayNone": "لا نسخة بعد",
   "settingsDevicesStandbyCatchingUp": {
+    "plural": "count",
+    "zero": "النسخة تلحق · لا تغييرات",
+    "one": "النسخة تلحق · تغيير واحد",
+    "two": "النسخة تلحق · تغييران",
     "few": "النسخة تلحق · {count} تغييرات",
     "many": "النسخة تلحق · {count} تغييرًا",
-    "one": "النسخة تلحق · تغيير واحد",
-    "other": "النسخة تلحق · {count} تغيير",
-    "plural": "count",
-    "two": "النسخة تلحق · تغييران",
-    "zero": "النسخة تلحق · لا تغييرات"
+    "other": "النسخة تلحق · {count} تغيير"
   },
   "settingsDevicesStandbyClose": "إغلاق",
   "settingsDevicesStandbyCopying": "جارٍ أخذ نسخة كاملة من نائب القبطان",
@@ -817,22 +817,22 @@
   "settingsDevicesTakeoverAddress": "آخر عناوين أُبلغ عنها لتولي العمل",
   "settingsDevicesTakesWorkOnly": "يأخذ العمل فقط",
   "settingsDevicesTasks": {
+    "plural": "count",
+    "zero": "{count} مهمة",
+    "one": "{count} مهمة",
+    "two": "{count} مهمتان",
     "few": "{count} مهام",
     "many": "{count} مهمةً",
-    "one": "{count} مهمة",
-    "other": "{count} مهمة",
-    "plural": "count",
-    "two": "{count} مهمتان",
-    "zero": "{count} مهمة"
+    "other": "{count} مهمة"
   },
   "settingsDevicesTasksWait": {
+    "plural": "count",
+    "zero": "تنتظر {count} مهمة حتى يعود.",
+    "one": "تنتظر مهمته حتى يعود.",
+    "two": "تنتظر مهمتاه حتى يعود.",
     "few": "تنتظر {count} مهام حتى يعود.",
     "many": "تنتظر {count} مهمةً حتى يعود.",
-    "one": "تنتظر مهمته حتى يعود.",
-    "other": "تنتظر {count} مهمة حتى يعود.",
-    "plural": "count",
-    "two": "تنتظر مهمتاه حتى يعود.",
-    "zero": "تنتظر {count} مهمة حتى يعود."
+    "other": "تنتظر {count} مهمة حتى يعود."
   },
   "settingsDevicesThisComputerAlone": "هذا الحاسوب",
   "settingsDevicesThisComputerAloneDetail": "تظهر أجهزتك الأخرى عندما يستجيب {name}.",
@@ -843,13 +843,13 @@
   "settingsDevicesUpdateFailed": "تعذّر تحديث Infinitary هناك.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
+    "plural": "count",
+    "zero": "{count} حاسوب",
+    "one": "{count} حاسوب",
+    "two": "{count} حاسوبان",
     "few": "{count} حواسيب",
     "many": "{count} حاسوبًا",
-    "one": "{count} حاسوب",
-    "other": "{count} حاسوب",
-    "plural": "count",
-    "two": "{count} حاسوبان",
-    "zero": "{count} حاسوب"
+    "other": "{count} حاسوب"
   },
   "settingsDevicesWaysCopyCommand": "نسخ أمر",
   "settingsDevicesWaysCopyLink": "نسخ رابط",
@@ -960,22 +960,22 @@
   "settingsGeneralKeptFilesDescription": "أدلة أحد أفراد الطاقم ومجلده المؤقت ومسوداته، محسوبة من إغلاق كل مهمة. المدة الأطول تنقلها إلى مجلد ملفات العمل المحتفظ بها، بعيدًا عن سجل المهمة. الملفات المحذوفة بالفعل لا تعود.",
   "settingsGeneralKeptFilesForever": "حتى أزيلها",
   "settingsGeneralKeptFilesHeld": {
+    "plural": "count",
+    "zero": "محتفظ به الآن: {size} من {count} مهمة.",
+    "one": "محتفظ به الآن: {size} من مهمة واحدة.",
+    "two": "محتفظ به الآن: {size} من مهمتين.",
     "few": "محتفظ به الآن: {size} من {count} مهام.",
     "many": "محتفظ به الآن: {size} من {count} مهمةً.",
-    "one": "محتفظ به الآن: {size} من مهمة واحدة.",
-    "other": "محتفظ به الآن: {size} من {count} مهمة.",
-    "plural": "count",
-    "two": "محتفظ به الآن: {size} من مهمتين.",
-    "zero": "محتفظ به الآن: {size} من {count} مهمة."
+    "other": "محتفظ به الآن: {size} من {count} مهمة."
   },
   "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "zero": "على {computer}: {size} من {count} مهمة.",
+    "one": "على {computer}: {size} من مهمة واحدة.",
+    "two": "على {computer}: {size} من مهمتين.",
     "few": "على {computer}: {size} من {count} مهام.",
     "many": "على {computer}: {size} من {count} مهمةً.",
-    "one": "على {computer}: {size} من مهمة واحدة.",
-    "other": "على {computer}: {size} من {count} مهمة.",
-    "plural": "count",
-    "two": "على {computer}: {size} من مهمتين.",
-    "zero": "على {computer}: {size} من {count} مهمة."
+    "other": "على {computer}: {size} من {count} مهمة."
   },
   "settingsGeneralKeptFilesKeep": "الاحتفاظ بها",
   "settingsGeneralKeptFilesLength": "مدة الاحتفاظ بملفات العمل",
@@ -985,13 +985,13 @@
   "settingsGeneralKeptFilesRemoveQuestion": "حذف كل ملفات العمل المحتفظ بها نهائيًا؟",
   "settingsGeneralKeptFilesShorterConfirm": "حذف وحفظ",
   "settingsGeneralKeptFilesShorterQuestion": {
+    "plural": "count",
+    "zero": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهمة.",
+    "one": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمة واحدة.",
+    "two": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمتين.",
     "few": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهام.",
     "many": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهمةً.",
-    "one": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمة واحدة.",
-    "other": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهمة.",
-    "plural": "count",
-    "two": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لمهمتين.",
-    "zero": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهمة."
+    "other": "{length} يحذف الآن نهائيًا الملفات المحتفظ بها لـ {count} مهمة."
   },
   "settingsGeneralKeptFilesWeek": "أسبوع",
   "settingsGeneralKeptFilesYear": "سنة",
@@ -1019,13 +1019,13 @@
   "settingsGeneralResetKeeps": "تحتفظ المشاريع الموجودة في مجلداتك بكل ملفاتها وإيداعاتها. لمحو المهام فقط، استخدم محو بيانات المهام.",
   "settingsGeneralResetKeptFiles": "تُحذف أيضًا ملفات العمل المحتفظ بها للمهام المغلقة، {size}.",
   "settingsGeneralResetOpenTasks": {
+    "plural": "count",
+    "zero": "تتوقف {count} مهمة مفتوحة.",
+    "one": "تتوقف {count} مهمة مفتوحة.",
+    "two": "تتوقف {count} مهمتان مفتوحتان.",
     "few": "تتوقف {count} مهام مفتوحة.",
     "many": "تتوقف {count} مهمةً مفتوحة.",
-    "one": "تتوقف {count} مهمة مفتوحة.",
-    "other": "تتوقف {count} مهمة مفتوحة.",
-    "plural": "count",
-    "two": "تتوقف {count} مهمتان مفتوحتان.",
-    "zero": "تتوقف {count} مهمة مفتوحة."
+    "other": "تتوقف {count} مهمة مفتوحة."
   },
   "settingsGeneralResetQuestion": "هل تريد إعادة تعيين Infinitary على هذا الحاسوب؟",
   "settingsGeneralResetQuestionBoth": "هل تريد إعادة تعيين Infinitary على {home} وعلى هذا الحاسوب؟",
@@ -1036,25 +1036,25 @@
   "settingsGeneralStartAtLogin": "البدء عند تسجيل الدخول",
   "settingsGeneralStartAtLoginDescription": "تشغيل Infinitary عند تسجيل دخولك.",
   "settingsGeneralTasksPurged": {
+    "plural": "count",
+    "zero": "مُحيت {count} مهمة.",
+    "one": "مُحيت {count} مهمة.",
+    "two": "مُحيت {count} مهمتان.",
     "few": "مُحيت {count} مهام.",
     "many": "مُحيت {count} مهمةً.",
-    "one": "مُحيت {count} مهمة.",
-    "other": "مُحيت {count} مهمة.",
-    "plural": "count",
-    "two": "مُحيت {count} مهمتان.",
-    "zero": "مُحيت {count} مهمة."
+    "other": "مُحيت {count} مهمة."
   },
   "settingsGeneralYourPanels": "لوحاتك",
   "settingsGeneralYourPanelsOn": "اللوحات التي صنعها لك نائب القبطان والتي أضفتها بنفسك. الإيقاف يزيلها كلها حتى تعيد تشغيلها.",
   "settingsGeneralYourPanelsSafeMode": "أُوقفت بعد أن أُغلق التطبيق مرتين بُعيد بدئه. أعد تشغيلها عندما تكون مستعدًا.",
   "settingsIntegrationsActionCount": {
+    "plural": "count",
+    "zero": "{count} إجراء",
+    "one": "{count} إجراء",
+    "two": "{count} إجراءان",
     "few": "{count} إجراءات",
     "many": "{count} إجراءً",
-    "one": "{count} إجراء",
-    "other": "{count} إجراء",
-    "plural": "count",
-    "two": "{count} إجراءان",
-    "zero": "{count} إجراء"
+    "other": "{count} إجراء"
   },
   "settingsIntegrationsActionsLabel": "إجراءات {name}",
   "settingsIntegrationsAs": "باسم {account}",
@@ -1290,7 +1290,11 @@
   "settingsPanelsTop": "أعلى",
   "settingsPanelsWaitsForKnowledge": "تظهر عند وجود معرفة",
   "settingsPanelsWaitsForRule": "تظهر عند حفظ قاعدة",
+  "settingsPersonalResourcesDoneOff": "التعليمات والمهارات العامة متوقفة",
+  "settingsPersonalResourcesDoneOn": "التعليمات والمهارات العامة قيد التشغيل",
   "settingsPersonalResourcesPolicyRefused": "تُوقف سياسة مؤسستك التعليمات والمهارات العامة على هذا الحاسوب، لذا تبقى متوقفة.",
+  "settingsPersonalSkillNotOffered": "{name} غير متاح لأفراد الطاقم",
+  "settingsPersonalSkillOffered": "{name} متاح لأفراد الطاقم",
   "settingsPersonalSkillsEmpty": "لم يتم العثور على مهارات شخصية. تظهر هنا المهارات الموجودة في مجلدات المهارات أو في إضافات الوكلاء.",
   "settingsPersonalSkillsFolders": "مجلدات المهارات",
   "settingsPersonalSkillsLabel": "المهارات المتاحة لأفراد الطاقم",
@@ -1304,13 +1308,13 @@
   "settingsPhoneNoAutomations": "لا توجد عمليات أتمتة بعد. أنشئ واحدة على {home}، أو أخبر نائب القبطان بما تريد تشغيله ومتى.",
   "settingsPhoneNoProjects": "لا توجد مشاريع بعد. أضف واحدًا في الإعدادات ← المشاريع على {home}.",
   "settingsPhonePauseAllAsk": {
+    "plural": "count",
+    "zero": "هل تريد إيقاف عمليات الأتمتة العاملة ({count}) مؤقتًا؟",
+    "one": "هل تريد إيقاف الأتمتة العاملة ({count}) مؤقتًا؟",
+    "two": "هل تريد إيقاف عمليتَي الأتمتة العاملتين ({count}) مؤقتًا؟",
     "few": "هل تريد إيقاف كل عمليات الأتمتة العاملة ({count}) مؤقتًا؟",
     "many": "هل تريد إيقاف كل عمليات الأتمتة العاملة ({count}) مؤقتًا؟",
-    "one": "هل تريد إيقاف الأتمتة العاملة ({count}) مؤقتًا؟",
-    "other": "هل تريد إيقاف كل عمليات الأتمتة العاملة ({count}) مؤقتًا؟",
-    "plural": "count",
-    "two": "هل تريد إيقاف عمليتَي الأتمتة العاملتين ({count}) مؤقتًا؟",
-    "zero": "هل تريد إيقاف عمليات الأتمتة العاملة ({count}) مؤقتًا؟"
+    "other": "هل تريد إيقاف كل عمليات الأتمتة العاملة ({count}) مؤقتًا؟"
   },
   "settingsPhoneProjectsThere": "لإضافة مشروع أو إزالته، أو تغيير مجلده، افتح الإعدادات ← المشاريع على {home}.",
   "settingsPhoneRunbooksLead": "إرشادات يتبعها نائب القبطان والطاقم. أوقف أحدها للعمل من دونه.",
@@ -1416,53 +1420,53 @@
   "settingsProjectsBatchGap": "متى تبدأ الدفعة",
   "settingsProjectsBatchGapDescription": "كلما طال الفاصل دخلت تغييرات موافق عليها أكثر في كل دفعة، فتعمل فحوصاتها مرات أقل. إصلاح الدفعة المعلّقة لا ينتظره أبدًا.",
   "settingsProjectsBatchGapHours": {
+    "plural": "count",
+    "zero": "كل {count} ساعة على الأكثر",
+    "one": "كل ساعة على الأكثر",
+    "two": "كل ساعتين على الأكثر",
     "few": "كل {count} ساعات على الأكثر",
     "many": "كل {count} ساعة على الأكثر",
-    "one": "كل ساعة على الأكثر",
-    "other": "كل {count} ساعة على الأكثر",
-    "plural": "count",
-    "two": "كل ساعتين على الأكثر",
-    "zero": "كل {count} ساعة على الأكثر"
+    "other": "كل {count} ساعة على الأكثر"
   },
   "settingsProjectsBatchGapMinutes": {
+    "plural": "count",
+    "zero": "كل {count} دقيقة على الأكثر",
+    "one": "كل دقيقة على الأكثر",
+    "two": "كل دقيقتين على الأكثر",
     "few": "كل {count} دقائق على الأكثر",
     "many": "كل {count} دقيقة على الأكثر",
-    "one": "كل دقيقة على الأكثر",
-    "other": "كل {count} دقيقة على الأكثر",
-    "plural": "count",
-    "two": "كل دقيقتين على الأكثر",
-    "zero": "كل {count} دقيقة على الأكثر"
+    "other": "كل {count} دقيقة على الأكثر"
   },
   "settingsProjectsBatchGapNow": "بمجرد الموافقة على تغيير",
   "settingsProjectsBatchGapPaused": "أوقفت الدفعات الجديدة مؤقتًا عند {time}. تبدؤها لوحة الدفعات أو تستأنفها.",
   "settingsProjectsBatchHeld": "الدفعة معلّقة",
   "settingsProjectsBatchHeldChecks": {
+    "plural": "count",
+    "zero": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "one": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "two": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "few": "معلّقة منذ {since}: حدث فشل في {checks}، لذا تنتظر {count} تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "many": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر {count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "one": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "other": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "plural": "count",
-    "two": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "zero": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
+    "other": "معلّقة منذ {since}: حدث فشل في {checks}، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
+    "plural": "count",
+    "zero": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "one": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "two": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "few": "معلّقة منذ {since}: فشلت فحوصاتها، لذا تنتظر {count} تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "many": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر {count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "one": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "other": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "plural": "count",
-    "two": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "zero": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
+    "other": "معلّقة منذ {since}: فشلت فحوصاتها، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
   },
   "settingsProjectsBatchHeldNoWay": "معلّقة منذ {since}: لا يسمح هذا المشروع بأي دمج يُبقي إيداعًا واحدًا لكل تغيير. اسمح بالدمج بإعادة التأسيس (rebase) أو بإيداعات الدمج حيث يُستضاف المشروع، ثم حاول مجددًا.",
   "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "zero": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "one": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
+    "two": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "few": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا تنتظر {count} تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
     "many": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "one": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "other": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "plural": "count",
-    "two": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.",
-    "zero": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
+    "other": "معلّقة منذ {since}: تعذّر تضمين أحد التغييرات، لذا ينتظر {count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها."
   },
   "settingsProjectsBatchHeldRefused": "معلّقة منذ {since}: رُفض الدمج حيث يُستضاف المشروع: {detail}",
   "settingsProjectsBatchHeldRules": "معلّقة منذ {since}: نجحت فحوصاتها، لكن قاعدة حيث يُستضاف المشروع تُبقيها معلّقة، مثل مراجعة مطلوبة. تُدمج تلقائيًا حالما تسمح تلك القاعدة.",
@@ -1504,13 +1508,13 @@
   "settingsProjectsBatchReviewFix": "راجع التصحيح",
   "settingsProjectsBatchSendBack": "إرجاع مع ذكر السبب",
   "settingsProjectsBatchSentBack": {
+    "plural": "count",
+    "zero": "أُرجع {count} تغيير. يُعاد جمع بقية الدفعة.",
+    "one": "أُرجع تغيير واحد. يُعاد جمع بقية الدفعة.",
+    "two": "أُرجع تغييران. يُعاد جمع بقية الدفعة.",
     "few": "أُرجعت {count} تغييرات. يُعاد جمع بقية الدفعة.",
     "many": "أُرجع {count} تغييرًا. يُعاد جمع بقية الدفعة.",
-    "one": "أُرجع تغيير واحد. يُعاد جمع بقية الدفعة.",
-    "other": "أُرجع {count} تغيير. يُعاد جمع بقية الدفعة.",
-    "plural": "count",
-    "two": "أُرجع تغييران. يُعاد جمع بقية الدفعة.",
-    "zero": "أُرجع {count} تغيير. يُعاد جمع بقية الدفعة."
+    "other": "أُرجع {count} تغيير. يُعاد جمع بقية الدفعة."
   },
   "settingsProjectsBatchTryAgain": "إعادة المحاولة",
   "settingsProjectsBatchTryAgainEffect": "إعادة المحاولة تدمج الدفعة مجددًا وتعيد تشغيل كل الفحوصات.",
@@ -1530,13 +1534,13 @@
   "settingsProjectsCostOwn": "مبلغ خاص",
   "settingsProjectsCostTitle": "حد التكلفة",
   "settingsProjectsCount": {
+    "plural": "count",
+    "zero": "{count} مشروع",
+    "one": "{count} مشروع",
+    "two": "{count} مشروعان",
     "few": "{count} مشاريع",
     "many": "{count} مشروعًا",
-    "one": "{count} مشروع",
-    "other": "{count} مشروع",
-    "plural": "count",
-    "two": "{count} مشروعان",
-    "zero": "{count} مشروع"
+    "other": "{count} مشروع"
   },
   "settingsProjectsDecisionCards": "بطاقات القرار",
   "settingsProjectsDecisionCardsAsk": "اسألني",
@@ -1596,13 +1600,13 @@
   "settingsProjectsRemoving": "جارٍ الإزالة...",
   "settingsProjectsRepositoriesLabel": "المستودعات",
   "settingsProjectsRepositoryCount": {
+    "plural": "count",
+    "zero": "{count} مستودع",
+    "one": "{count} مستودع",
+    "two": "{count} مستودعان",
     "few": "{count} مستودعات",
     "many": "{count} مستودعًا",
-    "one": "{count} مستودع",
-    "other": "{count} مستودع",
-    "plural": "count",
-    "two": "{count} مستودعان",
-    "zero": "{count} مستودع"
+    "other": "{count} مستودع"
   },
   "settingsProjectsRequireChecks": "طلب فحوصات طلبات السحب",
   "settingsProjectsRequireChecksFound": "متوقف منذ {date}، حين لم يجد فرد طاقم {task} أي فحوصات.",
@@ -1635,22 +1639,22 @@
   "settingsProjectsTagsCheck": "فحص المهام الحالية",
   "settingsProjectsTagsCheckAll": "كل المهام",
   "settingsProjectsTagsCheckCost": {
+    "plural": "count",
+    "zero": "{count} طلب، واحد لكل مهمة، يجيب عنها {answerer}.",
+    "one": "طلب واحد، يجيب عنه {answerer}.",
+    "two": "طلبان، واحد لكل مهمة، يجيب عنهما {answerer}.",
     "few": "{count} طلبات، واحد لكل مهمة، يجيب عنها {answerer}.",
     "many": "{count} طلبًا، واحد لكل مهمة، يجيب عنها {answerer}.",
-    "one": "طلب واحد، يجيب عنه {answerer}.",
-    "other": "{count} طلب، واحد لكل مهمة، يجيب عنها {answerer}.",
-    "plural": "count",
-    "two": "طلبان، واحد لكل مهمة، يجيب عنهما {answerer}.",
-    "zero": "{count} طلب، واحد لكل مهمة، يجيب عنها {answerer}."
+    "other": "{count} طلب، واحد لكل مهمة، يجيب عنها {answerer}."
   },
   "settingsProjectsTagsCheckCostOwn": {
+    "plural": "count",
+    "zero": "{count} طلب، واحد لكل مهمة، تجيب عنها نماذجك الخاصة.",
+    "one": "طلب واحد، تجيب عنه نماذجك الخاصة.",
+    "two": "طلبان، واحد لكل مهمة، تجيب عنهما نماذجك الخاصة.",
     "few": "{count} طلبات، واحد لكل مهمة، تجيب عنها نماذجك الخاصة.",
     "many": "{count} طلبًا، واحد لكل مهمة، تجيب عنها نماذجك الخاصة.",
-    "one": "طلب واحد، تجيب عنه نماذجك الخاصة.",
-    "other": "{count} طلب، واحد لكل مهمة، تجيب عنها نماذجك الخاصة.",
-    "plural": "count",
-    "two": "طلبان، واحد لكل مهمة، تجيب عنهما نماذجك الخاصة.",
-    "zero": "{count} طلب، واحد لكل مهمة، تجيب عنها نماذجك الخاصة."
+    "other": "{count} طلب، واحد لكل مهمة، تجيب عنها نماذجك الخاصة."
   },
   "settingsProjectsTagsCheckElsewhere": "يجري فحص مهام {project}. أوقفه أو انتظر حتى ينتهي لفحص هذا المشروع.",
   "settingsProjectsTagsCheckNamed": "فحص المهام الحالية بحثًا عن {name}",
@@ -1658,13 +1662,13 @@
   "settingsProjectsTagsCheckNotNow": "ليس الآن",
   "settingsProjectsTagsCheckOpen": "المهام المفتوحة",
   "settingsProjectsTagsCheckProgress": {
+    "plural": "total",
+    "zero": "فُحصت {done} من {total} مهمة",
+    "one": "فُحصت {done} من {total} مهمة",
+    "two": "فُحصت {done} من {total} مهمة",
     "few": "فُحصت {done} من {total} مهام",
     "many": "فُحصت {done} من {total} مهمة",
-    "one": "فُحصت {done} من {total} مهمة",
-    "other": "فُحصت {done} من {total} مهمة",
-    "plural": "total",
-    "two": "فُحصت {done} من {total} مهمة",
-    "zero": "فُحصت {done} من {total} مهمة"
+    "other": "فُحصت {done} من {total} مهمة"
   },
   "settingsProjectsTagsCheckReach": "أي المهام",
   "settingsProjectsTagsCheckStart": "ابدأ",
@@ -1683,13 +1687,13 @@
   "settingsProjectsTagsRemove": "إزالة",
   "settingsProjectsTagsRemoveNamed": "إزالة {name}",
   "settingsProjectsTagsRemoveQuestion": {
+    "plural": "count",
+    "zero": "إزالة {name}؟ سيُزال من {count} مهمة تحمله.",
+    "one": "إزالة {name}؟ سيُزال من المهمة الواحدة التي تحمله.",
+    "two": "إزالة {name}؟ سيُزال من المهمتين اللتين تحملانه.",
     "few": "إزالة {name}؟ سيُزال من {count} مهام تحمله.",
     "many": "إزالة {name}؟ سيُزال من {count} مهمة تحمله.",
-    "one": "إزالة {name}؟ سيُزال من المهمة الواحدة التي تحمله.",
-    "other": "إزالة {name}؟ سيُزال من {count} مهمة تحمله.",
-    "plural": "count",
-    "two": "إزالة {name}؟ سيُزال من المهمتين اللتين تحملانه.",
-    "zero": "إزالة {name}؟ سيُزال من {count} مهمة تحمله."
+    "other": "إزالة {name}؟ سيُزال من {count} مهمة تحمله."
   },
   "settingsProjectsTagsRemoveQuestionNone": "إزالة {name}؟ لا تحمله أي مهمة.",
   "settingsProjectsTagsSave": "حفظ",
@@ -1702,13 +1706,13 @@
   "settingsProjectsTagsSuggestUnknown": "لم يعد هذا المشروع موجودًا، لذا لم يُرسَل شيء.",
   "settingsProjectsTagsSuggestWords": "اقترح وسومًا لـ {project}",
   "settingsProjectsTagsTasks": {
+    "plural": "count",
+    "zero": "{count} مهمة",
+    "one": "مهمة واحدة",
+    "two": "مهمتان",
     "few": "{count} مهام",
     "many": "{count} مهمة",
-    "one": "مهمة واحدة",
-    "other": "{count} مهمة",
-    "plural": "count",
-    "two": "مهمتان",
-    "zero": "{count} مهمة"
+    "other": "{count} مهمة"
   },
   "settingsProjectsTasksLabel": "المهام",
   "settingsProjectsWorkingBranch": "فرع العمل",
@@ -2003,33 +2007,33 @@
   "settingsSpendAddPrices": "أضف الأسعار",
   "settingsSpendModelNoPrice": "{model} بلا سعر",
   "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "zero": "{count} نموذج بلا سعر",
+    "one": "نموذج واحد بلا سعر",
+    "two": "نموذجان بلا سعر",
     "few": "{count} نماذج بلا سعر",
     "many": "{count} نموذجًا بلا سعر",
-    "one": "نموذج واحد بلا سعر",
-    "other": "{count} نموذج بلا سعر",
-    "plural": "count",
-    "two": "نموذجان بلا سعر",
-    "zero": "{count} نموذج بلا سعر"
+    "other": "{count} نموذج بلا سعر"
   },
   "settingsSpendMonth": "نحو {amount} هذا الشهر، تقديري",
   "settingsSpendNoCounts": {
+    "plural": "count",
+    "zero": "{count} رد لم يذكر عدد الرموز",
+    "one": "رد واحد لم يذكر عدد الرموز",
+    "two": "ردّان لم يذكرا عدد الرموز",
     "few": "{count} ردود لم تذكر عدد الرموز",
     "many": "{count} ردًا لم تذكر عدد الرموز",
-    "one": "رد واحد لم يذكر عدد الرموز",
-    "other": "{count} رد لم يذكر عدد الرموز",
-    "plural": "count",
-    "two": "ردّان لم يذكرا عدد الرموز",
-    "zero": "{count} رد لم يذكر عدد الرموز"
+    "other": "{count} رد لم يذكر عدد الرموز"
   },
   "settingsSpendNoEstimate": "لا تقدير لهذا الشهر",
   "settingsSpendNoPrice": {
+    "plural": "count",
+    "zero": "{count} رد بلا سعر",
+    "one": "رد واحد بلا سعر",
+    "two": "ردّان بلا سعر",
     "few": "{count} ردود بلا سعر",
     "many": "{count} ردًا بلا سعر",
-    "one": "رد واحد بلا سعر",
-    "other": "{count} رد بلا سعر",
-    "plural": "count",
-    "two": "ردّان بلا سعر",
-    "zero": "{count} رد بلا سعر"
+    "other": "{count} رد بلا سعر"
   },
   "settingsSpendNothing": "لم يُسجَّل شيء هذا الشهر",
   "settingsSteppedDownKept": "يضع هذا الـ Mac سجله الخاص بتلك الفترة جانبًا، ولا شيء يفتحه مرة أخرى.",
@@ -2152,13 +2156,13 @@
   "settingsSubscriptionsRetrying": "جارٍ إعادة المحاولة...",
   "settingsSubscriptionsRowActions": "إجراءات {account}",
   "settingsSubscriptionsSavedResets": {
+    "plural": "count",
+    "zero": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}",
+    "one": "إعادة تعيين محفوظة واحدة · استخدمها على {site}",
+    "two": "إعادتا تعيين محفوظتان · استخدم واحدة على {site}",
     "few": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}",
     "many": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}",
-    "one": "إعادة تعيين محفوظة واحدة · استخدمها على {site}",
-    "other": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}",
-    "plural": "count",
-    "two": "إعادتا تعيين محفوظتان · استخدم واحدة على {site}",
-    "zero": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}"
+    "other": "إعادات تعيين محفوظة: {count} · استخدم واحدة على {site}"
   },
   "settingsSubscriptionsSentThrough": "مُرسَل عبر {host}",
   "settingsSubscriptionsSignIn": "تسجيل الدخول",
@@ -2176,13 +2180,13 @@
   "settingsSubscriptionsUseOnAll": "كل المشاريع",
   "settingsSubscriptionsUseOnCancel": "إلغاء",
   "settingsSubscriptionsUseOnCount": {
+    "plural": "count",
+    "zero": "{count} مشروع",
+    "one": "مشروع واحد",
+    "two": "مشروعان",
     "few": "{count} مشاريع",
     "many": "{count} مشروعًا",
-    "one": "مشروع واحد",
-    "other": "{count} مشروع",
-    "plural": "count",
-    "two": "مشروعان",
-    "zero": "{count} مشروع"
+    "other": "{count} مشروع"
   },
   "settingsSubscriptionsUseOnLegend": "استخدام {account} في",
   "settingsSubscriptionsUseOnNone": "اختر مشروعًا واحدًا على الأقل",
@@ -2293,59 +2297,59 @@
   "settingsUsageCostMedian": "الوسيط",
   "settingsUsageCostMiddleHalf": "النصف الأوسط",
   "settingsUsageCostMissingTokens": {
+    "plural": "count",
+    "zero": "لم تُستبعد أي مهمة بلا رموز مُبلَّغ عنها.",
+    "one": "استُبعدت مهمة واحدة لم تُبلغ عن رموز.",
+    "two": "استُبعدت مهمتان لم تُبلغا عن رموز.",
     "few": "استُبعدت {count} مهام لم تُبلغ عن رموز.",
     "many": "استُبعدت {count} مهمة لم تُبلغ عن رموز.",
-    "one": "استُبعدت مهمة واحدة لم تُبلغ عن رموز.",
-    "other": "استُبعدت {count} مهمة لم تُبلغ عن رموز.",
-    "plural": "count",
-    "two": "استُبعدت مهمتان لم تُبلغا عن رموز.",
-    "zero": "لم تُستبعد أي مهمة بلا رموز مُبلَّغ عنها."
+    "other": "استُبعدت {count} مهمة لم تُبلغ عن رموز."
   },
   "settingsUsageCostMissingUsd": {
+    "plural": "count",
+    "zero": "لم تُستبعد أي مهمة بلا تقدير.",
+    "one": "استُبعدت مهمة واحدة بلا تقدير.",
+    "two": "استُبعدت مهمتان بلا تقدير.",
     "few": "استُبعدت {count} مهام بلا تقدير.",
     "many": "استُبعدت {count} مهمة بلا تقدير.",
-    "one": "استُبعدت مهمة واحدة بلا تقدير.",
-    "other": "استُبعدت {count} مهمة بلا تقدير.",
-    "plural": "count",
-    "two": "استُبعدت مهمتان بلا تقدير.",
-    "zero": "لم تُستبعد أي مهمة بلا تقدير."
+    "other": "استُبعدت {count} مهمة بلا تقدير."
   },
   "settingsUsageCostNow": "الوسيط الآن",
   "settingsUsageCostNowNote": {
+    "plural": "count",
+    "zero": "لا مهام في آخر {days} أيام",
+    "one": "مهمة واحدة في آخر {days} أيام",
+    "two": "مهمتان في آخر {days} أيام",
     "few": "{count} مهام في آخر {days} أيام",
     "many": "{count} مهمة في آخر {days} أيام",
-    "one": "مهمة واحدة في آخر {days} أيام",
-    "other": "{count} مهمة في آخر {days} أيام",
-    "plural": "count",
-    "two": "مهمتان في آخر {days} أيام",
-    "zero": "لا مهام في آخر {days} أيام"
+    "other": "{count} مهمة في آخر {days} أيام"
   },
   "settingsUsageCostPicked": {
+    "plural": "count",
+    "zero": "لم يُختر شيء",
+    "one": "عنصر واحد مختار",
+    "two": "عنصران مختاران",
     "few": "{count} عناصر مختارة",
     "many": "{count} عنصرًا مختارًا",
-    "one": "عنصر واحد مختار",
-    "other": "{count} عنصر مختار",
-    "plural": "count",
-    "two": "عنصران مختاران",
-    "zero": "لم يُختر شيء"
+    "other": "{count} عنصر مختار"
   },
   "settingsUsageCostPoint": {
+    "plural": "count",
+    "zero": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، بلا مهام",
+    "one": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، مهمة واحدة",
+    "two": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، مهمتان",
     "few": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، {count} مهام",
     "many": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، {count} مهمة",
-    "one": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، مهمة واحدة",
-    "other": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، {count} مهمة",
-    "plural": "count",
-    "two": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، مهمتان",
-    "zero": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، بلا مهام"
+    "other": "{when}: الوسيط {median}، النصف الأوسط {low} – {high}، {count} مهمة"
   },
   "settingsUsageCostPointTooFew": {
+    "plural": "count",
+    "zero": "{when}: بلا مهام، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
+    "one": "{when}: مهمة واحدة، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
+    "two": "{when}: مهمتان، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
     "few": "{when}: {count} مهام، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
     "many": "{when}: {count} مهمة، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
-    "one": "{when}: مهمة واحدة، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
-    "other": "{when}: {count} مهمة، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
-    "plural": "count",
-    "two": "{when}: مهمتان، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})",
-    "zero": "{when}: بلا مهام، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})"
+    "other": "{when}: {count} مهمة، وهذا أقل من أن يعطي وسيطًا (على الأقل {least})"
   },
   "settingsUsageCostProjects": "المشاريع",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2524,22 +2528,22 @@
   "settingsUsageWrappedReading": "جارٍ قراءة أرقامك…",
   "settingsUsageWrappedReset": "إعادة ضبط الأرقام",
   "settingsUsageWrappedRoom": {
+    "plural": "count",
+    "zero": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
+    "one": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
+    "two": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
     "few": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
     "many": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
-    "one": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
-    "other": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
-    "plural": "count",
-    "two": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره.",
-    "zero": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره."
+    "other": "عدد الأرقام في {look}: {count}. اضغط رقمًا على الصورة لتغييره."
   },
   "settingsUsageWrappedRoomOrbit": {
+    "plural": "count",
+    "zero": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
+    "one": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
+    "two": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
     "few": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
     "many": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
-    "one": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
-    "other": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
-    "plural": "count",
-    "two": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.",
-    "zero": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره."
+    "other": "عدد الأرقام في {look}: {count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره."
   },
   "settingsUsageWrappedSave": "حفظ الصورة…",
   "settingsUsageWrappedSaveFailed": "تعذّر حفظ الصورة. حاول مرة أخرى.",
@@ -2601,9 +2605,5 @@
   "settingsWebsiteSignInsSavedToday": "سُجّل الدخول اليوم",
   "settingsWebsiteSignInsSavedYesterday": "سُجّل الدخول أمس",
   "settingsWebsiteSignInsStorage": "تبقى في ملف متصفح ذلك الحاسوب، لا في التخزين المحمي.",
-  "settingsWebsiteSignInsUnreachable": "تعذّر سؤال {computer} عن مواقعه الآن.",
-  "settingsPersonalSkillOffered": "{name} متاح لأفراد الطاقم",
-  "settingsPersonalSkillNotOffered": "{name} غير متاح لأفراد الطاقم",
-  "settingsPersonalResourcesDoneOn": "التعليمات والمهارات العامة قيد التشغيل",
-  "settingsPersonalResourcesDoneOff": "التعليمات والمهارات العامة متوقفة"
+  "settingsWebsiteSignInsUnreachable": "تعذّر سؤال {computer} عن مواقعه الآن."
 }

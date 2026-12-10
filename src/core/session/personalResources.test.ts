@@ -7,7 +7,12 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { SKILL_TEXT } from "../axi/captainCommands";
 import { PLUGIN_SET_ROOT, readEnabledClaudePlugins } from "../claude/claudePlugins";
 import { INFINITARY_COMMAND } from "../integrations/commandWords";
-import { PERSONAL_FILE_BYTES, personalPluginSource, personalResources, personalSkillViews } from "./personalResources";
+import {
+  PERSONAL_FILE_BYTES,
+  personalPluginSource,
+  personalResources,
+  personalSkillViews,
+} from "./personalResources";
 
 function put(path: string, content: string) {
   mkdirSync(dirname(path), { recursive: true });

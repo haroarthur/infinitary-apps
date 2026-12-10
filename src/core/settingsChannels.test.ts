@@ -45,3 +45,34 @@ it("reads Global instructions and skills off under the policy and refuses turnin
   expect(bringPersonal).toHaveBeenCalledOnce();
   expect(get()).toBe(true);
 });
+
+// Per-skill choices narrow what crewmates are offered; they cannot override
+// the organization's personal-resource or plugin-skill locks.
+it("keeps saved skill choices unchanged when policy locks the skill", async () => {
+  const settings = new SettingsStore(openInMemoryDatabase());
+  settings.setPersonalResourcesEnabled(true);
+  settings.setPersonalSkillHidden("meeting-notes", true);
+  const plugin = { plugin: "frontend-design@skills-dir", name: "frontend-design", offered: true };
+  settings.setPersonalSkillHidden(`${plugin.plugin}/${plugin.name}`, true);
+  let effective: EffectivePolicy = { ...NO_POLICY, disablePersonalResources: true };
+  const bringPersonal = vi.fn(async () => {});
+  const channels = plainSettingsChannels({
+    settings,
+    policy: { current: () => ({ sources: [], effective }) },
+    placed: { bringPersonal },
+  } as unknown as Parameters<typeof plainSettingsChannels>[0] & Partial<CoreServices>);
+  const get = channels["inf:settings:personal-skills:get"];
+  const set = channels["inf:settings:personal-skills:set"];
+
+  await expect(get()).resolves.toEqual([]);
+  expect(() => set({ name: "meeting-notes", offered: true })).toThrow(
+    expect.objectContaining({ key: "disablePersonalResources" }),
+  );
+
+  effective = { ...NO_POLICY, disableClaudePluginSkills: true };
+  expect(() => set(plugin)).toThrow(expect.objectContaining({ key: "disableClaudePluginSkills" }));
+  expect(new Set(settings.getPersonalSkillsHidden())).toEqual(
+    new Set(["meeting-notes", "frontend-design@skills-dir/frontend-design"]),
+  );
+  expect(bringPersonal).not.toHaveBeenCalled();
+});

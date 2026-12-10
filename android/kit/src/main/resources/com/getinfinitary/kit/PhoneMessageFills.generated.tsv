@@ -5225,7 +5225,14 @@ settingsPanelsShown
 settingsPanelsTop		
 settingsPanelsWaitsForKnowledge		
 settingsPanelsWaitsForRule		
+settingsPersonalResourcesDoneOff		
+settingsPersonalResourcesDoneOn		
 settingsPersonalResourcesPolicyRefused		
+settingsPersonalSkillNotOffered	name	
+settingsPersonalSkillOffered	name	
+settingsPersonalSkillsEmpty		
+settingsPersonalSkillsFolders		
+settingsPersonalSkillsLabel		
 settingsPhoneAccountsThere	home	
 settingsPhoneAutomationLead		
 settingsPhoneAutomationsThere	home	
