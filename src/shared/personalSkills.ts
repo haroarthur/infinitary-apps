@@ -22,10 +22,17 @@ export const personalSkillViewSchema = z.strictObject({
 });
 export type PersonalSkillView = z.infer<typeof personalSkillViewSchema>;
 
+// A combined key can only be sent as its two parts, or a folder request
+// could address a plugin whose writes are locked by policy.
+const skillKeyPart = z
+  .string()
+  .min(1)
+  .regex(/^[^/]+$/);
+
 /** One skill's switch: the skill, by folder name or by plugin id and name, and whether crewmates are offered it. */
 export const personalSkillChangeSchema = z.strictObject({
-  name: z.string().min(1),
-  plugin: z.string().min(1).optional(),
+  name: skillKeyPart,
+  plugin: skillKeyPart.optional(),
   offered: z.boolean(),
 });
 export type PersonalSkillChange = z.infer<typeof personalSkillChangeSchema>;

@@ -1,8 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { PERSONAL_RESOURCES_WORDS } from "../../src/renderer/src/settings/subscriptionsWords";
+import { installClaudePlugin } from "../helpers/claudePluginHome";
+import { scratchDir } from "../helpers/scratchDirs";
 import { personalResourcesHome } from "./homeFixtures";
 import { launchApp } from "./launch";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
@@ -139,6 +141,12 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
     await pressKey(bolts, "Space");
     await expect(bolts).toHaveAttribute("data-offered", "false");
     expect(hidden()).toEqual([TURNED_OFF]);
+    await focusOn(main);
+    await pressKey(main, "Space");
+    await expect(main).not.toBeChecked();
+    await expect(launched.page.locator("[data-personal-skills]")).toHaveCount(0);
+    await pressKey(main, "Space");
+    await expect(main).toBeChecked();
     await pressWindowKey(launched.app, "Escape");
     const field = promptInput(launched.page);
     await field.fill(`${SPAWN_PROMPT_MARKER} Skill switch example`);
@@ -166,5 +174,81 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
     expect(hidden()).toEqual([TURNED_OFF]);
   } finally {
     await launched.close();
+  }
+});
+
+// The organization's policy applies without reopening Settings (docs/managed-policy.md).
+// Lifting a lock reveals the saved choices, not changes that were refused under it.
+test("an open skill list follows both administrator locks and restores the saved choices", async () => {
+  const policyDir = scratchDir("infinitary-skill-policy-");
+  const policyFile = join(policyDir, "managed-policy.json");
+  const plugin = { name: "meeting-notes", plugin: "meeting-notes@claude-plugins-official" };
+  const pluginKey = `${plugin.plugin}/${plugin.name}`;
+  const { app, page, close } = await launchApp({
+    env: { INFINITARY_MANAGED_POLICY_DIR: policyDir },
+    withMockProvider: true,
+    prepareHome: (home) => {
+      personalResourcesHome(PERSONAL_MARKER, SKILL_NAME)(home);
+      installClaudePlugin(home, { name: plugin.name });
+      writeFileSync(
+        join(home, ".claude", "settings.json"),
+        JSON.stringify({ enabledPlugins: { [plugin.plugin]: true } }),
+      );
+    },
+  });
+  try {
+    await page.evaluate(() => window.infinitary.settings.setPersonalResources(true));
+    await page.evaluate((skill) => window.infinitary.settings.setPersonalSkill(skill), {
+      ...plugin,
+      offered: false,
+    });
+    await pressWindowKey(app, ",", ["meta"]);
+    const intelligence = page.locator('[role="tab"][id$="-tab-subscriptions"]');
+    await focusOn(intelligence);
+    await pressKey(intelligence, "Enter");
+    const list = page.locator("[data-personal-skills]");
+    const folderRow = list.locator(`[data-personal-skill="${SKILL_NAME}"]`);
+    const pluginRow = list.locator(`[data-personal-skill="${pluginKey}"]`);
+    const read = () => page.evaluate(() => window.infinitary.settings.getPersonalSkills());
+    await expect(folderRow).toHaveAttribute("data-offered", "true");
+    await expect(pluginRow).toHaveAttribute("data-offered", "false");
+
+    await test.step("the plugin lock hides only plugin rows and refuses changes to them", async () => {
+      writeFileSync(policyFile, JSON.stringify({ disableClaudePluginSkills: true }));
+      await expect.poll(read).toEqual([{ name: SKILL_NAME, offered: true }]);
+      await expect(pluginRow).toHaveCount(0);
+      await expect(folderRow).toHaveAttribute("data-offered", "true");
+      await expect(
+        page.evaluate((skill) => window.infinitary.settings.setPersonalSkill(skill), {
+          ...plugin,
+          offered: true,
+        }),
+      ).rejects.toThrow();
+      await expect(
+        page.evaluate((skill) => window.infinitary.settings.setPersonalSkill(skill), {
+          name: pluginKey,
+          offered: true,
+        }),
+      ).rejects.toThrow();
+      rmSync(policyFile);
+      await expect(pluginRow).toHaveAttribute("data-offered", "false");
+    });
+
+    await test.step("the personal resources lock hides the entire list and refuses folder changes", async () => {
+      writeFileSync(policyFile, JSON.stringify({ disablePersonalResources: true }));
+      await expect(list).toHaveCount(0);
+      expect(await read()).toEqual([]);
+      await expect(
+        page.evaluate((skill) => window.infinitary.settings.setPersonalSkill(skill), {
+          name: SKILL_NAME,
+          offered: false,
+        }),
+      ).rejects.toThrow();
+      rmSync(policyFile);
+      await expect(folderRow).toHaveAttribute("data-offered", "true");
+      await expect(pluginRow).toHaveAttribute("data-offered", "false");
+    });
+  } finally {
+    await close();
   }
 });

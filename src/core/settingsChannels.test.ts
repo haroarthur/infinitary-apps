@@ -1,3 +1,4 @@
+import { settingsChannels } from "@shared/channels/settings";
 import { type EffectivePolicy, NO_POLICY, PolicyLocked } from "@shared/managedPolicy";
 import { expect, it, vi } from "vitest";
 import type { CoreServices } from "./coreServices";
@@ -75,4 +76,19 @@ it("keeps saved skill choices unchanged when policy locks the skill", async () =
     new Set(["meeting-notes", "frontend-design@skills-dir/frontend-design"]),
   );
   expect(bringPersonal).not.toHaveBeenCalled();
+});
+
+// The plugin-skill lock must also hold at the request boundary: a folder's
+// name cannot stand for a plugin's stored choice (docs/personal-resources.md).
+it("accepts separate skill identifiers but refuses a slash in either part", () => {
+  const request = settingsChannels["inf:settings:personal-skills:set"].request;
+  const plugin = "meeting-notes@claude-plugins-official";
+  const name = "meeting-notes";
+  const accepts = (identifier: { name: string; plugin?: string }) =>
+    request.safeParse([{ ...identifier, offered: true }]).success;
+
+  expect(accepts({ name })).toBe(true);
+  expect(accepts({ plugin, name })).toBe(true);
+  expect(accepts({ name: `${plugin}/${name}` })).toBe(false);
+  expect(accepts({ plugin: `${plugin}/${name}`, name })).toBe(false);
 });
