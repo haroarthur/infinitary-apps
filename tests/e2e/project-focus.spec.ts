@@ -24,7 +24,14 @@ import { heroShot, regionShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { latestServedTurn, servedContext } from "./providerRequest";
-import { activityFrame, dockSummary, dockSummaryParts, expandDock, nowFrame } from "./rails";
+import {
+  activityFrame,
+  dockSummary,
+  dockSummaryLine,
+  dockSummaryParts,
+  expandDock,
+  nowFrame,
+} from "./rails";
 import { readSavedData } from "./savedData";
 import {
   backgroundPosture,
@@ -330,6 +337,41 @@ test("the top bar's pill focuses the window on one project by keys, keeps it acr
     });
   } finally {
     await launched.close();
+  }
+});
+
+test("collapsed Activity drops the previous project's line when the project changes", async () => {
+  const userDataDir = scratchDir("infinitary-project-focus-header-");
+  seed(userDataDir);
+  const { page, close } = await launchApp({ userDataDir, withMockProvider: true });
+  try {
+    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-1 /);
+    await pill(page).click();
+    // PR #795: a line from the old project is wrong even while the picker is closing.
+    const headers = await option(page, "INF").evaluate((choice) => {
+      const header = document.querySelector('[data-side-panel="activity"] header');
+      (choice as HTMLButtonElement).click();
+      return new Promise<string[]>((resolve) => {
+        const shown: string[] = [];
+        const start = performance.now();
+        const sample = () => {
+          const closed = document.querySelector("[data-project-focus-pill]");
+          if (
+            choice.getAttribute("aria-checked") === "true" ||
+            closed?.hasAttribute("data-pf-focused")
+          )
+            shown.push(header?.textContent ?? "");
+          if ((closed && shown.at(-1)?.includes("INF-")) || performance.now() - start > 2_000)
+            resolve(shown);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
+    });
+    expect(headers.at(-1)).toContain("INF-");
+    expect(headers.join("\n")).not.toMatch(/LAB-1|WEB-1/);
+  } finally {
+    await close();
   }
 });
 

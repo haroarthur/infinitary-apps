@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useProjectFocus } from "../app/projectFocus";
 import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY } from "../app/promptFoot";
 import { RowMenu } from "../design/core/RowMenu";
 import { focusWithRing } from "../design/focus";
@@ -55,6 +56,8 @@ export function Rail({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layout = useRailLayout();
+  const { focus, pills } = useProjectFocus();
+  const projectKey = focus === null ? null : pills?.projects.find(({ id }) => id === focus)?.key;
   const [, setSaidVersion] = useState(0);
   useEffect(() => panelRail.subscribe(() => setSaidVersion((version) => version + 1)), []);
   // The ladder's folds live in one store, which the window's answer about
@@ -168,6 +171,7 @@ export function Rail({
           key={panel.id}
           panel={panel}
           theme={theme}
+          summaryProjectKey={panel.firstParty && panel.id === "activity" ? projectKey : null}
           folded={room.folded.has(panel.id)}
           held={room.held?.has(panel.id) === true}
           overflow={room.hidden.has(panel.id)}
@@ -233,12 +237,14 @@ function focusPanelFrame(id: string): void {
 function PanelMount({
   panel,
   theme,
+  summaryProjectKey,
   folded,
   held,
   overflow,
 }: {
   panel: SidePanelContribution;
   theme: FrameTheme;
+  summaryProjectKey: string | null | undefined;
   folded: boolean;
   held: boolean;
   overflow: boolean;
@@ -268,6 +274,14 @@ function PanelMount({
   const speaks = panel.rail !== undefined;
   const offRail = panel.rail?.decides === true && said.shown !== true;
   const summary = collapsed && speaks ? said.summary : null;
+  // Activity's frame can still have the previous project's summary after the picker changes.
+  const taskKey = summary && summaryLine(summary)?.lead;
+  const compactSummary =
+    summaryProjectKey === null ||
+    !taskKey ||
+    (summaryProjectKey !== undefined && taskKey.startsWith(`${summaryProjectKey}-`))
+      ? summary
+      : null;
   const toggle = () => {
     setReveal(true);
     if (folded) railStore.expand(panel.id);
@@ -350,11 +364,16 @@ function PanelMount({
       collapsed={collapsed}
       onToggleCollapsed={toggle}
       compact={
-        summary ? (
-          <SaidSummary summary={summary} panelTitle={panel.title} onOpen={toggle} />
+        compactSummary ? (
+          <SaidSummary
+            key={summaryProjectKey}
+            summary={compactSummary}
+            panelTitle={panel.title}
+            onOpen={toggle}
+          />
         ) : undefined
       }
-      compactReplacesTitle={summary !== null && summaryLine(summary) !== null}
+      compactReplacesTitle={compactSummary !== null && summaryLine(compactSummary) !== null}
       headerTool={
         panel.header?.length ? (
           <PanelHeaderButtons panel={panel} collapsed={collapsed} />
