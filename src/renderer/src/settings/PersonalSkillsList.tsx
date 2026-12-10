@@ -43,14 +43,17 @@ function focusRow(key: string): void {
  * stop, the row last focused or else the first; the arrows, Home and End move
  * between rows and Space switches the one that has focus.
  */
-export function PersonalSkillsList() {
+export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   const saved = useSettingSave(() => window.infinitary.settings.getPersonalSkills());
+  const { refresh, saving, value } = saved;
   const [focused, setFocused] = useState<string | null>(null);
   useEffect(() => {
-    void saved.refresh();
-  }, [saved.refresh]);
-  const skills = saved.value;
-  if (skills === null) return null;
+    void pluginsOff;
+    if (!saving) void refresh();
+  }, [pluginsOff, refresh, saving]);
+  if (value === null) return null;
+  // A policy push can arrive before a pending read or save returns.
+  const skills = pluginsOff ? value.filter((skill) => skill.plugin === undefined) : value;
   const order = skills.map(keyOf);
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
   const toggle = (skill: PersonalSkillView, offered: boolean) =>

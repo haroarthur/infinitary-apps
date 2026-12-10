@@ -869,7 +869,11 @@ export function SubscriptionsTab() {
                   )
                 }
               />
-              {!personalOff && personalSave.value === true && <PersonalSkillsList />}
+              {!personalOff && personalSave.value === true && (
+                <PersonalSkillsList
+                  pluginsOff={policy?.effective.disableClaudePluginSkills === true}
+                />
+              )}
             </>
           }
         />
