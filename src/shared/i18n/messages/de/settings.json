@@ -1,13 +1,13 @@
 {
   "settingsAccountsCount": {
+    "plural": "count",
     "one": "{count} Konto",
-    "other": "{count} Konten",
-    "plural": "count"
+    "other": "{count} Konten"
   },
   "settingsAccountsWaiting": {
+    "plural": "count",
     "one": "{accounts} · {count} braucht eine Anmeldung",
-    "other": "{accounts} · {count} brauchen eine Anmeldung",
-    "plural": "count"
+    "other": "{accounts} · {count} brauchen eine Anmeldung"
   },
   "settingsAddProjectAdd": "Hinzufügen",
   "settingsAddProjectAddFolder": "Ordner hinzufügen",
@@ -215,22 +215,22 @@
   "settingsAutomationReviewSendsEvents": "Diese Nachricht und eine kurze Zusammenfassung jedes Ereignisses gehen an dein KI-Abo und bleiben in der Unterhaltung deines ersten Offiziers. Sonst bekommt nichts neuen Zugriff.",
   "settingsAutomationRunCatchingUp": "Geplant {planned}, gesendet {sent}, nachgeholt, nachdem die App geschlossen war",
   "settingsAutomationRunCatchingUpMissed": {
+    "plural": "count",
     "one": "Geplant {planned}, gesendet {sent}, holt {count} verpassten Lauf nach",
-    "other": "Geplant {planned}, gesendet {sent}, holt {count} verpasste Läufe nach",
-    "plural": "count"
+    "other": "Geplant {planned}, gesendet {sent}, holt {count} verpasste Läufe nach"
   },
   "settingsAutomationRunEvents": {
+    "plural": "count",
     "one": "{count} Ereignis, gesendet {sent}",
-    "other": "{count} Ereignisse, gesendet {sent}",
-    "plural": "count"
+    "other": "{count} Ereignisse, gesendet {sent}"
   },
   "settingsAutomationRunPlanned": "Geplant {planned}, gesendet {sent}",
   "settingsAutomationRuns": "Läuft",
   "settingsAutomationRunsEachTime": "Jedes Mal, wenn neue Ereignisse eintreffen.",
   "settingsAutomationRunsEachTimeLooks": {
+    "plural": "count",
     "one": "Jedes Mal, wenn neue Ereignisse eintreffen. Infinitary schaut jede Minute nach.",
-    "other": "Jedes Mal, wenn neue Ereignisse eintreffen. Infinitary schaut alle {count} Minuten nach.",
-    "plural": "count"
+    "other": "Jedes Mal, wenn neue Ereignisse eintreffen. Infinitary schaut alle {count} Minuten nach."
   },
   "settingsAutomationSat": "Sa",
   "settingsAutomationSaturday": "Samstag",
@@ -488,16 +488,16 @@
   "settingsDevicesBringingWorkOf": "Die nicht zusammengeführte Arbeit von {projects} kommt auf diesen Computer …",
   "settingsDevicesCancel": "Abbrechen",
   "settingsDevicesCarryAsk": {
+    "plural": "count",
     "one": "Seine Aufgabe läuft auf {to} weiter, ab dem letzten Commit, den dieser Computer geholt hat.",
-    "other": "Seine {count} Aufgaben laufen auf {to} weiter, jede ab dem letzten Commit, den dieser Computer geholt hat.",
-    "plural": "count"
+    "other": "Seine {count} Aufgaben laufen auf {to} weiter, jede ab dem letzten Commit, den dieser Computer geholt hat."
   },
   "settingsDevicesCarryAskNone": "Gerade läuft keine Aufgabe darauf.",
   "settingsDevicesCarryConfirm": "Weiterführen",
   "settingsDevicesCarryEarlier": {
+    "plural": "count",
     "one": "Ein früherer Eintrag mit diesem Namen und Benutzer ist außer Reichweite, mit {count} wartenden Aufgabe.",
-    "other": "Ein früherer Eintrag mit diesem Namen und Benutzer ist außer Reichweite, mit {count} wartenden Aufgaben.",
-    "plural": "count"
+    "other": "Ein früherer Eintrag mit diesem Namen und Benutzer ist außer Reichweite, mit {count} wartenden Aufgaben."
   },
   "settingsDevicesCarryEarlierProjects": "Ein früherer Eintrag mit diesem Namen und Benutzer ist außer Reichweite, und Projekte laufen noch darauf.",
   "settingsDevicesCarryFailed": "Seine Aufgaben konnten nicht weitergeführt werden. Bitte versuche es erneut.",
@@ -650,21 +650,21 @@
   "settingsDevicesRemoveOnceUpdated": "Entfernen, sobald er aktualisiert ist",
   "settingsDevicesRemoveOtherFirstmate": "{device} entfernen? Er führt jetzt Arbeit für einen anderen ersten Offizier aus.",
   "settingsDevicesRemoveRunsAfter": {
+    "plural": "count",
     "one": "{projects} läuft danach auf diesem Computer.",
-    "other": "{projects} laufen danach auf diesem Computer.",
-    "plural": "count"
+    "other": "{projects} laufen danach auf diesem Computer."
   },
   "settingsDevicesRemoveStaysThere": "Seine nicht zusammengeführte Arbeit bleibt dort. Für den anderen ersten Offizier ändert sich dort nichts.",
   "settingsDevicesRemoveStaysThereOn": "Seine nicht zusammengeführte Arbeit an {projects} bleibt dort. Für den anderen ersten Offizier ändert sich dort nichts.",
   "settingsDevicesRemoveTasksStop": {
+    "plural": "count",
     "one": "Seine Aufgabe stoppt. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen.",
-    "other": "Seine {count} Aufgaben stoppen. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen.",
-    "plural": "count"
+    "other": "Seine {count} Aufgaben stoppen. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen."
   },
   "settingsDevicesRemoveTasksStopOn": {
+    "plural": "count",
     "one": "Seine Aufgabe an {projects} stoppt. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen.",
-    "other": "Seine {count} Aufgaben an {projects} stoppen. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen.",
-    "plural": "count"
+    "other": "Seine {count} Aufgaben an {projects} stoppen. Danach entfernt Infinitary, was es dort eingerichtet hat, samt seinen Anmeldungen."
   },
   "settingsDevicesRemoveUpdateIt": "Seine nicht zusammengeführte Arbeit ist noch dort. Aktualisiere ihn, dann kommt seine Arbeit auf diesen Computer, bevor {device} entfernt wird.",
   "settingsDevicesRemoveUpdateItOn": "Seine nicht zusammengeführte Arbeit an {projects} ist noch dort. Aktualisiere ihn, dann kommt seine Arbeit auf diesen Computer, bevor {device} entfernt wird.",
@@ -723,9 +723,9 @@
   "settingsDevicesStandbyAway": "Kopie von {time}",
   "settingsDevicesStandbyAwayNone": "Noch keine Kopie",
   "settingsDevicesStandbyCatchingUp": {
+    "plural": "count",
     "one": "Kopie holt auf · {count} Änderung",
-    "other": "Kopie holt auf · {count} Änderungen",
-    "plural": "count"
+    "other": "Kopie holt auf · {count} Änderungen"
   },
   "settingsDevicesStandbyClose": "Schließen",
   "settingsDevicesStandbyCopying": "Erstellt eine vollständige Kopie deines ersten Offiziers",
@@ -773,14 +773,14 @@
   "settingsDevicesTakeoverAddress": "Zuletzt für die Übernahme gemeldet",
   "settingsDevicesTakesWorkOnly": "Übernimmt nur Arbeit",
   "settingsDevicesTasks": {
+    "plural": "count",
     "one": "{count} Aufgabe",
-    "other": "{count} Aufgaben",
-    "plural": "count"
+    "other": "{count} Aufgaben"
   },
   "settingsDevicesTasksWait": {
+    "plural": "count",
     "one": "Seine Aufgabe wartet, bis er zurück ist.",
-    "other": "Seine {count} Aufgaben warten, bis er zurück ist.",
-    "plural": "count"
+    "other": "Seine {count} Aufgaben warten, bis er zurück ist."
   },
   "settingsDevicesThisComputerAlone": "Dieser Computer",
   "settingsDevicesThisComputerAloneDetail": "Deine anderen Geräte erscheinen, sobald {name} antwortet.",
@@ -791,9 +791,9 @@
   "settingsDevicesUpdateFailed": "Infinitary konnte dort nicht aktualisiert werden.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
+    "plural": "count",
     "one": "{count} Computer",
-    "other": "{count} Computer",
-    "plural": "count"
+    "other": "{count} Computer"
   },
   "settingsDevicesWaysCopyCommand": "Einen Befehl kopieren",
   "settingsDevicesWaysCopyLink": "Einen Link kopieren",
@@ -904,14 +904,14 @@
   "settingsGeneralKeptFilesDescription": "Belege, temporärer Ordner und Entwürfe eines Crewmitglieds, gezählt ab dem Abschluss jeder Aufgabe. Eine längere Zeit verschiebt sie in einen Ordner für behaltene Arbeitsdateien, getrennt vom Verlauf der Aufgabe. Bereits gelöschte Dateien kommen nicht zurück.",
   "settingsGeneralKeptFilesForever": "Bis ich sie entferne",
   "settingsGeneralKeptFilesHeld": {
+    "plural": "count",
     "one": "Jetzt behalten: {size} aus {count} Aufgabe.",
-    "other": "Jetzt behalten: {size} aus {count} Aufgaben.",
-    "plural": "count"
+    "other": "Jetzt behalten: {size} aus {count} Aufgaben."
   },
   "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
     "one": "Auf {computer}: {size} aus {count} Aufgabe.",
-    "other": "Auf {computer}: {size} aus {count} Aufgaben.",
-    "plural": "count"
+    "other": "Auf {computer}: {size} aus {count} Aufgaben."
   },
   "settingsGeneralKeptFilesKeep": "Behalten",
   "settingsGeneralKeptFilesLength": "Wie lange Arbeitsdateien behalten werden",
@@ -921,9 +921,9 @@
   "settingsGeneralKeptFilesRemoveQuestion": "Alle behaltenen Arbeitsdateien endgültig löschen?",
   "settingsGeneralKeptFilesShorterConfirm": "Löschen und sichern",
   "settingsGeneralKeptFilesShorterQuestion": {
+    "plural": "count",
     "one": "{length} löscht jetzt die behaltenen Dateien von {count} Aufgabe, endgültig.",
-    "other": "{length} löscht jetzt die behaltenen Dateien von {count} Aufgaben, endgültig.",
-    "plural": "count"
+    "other": "{length} löscht jetzt die behaltenen Dateien von {count} Aufgaben, endgültig."
   },
   "settingsGeneralKeptFilesWeek": "Eine Woche",
   "settingsGeneralKeptFilesYear": "Ein Jahr",
@@ -951,9 +951,9 @@
   "settingsGeneralResetKeeps": "Projekte in deinen eigenen Ordnern behalten jede Datei und jeden Commit. Um nur Aufgaben zu löschen, nutze Aufgabendaten endgültig löschen.",
   "settingsGeneralResetKeptFiles": "Behaltene Arbeitsdateien abgeschlossener Aufgaben, {size}, werden ebenfalls gelöscht.",
   "settingsGeneralResetOpenTasks": {
+    "plural": "count",
     "one": "{count} offene Aufgabe wird beendet.",
-    "other": "{count} offene Aufgaben werden beendet.",
-    "plural": "count"
+    "other": "{count} offene Aufgaben werden beendet."
   },
   "settingsGeneralResetQuestion": "Infinitary auf diesem Computer zurücksetzen?",
   "settingsGeneralResetQuestionBoth": "Infinitary auf {home} und diesem Computer zurücksetzen?",
@@ -964,17 +964,17 @@
   "settingsGeneralStartAtLogin": "Bei Anmeldung starten",
   "settingsGeneralStartAtLoginDescription": "Infinitary öffnen, wenn du dich anmeldest.",
   "settingsGeneralTasksPurged": {
+    "plural": "count",
     "one": "{count} Aufgabe endgültig gelöscht.",
-    "other": "{count} Aufgaben endgültig gelöscht.",
-    "plural": "count"
+    "other": "{count} Aufgaben endgültig gelöscht."
   },
   "settingsGeneralYourPanels": "Deine Panels",
   "settingsGeneralYourPanelsOn": "Die Panels, die dein erster Offizier für dich gebaut hat, und die, die du hinzugefügt hast. Aus blendet sie alle aus, bis du sie wieder einschaltest.",
   "settingsGeneralYourPanelsSafeMode": "Ausgeschaltet, weil die App zweimal direkt nach dem Start geschlossen wurde. Schalte sie wieder ein, wenn du so weit bist.",
   "settingsIntegrationsActionCount": {
+    "plural": "count",
     "one": "{count} Aktion",
-    "other": "{count} Aktionen",
-    "plural": "count"
+    "other": "{count} Aktionen"
   },
   "settingsIntegrationsActionsLabel": "Aktionen von {name}",
   "settingsIntegrationsAs": "als {account}",
@@ -1210,7 +1210,11 @@
   "settingsPanelsTop": "Oben",
   "settingsPanelsWaitsForKnowledge": "Erscheint, sobald es Wissen gibt",
   "settingsPanelsWaitsForRule": "Erscheint, sobald eine Regel gespeichert ist",
+  "settingsPersonalResourcesDoneOff": "globale Anweisungen und Skills aus",
+  "settingsPersonalResourcesDoneOn": "globale Anweisungen und Skills an",
   "settingsPersonalResourcesPolicyRefused": "Die Richtlinie deiner Organisation schaltet globale Anweisungen und Skills auf diesem Computer aus, deshalb bleiben sie aus.",
+  "settingsPersonalSkillNotOffered": "{name} wird Crewmitgliedern nicht angeboten",
+  "settingsPersonalSkillOffered": "{name} wird Crewmitgliedern angeboten",
   "settingsPersonalSkillsEmpty": "Keine persönlichen Skills gefunden. Skills aus deinen Skill-Ordnern oder Agenten-Plugins erscheinen hier.",
   "settingsPersonalSkillsFolders": "Skill-Ordner",
   "settingsPersonalSkillsLabel": "Skills, die Crewmitgliedern angeboten werden",
@@ -1224,9 +1228,9 @@
   "settingsPhoneNoAutomations": "Noch keine Automatisierungen. Erstell eine auf {home} oder sag deinem ersten Offizier, was wann laufen soll.",
   "settingsPhoneNoProjects": "Noch keine Projekte. Füg eins unter Einstellungen → Projekte auf {home} hinzu.",
   "settingsPhonePauseAllAsk": {
+    "plural": "count",
     "one": "Die {count} laufende Automatisierung pausieren?",
-    "other": "Alle {count} laufenden Automatisierungen pausieren?",
-    "plural": "count"
+    "other": "Alle {count} laufenden Automatisierungen pausieren?"
   },
   "settingsPhoneProjectsThere": "Um ein Projekt hinzuzufügen oder zu entfernen oder seinen Ordner zu ändern, öffne Einstellungen → Projekte auf {home}.",
   "settingsPhoneRunbooksLead": "Anleitungen, denen dein erster Offizier und deine Crew folgen. Schalte eine aus, um ohne sie zu arbeiten.",
@@ -1332,33 +1336,33 @@
   "settingsProjectsBatchGap": "Wann ein Bündel startet",
   "settingsProjectsBatchGapDescription": "Ein längerer Abstand bringt mehr bestätigte Änderungen in jedes Bündel, sodass seine Überprüfungen seltener laufen. Die Reparatur eines angehaltenen Bündels wartet nie darauf.",
   "settingsProjectsBatchGapHours": {
+    "plural": "count",
     "one": "Höchstens jede Stunde",
-    "other": "Höchstens alle {count} Stunden",
-    "plural": "count"
+    "other": "Höchstens alle {count} Stunden"
   },
   "settingsProjectsBatchGapMinutes": {
+    "plural": "count",
     "one": "Höchstens jede Minute",
-    "other": "Höchstens alle {count} Minuten",
-    "plural": "count"
+    "other": "Höchstens alle {count} Minuten"
   },
   "settingsProjectsBatchGapNow": "Sobald eine Änderung bestätigt ist",
   "settingsProjectsBatchGapPaused": "Du hast neue Bündel um {time} pausiert. Im Bündel-Panel startest du sie oder setzt sie fort.",
   "settingsProjectsBatchHeld": "Bündel angehalten",
   "settingsProjectsBatchHeldChecks": {
+    "plural": "count",
     "one": "Seit {since} angehalten: {checks} fehlgeschlagen, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "other": "Seit {since} angehalten: {checks} fehlgeschlagen, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "plural": "count"
+    "other": "Seit {since} angehalten: {checks} fehlgeschlagen, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe."
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
+    "plural": "count",
     "one": "Seit {since} angehalten: Die Überprüfungen sind fehlgeschlagen, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "other": "Seit {since} angehalten: Die Überprüfungen sind fehlgeschlagen, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "plural": "count"
+    "other": "Seit {since} angehalten: Die Überprüfungen sind fehlgeschlagen, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe."
   },
   "settingsProjectsBatchHeldNoWay": "Seit {since} angehalten: Dieses Projekt erlaubt kein Zusammenführen, das einen Commit je Änderung behält. Erlaube dort, wo das Projekt liegt, Rebase-Merges oder Merge-Commits, und versuch es dann noch einmal.",
   "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
     "one": "Seit {since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "other": "Seit {since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.",
-    "plural": "count"
+    "other": "Seit {since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten {count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe."
   },
   "settingsProjectsBatchHeldRefused": "Seit {since} angehalten: Das Zusammenführen wurde dort, wo das Projekt liegt, abgelehnt: {detail}",
   "settingsProjectsBatchHeldRules": "Seit {since} angehalten: Die Überprüfungen waren erfolgreich, aber eine Regel dort, wo das Projekt liegt, hält das Bündel zurück, zum Beispiel ein erforderliches Review. Es wird von selbst zusammengeführt, sobald diese Regel es durchlässt.",
@@ -1400,9 +1404,9 @@
   "settingsProjectsBatchReviewFix": "Korrektur prüfen",
   "settingsProjectsBatchSendBack": "Mit Begründung zurückschicken",
   "settingsProjectsBatchSentBack": {
+    "plural": "count",
     "one": "Eine Änderung zurückgeschickt. Der Rest des Bündels wird neu zusammengestellt.",
-    "other": "{count} Änderungen zurückgeschickt. Der Rest des Bündels wird neu zusammengestellt.",
-    "plural": "count"
+    "other": "{count} Änderungen zurückgeschickt. Der Rest des Bündels wird neu zusammengestellt."
   },
   "settingsProjectsBatchTryAgain": "Erneut versuchen",
   "settingsProjectsBatchTryAgainEffect": "Erneut versuchen setzt das Bündel neu zusammen und führt alle Überprüfungen noch einmal aus.",
@@ -1422,9 +1426,9 @@
   "settingsProjectsCostOwn": "Eigener Betrag",
   "settingsProjectsCostTitle": "Kostengrenze",
   "settingsProjectsCount": {
+    "plural": "count",
     "one": "{count} Projekt",
-    "other": "{count} Projekte",
-    "plural": "count"
+    "other": "{count} Projekte"
   },
   "settingsProjectsDecisionCards": "Entscheidungskarten",
   "settingsProjectsDecisionCardsAsk": "Mich fragen",
@@ -1484,9 +1488,9 @@
   "settingsProjectsRemoving": "Wird entfernt ...",
   "settingsProjectsRepositoriesLabel": "Repositorys",
   "settingsProjectsRepositoryCount": {
+    "plural": "count",
     "one": "{count} Repository",
-    "other": "{count} Repositorys",
-    "plural": "count"
+    "other": "{count} Repositorys"
   },
   "settingsProjectsRequireChecks": "Überprüfungen für Pull Requests verlangen",
   "settingsProjectsRequireChecksFound": "Aus seit {date}, als das Crewmitglied von {task} keine Überprüfungen fand.",
@@ -1519,14 +1523,14 @@
   "settingsProjectsTagsCheck": "Vorhandene Aufgaben prüfen",
   "settingsProjectsTagsCheckAll": "Alle Aufgaben",
   "settingsProjectsTagsCheckCost": {
+    "plural": "count",
     "one": "Eine Anfrage, beantwortet von {answerer}.",
-    "other": "{count} Anfragen, eine pro Aufgabe, beantwortet von {answerer}.",
-    "plural": "count"
+    "other": "{count} Anfragen, eine pro Aufgabe, beantwortet von {answerer}."
   },
   "settingsProjectsTagsCheckCostOwn": {
+    "plural": "count",
     "one": "Eine Anfrage, beantwortet von deinen eigenen Modellen.",
-    "other": "{count} Anfragen, eine pro Aufgabe, beantwortet von deinen eigenen Modellen.",
-    "plural": "count"
+    "other": "{count} Anfragen, eine pro Aufgabe, beantwortet von deinen eigenen Modellen."
   },
   "settingsProjectsTagsCheckElsewhere": "Gerade läuft eine Prüfung der Aufgaben von {project}. Stoppe sie oder lass sie fertig werden, um dieses Projekt zu prüfen.",
   "settingsProjectsTagsCheckNamed": "Vorhandene Aufgaben auf {name} prüfen",
@@ -1534,9 +1538,9 @@
   "settingsProjectsTagsCheckNotNow": "Nicht jetzt",
   "settingsProjectsTagsCheckOpen": "Offene Aufgaben",
   "settingsProjectsTagsCheckProgress": {
+    "plural": "total",
     "one": "{done} von {total} Aufgabe geprüft",
-    "other": "{done} von {total} Aufgaben geprüft",
-    "plural": "total"
+    "other": "{done} von {total} Aufgaben geprüft"
   },
   "settingsProjectsTagsCheckReach": "Welche Aufgaben",
   "settingsProjectsTagsCheckStart": "Starten",
@@ -1555,9 +1559,9 @@
   "settingsProjectsTagsRemove": "Entfernen",
   "settingsProjectsTagsRemoveNamed": "{name} entfernen",
   "settingsProjectsTagsRemoveQuestion": {
+    "plural": "count",
     "one": "{name} entfernen? Das Tag verschwindet von der {count} Aufgabe, die es trägt.",
-    "other": "{name} entfernen? Das Tag verschwindet von den {count} Aufgaben, die es tragen.",
-    "plural": "count"
+    "other": "{name} entfernen? Das Tag verschwindet von den {count} Aufgaben, die es tragen."
   },
   "settingsProjectsTagsRemoveQuestionNone": "{name} entfernen? Keine Aufgabe trägt es.",
   "settingsProjectsTagsSave": "Speichern",
@@ -1570,9 +1574,9 @@
   "settingsProjectsTagsSuggestUnknown": "Dieses Projekt gibt es nicht mehr, daher wurde nichts gesendet.",
   "settingsProjectsTagsSuggestWords": "Schlag Tags für {project} vor",
   "settingsProjectsTagsTasks": {
+    "plural": "count",
     "one": "{count} Aufgabe",
-    "other": "{count} Aufgaben",
-    "plural": "count"
+    "other": "{count} Aufgaben"
   },
   "settingsProjectsTasksLabel": "Aufgaben",
   "settingsProjectsWorkingBranch": "Arbeitsbranch",
@@ -1867,21 +1871,21 @@
   "settingsSpendAddPrices": "Preise eintragen",
   "settingsSpendModelNoPrice": "{model} hat keinen Preis",
   "settingsSpendModelsNoPrice": {
+    "plural": "count",
     "one": "{count} Modell hat keinen Preis",
-    "other": "{count} Modelle haben keinen Preis",
-    "plural": "count"
+    "other": "{count} Modelle haben keinen Preis"
   },
   "settingsSpendMonth": "Etwa {amount} diesen Monat, geschätzt",
   "settingsSpendNoCounts": {
+    "plural": "count",
     "one": "{count} Antwort meldete keine Tokens",
-    "other": "{count} Antworten meldeten keine Tokens",
-    "plural": "count"
+    "other": "{count} Antworten meldeten keine Tokens"
   },
   "settingsSpendNoEstimate": "Diesen Monat keine Schätzung",
   "settingsSpendNoPrice": {
+    "plural": "count",
     "one": "{count} Antwort hatte keinen Preis",
-    "other": "{count} Antworten hatten keinen Preis",
-    "plural": "count"
+    "other": "{count} Antworten hatten keinen Preis"
   },
   "settingsSpendNothing": "Diesen Monat nichts erfasst",
   "settingsSteppedDownKept": "Dieser Mac legt sein eigenes Protokoll dieser Zeit beiseite, und nichts öffnet es wieder.",
@@ -2004,9 +2008,9 @@
   "settingsSubscriptionsRetrying": "Neuer Versuch …",
   "settingsSubscriptionsRowActions": "Aktionen für {account}",
   "settingsSubscriptionsSavedResets": {
+    "plural": "count",
     "one": "{count} gespeicherter Reset · einlösbar auf {site}",
-    "other": "{count} gespeicherte Resets · einlösbar auf {site}",
-    "plural": "count"
+    "other": "{count} gespeicherte Resets · einlösbar auf {site}"
   },
   "settingsSubscriptionsSentThrough": "gesendet über {host}",
   "settingsSubscriptionsSignIn": "Anmelden",
@@ -2024,9 +2028,9 @@
   "settingsSubscriptionsUseOnAll": "Alle Projekte",
   "settingsSubscriptionsUseOnCancel": "Abbrechen",
   "settingsSubscriptionsUseOnCount": {
+    "plural": "count",
     "one": "{count} Projekt",
-    "other": "{count} Projekte",
-    "plural": "count"
+    "other": "{count} Projekte"
   },
   "settingsSubscriptionsUseOnLegend": "{account} verwenden für",
   "settingsSubscriptionsUseOnNone": "Mindestens ein Projekt auswählen",
@@ -2137,35 +2141,35 @@
   "settingsUsageCostMedian": "Median",
   "settingsUsageCostMiddleHalf": "Mittlere Hälfte",
   "settingsUsageCostMissingTokens": {
+    "plural": "count",
     "one": "{count} Aufgabe ohne gemeldete Tokens ist nicht enthalten.",
-    "other": "{count} Aufgaben ohne gemeldete Tokens sind nicht enthalten.",
-    "plural": "count"
+    "other": "{count} Aufgaben ohne gemeldete Tokens sind nicht enthalten."
   },
   "settingsUsageCostMissingUsd": {
+    "plural": "count",
     "one": "{count} Aufgabe ohne Schätzung ist nicht enthalten.",
-    "other": "{count} Aufgaben ohne Schätzung sind nicht enthalten.",
-    "plural": "count"
+    "other": "{count} Aufgaben ohne Schätzung sind nicht enthalten."
   },
   "settingsUsageCostNow": "Median jetzt",
   "settingsUsageCostNowNote": {
+    "plural": "count",
     "one": "{count} Aufgabe in den letzten {days} Tagen",
-    "other": "{count} Aufgaben in den letzten {days} Tagen",
-    "plural": "count"
+    "other": "{count} Aufgaben in den letzten {days} Tagen"
   },
   "settingsUsageCostPicked": {
+    "plural": "count",
     "one": "{count} ausgewählt",
-    "other": "{count} ausgewählt",
-    "plural": "count"
+    "other": "{count} ausgewählt"
   },
   "settingsUsageCostPoint": {
+    "plural": "count",
     "one": "{when}: Median {median}, mittlere Hälfte {low} – {high}, {count} Aufgabe",
-    "other": "{when}: Median {median}, mittlere Hälfte {low} – {high}, {count} Aufgaben",
-    "plural": "count"
+    "other": "{when}: Median {median}, mittlere Hälfte {low} – {high}, {count} Aufgaben"
   },
   "settingsUsageCostPointTooFew": {
+    "plural": "count",
     "one": "{when}: {count} Aufgabe, zu wenige für einen Median (mindestens {least})",
-    "other": "{when}: {count} Aufgaben, zu wenige für einen Median (mindestens {least})",
-    "plural": "count"
+    "other": "{when}: {count} Aufgaben, zu wenige für einen Median (mindestens {least})"
   },
   "settingsUsageCostProjects": "Projekte",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2344,14 +2348,14 @@
   "settingsUsageWrappedReading": "Deine Zahlen werden gelesen …",
   "settingsUsageWrappedReset": "Zahlen zurücksetzen",
   "settingsUsageWrappedRoom": {
+    "plural": "count",
     "one": "{look} zeigt {count} Zahl. Drück sie auf dem Bild, um sie zu ändern.",
-    "other": "{look} zeigt {count} Zahlen. Drück eine auf dem Bild, um sie zu ändern.",
-    "plural": "count"
+    "other": "{look} zeigt {count} Zahlen. Drück eine auf dem Bild, um sie zu ändern."
   },
   "settingsUsageWrappedRoomOrbit": {
+    "plural": "count",
     "one": "{look} zeigt {count} Zahl, und die höchste Crew-Stärke steht immer vorn. Drück sie auf dem Bild, um sie zu ändern.",
-    "other": "{look} zeigt {count} Zahlen, und die höchste Crew-Stärke steht immer vorn. Drück eine auf dem Bild, um sie zu ändern.",
-    "plural": "count"
+    "other": "{look} zeigt {count} Zahlen, und die höchste Crew-Stärke steht immer vorn. Drück eine auf dem Bild, um sie zu ändern."
   },
   "settingsUsageWrappedSave": "Bild speichern…",
   "settingsUsageWrappedSaveFailed": "Das Bild konnte nicht gespeichert werden. Versuch es noch einmal.",
@@ -2413,9 +2417,5 @@
   "settingsWebsiteSignInsSavedToday": "heute angemeldet",
   "settingsWebsiteSignInsSavedYesterday": "gestern angemeldet",
   "settingsWebsiteSignInsStorage": "Sie bleiben im Browserprofil dieses Computers, nicht im geschützten Speicher.",
-  "settingsWebsiteSignInsUnreachable": "{computer} konnte gerade nicht nach seinen Websites gefragt werden.",
-  "settingsPersonalSkillOffered": "{name} wird Crewmitgliedern angeboten",
-  "settingsPersonalSkillNotOffered": "{name} wird Crewmitgliedern nicht angeboten",
-  "settingsPersonalResourcesDoneOn": "globale Anweisungen und Skills an",
-  "settingsPersonalResourcesDoneOff": "globale Anweisungen und Skills aus"
+  "settingsWebsiteSignInsUnreachable": "{computer} konnte gerade nicht nach seinen Websites gefragt werden."
 }

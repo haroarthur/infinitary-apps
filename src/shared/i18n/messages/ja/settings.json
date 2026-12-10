@@ -1,11 +1,11 @@
 {
   "settingsAccountsCount": {
-    "other": "{count}件のアカウント",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のアカウント"
   },
   "settingsAccountsWaiting": {
-    "other": "{accounts} · {count}件はサインインが必要",
-    "plural": "count"
+    "plural": "count",
+    "other": "{accounts} · {count}件はサインインが必要"
   },
   "settingsAddProjectAdd": "追加",
   "settingsAddProjectAddFolder": "フォルダを追加",
@@ -213,19 +213,19 @@
   "settingsAutomationReviewSendsEvents": "このプロンプトと各イベントの短い要約は AI サブスクリプションに送られ、一等航海士の会話に残ります。ほかに新しくアクセスできるようになるものはありません。",
   "settingsAutomationRunCatchingUp": "{planned} に予定、{sent} に送信、アプリが閉じていた分を取り戻し中",
   "settingsAutomationRunCatchingUpMissed": {
-    "other": "{planned} に予定、{sent} に送信、逃した{count}回の実行を取り戻し中",
-    "plural": "count"
+    "plural": "count",
+    "other": "{planned} に予定、{sent} に送信、逃した{count}回の実行を取り戻し中"
   },
   "settingsAutomationRunEvents": {
-    "other": "{count}件のイベント、{sent} に送信",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のイベント、{sent} に送信"
   },
   "settingsAutomationRunPlanned": "{planned} に予定、{sent} に送信",
   "settingsAutomationRuns": "実行",
   "settingsAutomationRunsEachTime": "新しいイベントが届くたびに実行します。",
   "settingsAutomationRunsEachTimeLooks": {
-    "other": "新しいイベントが届くたびに実行します。Infinitary は{count}分ごとに確認します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "新しいイベントが届くたびに実行します。Infinitary は{count}分ごとに確認します。"
   },
   "settingsAutomationSat": "土",
   "settingsAutomationSaturday": "土曜日",
@@ -483,14 +483,14 @@
   "settingsDevicesBringingWorkOf": "{projects} のマージされていない作業をこのコンピューターに移しています…",
   "settingsDevicesCancel": "キャンセル",
   "settingsDevicesCarryAsk": {
-    "other": "{count}件のタスクが{to}で続きます。それぞれ、このコンピューターが持ち帰った最後のコミットから続きます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のタスクが{to}で続きます。それぞれ、このコンピューターが持ち帰った最後のコミットから続きます。"
   },
   "settingsDevicesCarryAskNone": "いまこのコンピューターで動いているタスクはありません。",
   "settingsDevicesCarryConfirm": "続ける",
   "settingsDevicesCarryEarlier": {
-    "other": "同じ名前とユーザーの以前の項目が連絡がつきません。{count}件のタスクが待っています。",
-    "plural": "count"
+    "plural": "count",
+    "other": "同じ名前とユーザーの以前の項目が連絡がつきません。{count}件のタスクが待っています。"
   },
   "settingsDevicesCarryEarlierProjects": "同じ名前とユーザーの以前の項目が連絡がつきません。まだプロジェクトがそこで動きます。",
   "settingsDevicesCarryFailed": "タスクを続けられませんでした。もう一度お試しください。",
@@ -643,18 +643,18 @@
   "settingsDevicesRemoveOnceUpdated": "更新後に削除",
   "settingsDevicesRemoveOtherFirstmate": "{device} を削除しますか？現在、別の一等航海士の作業を実行しています。",
   "settingsDevicesRemoveRunsAfter": {
-    "other": "以降、{projects} はこのコンピューターで実行されます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "以降、{projects} はこのコンピューターで実行されます。"
   },
   "settingsDevicesRemoveStaysThere": "マージされていない作業はそちらに残ります。別の一等航海士の側では何も変わりません。",
   "settingsDevicesRemoveStaysThereOn": "{projects} のマージされていない作業はそちらに残ります。別の一等航海士の側では何も変わりません。",
   "settingsDevicesRemoveTasksStop": {
-    "other": "{count}件のタスクが停止します。そのあと Infinitary が、そちらで準備したものをサインインとともに削除します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のタスクが停止します。そのあと Infinitary が、そちらで準備したものをサインインとともに削除します。"
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "other": "{projects} の{count}件のタスクが停止します。そのあと Infinitary が、そちらで準備したものをサインインとともに削除します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{projects} の{count}件のタスクが停止します。そのあと Infinitary が、そちらで準備したものをサインインとともに削除します。"
   },
   "settingsDevicesRemoveUpdateIt": "マージされていない作業がまだそちらにあります。更新すると、{device} が削除される前にその作業がこのコンピューターに移ります。",
   "settingsDevicesRemoveUpdateItOn": "{projects} のマージされていない作業がまだそちらにあります。更新すると、{device} が削除される前にその作業がこのコンピューターに移ります。",
@@ -713,8 +713,8 @@
   "settingsDevicesStandbyAway": "{time} 時点のコピー",
   "settingsDevicesStandbyAwayNone": "まだコピーはありません",
   "settingsDevicesStandbyCatchingUp": {
-    "other": "コピーを同期中 · 変更{count}件",
-    "plural": "count"
+    "plural": "count",
+    "other": "コピーを同期中 · 変更{count}件"
   },
   "settingsDevicesStandbyClose": "閉じる",
   "settingsDevicesStandbyCopying": "一等航海士の完全なコピーを作成しています",
@@ -762,12 +762,12 @@
   "settingsDevicesTakeoverAddress": "引き継ぎ用に最後に報告されたアドレス",
   "settingsDevicesTakesWorkOnly": "作業の引き受けのみ",
   "settingsDevicesTasks": {
-    "other": "{count}件のタスク",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のタスク"
   },
   "settingsDevicesTasksWait": {
-    "other": "{count}件のタスクが、戻るまで待機しています。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のタスクが、戻るまで待機しています。"
   },
   "settingsDevicesThisComputerAlone": "このコンピューター",
   "settingsDevicesThisComputerAloneDetail": "{name}が応答すると、ほかのデバイスが表示されます。",
@@ -778,8 +778,8 @@
   "settingsDevicesUpdateFailed": "そちらの Infinitary を更新できませんでした。",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "other": "{count}台のコンピューター",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}台のコンピューター"
   },
   "settingsDevicesWaysCopyCommand": "コマンドをコピー",
   "settingsDevicesWaysCopyLink": "リンクをコピー",
@@ -890,12 +890,12 @@
   "settingsGeneralKeptFilesDescription": "乗組員の証拠、一時フォルダ、下書きです。各タスクの終了から数えます。長い期間を選ぶと、タスクの記録とは別の「残した作業ファイル」フォルダに移します。すでに削除されたファイルは戻りません。",
   "settingsGeneralKeptFilesForever": "自分で削除するまで",
   "settingsGeneralKeptFilesHeld": {
-    "other": "残しているファイル：{count}件のタスクから{size}。",
-    "plural": "count"
+    "plural": "count",
+    "other": "残しているファイル：{count}件のタスクから{size}。"
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "other": "{computer}：{count}件のタスクから{size}。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{computer}：{count}件のタスクから{size}。"
   },
   "settingsGeneralKeptFilesKeep": "残す",
   "settingsGeneralKeptFilesLength": "作業ファイルを残す期間",
@@ -905,8 +905,8 @@
   "settingsGeneralKeptFilesRemoveQuestion": "残した作業ファイルをすべて完全に削除しますか？",
   "settingsGeneralKeptFilesShorterConfirm": "削除して保存",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "other": "「{length}」にすると、{count}件のタスクの残したファイルを今すぐ完全に削除します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "「{length}」にすると、{count}件のタスクの残したファイルを今すぐ完全に削除します。"
   },
   "settingsGeneralKeptFilesWeek": "1週間",
   "settingsGeneralKeptFilesYear": "1年",
@@ -934,8 +934,8 @@
   "settingsGeneralResetKeeps": "ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。タスクだけを消すには「タスクのデータを消去」を使ってください。",
   "settingsGeneralResetKeptFiles": "終了したタスクの残した作業ファイル（{size}）も削除されます。",
   "settingsGeneralResetOpenTasks": {
-    "other": "進行中の{count}件のタスクが停止します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "進行中の{count}件のタスクが停止します。"
   },
   "settingsGeneralResetQuestion": "このコンピューターの Infinitary をリセットしますか？",
   "settingsGeneralResetQuestionBoth": "{home} とこのコンピューターの Infinitary をリセットしますか？",
@@ -946,15 +946,15 @@
   "settingsGeneralStartAtLogin": "サインイン時に起動",
   "settingsGeneralStartAtLoginDescription": "サインインしたときに Infinitary を起動します。",
   "settingsGeneralTasksPurged": {
-    "other": "{count}件のタスクを消去しました。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のタスクを消去しました。"
   },
   "settingsGeneralYourPanels": "あなたのパネル",
   "settingsGeneralYourPanelsOn": "一等航海士があなたのために作ったパネルと、あなたが追加したパネルです。オフにすると、オンに戻すまですべて取り下げられます。",
   "settingsGeneralYourPanelsSafeMode": "起動直後にアプリが2回閉じたため、オフにしました。準備ができたらオンに戻してください。",
   "settingsIntegrationsActionCount": {
-    "other": "{count}件の操作",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件の操作"
   },
   "settingsIntegrationsActionsLabel": "{name} の操作",
   "settingsIntegrationsAs": "{account} として",
@@ -1190,7 +1190,11 @@
   "settingsPanelsTop": "上",
   "settingsPanelsWaitsForKnowledge": "ナレッジができると表示されます",
   "settingsPanelsWaitsForRule": "ルールが保存されると表示されます",
+  "settingsPersonalResourcesDoneOff": "全体の指示とスキルをオフにしました",
+  "settingsPersonalResourcesDoneOn": "全体の指示とスキルをオンにしました",
   "settingsPersonalResourcesPolicyRefused": "組織のポリシーにより、このコンピューターでは全体の指示とスキルがオフになっているため、オフのままです。",
+  "settingsPersonalSkillNotOffered": "{name} を乗組員に提供しません",
+  "settingsPersonalSkillOffered": "{name} を乗組員に提供します",
   "settingsPersonalSkillsEmpty": "個人のスキルが見つかりません。スキルフォルダやエージェントプラグインのスキルがここに表示されます。",
   "settingsPersonalSkillsFolders": "スキルフォルダ",
   "settingsPersonalSkillsLabel": "乗組員に提供するスキル",
@@ -1204,8 +1208,8 @@
   "settingsPhoneNoAutomations": "自動化はまだありません。{home} で作成するか、何をいつ実行するかを一等航海士に伝えてください。",
   "settingsPhoneNoProjects": "プロジェクトはまだありません。{home} の「設定 → プロジェクト」で追加してください。",
   "settingsPhonePauseAllAsk": {
-    "other": "稼働中の自動化（{count}件）をすべて一時停止しますか？",
-    "plural": "count"
+    "plural": "count",
+    "other": "稼働中の自動化（{count}件）をすべて一時停止しますか？"
   },
   "settingsPhoneProjectsThere": "プロジェクトの追加や削除、フォルダの変更をするには、{home} で「設定 → プロジェクト」を開いてください。",
   "settingsPhoneRunbooksLead": "一等航海士と乗組員が従う手引きです。オフにすると、その手引きなしで作業します。",
@@ -1311,28 +1315,28 @@
   "settingsProjectsBatchGap": "一括プルリクエストを始めるタイミング",
   "settingsProjectsBatchGapDescription": "間隔を長くすると、1つの一括プルリクエストに入る承認済みの変更が増え、チェックの実行回数が減ります。保留中の一括プルリクエストの修正は待ちません。",
   "settingsProjectsBatchGapHours": {
-    "other": "最短で{count}時間ごと",
-    "plural": "count"
+    "plural": "count",
+    "other": "最短で{count}時間ごと"
   },
   "settingsProjectsBatchGapMinutes": {
-    "other": "最短で{count}分ごと",
-    "plural": "count"
+    "plural": "count",
+    "other": "最短で{count}分ごと"
   },
   "settingsProjectsBatchGapNow": "変更が承認されたらすぐ",
   "settingsProjectsBatchGapPaused": "{time} に新しい一括プルリクエストを一時停止しました。一括プルリクエストのパネルで開始または再開できます。",
   "settingsProjectsBatchHeld": "一括プルリクエストを保留中",
   "settingsProjectsBatchHeldChecks": {
-    "other": "{since} から保留中：{checks} が失敗したため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since} から保留中：{checks} が失敗したため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。"
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "other": "{since} から保留中：チェックに失敗したため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since} から保留中：チェックに失敗したため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。"
   },
   "settingsProjectsBatchHeldNoWay": "{since} から保留中：このプロジェクトでは、変更ごとに1つのコミットを残すマージが許可されていません。プロジェクトの保管先でリベースマージかマージコミットを許可してから、もう一度お試しください。",
   "settingsProjectsBatchHeldNotCarried": {
-    "other": "{since} から保留中：変更を取り込めなかったため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since} から保留中：変更を取り込めなかったため、承認済みの変更{count}件が待機しています。その間に承認した変更は、その後ろに並びます。"
   },
   "settingsProjectsBatchHeldRefused": "{since} から保留中：プロジェクトの保管先でマージが拒否されました：{detail}",
   "settingsProjectsBatchHeldRules": "{since} から保留中：チェックには合格しましたが、プロジェクトの保管先のルール（必須のレビューなど）により保留されています。そのルールが許可すると、自動でマージされます。",
@@ -1374,8 +1378,8 @@
   "settingsProjectsBatchReviewFix": "修正を確認",
   "settingsProjectsBatchSendBack": "理由を付けて差し戻す",
   "settingsProjectsBatchSentBack": {
-    "other": "変更{count}件を差し戻しました。残りの変更をまとめ直します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "変更{count}件を差し戻しました。残りの変更をまとめ直します。"
   },
   "settingsProjectsBatchTryAgain": "再試行",
   "settingsProjectsBatchTryAgainEffect": "再試行するとバッチを組み直し、すべてのチェックをやり直します。",
@@ -1395,8 +1399,8 @@
   "settingsProjectsCostOwn": "独自の金額",
   "settingsProjectsCostTitle": "コスト上限",
   "settingsProjectsCount": {
-    "other": "{count}件のプロジェクト",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のプロジェクト"
   },
   "settingsProjectsDecisionCards": "判断カード",
   "settingsProjectsDecisionCardsAsk": "毎回たずねる",
@@ -1456,8 +1460,8 @@
   "settingsProjectsRemoving": "削除中...",
   "settingsProjectsRepositoriesLabel": "リポジトリ",
   "settingsProjectsRepositoryCount": {
-    "other": "{count} 個のリポジトリ",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 個のリポジトリ"
   },
   "settingsProjectsRequireChecks": "プルリクエストのチェックを必須にする",
   "settingsProjectsRequireChecksFound": "{date}からオフ。{task}の乗組員がチェックがないことを確認しました。",
@@ -1490,12 +1494,12 @@
   "settingsProjectsTagsCheck": "既存のタスクを確認",
   "settingsProjectsTagsCheckAll": "すべてのタスク",
   "settingsProjectsTagsCheckCost": {
-    "other": "{count} 件のリクエスト (タスクごとに 1 件)、{answerer} が回答します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 件のリクエスト (タスクごとに 1 件)、{answerer} が回答します。"
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "other": "{count} 件のリクエスト (タスクごとに 1 件)、あなた自身のモデルが回答します。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 件のリクエスト (タスクごとに 1 件)、あなた自身のモデルが回答します。"
   },
   "settingsProjectsTagsCheckElsewhere": "{project} のタスクの確認が進行中です。このプロジェクトを確認するには、停止するか終わるまで待ってください。",
   "settingsProjectsTagsCheckNamed": "既存のタスクを {name} で確認",
@@ -1503,8 +1507,8 @@
   "settingsProjectsTagsCheckNotNow": "今はしない",
   "settingsProjectsTagsCheckOpen": "未完了のタスク",
   "settingsProjectsTagsCheckProgress": {
-    "other": "{total} 件中 {done} 件のタスクを確認しました",
-    "plural": "total"
+    "plural": "total",
+    "other": "{total} 件中 {done} 件のタスクを確認しました"
   },
   "settingsProjectsTagsCheckReach": "対象のタスク",
   "settingsProjectsTagsCheckStart": "開始",
@@ -1523,8 +1527,8 @@
   "settingsProjectsTagsRemove": "削除",
   "settingsProjectsTagsRemoveNamed": "{name} を削除",
   "settingsProjectsTagsRemoveQuestion": {
-    "other": "{name} を削除しますか？このタグが付いている {count} 件のタスクから外れます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{name} を削除しますか？このタグが付いている {count} 件のタスクから外れます。"
   },
   "settingsProjectsTagsRemoveQuestionNone": "{name} を削除しますか？このタグが付いたタスクはありません。",
   "settingsProjectsTagsSave": "保存",
@@ -1537,8 +1541,8 @@
   "settingsProjectsTagsSuggestUnknown": "このプロジェクトはもうないため、何も送信していません。",
   "settingsProjectsTagsSuggestWords": "{project} のタグを提案して",
   "settingsProjectsTagsTasks": {
-    "other": "{count} 件のタスク",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 件のタスク"
   },
   "settingsProjectsTasksLabel": "タスク",
   "settingsProjectsWorkingBranch": "作業ブランチ",
@@ -1833,18 +1837,18 @@
   "settingsSpendAddPrices": "価格を追加",
   "settingsSpendModelNoPrice": "{model}に価格がありません",
   "settingsSpendModelsNoPrice": {
-    "other": "{count}件のモデルに価格がありません",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件のモデルに価格がありません"
   },
   "settingsSpendMonth": "今月は約{amount}(推定)",
   "settingsSpendNoCounts": {
-    "other": "{count}件の返答がトークン数を返しませんでした",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件の返答がトークン数を返しませんでした"
   },
   "settingsSpendNoEstimate": "今月の推定はありません",
   "settingsSpendNoPrice": {
-    "other": "{count}件の返答に価格がありませんでした",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}件の返答に価格がありませんでした"
   },
   "settingsSpendNothing": "今月の記録はありません",
   "settingsSteppedDownKept": "この Mac はその間の自分の記録を別に取っておき、二度と開きません。",
@@ -1967,8 +1971,8 @@
   "settingsSubscriptionsRetrying": "再試行中...",
   "settingsSubscriptionsRowActions": "{account} の操作",
   "settingsSubscriptionsSavedResets": {
-    "other": "保存済みのリセット {count} 回分 · {site} で使用",
-    "plural": "count"
+    "plural": "count",
+    "other": "保存済みのリセット {count} 回分 · {site} で使用"
   },
   "settingsSubscriptionsSentThrough": "{host} 経由で送信",
   "settingsSubscriptionsSignIn": "サインイン",
@@ -1986,8 +1990,8 @@
   "settingsSubscriptionsUseOnAll": "すべてのプロジェクト",
   "settingsSubscriptionsUseOnCancel": "キャンセル",
   "settingsSubscriptionsUseOnCount": {
-    "other": "{count} 件のプロジェクト",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 件のプロジェクト"
   },
   "settingsSubscriptionsUseOnLegend": "{account} の使用先",
   "settingsSubscriptionsUseOnNone": "プロジェクトを 1 つ以上選んでください",
@@ -2098,29 +2102,29 @@
   "settingsUsageCostMedian": "中央値",
   "settingsUsageCostMiddleHalf": "中間の半分",
   "settingsUsageCostMissingTokens": {
-    "other": "トークンを報告しなかった {count} 件のタスクは含まれていません。",
-    "plural": "count"
+    "plural": "count",
+    "other": "トークンを報告しなかった {count} 件のタスクは含まれていません。"
   },
   "settingsUsageCostMissingUsd": {
-    "other": "推定のない {count} 件のタスクは含まれていません。",
-    "plural": "count"
+    "plural": "count",
+    "other": "推定のない {count} 件のタスクは含まれていません。"
   },
   "settingsUsageCostNow": "現在の中央値",
   "settingsUsageCostNowNote": {
-    "other": "直近 {days} 日間で {count} 件のタスク",
-    "plural": "count"
+    "plural": "count",
+    "other": "直近 {days} 日間で {count} 件のタスク"
   },
   "settingsUsageCostPicked": {
-    "other": "{count} 件を選択",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 件を選択"
   },
   "settingsUsageCostPoint": {
-    "other": "{when}：中央値 {median}、中間の半分 {low} – {high}、{count} 件のタスク",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}：中央値 {median}、中間の半分 {low} – {high}、{count} 件のタスク"
   },
   "settingsUsageCostPointTooFew": {
-    "other": "{when}：{count} 件のタスク。中央値には少なすぎます（{least} 件以上必要）",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}：{count} 件のタスク。中央値には少なすぎます（{least} 件以上必要）"
   },
   "settingsUsageCostProjects": "プロジェクト",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2299,12 +2303,12 @@
   "settingsUsageWrappedReading": "数値を読み込んでいます…",
   "settingsUsageWrappedReset": "数値をリセット",
   "settingsUsageWrappedRoom": {
-    "other": "{look}には{count}個の数値が入ります。画像上の数値を押すと変更できます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}には{count}個の数値が入ります。画像上の数値を押すと変更できます。"
   },
   "settingsUsageWrappedRoomOrbit": {
-    "other": "{look}には{count}個の数値が入り、最大同時稼働が常に先頭です。画像上の数値を押すと変更できます。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}には{count}個の数値が入り、最大同時稼働が常に先頭です。画像上の数値を押すと変更できます。"
   },
   "settingsUsageWrappedSave": "画像を保存…",
   "settingsUsageWrappedSaveFailed": "画像を保存できませんでした。もう一度お試しください。",
@@ -2366,9 +2370,5 @@
   "settingsWebsiteSignInsSavedToday": "今日サインイン",
   "settingsWebsiteSignInsSavedYesterday": "昨日サインイン",
   "settingsWebsiteSignInsStorage": "これらはそのコンピューターのブラウザプロファイルに保管され、保護された保存場所には入りません。",
-  "settingsWebsiteSignInsUnreachable": "現在 {computer} にサイトを問い合わせられませんでした。",
-  "settingsPersonalSkillOffered": "{name} を乗組員に提供します",
-  "settingsPersonalSkillNotOffered": "{name} を乗組員に提供しません",
-  "settingsPersonalResourcesDoneOn": "全体の指示とスキルをオンにしました",
-  "settingsPersonalResourcesDoneOff": "全体の指示とスキルをオフにしました"
+  "settingsWebsiteSignInsUnreachable": "現在 {computer} にサイトを問い合わせられませんでした。"
 }

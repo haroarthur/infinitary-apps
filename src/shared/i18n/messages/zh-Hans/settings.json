@@ -1,11 +1,11 @@
 {
   "settingsAccountsCount": {
-    "other": "{count} 个账户",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个账户"
   },
   "settingsAccountsWaiting": {
-    "other": "{accounts} · {count} 个需要登录",
-    "plural": "count"
+    "plural": "count",
+    "other": "{accounts} · {count} 个需要登录"
   },
   "settingsAddProjectAdd": "添加",
   "settingsAddProjectAddFolder": "添加文件夹",
@@ -213,19 +213,19 @@
   "settingsAutomationReviewSendsEvents": "这条提示和每个事件的简短摘要会发送到你的 AI 订阅，并保留在大副的对话中。不会有其他内容获得新的访问权限。",
   "settingsAutomationRunCatchingUp": "计划于 {planned}，发送于 {sent}，在应用关闭后补上",
   "settingsAutomationRunCatchingUpMissed": {
-    "other": "计划于 {planned}，发送于 {sent}，补上 {count} 次错过的运行",
-    "plural": "count"
+    "plural": "count",
+    "other": "计划于 {planned}，发送于 {sent}，补上 {count} 次错过的运行"
   },
   "settingsAutomationRunEvents": {
-    "other": "{count} 个事件，发送于 {sent}",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个事件，发送于 {sent}"
   },
   "settingsAutomationRunPlanned": "计划于 {planned}，发送于 {sent}",
   "settingsAutomationRuns": "运行",
   "settingsAutomationRunsEachTime": "每次有新事件到达时。",
   "settingsAutomationRunsEachTimeLooks": {
-    "other": "每次有新事件到达时。Infinitary 每 {count} 分钟查看一次。",
-    "plural": "count"
+    "plural": "count",
+    "other": "每次有新事件到达时。Infinitary 每 {count} 分钟查看一次。"
   },
   "settingsAutomationSat": "周六",
   "settingsAutomationSaturday": "星期六",
@@ -483,14 +483,14 @@
   "settingsDevicesBringingWorkOf": "正在把 {projects} 未合并的工作转到这台电脑…",
   "settingsDevicesCancel": "取消",
   "settingsDevicesCarryAsk": {
-    "other": "它的 {count} 个任务在{to}上继续，每个都从这台电脑带回的最后一次提交开始。",
-    "plural": "count"
+    "plural": "count",
+    "other": "它的 {count} 个任务在{to}上继续，每个都从这台电脑带回的最后一次提交开始。"
   },
   "settingsDevicesCarryAskNone": "现在没有任务在它上面运行。",
   "settingsDevicesCarryConfirm": "继续这些任务",
   "settingsDevicesCarryEarlier": {
-    "other": "同名同用户的一个较早条目无法联系，有 {count} 个任务在等待。",
-    "plural": "count"
+    "plural": "count",
+    "other": "同名同用户的一个较早条目无法联系，有 {count} 个任务在等待。"
   },
   "settingsDevicesCarryEarlierProjects": "同名同用户的一个较早条目无法联系，仍有项目在它上面运行。",
   "settingsDevicesCarryFailed": "无法继续它的任务。请重试。",
@@ -643,18 +643,18 @@
   "settingsDevicesRemoveOnceUpdated": "更新后移除",
   "settingsDevicesRemoveOtherFirstmate": "移除 {device}？它现在正在为另一位大副运行工作。",
   "settingsDevicesRemoveRunsAfter": {
-    "other": "之后 {projects} 会在这台电脑上运行。",
-    "plural": "count"
+    "plural": "count",
+    "other": "之后 {projects} 会在这台电脑上运行。"
   },
   "settingsDevicesRemoveStaysThere": "它未合并的工作会留在那里。另一位大副那边不会有任何变化。",
   "settingsDevicesRemoveStaysThereOn": "它在 {projects} 上未合并的工作会留在那里。另一位大副那边不会有任何变化。",
   "settingsDevicesRemoveTasksStop": {
-    "other": "它的 {count} 个任务会停止。随后 Infinitary 会移除它在那里设置的内容，包括它的登录。",
-    "plural": "count"
+    "plural": "count",
+    "other": "它的 {count} 个任务会停止。随后 Infinitary 会移除它在那里设置的内容，包括它的登录。"
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "other": "它在 {projects} 上的 {count} 个任务会停止。随后 Infinitary 会移除它在那里设置的内容，包括它的登录。",
-    "plural": "count"
+    "plural": "count",
+    "other": "它在 {projects} 上的 {count} 个任务会停止。随后 Infinitary 会移除它在那里设置的内容，包括它的登录。"
   },
   "settingsDevicesRemoveUpdateIt": "它未合并的工作仍在那里。更新它，它的工作就会在 {device} 被移除前转到这台电脑。",
   "settingsDevicesRemoveUpdateItOn": "它在 {projects} 上未合并的工作仍在那里。更新它，它的工作就会在 {device} 被移除前转到这台电脑。",
@@ -713,8 +713,8 @@
   "settingsDevicesStandbyAway": "{time} 的副本",
   "settingsDevicesStandbyAwayNone": "还没有副本",
   "settingsDevicesStandbyCatchingUp": {
-    "other": "副本正在追上 · {count} 处变化",
-    "plural": "count"
+    "plural": "count",
+    "other": "副本正在追上 · {count} 处变化"
   },
   "settingsDevicesStandbyClose": "关闭",
   "settingsDevicesStandbyCopying": "正在完整复制你的大副",
@@ -762,12 +762,12 @@
   "settingsDevicesTakeoverAddress": "最后一次报告的接管地址",
   "settingsDevicesTakesWorkOnly": "只接工作",
   "settingsDevicesTasks": {
-    "other": "{count} 个任务",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个任务"
   },
   "settingsDevicesTasksWait": {
-    "other": "它的 {count} 个任务会等到它恢复联系。",
-    "plural": "count"
+    "plural": "count",
+    "other": "它的 {count} 个任务会等到它恢复联系。"
   },
   "settingsDevicesThisComputerAlone": "这台电脑",
   "settingsDevicesThisComputerAloneDetail": "{name} 响应后，你的其他设备就会显示。",
@@ -778,8 +778,8 @@
   "settingsDevicesUpdateFailed": "无法更新那里的 Infinitary。",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "other": "{count} 台电脑",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 台电脑"
   },
   "settingsDevicesWaysCopyCommand": "复制命令",
   "settingsDevicesWaysCopyLink": "复制链接",
@@ -890,12 +890,12 @@
   "settingsGeneralKeptFilesDescription": "船员留下的证据、临时文件夹和草稿，从每个任务关闭时算起。选择更长的时间会把它们移到“保留的工作文件”文件夹，与任务的记录分开。已经删除的文件无法找回。",
   "settingsGeneralKeptFilesForever": "直到我移除",
   "settingsGeneralKeptFilesHeld": {
-    "other": "目前保留：{count} 个任务的 {size}。",
-    "plural": "count"
+    "plural": "count",
+    "other": "目前保留：{count} 个任务的 {size}。"
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "other": "{computer}：{count} 个任务的 {size}。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{computer}：{count} 个任务的 {size}。"
   },
   "settingsGeneralKeptFilesKeep": "保留它们",
   "settingsGeneralKeptFilesLength": "工作文件保留多久",
@@ -905,8 +905,8 @@
   "settingsGeneralKeptFilesRemoveQuestion": "永久删除所有保留的工作文件？",
   "settingsGeneralKeptFilesShorterConfirm": "删除并保存",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "other": "改为“{length}”会立即永久删除 {count} 个任务保留的文件。",
-    "plural": "count"
+    "plural": "count",
+    "other": "改为“{length}”会立即永久删除 {count} 个任务保留的文件。"
   },
   "settingsGeneralKeptFilesWeek": "一周",
   "settingsGeneralKeptFilesYear": "一年",
@@ -934,8 +934,8 @@
   "settingsGeneralResetKeeps": "你自己文件夹中的项目会保留所有文件和提交。如果只想清除任务，请使用“清除任务数据”。",
   "settingsGeneralResetKeptFiles": "已关闭任务保留的工作文件（{size}）也会删除。",
   "settingsGeneralResetOpenTasks": {
-    "other": "{count} 个进行中的任务会停止。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个进行中的任务会停止。"
   },
   "settingsGeneralResetQuestion": "要重置这台电脑上的 Infinitary 吗？",
   "settingsGeneralResetQuestionBoth": "要重置 {home} 和这台电脑上的 Infinitary 吗？",
@@ -946,15 +946,15 @@
   "settingsGeneralStartAtLogin": "登录时启动",
   "settingsGeneralStartAtLoginDescription": "登录时启动 Infinitary。",
   "settingsGeneralTasksPurged": {
-    "other": "已清除 {count} 个任务。",
-    "plural": "count"
+    "plural": "count",
+    "other": "已清除 {count} 个任务。"
   },
   "settingsGeneralYourPanels": "你的面板",
   "settingsGeneralYourPanelsOn": "你的大副为你制作的面板，以及你添加的面板。关闭后会把它们全部撤下，直到你重新打开。",
   "settingsGeneralYourPanelsSafeMode": "应用两次在启动后不久就关闭，因此已将它们关闭。准备好后再重新打开。",
   "settingsIntegrationsActionCount": {
-    "other": "{count} 个操作",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个操作"
   },
   "settingsIntegrationsActionsLabel": "{name} 的操作",
   "settingsIntegrationsAs": "以 {account} 身份",
@@ -1190,7 +1190,11 @@
   "settingsPanelsTop": "顶部",
   "settingsPanelsWaitsForKnowledge": "有知识后显示",
   "settingsPanelsWaitsForRule": "保存规则后显示",
+  "settingsPersonalResourcesDoneOff": "全局说明和技能已关闭",
+  "settingsPersonalResourcesDoneOn": "全局说明和技能已开启",
   "settingsPersonalResourcesPolicyRefused": "你的组织的策略在这台电脑上关闭了全局说明和技能，所以它们保持关闭。",
+  "settingsPersonalSkillNotOffered": "不再向船员提供 {name}",
+  "settingsPersonalSkillOffered": "已向船员提供 {name}",
   "settingsPersonalSkillsEmpty": "没有找到个人技能。技能文件夹或智能体插件中的技能会显示在这里。",
   "settingsPersonalSkillsFolders": "技能文件夹",
   "settingsPersonalSkillsLabel": "提供给船员的技能",
@@ -1204,8 +1208,8 @@
   "settingsPhoneNoAutomations": "还没有自动化。在 {home} 上创建一个，或者告诉你的大副要运行什么、何时运行。",
   "settingsPhoneNoProjects": "还没有项目。请在 {home} 上的“设置” → “项目”中添加一个。",
   "settingsPhonePauseAllAsk": {
-    "other": "要暂停这 {count} 个会运行的自动化吗？",
-    "plural": "count"
+    "plural": "count",
+    "other": "要暂停这 {count} 个会运行的自动化吗？"
   },
   "settingsPhoneProjectsThere": "要添加或移除项目，或更改它的文件夹，请在 {home} 上打开“设置” → “项目”。",
   "settingsPhoneRunbooksLead": "你的大副和船员们遵循的指南。关闭其中一份，工作时就不再使用它。",
@@ -1311,28 +1315,28 @@
   "settingsProjectsBatchGap": "何时开始一批改动",
   "settingsProjectsBatchGapDescription": "间隔越长，每批包含的已批准改动越多，检查运行得越少。暂缓的这批改动，其修复从不等待。",
   "settingsProjectsBatchGapHours": {
-    "other": "最多每 {count} 小时一次",
-    "plural": "count"
+    "plural": "count",
+    "other": "最多每 {count} 小时一次"
   },
   "settingsProjectsBatchGapMinutes": {
-    "other": "最多每 {count} 分钟一次",
-    "plural": "count"
+    "plural": "count",
+    "other": "最多每 {count} 分钟一次"
   },
   "settingsProjectsBatchGapNow": "改动一获批准就开始",
   "settingsProjectsBatchGapPaused": "你在 {time} 暂停了新的一批。可在批量拉取请求面板中开始或恢复。",
   "settingsProjectsBatchHeld": "这批改动已暂缓",
   "settingsProjectsBatchHeldChecks": {
-    "other": "自 {since} 起暂缓：{checks} 未通过，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。",
-    "plural": "count"
+    "plural": "count",
+    "other": "自 {since} 起暂缓：{checks} 未通过，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "other": "自 {since} 起暂缓：检查未通过，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。",
-    "plural": "count"
+    "plural": "count",
+    "other": "自 {since} 起暂缓：检查未通过，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
   "settingsProjectsBatchHeldNoWay": "自 {since} 起暂缓：这个项目不允许任何能为每个改动保留一个提交的合并方式。请在项目托管处允许变基合并或合并提交，然后重试。",
   "settingsProjectsBatchHeldNotCarried": {
-    "other": "自 {since} 起暂缓：有改动无法纳入，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。",
-    "plural": "count"
+    "plural": "count",
+    "other": "自 {since} 起暂缓：有改动无法纳入，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
   "settingsProjectsBatchHeldRefused": "自 {since} 起暂缓：合并在项目托管处被拒绝：{detail}",
   "settingsProjectsBatchHeldRules": "自 {since} 起暂缓：检查已通过，但项目托管处的一条规则暂缓了它，例如必需的审查。等这条规则放行后，它会自行合并。",
@@ -1374,8 +1378,8 @@
   "settingsProjectsBatchReviewFix": "查看修正",
   "settingsProjectsBatchSendBack": "说明原因并退回",
   "settingsProjectsBatchSentBack": {
-    "other": "已退回 {count} 个改动。这批改动的其余部分会重新合成。",
-    "plural": "count"
+    "plural": "count",
+    "other": "已退回 {count} 个改动。这批改动的其余部分会重新合成。"
   },
   "settingsProjectsBatchTryAgain": "重试",
   "settingsProjectsBatchTryAgainEffect": "重试会重新组合这批改动，并把所有检查重跑一遍。",
@@ -1395,8 +1399,8 @@
   "settingsProjectsCostOwn": "自定金额",
   "settingsProjectsCostTitle": "费用上限",
   "settingsProjectsCount": {
-    "other": "{count} 个项目",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个项目"
   },
   "settingsProjectsDecisionCards": "决定卡片",
   "settingsProjectsDecisionCardsAsk": "问我",
@@ -1456,8 +1460,8 @@
   "settingsProjectsRemoving": "正在移除...",
   "settingsProjectsRepositoriesLabel": "仓库",
   "settingsProjectsRepositoryCount": {
-    "other": "{count} 个仓库",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个仓库"
   },
   "settingsProjectsRequireChecks": "要求拉取请求检查",
   "settingsProjectsRequireChecksFound": "自 {date} 起关闭：{task} 的船员发现没有检查。",
@@ -1490,12 +1494,12 @@
   "settingsProjectsTagsCheck": "检查现有任务",
   "settingsProjectsTagsCheckAll": "所有任务",
   "settingsProjectsTagsCheckCost": {
-    "other": "{count} 个请求，每个任务一个，由 {answerer} 回答。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个请求，每个任务一个，由 {answerer} 回答。"
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "other": "{count} 个请求，每个任务一个，由你自己的模型回答。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个请求，每个任务一个，由你自己的模型回答。"
   },
   "settingsProjectsTagsCheckElsewhere": "正在检查 {project} 的任务。要检查此项目，请停止该检查或等它完成。",
   "settingsProjectsTagsCheckNamed": "按 {name} 检查现有任务",
@@ -1503,8 +1507,8 @@
   "settingsProjectsTagsCheckNotNow": "暂不",
   "settingsProjectsTagsCheckOpen": "未完成的任务",
   "settingsProjectsTagsCheckProgress": {
-    "other": "已检查 {done}/{total} 个任务",
-    "plural": "total"
+    "plural": "total",
+    "other": "已检查 {done}/{total} 个任务"
   },
   "settingsProjectsTagsCheckReach": "哪些任务",
   "settingsProjectsTagsCheckStart": "开始",
@@ -1523,8 +1527,8 @@
   "settingsProjectsTagsRemove": "移除",
   "settingsProjectsTagsRemoveNamed": "移除 {name}",
   "settingsProjectsTagsRemoveQuestion": {
-    "other": "移除 {name}？它会从带有它的 {count} 个任务上去掉。",
-    "plural": "count"
+    "plural": "count",
+    "other": "移除 {name}？它会从带有它的 {count} 个任务上去掉。"
   },
   "settingsProjectsTagsRemoveQuestionNone": "移除 {name}？没有任务带有它。",
   "settingsProjectsTagsSave": "保存",
@@ -1537,8 +1541,8 @@
   "settingsProjectsTagsSuggestUnknown": "这个项目已不存在，因此没有发送任何内容。",
   "settingsProjectsTagsSuggestWords": "为 {project} 建议标签",
   "settingsProjectsTagsTasks": {
-    "other": "{count} 个任务",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个任务"
   },
   "settingsProjectsTasksLabel": "任务",
   "settingsProjectsWorkingBranch": "工作分支",
@@ -1833,18 +1837,18 @@
   "settingsSpendAddPrices": "添加价格",
   "settingsSpendModelNoPrice": "{model} 没有价格",
   "settingsSpendModelsNoPrice": {
-    "other": "{count} 个模型没有价格",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个模型没有价格"
   },
   "settingsSpendMonth": "本月约 {amount}(估算)",
   "settingsSpendNoCounts": {
-    "other": "{count} 次回复未报告 token 数",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 次回复未报告 token 数"
   },
   "settingsSpendNoEstimate": "本月暂无估算",
   "settingsSpendNoPrice": {
-    "other": "{count} 次回复没有价格",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 次回复没有价格"
   },
   "settingsSpendNothing": "本月暂无记录",
   "settingsSteppedDownKept": "这台 Mac 把那段时间自己的记录另外存放，不会再打开。",
@@ -1967,8 +1971,8 @@
   "settingsSubscriptionsRetrying": "正在重试...",
   "settingsSubscriptionsRowActions": "{account} 操作",
   "settingsSubscriptionsSavedResets": {
-    "other": "{count} 次已保存的重置 · 在 {site} 使用",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 次已保存的重置 · 在 {site} 使用"
   },
   "settingsSubscriptionsSentThrough": "经由 {host} 发送",
   "settingsSubscriptionsSignIn": "登录",
@@ -1986,8 +1990,8 @@
   "settingsSubscriptionsUseOnAll": "所有项目",
   "settingsSubscriptionsUseOnCancel": "取消",
   "settingsSubscriptionsUseOnCount": {
-    "other": "{count} 个项目",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count} 个项目"
   },
   "settingsSubscriptionsUseOnLegend": "{account} 用于",
   "settingsSubscriptionsUseOnNone": "至少选择一个项目",
@@ -2098,29 +2102,29 @@
   "settingsUsageCostMedian": "中位数",
   "settingsUsageCostMiddleHalf": "中间一半",
   "settingsUsageCostMissingTokens": {
-    "other": "未计入 {count} 个未报告 token 的任务。",
-    "plural": "count"
+    "plural": "count",
+    "other": "未计入 {count} 个未报告 token 的任务。"
   },
   "settingsUsageCostMissingUsd": {
-    "other": "未计入 {count} 个没有估算的任务。",
-    "plural": "count"
+    "plural": "count",
+    "other": "未计入 {count} 个没有估算的任务。"
   },
   "settingsUsageCostNow": "当前中位数",
   "settingsUsageCostNowNote": {
-    "other": "最近 {days} 天内 {count} 个任务",
-    "plural": "count"
+    "plural": "count",
+    "other": "最近 {days} 天内 {count} 个任务"
   },
   "settingsUsageCostPicked": {
-    "other": "已选 {count} 个",
-    "plural": "count"
+    "plural": "count",
+    "other": "已选 {count} 个"
   },
   "settingsUsageCostPoint": {
-    "other": "{when}：中位数 {median}，中间一半 {low} – {high}，{count} 个任务",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}：中位数 {median}，中间一半 {low} – {high}，{count} 个任务"
   },
   "settingsUsageCostPointTooFew": {
-    "other": "{when}：{count} 个任务，太少，无法得出中位数（至少 {least} 个）",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}：{count} 个任务，太少，无法得出中位数（至少 {least} 个）"
   },
   "settingsUsageCostProjects": "项目",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2299,12 +2303,12 @@
   "settingsUsageWrappedReading": "正在读取你的数字…",
   "settingsUsageWrappedReset": "重置数字",
   "settingsUsageWrappedRoom": {
-    "other": "{look}显示 {count} 个数字。在图片上按下一个数字即可更换。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}显示 {count} 个数字。在图片上按下一个数字即可更换。"
   },
   "settingsUsageWrappedRoomOrbit": {
-    "other": "{look}显示 {count} 个数字，峰值船员始终排在首位。在图片上按下一个数字即可更换。",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}显示 {count} 个数字，峰值船员始终排在首位。在图片上按下一个数字即可更换。"
   },
   "settingsUsageWrappedSave": "保存图片…",
   "settingsUsageWrappedSaveFailed": "无法保存图片，请重试。",
@@ -2366,9 +2370,5 @@
   "settingsWebsiteSignInsSavedToday": "今天登录",
   "settingsWebsiteSignInsSavedYesterday": "昨天登录",
   "settingsWebsiteSignInsStorage": "它们保存在那台电脑的浏览器配置文件中，不在受保护的存储中。",
-  "settingsWebsiteSignInsUnreachable": "暂时无法向 {computer} 询问它的网站。",
-  "settingsPersonalSkillOffered": "已向船员提供 {name}",
-  "settingsPersonalSkillNotOffered": "不再向船员提供 {name}",
-  "settingsPersonalResourcesDoneOn": "全局说明和技能已开启",
-  "settingsPersonalResourcesDoneOff": "全局说明和技能已关闭"
+  "settingsWebsiteSignInsUnreachable": "暂时无法向 {computer} 询问它的网站。"
 }

@@ -1,15 +1,15 @@
 {
   "settingsAccountsCount": {
-    "many": "{count} de cuentas",
+    "plural": "count",
     "one": "{count} cuenta",
-    "other": "{count} cuentas",
-    "plural": "count"
+    "many": "{count} de cuentas",
+    "other": "{count} cuentas"
   },
   "settingsAccountsWaiting": {
-    "many": "{accounts} · {count} necesitan iniciar sesión",
+    "plural": "count",
     "one": "{accounts} · {count} necesita iniciar sesión",
-    "other": "{accounts} · {count} necesitan iniciar sesión",
-    "plural": "count"
+    "many": "{accounts} · {count} necesitan iniciar sesión",
+    "other": "{accounts} · {count} necesitan iniciar sesión"
   },
   "settingsAddProjectAdd": "Agregar",
   "settingsAddProjectAddFolder": "Agregar carpeta",
@@ -217,25 +217,25 @@
   "settingsAutomationReviewSendsEvents": "Esta indicación y un breve resumen de cada evento van a tu suscripción de IA y quedan en la conversación de tu primer oficial. Nada más obtiene acceso nuevo.",
   "settingsAutomationRunCatchingUp": "Prevista {planned}, enviada {sent}, recuperando tras el cierre de la app",
   "settingsAutomationRunCatchingUpMissed": {
-    "many": "Prevista {planned}, enviada {sent}, recuperando {count} de ejecuciones perdidas",
+    "plural": "count",
     "one": "Prevista {planned}, enviada {sent}, recuperando {count} ejecución perdida",
-    "other": "Prevista {planned}, enviada {sent}, recuperando {count} ejecuciones perdidas",
-    "plural": "count"
+    "many": "Prevista {planned}, enviada {sent}, recuperando {count} de ejecuciones perdidas",
+    "other": "Prevista {planned}, enviada {sent}, recuperando {count} ejecuciones perdidas"
   },
   "settingsAutomationRunEvents": {
-    "many": "{count} de eventos, enviados {sent}",
+    "plural": "count",
     "one": "{count} evento, enviado {sent}",
-    "other": "{count} eventos, enviados {sent}",
-    "plural": "count"
+    "many": "{count} de eventos, enviados {sent}",
+    "other": "{count} eventos, enviados {sent}"
   },
   "settingsAutomationRunPlanned": "Prevista {planned}, enviada {sent}",
   "settingsAutomationRuns": "Ejecuciones",
   "settingsAutomationRunsEachTime": "Cada vez que llegan eventos nuevos.",
   "settingsAutomationRunsEachTimeLooks": {
-    "many": "Cada vez que llegan eventos nuevos. Infinitary revisa cada {count} de minutos.",
+    "plural": "count",
     "one": "Cada vez que llegan eventos nuevos. Infinitary revisa cada minuto.",
-    "other": "Cada vez que llegan eventos nuevos. Infinitary revisa cada {count} minutos.",
-    "plural": "count"
+    "many": "Cada vez que llegan eventos nuevos. Infinitary revisa cada {count} de minutos.",
+    "other": "Cada vez que llegan eventos nuevos. Infinitary revisa cada {count} minutos."
   },
   "settingsAutomationSat": "Sáb",
   "settingsAutomationSaturday": "Sábado",
@@ -493,18 +493,18 @@
   "settingsDevicesBringingWorkOf": "Trayendo a esta computadora el trabajo sin fusionar de {projects}…",
   "settingsDevicesCancel": "Cancelar",
   "settingsDevicesCarryAsk": {
-    "many": "Sus {count} de tareas continúan en {to}, cada una desde la última confirmación que esta computadora trajo.",
+    "plural": "count",
     "one": "Su tarea continúa en {to}, desde la última confirmación que esta computadora trajo.",
-    "other": "Sus {count} tareas continúan en {to}, cada una desde la última confirmación que esta computadora trajo.",
-    "plural": "count"
+    "many": "Sus {count} de tareas continúan en {to}, cada una desde la última confirmación que esta computadora trajo.",
+    "other": "Sus {count} tareas continúan en {to}, cada una desde la última confirmación que esta computadora trajo."
   },
   "settingsDevicesCarryAskNone": "Ahora no se ejecuta ninguna tarea en ella.",
   "settingsDevicesCarryConfirm": "Continuarlas",
   "settingsDevicesCarryEarlier": {
-    "many": "Una entrada anterior con este nombre y usuario está fuera de alcance, con {count} de tareas esperando.",
+    "plural": "count",
     "one": "Una entrada anterior con este nombre y usuario está fuera de alcance, con {count} tarea esperando.",
-    "other": "Una entrada anterior con este nombre y usuario está fuera de alcance, con {count} tareas esperando.",
-    "plural": "count"
+    "many": "Una entrada anterior con este nombre y usuario está fuera de alcance, con {count} de tareas esperando.",
+    "other": "Una entrada anterior con este nombre y usuario está fuera de alcance, con {count} tareas esperando."
   },
   "settingsDevicesCarryEarlierProjects": "Una entrada anterior con este nombre y usuario está fuera de alcance, y todavía hay proyectos que se ejecutan en ella.",
   "settingsDevicesCarryFailed": "No se pudieron continuar sus tareas. Inténtalo de nuevo.",
@@ -657,24 +657,24 @@
   "settingsDevicesRemoveOnceUpdated": "Quitar cuando se actualice",
   "settingsDevicesRemoveOtherFirstmate": "¿Quitar {device}? Ahora ejecuta trabajo para otro primer oficial.",
   "settingsDevicesRemoveRunsAfter": {
-    "many": "Después, {projects} se ejecutan en esta computadora.",
+    "plural": "count",
     "one": "Después, {projects} se ejecuta en esta computadora.",
-    "other": "Después, {projects} se ejecutan en esta computadora.",
-    "plural": "count"
+    "many": "Después, {projects} se ejecutan en esta computadora.",
+    "other": "Después, {projects} se ejecutan en esta computadora."
   },
   "settingsDevicesRemoveStaysThere": "Su trabajo sin fusionar se queda allí. Allí no cambia nada para el otro primer oficial.",
   "settingsDevicesRemoveStaysThereOn": "Su trabajo sin fusionar en {projects} se queda allí. Allí no cambia nada para el otro primer oficial.",
   "settingsDevicesRemoveTasksStop": {
-    "many": "Sus {count} de tareas se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
+    "plural": "count",
     "one": "Su tarea se detiene. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
-    "other": "Sus {count} tareas se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
-    "plural": "count"
+    "many": "Sus {count} de tareas se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
+    "other": "Sus {count} tareas se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión."
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "many": "Sus {count} de tareas en {projects} se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
+    "plural": "count",
     "one": "Su tarea en {projects} se detiene. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
-    "other": "Sus {count} tareas en {projects} se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
-    "plural": "count"
+    "many": "Sus {count} de tareas en {projects} se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión.",
+    "other": "Sus {count} tareas en {projects} se detienen. Después, Infinitary quita lo que configuró allí, junto con sus inicios de sesión."
   },
   "settingsDevicesRemoveUpdateIt": "Su trabajo sin fusionar sigue allí. Actualiza Infinitary allí y su trabajo vendrá a esta computadora antes de quitar {device}.",
   "settingsDevicesRemoveUpdateItOn": "Su trabajo sin fusionar en {projects} sigue allí. Actualiza Infinitary allí y su trabajo vendrá a esta computadora antes de quitar {device}.",
@@ -733,10 +733,10 @@
   "settingsDevicesStandbyAway": "Copia de las {time}",
   "settingsDevicesStandbyAwayNone": "Aún no hay copia",
   "settingsDevicesStandbyCatchingUp": {
-    "many": "Copia poniéndose al día · {count} cambios",
+    "plural": "count",
     "one": "Copia poniéndose al día · {count} cambio",
-    "other": "Copia poniéndose al día · {count} cambios",
-    "plural": "count"
+    "many": "Copia poniéndose al día · {count} cambios",
+    "other": "Copia poniéndose al día · {count} cambios"
   },
   "settingsDevicesStandbyClose": "Cerrar",
   "settingsDevicesStandbyCopying": "Haciendo una copia completa de tu primer oficial",
@@ -784,16 +784,16 @@
   "settingsDevicesTakeoverAddress": "Últimas direcciones comunicadas para asumir el control",
   "settingsDevicesTakesWorkOnly": "Solo acepta trabajo",
   "settingsDevicesTasks": {
-    "many": "{count} de tareas",
+    "plural": "count",
     "one": "{count} tarea",
-    "other": "{count} tareas",
-    "plural": "count"
+    "many": "{count} de tareas",
+    "other": "{count} tareas"
   },
   "settingsDevicesTasksWait": {
-    "many": "Sus {count} tareas esperan hasta que vuelva.",
+    "plural": "count",
     "one": "Su tarea espera hasta que vuelva.",
-    "other": "Sus {count} tareas esperan hasta que vuelva.",
-    "plural": "count"
+    "many": "Sus {count} tareas esperan hasta que vuelva.",
+    "other": "Sus {count} tareas esperan hasta que vuelva."
   },
   "settingsDevicesThisComputerAlone": "Esta computadora",
   "settingsDevicesThisComputerAloneDetail": "Tus otros dispositivos aparecen cuando {name} responda.",
@@ -804,10 +804,10 @@
   "settingsDevicesUpdateFailed": "No se pudo actualizar Infinitary allí.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "many": "{count} de computadoras",
+    "plural": "count",
     "one": "{count} computadora",
-    "other": "{count} computadoras",
-    "plural": "count"
+    "many": "{count} de computadoras",
+    "other": "{count} computadoras"
   },
   "settingsDevicesWaysCopyCommand": "Copiar un comando",
   "settingsDevicesWaysCopyLink": "Copiar un enlace",
@@ -918,16 +918,16 @@
   "settingsGeneralKeptFilesDescription": "Las pruebas, la carpeta temporal y los borradores de un tripulante, contados desde el cierre de cada tarea. Un tiempo más largo los mueve a una carpeta de archivos de trabajo conservados, aparte del registro de la tarea. Los archivos ya eliminados no se pueden recuperar.",
   "settingsGeneralKeptFilesForever": "Hasta que los elimine",
   "settingsGeneralKeptFilesHeld": {
-    "many": "Conservados ahora: {size} de {count} de tareas.",
+    "plural": "count",
     "one": "Conservados ahora: {size} de {count} tarea.",
-    "other": "Conservados ahora: {size} de {count} tareas.",
-    "plural": "count"
+    "many": "Conservados ahora: {size} de {count} de tareas.",
+    "other": "Conservados ahora: {size} de {count} tareas."
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "many": "En {computer}: {size} de {count} de tareas.",
+    "plural": "count",
     "one": "En {computer}: {size} de {count} tarea.",
-    "other": "En {computer}: {size} de {count} tareas.",
-    "plural": "count"
+    "many": "En {computer}: {size} de {count} de tareas.",
+    "other": "En {computer}: {size} de {count} tareas."
   },
   "settingsGeneralKeptFilesKeep": "Conservarlos",
   "settingsGeneralKeptFilesLength": "Cuánto tiempo conservar los archivos de trabajo",
@@ -937,10 +937,10 @@
   "settingsGeneralKeptFilesRemoveQuestion": "¿Eliminar para siempre todos los archivos de trabajo conservados?",
   "settingsGeneralKeptFilesShorterConfirm": "Eliminar y guardar",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "many": "{length} elimina ahora, para siempre, los archivos conservados de {count} de tareas.",
+    "plural": "count",
     "one": "{length} elimina ahora, para siempre, los archivos conservados de {count} tarea.",
-    "other": "{length} elimina ahora, para siempre, los archivos conservados de {count} tareas.",
-    "plural": "count"
+    "many": "{length} elimina ahora, para siempre, los archivos conservados de {count} de tareas.",
+    "other": "{length} elimina ahora, para siempre, los archivos conservados de {count} tareas."
   },
   "settingsGeneralKeptFilesWeek": "Una semana",
   "settingsGeneralKeptFilesYear": "Un año",
@@ -968,10 +968,10 @@
   "settingsGeneralResetKeeps": "Los proyectos en tus propias carpetas conservan todos sus archivos y commits. Para borrar solo las tareas, usa Eliminar los datos de las tareas.",
   "settingsGeneralResetKeptFiles": "También se eliminan los archivos de trabajo conservados de tareas cerradas, {size}.",
   "settingsGeneralResetOpenTasks": {
-    "many": "Se detienen {count} de tareas abiertas.",
+    "plural": "count",
     "one": "Se detiene {count} tarea abierta.",
-    "other": "Se detienen {count} tareas abiertas.",
-    "plural": "count"
+    "many": "Se detienen {count} de tareas abiertas.",
+    "other": "Se detienen {count} tareas abiertas."
   },
   "settingsGeneralResetQuestion": "¿Restablecer Infinitary en esta computadora?",
   "settingsGeneralResetQuestionBoth": "¿Restablecer Infinitary en {home} y en esta computadora?",
@@ -982,19 +982,19 @@
   "settingsGeneralStartAtLogin": "Abrir al iniciar sesión",
   "settingsGeneralStartAtLoginDescription": "Abre Infinitary cuando inicias sesión.",
   "settingsGeneralTasksPurged": {
-    "many": "{count} de tareas eliminadas.",
+    "plural": "count",
     "one": "{count} tarea eliminada.",
-    "other": "{count} tareas eliminadas.",
-    "plural": "count"
+    "many": "{count} de tareas eliminadas.",
+    "other": "{count} tareas eliminadas."
   },
   "settingsGeneralYourPanels": "Tus paneles",
   "settingsGeneralYourPanelsOn": "Los paneles que tu primer oficial creó para ti y los que agregaste. Desactivado los quita todos hasta que vuelvas a activarlos.",
   "settingsGeneralYourPanelsSafeMode": "Se desactivaron porque la app se cerró dos veces justo después de iniciarse. Vuelve a activarlos cuando quieras.",
   "settingsIntegrationsActionCount": {
-    "many": "{count} de acciones",
+    "plural": "count",
     "one": "{count} acción",
-    "other": "{count} acciones",
-    "plural": "count"
+    "many": "{count} de acciones",
+    "other": "{count} acciones"
   },
   "settingsIntegrationsActionsLabel": "Acciones de {name}",
   "settingsIntegrationsAs": "como {account}",
@@ -1230,7 +1230,11 @@
   "settingsPanelsTop": "Arriba",
   "settingsPanelsWaitsForKnowledge": "Aparece cuando haya conocimiento",
   "settingsPanelsWaitsForRule": "Aparece cuando se guarda una regla",
+  "settingsPersonalResourcesDoneOff": "instrucciones y habilidades globales desactivadas",
+  "settingsPersonalResourcesDoneOn": "instrucciones y habilidades globales activadas",
   "settingsPersonalResourcesPolicyRefused": "La política de tu organización desactiva las instrucciones y habilidades globales en esta computadora, así que siguen desactivadas.",
+  "settingsPersonalSkillNotOffered": "{name} no se ofrece a los tripulantes",
+  "settingsPersonalSkillOffered": "{name} se ofrece a los tripulantes",
   "settingsPersonalSkillsEmpty": "No se encontraron habilidades personales. Aquí aparecen las habilidades de tus carpetas de habilidades o de los plugins de agente.",
   "settingsPersonalSkillsFolders": "Carpetas de habilidades",
   "settingsPersonalSkillsLabel": "Habilidades que se ofrecen a los tripulantes",
@@ -1244,10 +1248,10 @@
   "settingsPhoneNoAutomations": "Aún no hay automatizaciones. Crea una en {home}, o dile a tu primer oficial qué ejecutar y cuándo.",
   "settingsPhoneNoProjects": "Aún no hay proyectos. Agrega uno en Configuración → Proyectos en {home}.",
   "settingsPhonePauseAllAsk": {
-    "many": "¿Pausar los {count} de automatizaciones que se ejecutan?",
+    "plural": "count",
     "one": "¿Pausar {count} automatización que se ejecuta?",
-    "other": "¿Pausar las {count} automatizaciones que se ejecutan?",
-    "plural": "count"
+    "many": "¿Pausar los {count} de automatizaciones que se ejecutan?",
+    "other": "¿Pausar las {count} automatizaciones que se ejecutan?"
   },
   "settingsPhoneProjectsThere": "Para agregar o quitar un proyecto, o cambiar su carpeta, abre Configuración → Proyectos en {home}.",
   "settingsPhoneRunbooksLead": "Guía que siguen tu primer oficial y tu tripulación. Desactiva un manual para trabajar sin él.",
@@ -1353,38 +1357,38 @@
   "settingsProjectsBatchGap": "Cuándo empieza un lote",
   "settingsProjectsBatchGapDescription": "Un intervalo más largo pone más cambios aprobados en cada lote, así que sus comprobaciones se ejecutan menos a menudo. La reparación de un lote retenido nunca espera.",
   "settingsProjectsBatchGapHours": {
-    "many": "Como mucho cada {count} horas",
+    "plural": "count",
     "one": "Como mucho cada hora",
-    "other": "Como mucho cada {count} horas",
-    "plural": "count"
+    "many": "Como mucho cada {count} horas",
+    "other": "Como mucho cada {count} horas"
   },
   "settingsProjectsBatchGapMinutes": {
-    "many": "Como mucho cada {count} minutos",
+    "plural": "count",
     "one": "Como mucho cada minuto",
-    "other": "Como mucho cada {count} minutos",
-    "plural": "count"
+    "many": "Como mucho cada {count} minutos",
+    "other": "Como mucho cada {count} minutos"
   },
   "settingsProjectsBatchGapNow": "En cuanto se aprueba un cambio",
   "settingsProjectsBatchGapPaused": "Pausaste los lotes nuevos a las {time}. El panel Lotes los inicia o los reanuda.",
   "settingsProjectsBatchHeld": "Lote retenido",
   "settingsProjectsBatchHeldChecks": {
-    "many": "Retenido desde las {since}: hubo fallos en {checks}, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "plural": "count",
     "one": "Retenido desde las {since}: hubo fallos en {checks}, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "other": "Retenido desde las {since}: hubo fallos en {checks}, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "plural": "count"
+    "many": "Retenido desde las {since}: hubo fallos en {checks}, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "other": "Retenido desde las {since}: hubo fallos en {checks}, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "many": "Retenido desde las {since}: sus comprobaciones fallaron, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "plural": "count",
     "one": "Retenido desde las {since}: sus comprobaciones fallaron, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "other": "Retenido desde las {since}: sus comprobaciones fallaron, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "plural": "count"
+    "many": "Retenido desde las {since}: sus comprobaciones fallaron, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "other": "Retenido desde las {since}: sus comprobaciones fallaron, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
   "settingsProjectsBatchHeldNoWay": "Retenido desde las {since}: este proyecto no permite ninguna fusión que conserve una confirmación por cada cambio. Permite las fusiones con cambio de base (rebase) o las confirmaciones de fusión donde se aloja el proyecto y vuelve a intentarlo.",
   "settingsProjectsBatchHeldNotCarried": {
-    "many": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "plural": "count",
     "one": "Retenido desde las {since}: no se pudo incluir un cambio, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "other": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
-    "plural": "count"
+    "many": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "other": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
   "settingsProjectsBatchHeldRefused": "Retenido desde las {since}: la fusión se rechazó donde se aloja el proyecto: {detail}",
   "settingsProjectsBatchHeldRules": "Retenido desde las {since}: sus comprobaciones se superaron, pero lo retiene una regla donde se aloja el proyecto, como una revisión obligatoria. Se fusiona solo en cuanto esa regla lo permita.",
@@ -1426,10 +1430,10 @@
   "settingsProjectsBatchReviewFix": "Revisar la corrección",
   "settingsProjectsBatchSendBack": "Devolver con un motivo",
   "settingsProjectsBatchSentBack": {
-    "many": "Se devolvieron {count} de cambios. El resto del lote se combina de nuevo.",
+    "plural": "count",
     "one": "Se devolvió un cambio. El resto del lote se combina de nuevo.",
-    "other": "Se devolvieron {count} cambios. El resto del lote se combina de nuevo.",
-    "plural": "count"
+    "many": "Se devolvieron {count} de cambios. El resto del lote se combina de nuevo.",
+    "other": "Se devolvieron {count} cambios. El resto del lote se combina de nuevo."
   },
   "settingsProjectsBatchTryAgain": "Volver a intentar",
   "settingsProjectsBatchTryAgainEffect": "Volver a intentar vuelve a combinar el lote y ejecuta de nuevo todas las comprobaciones.",
@@ -1449,10 +1453,10 @@
   "settingsProjectsCostOwn": "Importe propio",
   "settingsProjectsCostTitle": "Límite de costo",
   "settingsProjectsCount": {
-    "many": "{count} de proyectos",
+    "plural": "count",
     "one": "{count} proyecto",
-    "other": "{count} proyectos",
-    "plural": "count"
+    "many": "{count} de proyectos",
+    "other": "{count} proyectos"
   },
   "settingsProjectsDecisionCards": "Tarjetas de decisión",
   "settingsProjectsDecisionCardsAsk": "Preguntarme",
@@ -1512,10 +1516,10 @@
   "settingsProjectsRemoving": "Quitando...",
   "settingsProjectsRepositoriesLabel": "Repositorios",
   "settingsProjectsRepositoryCount": {
-    "many": "{count} de repositorios",
+    "plural": "count",
     "one": "{count} repositorio",
-    "other": "{count} repositorios",
-    "plural": "count"
+    "many": "{count} de repositorios",
+    "other": "{count} repositorios"
   },
   "settingsProjectsRequireChecks": "Exigir comprobaciones en las solicitudes de incorporación de cambios",
   "settingsProjectsRequireChecksFound": "Desactivado desde {date}, cuando el tripulante de {task} no encontró comprobaciones.",
@@ -1548,16 +1552,16 @@
   "settingsProjectsTagsCheck": "Revisar tareas existentes",
   "settingsProjectsTagsCheckAll": "Todas las tareas",
   "settingsProjectsTagsCheckCost": {
-    "many": "{count} de solicitudes, una por tarea, respondidas por {answerer}.",
+    "plural": "count",
     "one": "Una solicitud, respondida por {answerer}.",
-    "other": "{count} solicitudes, una por tarea, respondidas por {answerer}.",
-    "plural": "count"
+    "many": "{count} de solicitudes, una por tarea, respondidas por {answerer}.",
+    "other": "{count} solicitudes, una por tarea, respondidas por {answerer}."
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "many": "{count} de solicitudes, una por tarea, respondidas por tus propios modelos.",
+    "plural": "count",
     "one": "Una solicitud, respondida por tus propios modelos.",
-    "other": "{count} solicitudes, una por tarea, respondidas por tus propios modelos.",
-    "plural": "count"
+    "many": "{count} de solicitudes, una por tarea, respondidas por tus propios modelos.",
+    "other": "{count} solicitudes, una por tarea, respondidas por tus propios modelos."
   },
   "settingsProjectsTagsCheckElsewhere": "Hay una revisión de las tareas de {project} en curso. Detenla o deja que termine para revisar este proyecto.",
   "settingsProjectsTagsCheckNamed": "Revisar tareas existentes para {name}",
@@ -1565,10 +1569,10 @@
   "settingsProjectsTagsCheckNotNow": "Ahora no",
   "settingsProjectsTagsCheckOpen": "Tareas abiertas",
   "settingsProjectsTagsCheckProgress": {
-    "many": "Revisadas {done} de {total} de tareas",
+    "plural": "total",
     "one": "Revisadas {done} de {total} tarea",
-    "other": "Revisadas {done} de {total} tareas",
-    "plural": "total"
+    "many": "Revisadas {done} de {total} de tareas",
+    "other": "Revisadas {done} de {total} tareas"
   },
   "settingsProjectsTagsCheckReach": "Qué tareas",
   "settingsProjectsTagsCheckStart": "Empezar",
@@ -1587,10 +1591,10 @@
   "settingsProjectsTagsRemove": "Quitar",
   "settingsProjectsTagsRemoveNamed": "Quitar {name}",
   "settingsProjectsTagsRemoveQuestion": {
-    "many": "¿Quitar {name}? Sale de las {count} de tareas que la llevan.",
+    "plural": "count",
     "one": "¿Quitar {name}? Sale de la {count} tarea que la lleva.",
-    "other": "¿Quitar {name}? Sale de las {count} tareas que la llevan.",
-    "plural": "count"
+    "many": "¿Quitar {name}? Sale de las {count} de tareas que la llevan.",
+    "other": "¿Quitar {name}? Sale de las {count} tareas que la llevan."
   },
   "settingsProjectsTagsRemoveQuestionNone": "¿Quitar {name}? Ninguna tarea la lleva.",
   "settingsProjectsTagsSave": "Guardar",
@@ -1603,10 +1607,10 @@
   "settingsProjectsTagsSuggestUnknown": "Este proyecto ya no existe, así que no se envió nada.",
   "settingsProjectsTagsSuggestWords": "Sugiere etiquetas para {project}",
   "settingsProjectsTagsTasks": {
-    "many": "{count} de tareas",
+    "plural": "count",
     "one": "{count} tarea",
-    "other": "{count} tareas",
-    "plural": "count"
+    "many": "{count} de tareas",
+    "other": "{count} tareas"
   },
   "settingsProjectsTasksLabel": "Tareas",
   "settingsProjectsWorkingBranch": "Rama de trabajo",
@@ -1901,24 +1905,24 @@
   "settingsSpendAddPrices": "Añadir precios",
   "settingsSpendModelNoPrice": "{model} no tiene precio",
   "settingsSpendModelsNoPrice": {
-    "many": "{count} de modelos no tienen precio",
+    "plural": "count",
     "one": "{count} modelo no tiene precio",
-    "other": "{count} modelos no tienen precio",
-    "plural": "count"
+    "many": "{count} de modelos no tienen precio",
+    "other": "{count} modelos no tienen precio"
   },
   "settingsSpendMonth": "Unos {amount} este mes, estimado",
   "settingsSpendNoCounts": {
-    "many": "{count} de respuestas no informaron tokens",
+    "plural": "count",
     "one": "{count} respuesta no informó tokens",
-    "other": "{count} respuestas no informaron tokens",
-    "plural": "count"
+    "many": "{count} de respuestas no informaron tokens",
+    "other": "{count} respuestas no informaron tokens"
   },
   "settingsSpendNoEstimate": "Sin estimación este mes",
   "settingsSpendNoPrice": {
-    "many": "{count} de respuestas no tenían precio",
+    "plural": "count",
     "one": "{count} respuesta no tenía precio",
-    "other": "{count} respuestas no tenían precio",
-    "plural": "count"
+    "many": "{count} de respuestas no tenían precio",
+    "other": "{count} respuestas no tenían precio"
   },
   "settingsSpendNothing": "Nada registrado este mes",
   "settingsSteppedDownKept": "Este Mac aparta su propio registro de ese tiempo, y nada lo vuelve a abrir.",
@@ -2041,10 +2045,10 @@
   "settingsSubscriptionsRetrying": "Reintentando...",
   "settingsSubscriptionsRowActions": "Acciones de {account}",
   "settingsSubscriptionsSavedResets": {
-    "many": "{count} restablecimientos guardados · usa uno en {site}",
+    "plural": "count",
     "one": "{count} restablecimiento guardado · úsalo en {site}",
-    "other": "{count} restablecimientos guardados · usa uno en {site}",
-    "plural": "count"
+    "many": "{count} restablecimientos guardados · usa uno en {site}",
+    "other": "{count} restablecimientos guardados · usa uno en {site}"
   },
   "settingsSubscriptionsSentThrough": "enviado a través de {host}",
   "settingsSubscriptionsSignIn": "Iniciar sesión",
@@ -2062,10 +2066,10 @@
   "settingsSubscriptionsUseOnAll": "Todos los proyectos",
   "settingsSubscriptionsUseOnCancel": "Cancelar",
   "settingsSubscriptionsUseOnCount": {
-    "many": "{count} de proyectos",
+    "plural": "count",
     "one": "{count} proyecto",
-    "other": "{count} proyectos",
-    "plural": "count"
+    "many": "{count} de proyectos",
+    "other": "{count} proyectos"
   },
   "settingsSubscriptionsUseOnLegend": "Usar {account} en",
   "settingsSubscriptionsUseOnNone": "Elige al menos un proyecto",
@@ -2176,41 +2180,41 @@
   "settingsUsageCostMedian": "Mediana",
   "settingsUsageCostMiddleHalf": "Mitad central",
   "settingsUsageCostMissingTokens": {
-    "many": "Se omiten {count} de tareas que no informaron tokens.",
+    "plural": "count",
     "one": "Se omite {count} tarea que no informó tokens.",
-    "other": "Se omiten {count} tareas que no informaron tokens.",
-    "plural": "count"
+    "many": "Se omiten {count} de tareas que no informaron tokens.",
+    "other": "Se omiten {count} tareas que no informaron tokens."
   },
   "settingsUsageCostMissingUsd": {
-    "many": "Se omiten {count} de tareas sin estimación.",
+    "plural": "count",
     "one": "Se omite {count} tarea sin estimación.",
-    "other": "Se omiten {count} tareas sin estimación.",
-    "plural": "count"
+    "many": "Se omiten {count} de tareas sin estimación.",
+    "other": "Se omiten {count} tareas sin estimación."
   },
   "settingsUsageCostNow": "Mediana actual",
   "settingsUsageCostNowNote": {
-    "many": "{count} de tareas en los últimos {days} días",
+    "plural": "count",
     "one": "{count} tarea en los últimos {days} días",
-    "other": "{count} tareas en los últimos {days} días",
-    "plural": "count"
+    "many": "{count} de tareas en los últimos {days} días",
+    "other": "{count} tareas en los últimos {days} días"
   },
   "settingsUsageCostPicked": {
-    "many": "{count} elegidos",
+    "plural": "count",
     "one": "{count} elegido",
-    "other": "{count} elegidos",
-    "plural": "count"
+    "many": "{count} elegidos",
+    "other": "{count} elegidos"
   },
   "settingsUsageCostPoint": {
-    "many": "{when}: mediana {median}, mitad central {low} – {high}, {count} de tareas",
+    "plural": "count",
     "one": "{when}: mediana {median}, mitad central {low} – {high}, {count} tarea",
-    "other": "{when}: mediana {median}, mitad central {low} – {high}, {count} tareas",
-    "plural": "count"
+    "many": "{when}: mediana {median}, mitad central {low} – {high}, {count} de tareas",
+    "other": "{when}: mediana {median}, mitad central {low} – {high}, {count} tareas"
   },
   "settingsUsageCostPointTooFew": {
-    "many": "{when}: {count} de tareas, muy pocas para una mediana (al menos {least})",
+    "plural": "count",
     "one": "{when}: {count} tarea, muy pocas para una mediana (al menos {least})",
-    "other": "{when}: {count} tareas, muy pocas para una mediana (al menos {least})",
-    "plural": "count"
+    "many": "{when}: {count} de tareas, muy pocas para una mediana (al menos {least})",
+    "other": "{when}: {count} tareas, muy pocas para una mediana (al menos {least})"
   },
   "settingsUsageCostProjects": "Proyectos",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2389,16 +2393,16 @@
   "settingsUsageWrappedReading": "Leyendo tus números…",
   "settingsUsageWrappedReset": "Restablecer números",
   "settingsUsageWrappedRoom": {
-    "many": "{look} muestra {count} números. Presiona uno en la imagen para cambiarlo.",
+    "plural": "count",
     "one": "{look} muestra {count} número. Presiónalo en la imagen para cambiarlo.",
-    "other": "{look} muestra {count} números. Presiona uno en la imagen para cambiarlo.",
-    "plural": "count"
+    "many": "{look} muestra {count} números. Presiona uno en la imagen para cambiarlo.",
+    "other": "{look} muestra {count} números. Presiona uno en la imagen para cambiarlo."
   },
   "settingsUsageWrappedRoomOrbit": {
-    "many": "{look} muestra {count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo.",
+    "plural": "count",
     "one": "{look} muestra {count} número, y el pico de tripulación siempre va primero. Presiónalo en la imagen para cambiarlo.",
-    "other": "{look} muestra {count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo.",
-    "plural": "count"
+    "many": "{look} muestra {count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo.",
+    "other": "{look} muestra {count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo."
   },
   "settingsUsageWrappedSave": "Guardar imagen…",
   "settingsUsageWrappedSaveFailed": "No se pudo guardar la imagen. Inténtalo de nuevo.",
@@ -2460,9 +2464,5 @@
   "settingsWebsiteSignInsSavedToday": "sesión iniciada hoy",
   "settingsWebsiteSignInsSavedYesterday": "sesión iniciada ayer",
   "settingsWebsiteSignInsStorage": "Se quedan en el perfil de navegador de esa computadora, no en el almacenamiento protegido.",
-  "settingsWebsiteSignInsUnreachable": "No se pudo preguntar a {computer} por sus sitios en este momento.",
-  "settingsPersonalSkillOffered": "{name} se ofrece a los tripulantes",
-  "settingsPersonalSkillNotOffered": "{name} no se ofrece a los tripulantes",
-  "settingsPersonalResourcesDoneOn": "instrucciones y habilidades globales activadas",
-  "settingsPersonalResourcesDoneOff": "instrucciones y habilidades globales desactivadas"
+  "settingsWebsiteSignInsUnreachable": "No se pudo preguntar a {computer} por sus sitios en este momento."
 }

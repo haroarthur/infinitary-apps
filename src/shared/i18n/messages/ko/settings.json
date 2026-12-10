@@ -1,11 +1,11 @@
 {
   "settingsAccountsCount": {
-    "other": "계정 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "계정 {count}개"
   },
   "settingsAccountsWaiting": {
-    "other": "{accounts} · {count}개 로그인 필요",
-    "plural": "count"
+    "plural": "count",
+    "other": "{accounts} · {count}개 로그인 필요"
   },
   "settingsAddProjectAdd": "추가",
   "settingsAddProjectAddFolder": "폴더 추가",
@@ -213,19 +213,19 @@
   "settingsAutomationReviewSendsEvents": "이 메시지와 각 이벤트의 짧은 요약은 AI 구독으로 전달되고 일등항해사의 대화에 남아요. 그 밖에 새로 접근 권한을 얻는 것은 없어요.",
   "settingsAutomationRunCatchingUp": "{planned} 예정, {sent}에 보냄, 앱이 닫혀 있던 동안의 실행 따라잡는 중",
   "settingsAutomationRunCatchingUpMissed": {
-    "other": "{planned} 예정, {sent}에 보냄, 놓친 실행 {count}번 따라잡는 중",
-    "plural": "count"
+    "plural": "count",
+    "other": "{planned} 예정, {sent}에 보냄, 놓친 실행 {count}번 따라잡는 중"
   },
   "settingsAutomationRunEvents": {
-    "other": "이벤트 {count}개, {sent}에 보냄",
-    "plural": "count"
+    "plural": "count",
+    "other": "이벤트 {count}개, {sent}에 보냄"
   },
   "settingsAutomationRunPlanned": "{planned} 예정, {sent}에 보냄",
   "settingsAutomationRuns": "실행",
   "settingsAutomationRunsEachTime": "새 이벤트가 올 때마다.",
   "settingsAutomationRunsEachTimeLooks": {
-    "other": "새 이벤트가 올 때마다. Infinitary는 {count}분마다 확인해요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "새 이벤트가 올 때마다. Infinitary는 {count}분마다 확인해요."
   },
   "settingsAutomationSat": "토",
   "settingsAutomationSaturday": "토요일",
@@ -483,14 +483,14 @@
   "settingsDevicesBringingWorkOf": "{projects}의 병합되지 않은 작업을 이 컴퓨터로 가져오는 중…",
   "settingsDevicesCancel": "취소",
   "settingsDevicesCarryAsk": {
-    "other": "작업 {count}개가 {to}에서 이어집니다. 각각 이 컴퓨터가 가져온 마지막 커밋부터 이어집니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개가 {to}에서 이어집니다. 각각 이 컴퓨터가 가져온 마지막 커밋부터 이어집니다."
   },
   "settingsDevicesCarryAskNone": "지금 이 컴퓨터에서 실행되는 작업이 없습니다.",
   "settingsDevicesCarryConfirm": "이어서 진행",
   "settingsDevicesCarryEarlier": {
-    "other": "같은 이름과 사용자의 이전 항목이 연락 닿지 않음 상태이며, 작업 {count}개가 기다리고 있습니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "같은 이름과 사용자의 이전 항목이 연락 닿지 않음 상태이며, 작업 {count}개가 기다리고 있습니다."
   },
   "settingsDevicesCarryEarlierProjects": "같은 이름과 사용자의 이전 항목이 연락 닿지 않음 상태이며, 아직 프로젝트가 그곳에서 실행됩니다.",
   "settingsDevicesCarryFailed": "작업을 이어갈 수 없었습니다. 다시 시도하세요.",
@@ -643,18 +643,18 @@
   "settingsDevicesRemoveOnceUpdated": "업데이트되면 제거",
   "settingsDevicesRemoveOtherFirstmate": "{device}을(를) 제거할까요? 지금은 다른 일등항해사의 작업을 실행하고 있어요.",
   "settingsDevicesRemoveRunsAfter": {
-    "other": "이후 {projects}은(는) 이 컴퓨터에서 실행돼요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "이후 {projects}은(는) 이 컴퓨터에서 실행돼요."
   },
   "settingsDevicesRemoveStaysThere": "병합되지 않은 작업은 그곳에 남아요. 다른 일등항해사 쪽에서는 아무것도 바뀌지 않아요.",
   "settingsDevicesRemoveStaysThereOn": "{projects}의 병합되지 않은 작업은 그곳에 남아요. 다른 일등항해사 쪽에서는 아무것도 바뀌지 않아요.",
   "settingsDevicesRemoveTasksStop": {
-    "other": "작업 {count}개가 중지돼요. 그다음 Infinitary가 그곳에 설정한 것을 로그인 정보와 함께 제거해요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개가 중지돼요. 그다음 Infinitary가 그곳에 설정한 것을 로그인 정보와 함께 제거해요."
   },
   "settingsDevicesRemoveTasksStopOn": {
-    "other": "{projects}의 작업 {count}개가 중지돼요. 그다음 Infinitary가 그곳에 설정한 것을 로그인 정보와 함께 제거해요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{projects}의 작업 {count}개가 중지돼요. 그다음 Infinitary가 그곳에 설정한 것을 로그인 정보와 함께 제거해요."
   },
   "settingsDevicesRemoveUpdateIt": "병합되지 않은 작업이 아직 그곳에 있어요. 업데이트하면 {device}이(가) 제거되기 전에 작업이 이 컴퓨터로 옮겨져요.",
   "settingsDevicesRemoveUpdateItOn": "{projects}의 병합되지 않은 작업이 아직 그곳에 있어요. 업데이트하면 {device}이(가) 제거되기 전에 작업이 이 컴퓨터로 옮겨져요.",
@@ -713,8 +713,8 @@
   "settingsDevicesStandbyAway": "{time} 기준 사본",
   "settingsDevicesStandbyAwayNone": "아직 사본 없음",
   "settingsDevicesStandbyCatchingUp": {
-    "other": "사본 따라잡는 중 · 변경 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "사본 따라잡는 중 · 변경 {count}개"
   },
   "settingsDevicesStandbyClose": "닫기",
   "settingsDevicesStandbyCopying": "일등항해사의 전체 사본을 만드는 중",
@@ -762,12 +762,12 @@
   "settingsDevicesTakeoverAddress": "인수용으로 마지막 보고된 주소",
   "settingsDevicesTakesWorkOnly": "작업만 맡음",
   "settingsDevicesTasks": {
-    "other": "작업 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개"
   },
   "settingsDevicesTasksWait": {
-    "other": "작업 {count}개가 돌아올 때까지 기다려요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개가 돌아올 때까지 기다려요."
   },
   "settingsDevicesThisComputerAlone": "이 컴퓨터",
   "settingsDevicesThisComputerAloneDetail": "{name}이(가) 응답하면 다른 기기가 표시돼요.",
@@ -778,8 +778,8 @@
   "settingsDevicesUpdateFailed": "그곳의 Infinitary를 업데이트할 수 없어요.",
   "settingsDevicesVersionMark": "Infinitary {version}",
   "settingsDevicesWayCount": {
-    "other": "컴퓨터 {count}대",
-    "plural": "count"
+    "plural": "count",
+    "other": "컴퓨터 {count}대"
   },
   "settingsDevicesWaysCopyCommand": "명령 복사",
   "settingsDevicesWaysCopyLink": "링크 복사",
@@ -890,12 +890,12 @@
   "settingsGeneralKeptFilesDescription": "선원의 증거, 임시 폴더, 초안이에요. 각 작업이 끝난 때부터 세요. 더 긴 기간을 고르면 작업 기록과 따로 보관한 작업 파일 폴더로 옮겨요. 이미 삭제된 파일은 되돌릴 수 없어요.",
   "settingsGeneralKeptFilesForever": "직접 지울 때까지",
   "settingsGeneralKeptFilesHeld": {
-    "other": "지금 보관 중: 작업 {count}개에서 {size}.",
-    "plural": "count"
+    "plural": "count",
+    "other": "지금 보관 중: 작업 {count}개에서 {size}."
   },
   "settingsGeneralKeptFilesHeldOn": {
-    "other": "{computer}: 작업 {count}개에서 {size}.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{computer}: 작업 {count}개에서 {size}."
   },
   "settingsGeneralKeptFilesKeep": "보관하기",
   "settingsGeneralKeptFilesLength": "작업 파일을 보관할 기간",
@@ -905,8 +905,8 @@
   "settingsGeneralKeptFilesRemoveQuestion": "보관한 작업 파일을 모두 완전히 삭제할까요?",
   "settingsGeneralKeptFilesShorterConfirm": "삭제하고 저장",
   "settingsGeneralKeptFilesShorterQuestion": {
-    "other": "{length}(으)로 바꾸면 작업 {count}개의 보관 파일을 지금 완전히 삭제해요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{length}(으)로 바꾸면 작업 {count}개의 보관 파일을 지금 완전히 삭제해요."
   },
   "settingsGeneralKeptFilesWeek": "1주",
   "settingsGeneralKeptFilesYear": "1년",
@@ -934,8 +934,8 @@
   "settingsGeneralResetKeeps": "내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요. 작업만 지우려면 작업 데이터 완전 삭제를 사용하세요.",
   "settingsGeneralResetKeptFiles": "끝난 작업의 보관한 작업 파일({size})도 함께 삭제돼요.",
   "settingsGeneralResetOpenTasks": {
-    "other": "진행 중인 작업 {count}개가 멈춰요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "진행 중인 작업 {count}개가 멈춰요."
   },
   "settingsGeneralResetQuestion": "이 컴퓨터의 Infinitary를 재설정할까요?",
   "settingsGeneralResetQuestionBoth": "{home}와 이 컴퓨터의 Infinitary를 재설정할까요?",
@@ -946,15 +946,15 @@
   "settingsGeneralStartAtLogin": "로그인 시 시작",
   "settingsGeneralStartAtLoginDescription": "로그인하면 Infinitary를 실행해요.",
   "settingsGeneralTasksPurged": {
-    "other": "작업 {count}개를 완전히 삭제했어요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개를 완전히 삭제했어요."
   },
   "settingsGeneralYourPanels": "내 패널",
   "settingsGeneralYourPanelsOn": "일등항해사가 만들어 준 패널과 직접 추가한 패널이에요. 끄면 다시 켤 때까지 모두 내려가요.",
   "settingsGeneralYourPanelsSafeMode": "앱이 시작 직후 두 번 닫혀서 꺼졌어요. 준비되면 다시 켜세요.",
   "settingsIntegrationsActionCount": {
-    "other": "동작 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "동작 {count}개"
   },
   "settingsIntegrationsActionsLabel": "{name} 동작",
   "settingsIntegrationsAs": "{account} 계정으로",
@@ -1190,7 +1190,11 @@
   "settingsPanelsTop": "위",
   "settingsPanelsWaitsForKnowledge": "지식이 생기면 나타나요",
   "settingsPanelsWaitsForRule": "규칙을 저장하면 나타나요",
+  "settingsPersonalResourcesDoneOff": "전역 지침과 스킬 꺼짐",
+  "settingsPersonalResourcesDoneOn": "전역 지침과 스킬 켜짐",
   "settingsPersonalResourcesPolicyRefused": "조직의 정책이 이 컴퓨터에서 전역 지침과 스킬을 꺼서, 꺼진 채로 있어요.",
+  "settingsPersonalSkillNotOffered": "{name} 스킬을 선원에게 제공하지 않아요",
+  "settingsPersonalSkillOffered": "{name} 스킬을 선원에게 제공해요",
   "settingsPersonalSkillsEmpty": "개인 스킬이 없어요. 스킬 폴더나 에이전트 플러그인에 있는 스킬이 여기에 나타나요.",
   "settingsPersonalSkillsFolders": "스킬 폴더",
   "settingsPersonalSkillsLabel": "선원에게 제공할 스킬",
@@ -1204,8 +1208,8 @@
   "settingsPhoneNoAutomations": "아직 자동화가 없어요. {home}에서 만들거나, 일등항해사에게 무엇을 언제 실행할지 말해 주세요.",
   "settingsPhoneNoProjects": "아직 프로젝트가 없어요. {home}의 설정 → 프로젝트에서 추가하세요.",
   "settingsPhonePauseAllAsk": {
-    "other": "실행되는 자동화 {count}개를 일시 정지할까요?",
-    "plural": "count"
+    "plural": "count",
+    "other": "실행되는 자동화 {count}개를 일시 정지할까요?"
   },
   "settingsPhoneProjectsThere": "프로젝트를 추가하거나 제거하거나 폴더를 바꾸려면 {home}에서 설정 → 프로젝트를 여세요.",
   "settingsPhoneRunbooksLead": "일등항해사와 선원들이 따르는 안내예요. 하나를 끄면 그 안내 없이 일해요.",
@@ -1316,17 +1320,17 @@
   "settingsProjectsBatchGapPaused": "{time}에 새 일괄 끌어오기 요청을 일시 정지했어요. 일괄 끌어오기 요청 패널에서 시작하거나 재개할 수 있어요.",
   "settingsProjectsBatchHeld": "일괄 끌어오기 요청 보류됨",
   "settingsProjectsBatchHeldChecks": {
-    "other": "{since}부터 보류 중: 검사({checks})가 실패해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since}부터 보류 중: 검사({checks})가 실패해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요."
   },
   "settingsProjectsBatchHeldChecksUnnamed": {
-    "other": "{since}부터 보류 중: 검사가 실패해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since}부터 보류 중: 검사가 실패해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요."
   },
   "settingsProjectsBatchHeldNoWay": "{since}부터 보류 중: 이 프로젝트는 변경마다 커밋 하나를 유지하는 병합을 허용하지 않아요. 프로젝트가 있는 곳에서 리베이스 병합이나 병합 커밋을 허용한 다음 다시 시도하세요.",
   "settingsProjectsBatchHeldNotCarried": {
-    "other": "{since}부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{since}부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 {count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요."
   },
   "settingsProjectsBatchHeldRefused": "{since}부터 보류 중: 프로젝트가 있는 곳에서 병합을 거부했어요: {detail}",
   "settingsProjectsBatchHeldRules": "{since}부터 보류 중: 검사는 통과했지만, 필수 검토 같은 프로젝트가 있는 곳의 규칙이 막고 있어요. 그 규칙이 허용하면 저절로 병합돼요.",
@@ -1368,8 +1372,8 @@
   "settingsProjectsBatchReviewFix": "수정 검토",
   "settingsProjectsBatchSendBack": "이유와 함께 돌려보내기",
   "settingsProjectsBatchSentBack": {
-    "other": "변경 {count}개를 돌려보냈어요. 나머지는 다시 묶어요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "변경 {count}개를 돌려보냈어요. 나머지는 다시 묶어요."
   },
   "settingsProjectsBatchTryAgain": "다시 시도",
   "settingsProjectsBatchTryAgainEffect": "다시 시도하면 배치를 다시 묶고 모든 검사를 처음부터 다시 실행합니다.",
@@ -1389,8 +1393,8 @@
   "settingsProjectsCostOwn": "직접 정한 금액",
   "settingsProjectsCostTitle": "비용 한도",
   "settingsProjectsCount": {
-    "other": "프로젝트 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "프로젝트 {count}개"
   },
   "settingsProjectsDecisionCards": "결정 카드",
   "settingsProjectsDecisionCardsAsk": "나에게 묻기",
@@ -1450,8 +1454,8 @@
   "settingsProjectsRemoving": "제거 중...",
   "settingsProjectsRepositoriesLabel": "저장소",
   "settingsProjectsRepositoryCount": {
-    "other": "저장소 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "저장소 {count}개"
   },
   "settingsProjectsRequireChecks": "끌어오기 요청 검사 요구",
   "settingsProjectsRequireChecksFound": "{date}부터 꺼짐. {task}의 선원이 검사가 없음을 확인했어요.",
@@ -1484,12 +1488,12 @@
   "settingsProjectsTagsCheck": "기존 작업 확인",
   "settingsProjectsTagsCheckAll": "모든 작업",
   "settingsProjectsTagsCheckCost": {
-    "other": "요청 {count}개(작업마다 1개), {answerer}이(가) 답합니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "요청 {count}개(작업마다 1개), {answerer}이(가) 답합니다."
   },
   "settingsProjectsTagsCheckCostOwn": {
-    "other": "요청 {count}개(작업마다 1개), 내 모델이 답합니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "요청 {count}개(작업마다 1개), 내 모델이 답합니다."
   },
   "settingsProjectsTagsCheckElsewhere": "{project}의 작업을 확인하는 중입니다. 이 프로젝트를 확인하려면 중지하거나 끝날 때까지 기다리세요.",
   "settingsProjectsTagsCheckNamed": "기존 작업에서 {name} 확인",
@@ -1497,8 +1501,8 @@
   "settingsProjectsTagsCheckNotNow": "나중에",
   "settingsProjectsTagsCheckOpen": "열린 작업",
   "settingsProjectsTagsCheckProgress": {
-    "other": "작업 {total}개 중 {done}개 확인함",
-    "plural": "total"
+    "plural": "total",
+    "other": "작업 {total}개 중 {done}개 확인함"
   },
   "settingsProjectsTagsCheckReach": "대상 작업",
   "settingsProjectsTagsCheckStart": "시작",
@@ -1517,8 +1521,8 @@
   "settingsProjectsTagsRemove": "제거",
   "settingsProjectsTagsRemoveNamed": "{name} 제거",
   "settingsProjectsTagsRemoveQuestion": {
-    "other": "{name}을(를) 제거할까요? 이 태그가 붙은 작업 {count}개에서 빠져요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{name}을(를) 제거할까요? 이 태그가 붙은 작업 {count}개에서 빠져요."
   },
   "settingsProjectsTagsRemoveQuestionNone": "{name}을(를) 제거할까요? 이 태그가 붙은 작업은 없어요.",
   "settingsProjectsTagsSave": "저장",
@@ -1531,8 +1535,8 @@
   "settingsProjectsTagsSuggestUnknown": "이 프로젝트가 더 이상 없어 아무것도 보내지 않았어요.",
   "settingsProjectsTagsSuggestWords": "{project}의 태그를 제안해 줘",
   "settingsProjectsTagsTasks": {
-    "other": "작업 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "작업 {count}개"
   },
   "settingsProjectsTasksLabel": "작업",
   "settingsProjectsWorkingBranch": "작업 브랜치",
@@ -1827,18 +1831,18 @@
   "settingsSpendAddPrices": "가격 추가",
   "settingsSpendModelNoPrice": "{model}에 가격이 없습니다",
   "settingsSpendModelsNoPrice": {
-    "other": "모델 {count}개에 가격이 없습니다",
-    "plural": "count"
+    "plural": "count",
+    "other": "모델 {count}개에 가격이 없습니다"
   },
   "settingsSpendMonth": "이번 달 약 {amount}(추정)",
   "settingsSpendNoCounts": {
-    "other": "응답 {count}개가 토큰 수를 알리지 않았습니다",
-    "plural": "count"
+    "plural": "count",
+    "other": "응답 {count}개가 토큰 수를 알리지 않았습니다"
   },
   "settingsSpendNoEstimate": "이번 달 추정치 없음",
   "settingsSpendNoPrice": {
-    "other": "응답 {count}개에 가격이 없었습니다",
-    "plural": "count"
+    "plural": "count",
+    "other": "응답 {count}개에 가격이 없었습니다"
   },
   "settingsSpendNothing": "이번 달 기록 없음",
   "settingsSteppedDownKept": "이 Mac은 그 기간의 자기 기록을 따로 보관하고, 다시 열지 않아요.",
@@ -1961,8 +1965,8 @@
   "settingsSubscriptionsRetrying": "다시 시도 중...",
   "settingsSubscriptionsRowActions": "{account} 동작",
   "settingsSubscriptionsSavedResets": {
-    "other": "저장된 재설정 {count}개 · {site}에서 사용",
-    "plural": "count"
+    "plural": "count",
+    "other": "저장된 재설정 {count}개 · {site}에서 사용"
   },
   "settingsSubscriptionsSentThrough": "{host}을(를) 거쳐 전송",
   "settingsSubscriptionsSignIn": "로그인",
@@ -1980,8 +1984,8 @@
   "settingsSubscriptionsUseOnAll": "모든 프로젝트",
   "settingsSubscriptionsUseOnCancel": "취소",
   "settingsSubscriptionsUseOnCount": {
-    "other": "프로젝트 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "프로젝트 {count}개"
   },
   "settingsSubscriptionsUseOnLegend": "{account} 사용 범위",
   "settingsSubscriptionsUseOnNone": "프로젝트를 하나 이상 고르세요",
@@ -2092,29 +2096,29 @@
   "settingsUsageCostMedian": "중앙값",
   "settingsUsageCostMiddleHalf": "가운데 절반",
   "settingsUsageCostMissingTokens": {
-    "other": "토큰을 보고하지 않은 작업 {count}개는 제외되었습니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "토큰을 보고하지 않은 작업 {count}개는 제외되었습니다."
   },
   "settingsUsageCostMissingUsd": {
-    "other": "추정치가 없는 작업 {count}개는 제외되었습니다.",
-    "plural": "count"
+    "plural": "count",
+    "other": "추정치가 없는 작업 {count}개는 제외되었습니다."
   },
   "settingsUsageCostNow": "현재 중앙값",
   "settingsUsageCostNowNote": {
-    "other": "최근 {days}일 동안 작업 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "최근 {days}일 동안 작업 {count}개"
   },
   "settingsUsageCostPicked": {
-    "other": "{count}개 선택됨",
-    "plural": "count"
+    "plural": "count",
+    "other": "{count}개 선택됨"
   },
   "settingsUsageCostPoint": {
-    "other": "{when}: 중앙값 {median}, 가운데 절반 {low} – {high}, 작업 {count}개",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}: 중앙값 {median}, 가운데 절반 {low} – {high}, 작업 {count}개"
   },
   "settingsUsageCostPointTooFew": {
-    "other": "{when}: 작업 {count}개, 중앙값을 내기에 너무 적습니다(최소 {least}개)",
-    "plural": "count"
+    "plural": "count",
+    "other": "{when}: 작업 {count}개, 중앙값을 내기에 너무 적습니다(최소 {least}개)"
   },
   "settingsUsageCostProjects": "프로젝트",
   "settingsUsageCostRange": "{low} – {high}",
@@ -2293,12 +2297,12 @@
   "settingsUsageWrappedReading": "숫자를 읽는 중…",
   "settingsUsageWrappedReset": "숫자 초기화",
   "settingsUsageWrappedRoom": {
-    "other": "{look}에는 숫자 {count}개가 들어가요. 이미지에서 숫자를 누르면 바꿀 수 있어요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}에는 숫자 {count}개가 들어가요. 이미지에서 숫자를 누르면 바꿀 수 있어요."
   },
   "settingsUsageWrappedRoomOrbit": {
-    "other": "{look}에는 숫자 {count}개가 들어가고, 최대 동시 선원이 항상 맨 앞에 와요. 이미지에서 숫자를 누르면 바꿀 수 있어요.",
-    "plural": "count"
+    "plural": "count",
+    "other": "{look}에는 숫자 {count}개가 들어가고, 최대 동시 선원이 항상 맨 앞에 와요. 이미지에서 숫자를 누르면 바꿀 수 있어요."
   },
   "settingsUsageWrappedSave": "이미지 저장…",
   "settingsUsageWrappedSaveFailed": "이미지를 저장할 수 없어요. 다시 시도하세요.",
@@ -2360,9 +2364,5 @@
   "settingsWebsiteSignInsSavedToday": "오늘 로그인함",
   "settingsWebsiteSignInsSavedYesterday": "어제 로그인함",
   "settingsWebsiteSignInsStorage": "이 로그인은 보호된 저장소가 아니라 그 컴퓨터의 브라우저 프로필에 보관됩니다.",
-  "settingsWebsiteSignInsUnreachable": "지금은 {computer}에 사이트 목록을 물어볼 수 없었어요.",
-  "settingsPersonalSkillOffered": "{name} 스킬을 선원에게 제공해요",
-  "settingsPersonalSkillNotOffered": "{name} 스킬을 선원에게 제공하지 않아요",
-  "settingsPersonalResourcesDoneOn": "전역 지침과 스킬 켜짐",
-  "settingsPersonalResourcesDoneOff": "전역 지침과 스킬 꺼짐"
+  "settingsWebsiteSignInsUnreachable": "지금은 {computer}에 사이트 목록을 물어볼 수 없었어요."
 }

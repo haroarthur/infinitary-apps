@@ -12,12 +12,13 @@ An administrator's `disablePersonalResources` key turns the switch off and read-
 Under that switch, Settings → Intelligence lists every skill the reader would offer, one row and one switch each, with a plugin's skills under the plugin's name; on means crewmates are offered it, and every skill starts on.
 The list is one Tab stop: the arrows, Home and End move between rows and Space switches the one with focus.
 SettingsStore keeps the turned-off skills under `personal-skills-hidden`, each as a skill folder's name or a plugin's id and the skill's name joined by a slash (`personalSkillKey`, `src/shared/personalSkills.ts`); absent or empty offers every skill.
-The `personal-skill` action lets the first mate change one when asked, through the `inf:settings:personal-skills:get` and `:set` channels, which read every skill offered with the main switch on, whatever is turned off.
+The `personal-skill` action lets the first mate change one when asked, through the `inf:settings:personal-skills:get` and `:set` channels, which read every skill the main switch would offer, whatever is turned off.
+The home's administrator policy still applies: personal resources turned off by policy cannot be listed or changed here, and a lock on plugin skills leaves them out of the list and refuses changes to them.
 The reader leaves a turned-off skill out where it leaves out `infinitary-axi`, before the 256 cap, and takes the list as an argument, as it takes the project's skill names.
 A session carries the list it opened with (`personalSkillsHidden` on its spec), and Pi, Claude's open, Claude's reopen check and Antigravity all read it through `hiddenPersonalSkills`, so the reopen digest compares the same skills.
 A turned-off skill keeps holding its name, so a plugin's or a later plugin's skill it shadows stays out too, as the Settings list, which is built with nothing turned off, shows it.
 The set kept for other computers leaves a turned-off skill out, so its files are never staged or sent, and the set's version changes; the existing triggers send it once to each computer.
-The open order still carries only the `personalResources` boolean.
+The open order still carries `personalResources` as a boolean; the selection adds nothing to the order.
 A change applies from the next crewmate session; a running one keeps its list, and a reopened Claude conversation renews through the seam below.
 
 ## The home's files
@@ -113,6 +114,7 @@ Its first prompt says why and points the crewmate at its task's record and earli
 
 `personalResources.test.ts` covers discovery order, missing files, links, size caps, project name precedence and digest changes in disposable homes.
 It also covers a turned-off folder skill and plugin skill, before the cap and in the digest.
+`settingsChannels.test.ts` checks that a per-skill request cannot override an administrator's lock on personal resources or plugin skills.
 It also covers plugins in disposable homes with a version 2 install record and a stand-in settings reader: on, off, unset with each default, blocked by the organization, an update's new folder with an unchanged digest, a plugin folder under `~/.claude/skills` and name precedence (`tests/helpers/claudePluginHome.ts` lays a plugin out as claude-security is).
 The Pi coding resource tests and Claude boxed-client integration tests inspect actual provider requests and skill loading, with personal hooks, environment and MCP kept out.
 They also serve a turned-on plugin read through the real settings reader: Pi lists its skill by its bare name with its folder named, and the boxed Claude client lists `<plugin>:<skill>`, loads it with `${CLAUDE_PLUGIN_ROOT}` naming a script that exists, and runs none of the plugin's hooks or MCP servers.
