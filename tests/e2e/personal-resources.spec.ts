@@ -3,9 +3,8 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { PERSONAL_RESOURCES_WORDS } from "../../src/renderer/src/settings/subscriptionsWords";
-import { installClaudePlugin } from "../helpers/claudePluginHome";
 import { scratchDir } from "../helpers/scratchDirs";
-import { personalResourcesHome } from "./homeFixtures";
+import { personalResourcesHome, personalResourcesWithPluginHome } from "./homeFixtures";
 import { launchApp } from "./launch";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { regionShot } from "./pictures";
@@ -182,19 +181,13 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
 test("an open skill list follows both administrator locks and restores the saved choices", async () => {
   const policyDir = scratchDir("infinitary-skill-policy-");
   const policyFile = join(policyDir, "managed-policy.json");
-  const plugin = { name: "meeting-notes", plugin: "meeting-notes@claude-plugins-official" };
+  const installed = { name: "meeting-notes", marketplace: "claude-plugins-official" };
+  const plugin = { name: installed.name, plugin: `${installed.name}@${installed.marketplace}` };
   const pluginKey = `${plugin.plugin}/${plugin.name}`;
   const { app, page, close } = await launchApp({
     env: { INFINITARY_MANAGED_POLICY_DIR: policyDir },
     withMockProvider: true,
-    prepareHome: (home) => {
-      personalResourcesHome(PERSONAL_MARKER, SKILL_NAME)(home);
-      installClaudePlugin(home, { name: plugin.name });
-      writeFileSync(
-        join(home, ".claude", "settings.json"),
-        JSON.stringify({ enabledPlugins: { [plugin.plugin]: true } }),
-      );
-    },
+    prepareHome: personalResourcesWithPluginHome(PERSONAL_MARKER, SKILL_NAME, installed),
   });
   try {
     await page.evaluate(() => window.infinitary.settings.setPersonalResources(true));

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { plantProgram } from "../../src/core/loginShellStub";
+import { installClaudePlugin } from "../helpers/claudePluginHome";
 
 /**
  * INF-2394 measure 4: external home inputs have one layout owner, not inline launch callbacks.
@@ -102,5 +103,23 @@ export function personalResourcesHome(
         `---\nname: ${name}\ndescription: Local rivet guidance.\n---\nCount rivets locally.\n`,
       );
     }
+  };
+}
+
+/** An enabled user plugin, without account credentials.
+ * @journey-area src/core/claude/claudePlugins.ts
+ */
+export function personalResourcesWithPluginHome(
+  marker: string,
+  skillName: string,
+  plugin: { name: string; marketplace: string },
+): (homeDir: string) => void {
+  return (homeDir) => {
+    personalResourcesHome(marker, skillName)(homeDir);
+    const { id } = installClaudePlugin(homeDir, plugin);
+    writeFileSync(
+      join(homeDir, ".claude", "settings.json"),
+      JSON.stringify({ enabledPlugins: { [id]: true } }),
+    );
   };
 }
