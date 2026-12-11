@@ -72,6 +72,8 @@ export function summaryLine(summary: readonly PanelSummaryPart[]): PanelSummaryL
 
 export type RailSaid = {
   summary: PanelSummaryPart[] | null;
+  /** The window selection Activity answered. */
+  summaryVisit?: number;
   /** Whether a panel whose own code decides is on its rail; undefined until it says. */
   shown: boolean | undefined;
   /** Off its rail, why, in its own words; null when it said none. */
@@ -109,14 +111,14 @@ export const panelRail = {
     return said.get(panel) ?? NOTHING_SAID;
   },
   /** What the panel holds, checked like any input from a panel. */
-  summarize(panel: string, parts: unknown): void {
+  summarize(panel: string, parts: unknown, summaryVisit?: number): void {
     const parsed = summarySchema.safeParse(parts);
     if (!parsed.success) {
       throw new Error(
         `rail.summarize: at most ${PANEL_SUMMARY_PARTS_MAX} parts of at most ${PANEL_SUMMARY_TEXT_MAX} characters, one of them may be a line of at most ${PANEL_SUMMARY_LINE_MAX}, or null`,
       );
     }
-    write(panel, { summary: parsed.data });
+    write(panel, { summary: parsed.data, summaryVisit });
   },
   /**
    * Shows or hides a panel whose own code decides, and off its rail, why;

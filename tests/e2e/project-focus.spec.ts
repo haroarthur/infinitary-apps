@@ -26,9 +26,11 @@ import { promptInput } from "./prompt";
 import { latestServedTurn, servedContext } from "./providerRequest";
 import {
   activityFrame,
+  dockFrameElement,
   dockSummary,
   dockSummaryLine,
   dockSummaryParts,
+  dockTitle,
   expandDock,
   nowFrame,
 } from "./rails";
@@ -126,7 +128,7 @@ function repo(dir: string): string {
 
 function seed(
   userDataDir: string,
-  projects: readonly (typeof PROJECTS)[number][] = PROJECTS,
+  projects: readonly { repoId: string; name: string; key: string }[] = PROJECTS,
 ): void {
   const db = openDatabase(userDataDir);
   const now = Date.now();
@@ -340,36 +342,132 @@ test("the top bar's pill focuses the window on one project by keys, keeps it acr
   }
 });
 
-test("collapsed Activity drops the previous project's line when the project changes", async () => {
+test("collapsed Activity holds its line until the current project answers, then cuts without motion", async () => {
   const userDataDir = scratchDir("infinitary-project-focus-header-");
-  seed(userDataDir);
-  const { page, close } = await launchApp({ userDataDir, withMockProvider: true });
+  seed(userDataDir, [{ repoId: "repo-doc", name: "harbour-docs", key: "DOC" }, ...PROJECTS]);
+  const { app, page, close } = await launchApp({ userDataDir, withMockProvider: true });
   try {
-    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-1 /);
-    await pill(page).click();
-    // PR #795: a line from the old project is wrong even while the picker is closing.
-    const headers = await option(page, "INF").evaluate((choice) => {
-      const header = document.querySelector('[data-side-panel="activity"] header');
-      (choice as HTMLButtonElement).click();
-      return new Promise<string[]>((resolve) => {
-        const shown: string[] = [];
-        const start = performance.now();
-        const sample = () => {
-          const closed = document.querySelector("[data-project-focus-pill]");
-          if (
-            choice.getAttribute("aria-checked") === "true" ||
-            closed?.hasAttribute("data-pf-focused")
-          )
-            shown.push(header?.textContent ?? "");
-          if ((closed && shown.at(-1)?.includes("INF-")) || performance.now() - start > 2_000)
-            resolve(shown);
-          else requestAnimationFrame(sample);
-        };
-        requestAnimationFrame(sample);
-      });
+    // Register before the host's frame listener so the test can deliver real replies out of order.
+    await page.addInitScript(() => {
+      const tap = {
+        frame: null as Window | null,
+        hold: "",
+        messages: new Map<string, MessageEvent>(),
+      };
+      Object.assign(window, { activityReplyTap: tap });
+      window.addEventListener(
+        "message",
+        (event) => {
+          if (event.source !== tap.frame || !/^rail\.summarize(:|$)/.test(event.data?.action))
+            return;
+          const part = event.data.value?.[0];
+          if (!tap.hold || !(part?.lead?.startsWith(tap.hold) || part?.text === tap.hold)) return;
+          event.stopImmediatePropagation();
+          if (!tap.messages.has(tap.hold)) tap.messages.set(tap.hold, event);
+        },
+        true,
+      );
     });
-    expect(headers.at(-1)).toContain("INF-");
-    expect(headers.join("\n")).not.toMatch(/LAB-1|WEB-1/);
+    await page.reload();
+    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-1 /);
+    const header = await dockFrameElement(page, "activity").evaluateHandle((frame, title) => {
+      const tap = (
+        window as unknown as {
+          activityReplyTap: {
+            frame: Window | null;
+            hold: string;
+            messages: Map<string, MessageEvent>;
+          };
+        }
+      ).activityReplyTap;
+      tap.frame = (frame as HTMLIFrameElement).contentWindow;
+      const chrome = frame.closest("[data-side-panel]")?.querySelector("header");
+      const paint = () => {
+        const line = chrome?.querySelector("[data-panel-summary-line]");
+        return {
+          words: line?.getAttribute("aria-description") ?? null,
+          rising: line?.getAnimations().some((motion) => motion.playState === "running") === true,
+          leaving: Boolean(chrome?.querySelector("[data-panel-summary-line-leaving]")),
+          quiet: chrome?.querySelector("[data-panel-summary-part]")?.textContent === "quiet",
+          title: [...(chrome?.children ?? [])].some((child) => child.textContent === title),
+        };
+      };
+      return {
+        paint,
+        hold: (key: string) => {
+          tap.hold = key;
+        },
+        heard: (key: string) => tap.messages.has(key),
+        firstPaintWith: (words: string) =>
+          new Promise<ReturnType<typeof paint>>((resolve) => {
+            const sample = () => {
+              const shown = paint();
+              if (shown.words?.includes(words)) resolve(shown);
+              else requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          }),
+        deliver: (key: string) => {
+          const event = tap.messages.get(key);
+          if (!event) throw new Error(`Activity has not answered for ${key}`);
+          tap.messages.delete(key);
+          if (tap.hold === key) tap.hold = "";
+          window.dispatchEvent(
+            new MessageEvent("message", {
+              source: event.source,
+              origin: event.origin,
+              data: event.data,
+            }),
+          );
+          return new Promise<ReturnType<typeof paint>>((resolve) =>
+            requestAnimationFrame(() => resolve(paint())),
+          );
+        },
+      };
+    }, dockTitle("activity"));
+    const pick = async (project: string, reply: string) => {
+      await header.evaluate((value, key) => value.hold(key), reply);
+      await pressWindowKey(app, "p", ["meta", "shift"]);
+      await option(page, project).click();
+      await expect.poll(() => header.evaluate((value, key) => value.heard(key), reply)).toBe(true);
+    };
+    const deliver = (key: string) => header.evaluate((value, reply) => value.deliver(reply), key);
+    const old = await header.evaluate(({ paint }) => paint());
+
+    // PR #795: even a late quiet answer must not replace the line held for the next selection.
+    await pick("DOC", "quiet");
+    await pick("INF", "INF-");
+    const pending = await header.evaluate(({ paint }) => paint());
+    const crossed = await deliver("quiet");
+    const focused = await deliver("INF-");
+    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^INF-/);
+
+    await pick("all", "LAB-");
+    const all = await deliver("LAB-");
+    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-/);
+    await pick("DOC", "quiet");
+    const quiet = await deliver("quiet");
+    await expect.poll(() => dockSummaryParts(page, "activity")).toEqual(["quiet"]);
+
+    await pick("INF", "INF-");
+    await deliver("INF-");
+    const next = "Check the release notes before the alpha";
+    const firstNewsPaint = header.evaluate((value, words) => value.firstPaintWith(words), next);
+    await promptInput(page).fill(next);
+    await pressKey(promptInput(page), "Enter");
+    const news = await firstNewsPaint;
+
+    await test.info().attach("Activity header on the first paint of each reply", {
+      contentType: "application/json",
+      body: JSON.stringify({ old, pending, crossed, focused, all, quiet, news }, null, 2),
+    });
+    expect(pending).toEqual(old);
+    expect(crossed).toEqual(old);
+    const still = { rising: false, leaving: false };
+    expect(focused).toMatchObject({ words: expect.stringMatching(/^INF-/), ...still });
+    expect(all).toEqual(old);
+    expect(quiet).toEqual({ words: null, ...still, quiet: true, title: true });
+    expect(news).toMatchObject({ words: expect.stringContaining(next), rising: true });
   } finally {
     await close();
   }

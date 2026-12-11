@@ -4,8 +4,8 @@
       "id": "activity-header-under-focus",
       "kind": "fix",
       "area": "projects",
-      "title": "Activity stops showing the old project when you switch",
-      "body": "When you switch projects, collapsed Activity hides the old project's update instead of briefly showing it under the new project.",
+      "title": "Activity updates without a slide when you switch projects",
+      "body": "When you switch projects, collapsed Activity shows the new project's update as soon as it's ready, without waiting for the previous update to slide away.",
       "noPicture": "Only the transition changes, not the settled header.",
       "noDocsSite": "The Projects page already says Activity shows only the current project's updates.",
       "provenance": { "origin": "change" }

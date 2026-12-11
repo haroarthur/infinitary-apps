@@ -1,17 +1,19 @@
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import type { PanelSummaryLine } from "@shared/personal/contracts";
 import type { FrameTheme } from "@shared/plugins/frameDocument";
 import type { RailSide } from "@shared/plugins/manifest";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { useProjectFocus } from "../app/projectFocus";
+import { projectFocus, useProjectFocus } from "../app/projectFocus";
 import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY } from "../app/promptFoot";
 import { RowMenu } from "../design/core/RowMenu";
 import { focusWithRing } from "../design/focus";
@@ -56,8 +58,7 @@ export function Rail({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const layout = useRailLayout();
-  const { focus, pills } = useProjectFocus();
-  const projectKey = focus === null ? null : pills?.projects.find(({ id }) => id === focus)?.key;
+  const { visit } = useProjectFocus();
   const [, setSaidVersion] = useState(0);
   useEffect(() => panelRail.subscribe(() => setSaidVersion((version) => version + 1)), []);
   // The ladder's folds live in one store, which the window's answer about
@@ -171,7 +172,7 @@ export function Rail({
           key={panel.id}
           panel={panel}
           theme={theme}
-          summaryProjectKey={panel.firstParty && panel.id === "activity" ? projectKey : null}
+          activityVisit={panel.firstParty && panel.id === "activity" ? visit : undefined}
           folded={room.folded.has(panel.id)}
           held={room.held?.has(panel.id) === true}
           overflow={room.hidden.has(panel.id)}
@@ -237,14 +238,14 @@ function focusPanelFrame(id: string): void {
 function PanelMount({
   panel,
   theme,
-  summaryProjectKey,
+  activityVisit,
   folded,
   held,
   overflow,
 }: {
   panel: SidePanelContribution;
   theme: FrameTheme;
-  summaryProjectKey: string | null | undefined;
+  activityVisit: number | undefined;
   folded: boolean;
   held: boolean;
   overflow: boolean;
@@ -274,14 +275,7 @@ function PanelMount({
   const speaks = panel.rail !== undefined;
   const offRail = panel.rail?.decides === true && said.shown !== true;
   const summary = collapsed && speaks ? said.summary : null;
-  // Activity's frame can still have the previous project's summary after the picker changes.
-  const taskKey = summary && summaryLine(summary)?.lead;
-  const compactSummary =
-    summaryProjectKey === null ||
-    !taskKey ||
-    (summaryProjectKey !== undefined && taskKey.startsWith(`${summaryProjectKey}-`))
-      ? summary
-      : null;
+  const pending = activityVisit !== undefined && activityVisit !== said.summaryVisit;
   const toggle = () => {
     setReveal(true);
     if (folded) railStore.expand(panel.id);
@@ -364,16 +358,17 @@ function PanelMount({
       collapsed={collapsed}
       onToggleCollapsed={toggle}
       compact={
-        compactSummary ? (
+        summary ? (
           <SaidSummary
-            key={summaryProjectKey}
-            summary={compactSummary}
+            summary={summary}
+            answerVisit={said.summaryVisit}
+            pending={pending}
             panelTitle={panel.title}
             onOpen={toggle}
           />
         ) : undefined
       }
-      compactReplacesTitle={compactSummary !== null && summaryLine(compactSummary) !== null}
+      compactReplacesTitle={summary !== null && summaryLine(summary) !== null}
       headerTool={
         panel.header?.length ? (
           <PanelHeaderButtons panel={panel} collapsed={collapsed} />
@@ -428,6 +423,9 @@ function TemplatePanelBody({
   );
 }
 
+// A dock moved while Activity is answering keeps the line it painted, not its queued news.
+let paintedActivity: { visit: number; line: PanelSummaryLine } | undefined;
+
 /**
  * What a collapsed panel said it holds (`rail.summarize`), drawn as the
  * app's own chrome: its parts in a row, whole (./SaidParts.tsx), the one
@@ -438,19 +436,46 @@ function TemplatePanelBody({
  */
 function SaidSummary({
   summary,
+  answerVisit,
+  pending,
   panelTitle,
   onOpen,
 }: {
   summary: NonNullable<RailSaid["summary"]>;
+  answerVisit: number | undefined;
+  pending: boolean;
   panelTitle: string;
   onOpen: () => void;
 }) {
   const line = summaryLine(summary);
+  const retained =
+    pending && paintedActivity?.visit === answerVisit ? paintedActivity?.line : undefined;
+  const remember = useCallback(
+    (line: PanelSummaryLine) => {
+      if (!pending && answerVisit !== undefined) paintedActivity = { visit: answerVisit, line };
+    },
+    [pending, answerVisit],
+  );
+  useLayoutEffect(() => {
+    if (answerVisit === undefined) return;
+    return () => {
+      if (panelRail.get("activity").summaryVisit === projectFocus.state().visit)
+        paintedActivity = undefined;
+    };
+  }, [answerVisit]);
   const parts = summary.flatMap((part) => ("text" in part ? [part] : []));
   if (!line) return <SaidParts parts={parts} fit />;
   return (
     <>
-      <SaidLine line={line} panelTitle={panelTitle} onOpen={onOpen} />
+      <SaidLine
+        line={line}
+        retained={retained}
+        held={pending}
+        cut={answerVisit}
+        onShown={answerVisit === undefined ? undefined : remember}
+        panelTitle={panelTitle}
+        onOpen={onOpen}
+      />
       {parts.length > 0 && (
         <SaidParts
           parts={parts}

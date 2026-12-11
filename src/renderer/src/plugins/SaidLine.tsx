@@ -17,7 +17,7 @@ function lineKey(line: PanelSummaryLine): string {
   return `${line.tone ?? ""}|${line.lead ?? ""}|${line.line}`;
 }
 
-type Shown = { line: PanelSummaryLine; gen: number };
+type Shown = { line: PanelSummaryLine; gen: number; rise: boolean };
 
 /**
  * The line a collapsed panel said it holds (`PanelSummaryLine`), in its
@@ -40,14 +40,22 @@ type Shown = { line: PanelSummaryLine; gen: number };
  */
 export function SaidLine({
   line,
+  retained,
+  held = false,
+  cut,
+  onShown,
   panelTitle,
   onOpen,
 }: {
   line: PanelSummaryLine;
+  retained?: PanelSummaryLine | undefined;
+  held?: boolean;
+  cut?: number | undefined;
+  onShown?: ((line: PanelSummaryLine) => void) | undefined;
   panelTitle: string;
   onOpen: () => void;
 }) {
-  const [shown, setShown] = useState<Shown>({ line, gen: 0 });
+  const [shown, setShown] = useState<Shown>({ line: retained ?? line, gen: 0, rise: false });
   const [outgoing, setOutgoing] = useState<Shown | null>(null);
   const queue = useRef<PanelSummaryLine[]>([]);
   const shownRef = useRef(shown);
@@ -60,8 +68,28 @@ export function SaidLine({
   const latest = useRef(line);
   latest.current = line;
   const said = lineKey(line);
+  const lastCut = useRef(cut);
+  useLayoutEffect(() => {
+    const switched = lastCut.current !== cut;
+    lastCut.current = cut;
+    if (!held && !switched) return;
+    window.clearTimeout(pump.current);
+    pump.current = undefined;
+    queue.current = [];
+    setOutgoing(null);
+    const before = shownRef.current;
+    const next = held ? (retained ?? before.line) : line;
+    const newWords = lineKey(next) !== lineKey(before.line);
+    if (newWords) lastShownAt.current = Date.now();
+    if (next === before.line && !before.rise) return;
+    const settled = { line: next, gen: before.gen + Number(newWords), rise: false };
+    shownRef.current = settled;
+    setShown(settled);
+  }, [cut, held, line, retained]);
+  useLayoutEffect(() => onShown?.(shown.line), [onShown, shown.line]);
 
   useEffect(() => {
+    if (held) return;
     const last = queue.current.at(-1) ?? shownRef.current.line;
     if (lineKey(last) === said) return;
     queue.current = [...queue.current, latest.current].slice(-SAID_LINE_QUEUE_KEEP);
@@ -70,7 +98,7 @@ export function SaidLine({
       const upcoming = queue.current.shift();
       if (!upcoming) return;
       const replaced = shownRef.current;
-      const entering = { line: upcoming, gen: replaced.gen + 1 };
+      const entering = { line: upcoming, gen: replaced.gen + 1, rise: true };
       shownRef.current = entering;
       lastShownAt.current = Date.now();
       setOutgoing(replaced);
@@ -81,7 +109,7 @@ export function SaidLine({
       const wait = Math.max(0, lastShownAt.current + SAID_LINE_DWELL_MS - Date.now());
       pump.current = window.setTimeout(next, wait);
     }
-  }, [said]);
+  }, [held, said]);
   useEffect(() => () => window.clearTimeout(pump.current), []);
 
   return (
@@ -98,7 +126,7 @@ export function SaidLine({
       <Row
         key={`in-${shown.gen}`}
         line={shown.line}
-        entering={shown.gen > 0}
+        entering={shown.rise}
         handOff={handOff}
         panelTitle={panelTitle}
         onOpen={onOpen}
@@ -126,8 +154,6 @@ function Row({
   onLeft?: () => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
-  // One move per row, as it mounts: it enters or leaves once.
-  const move = useRef(leaving ? "leave" : entering ? "enter" : null);
   const left = useRef(onLeft);
   // React runs a removed row's cleanup before it takes the row's button out
   // of the page, and the new row's layout effect later in the same commit:
@@ -147,16 +173,15 @@ function Row({
   }, [handOff]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || move.current === null) return;
-    const leave = move.current === "leave";
-    const duration = motionToken(el, leave ? "--dur-fast" : "--dur-med");
+    if (!el || (!entering && !leaving)) return;
+    const duration = motionToken(el, leaving ? "--dur-fast" : "--dur-med");
     if (duration <= 0) {
-      if (leave) left.current?.();
+      if (leaving) left.current?.();
       return;
     }
     const rise = motionToken(el, "--move-stack");
     const motion = el.animate(
-      leave
+      leaving
         ? [
             { opacity: 1, transform: "none" },
             { opacity: 0, transform: `translateY(${-rise / 2}px)` },
@@ -167,13 +192,13 @@ function Row({
           ],
       { duration, easing: motionEase(el), fill: "both" },
     );
-    if (leave)
+    if (leaving)
       motion.finished.then(
         () => left.current?.(),
         () => {},
       );
     return () => motion.cancel();
-  }, []);
+  }, [entering, leaving]);
   const words = line.lead ? `${line.lead} ${line.line}` : line.line;
   const lineFit = useOverflowTitle(leaving || line.feed ? undefined : words);
   const quiet = useRef(false);
