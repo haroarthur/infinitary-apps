@@ -212,8 +212,9 @@ async function pauseRecorder(wakes: boolean): Promise<{
   writeFileSync(wakeFile, kernelWake(Date.now() - 60_000));
   // The first run of a newly written program on a Mac took up to 700 ms in
   // this test, so the watchdog's read of the wake answered after the stall it
-  // marks had already been written.
-  execFileSync(join(standIns, "sysctl"));
+  // marks had already been written. Only a Mac's watchdog runs it.
+  if (process.platform === "darwin")
+    execFileSync(join(standIns, "sysctl"), { env: hostEnv(), timeout: 5_000 });
   await buildRecorder(dir);
   const entry = join(dir, "waking.mjs");
   writeFileSync(
@@ -241,8 +242,9 @@ async function pauseRecorder(wakes: boolean): Promise<{
       const until = cpuMs() + ${WAKING_HOLD_MS};
       while (cpuMs() < until);
       setTimeout(() => {
+        const elapsedMs = performance.now() - startedAt;
         recorder.stop();
-        process.stdout.write(JSON.stringify({ elapsedMs: performance.now() - startedAt }) + "\\n");
+        process.stdout.write(JSON.stringify({ elapsedMs }) + "\\n");
       }, ${WAKING_LINE_MS});
     }, ${WAKING_LINE_MS});`,
   );
