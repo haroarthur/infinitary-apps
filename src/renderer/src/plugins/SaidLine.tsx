@@ -26,18 +26,18 @@ type Shown = { line: PanelSummaryLine; gen: number; rise: boolean };
  * (a dot in its tone, the lead in mono, the words cut with an ellipsis),
  * as a button that opens the panel. Resting the pointer reads it whole.
  *
- * The line it shows on mounting is already there, so it rests; a newer one
+ * The line shown on mounting rests. An ordinary update with new words
  * rises in over `--dur-med` while the one it replaces lifts out over
  * `--dur-fast`. Each holds the header `SAID_LINE_DWELL_MS`, and a burst
  * keeps only its newest `SAID_LINE_QUEUE_KEEP`. Under reduced motion the
- * shared rule zeroes both durations, so every move is a cut.
+ * shared rule zeroes both durations, so every move is a cut. When the
+ * selected project changes, built-in Activity holds the shown line still
+ * until the matching reply replaces or clears it without animation.
  *
- * Each line is a new element, so a line that holds focus hands it to the
- * one replacing it: a person who tabbed to the line keeps their place, and
- * a key pressed on it reaches the newer line, in the same commit that
- * removed the old one. Whether it held focus is read in that commit, as the
- * old line leaves, not when the swap was scheduled: React draws the swap a
- * task later, and a Shift+Tab can land on the old line in between.
+ * A replacement row takes keyboard focus if the old row held it. This
+ * check runs as the old row leaves, not when the swap was scheduled:
+ * React draws the swap a task later, and Shift+Tab can land on the old row
+ * in between.
  */
 export function SaidLine({
   line,
