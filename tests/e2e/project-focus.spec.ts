@@ -15,18 +15,19 @@ import { connectClient } from "../helpers/connectionClient";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedDelivery } from "../helpers/taskDelivery";
 import { emberCrew, waitForFirstmateIdle } from "./crew";
+import { frameSelectorIn } from "./frames";
 import { askFirstmate, conversation, conversationView, yourBubble } from "./lastTurn";
 import { launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import { MOCK_MODEL_ID, MOCK_PROVIDER_ID } from "./mockModels";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
+import { movePanelTo } from "./panelLayout";
 import { heroShot, regionShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { latestServedTurn, servedContext } from "./providerRequest";
 import {
   activityFrame,
-  dockFrameElement,
   dockSummary,
   dockSummaryLine,
   dockSummaryParts,
@@ -345,44 +346,59 @@ test("the top bar's pill focuses the window on one project by keys, keeps it acr
 test("collapsed Activity holds its line until the current project answers, then cuts without motion", async () => {
   const userDataDir = scratchDir("infinitary-project-focus-header-");
   seed(userDataDir, [{ repoId: "repo-doc", name: "harbour-docs", key: "DOC" }, ...PROJECTS]);
+  seedCards(userDataDir);
   const { app, page, close } = await launchApp({ userDataDir, withMockProvider: true });
   try {
     // Register before the host's frame listener so the test can deliver real replies out of order.
-    await page.addInitScript(() => {
+    await page.addInitScript((selector) => {
+      const frame = () => document.querySelector<HTMLIFrameElement>(selector);
       const tap = {
-        frame: null as Window | null,
-        hold: "",
+        hold: null as { key: string; match: string; rail?: string } | null,
         messages: new Map<string, MessageEvent>(),
       };
       Object.assign(window, { activityReplyTap: tap });
       window.addEventListener(
         "message",
         (event) => {
-          if (event.source !== tap.frame || !/^rail\.summarize(:|$)/.test(event.data?.action))
+          const current = frame();
+          const hold = tap.hold;
+          if (
+            !hold ||
+            !current ||
+            event.source !== current.contentWindow ||
+            !/^rail\.summarize(:|$)/.test(event.data?.action) ||
+            (hold.rail && current.closest("[data-rail]")?.getAttribute("data-rail") !== hold.rail)
+          )
             return;
           const part = event.data.value?.[0];
-          if (!tap.hold || !(part?.lead?.startsWith(tap.hold) || part?.text === tap.hold)) return;
+          if (
+            !part ||
+            !(
+              event.data.action === hold.match ||
+              [part.lead, part.line, part.text].some((word) => word?.includes(hold.match))
+            )
+          )
+            return;
           event.stopImmediatePropagation();
-          if (!tap.messages.has(tap.hold)) tap.messages.set(tap.hold, event);
+          if (!tap.messages.has(hold.key)) tap.messages.set(hold.key, event);
         },
         true,
       );
-    });
+    }, frameSelectorIn('[data-side-panel="activity"]'));
     await page.reload();
-    await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-1 /);
-    const header = await dockFrameElement(page, "activity").evaluateHandle((frame, title) => {
+    const visibleLine = dockSummaryLine(page, "activity");
+    await expect(visibleLine).toHaveAttribute("aria-description", /^LAB-1 /);
+    const header = await page.evaluateHandle((title) => {
       const tap = (
         window as unknown as {
           activityReplyTap: {
-            frame: Window | null;
-            hold: string;
+            hold: { key: string; match: string; rail?: string } | null;
             messages: Map<string, MessageEvent>;
           };
         }
       ).activityReplyTap;
-      tap.frame = (frame as HTMLIFrameElement).contentWindow;
-      const chrome = frame.closest("[data-side-panel]")?.querySelector("header");
       const paint = () => {
+        const chrome = document.querySelector('[data-side-panel="activity"] header');
         const line = chrome?.querySelector("[data-panel-summary-line]");
         return {
           words: line?.getAttribute("aria-description") ?? null,
@@ -394,10 +410,18 @@ test("collapsed Activity holds its line until the current project answers, then 
       };
       return {
         paint,
-        hold: (key: string) => {
-          tap.hold = key;
+        hold: (filter: NonNullable<typeof tap.hold>) => {
+          tap.hold = filter;
         },
-        heard: (key: string) => tap.messages.has(key),
+        heard: (key: string) => {
+          const event = tap.messages.get(key);
+          if (!event) return null;
+          const part = event.data.value[0];
+          return {
+            action: event.data.action as string,
+            words: [part.lead, part.line].filter(Boolean).join(" "),
+          };
+        },
         firstPaintWith: (words: string) =>
           new Promise<ReturnType<typeof paint>>((resolve) => {
             const sample = () => {
@@ -411,7 +435,7 @@ test("collapsed Activity holds its line until the current project answers, then 
           const event = tap.messages.get(key);
           if (!event) throw new Error(`Activity has not answered for ${key}`);
           tap.messages.delete(key);
-          if (tap.hold === key) tap.hold = "";
+          if (tap.hold?.key === key) tap.hold = null;
           window.dispatchEvent(
             new MessageEvent("message", {
               source: event.source,
@@ -425,11 +449,19 @@ test("collapsed Activity holds its line until the current project answers, then 
         },
       };
     }, dockTitle("activity"));
-    const pick = async (project: string, reply: string) => {
-      await header.evaluate((value, key) => value.hold(key), reply);
-      await pressWindowKey(app, "p", ["meta", "shift"]);
+    const hold = (key: string, match = key, rail?: string) =>
+      header.evaluate((value, filter) => value.hold(filter), { key, match, rail });
+    const heard = async (key: string) => {
+      const read = () => header.evaluate((value, name) => value.heard(name), key);
+      await expect.poll(read).not.toBeNull();
+      return read();
+    };
+    const openPicker = () => pressWindowKey(app, "p", ["meta", "shift"]);
+    const pick = async (project: string, key: string, match = key) => {
+      await hold(key, match);
+      await openPicker();
       await option(page, project).click();
-      await expect.poll(() => header.evaluate((value, key) => value.heard(key), reply)).toBe(true);
+      return heard(key);
     };
     const deliver = (key: string) => header.evaluate((value, reply) => value.deliver(reply), key);
     const old = await header.evaluate(({ paint }) => paint());
@@ -445,21 +477,104 @@ test("collapsed Activity holds its line until the current project answers, then 
     await pick("all", "LAB-");
     const all = await deliver("LAB-");
     await expect(dockSummaryLine(page, "activity")).toHaveAttribute("aria-description", /^LAB-/);
-    await pick("DOC", "quiet");
+    const earlierVisit = await pick("DOC", "earlierQuiet", "quiet");
+    await pick("INF", "INF-");
+    await deliver("INF-");
+    const laterVisit = await pick("DOC", "quiet");
+    const crossedReturn = await deliver("earlierQuiet");
     const quiet = await deliver("quiet");
     await expect.poll(() => dockSummaryParts(page, "activity")).toEqual(["quiet"]);
+    expect(earlierVisit?.action).not.toBe(laterVisit?.action);
+    expect(crossedReturn).toEqual(focused);
 
     await pick("INF", "INF-");
     await deliver("INF-");
+    await test.step("moving the dock during a switch keeps the painted line, not the queued update", async () => {
+      const first = await pick("WEB", "web", "WEB-");
+      await hold("queued", 'Could not deliver the card choice for "Refresh the pricing page"');
+      await showCard(page, CARDS[1].title);
+      await page
+        .locator("[data-card-layer]")
+        .getByRole("button", { name: "Not yet", exact: true })
+        .click();
+      const queued = await heard("queued");
+      await expect(shownCard(page, CARDS[1].title)).toHaveCount(0);
+      await hold("lab", "LAB-");
+      await openPicker();
+      await expect(option(page, "LAB")).toBeVisible();
+      const painted = await deliver("web");
+      const beforeMove = await header.evaluate(async ({ deliver }) => {
+        const before = await deliver("queued");
+        document.querySelector<HTMLButtonElement>('[data-project-focus-option="LAB"]')?.click();
+        return before;
+      });
+      const waiting = await heard("lab");
+      if (!waiting) throw new Error("Activity did not answer before the move");
+      // The move adds its own feed line, so match the selection rather than the words.
+      await hold("moved", waiting.action, "right");
+      await movePanelTo(page, "activity", { x: "right", y: "bottom" });
+      const matching = await heard("moved");
+      const retained = await header.evaluate(({ paint }) => paint());
+      const after = await deliver("moved");
+      await test.info().attach("Activity held and answered across a rail move", {
+        contentType: "application/json",
+        body: JSON.stringify({
+          first,
+          queued,
+          painted,
+          beforeMove,
+          waiting,
+          matching,
+          retained,
+          after,
+        }),
+      });
+      expect(painted).toMatchObject({ words: first?.words, rising: false, leaving: false });
+      expect(queued?.words).not.toBe(painted.words);
+      expect(beforeMove).toEqual(painted);
+      expect(retained).toEqual(painted);
+      expect(matching?.action).toBe(waiting?.action);
+      expect(after).toMatchObject({ words: matching?.words, rising: false, leaving: false });
+    });
+
     const next = "Check the release notes before the alpha";
     const firstNewsPaint = header.evaluate((value, words) => value.firstPaintWith(words), next);
     await promptInput(page).fill(next);
     await pressKey(promptInput(page), "Enter");
     const news = await firstNewsPaint;
+    await pick("INF", "preview", next);
+    await visibleLine.hover();
+    const preview = page.locator("[data-line-summary]:not([aria-hidden])");
+    await expect(preview).toContainText(next);
+    const shownRecord = await preview.getAttribute("data-line-summary");
+    const cut = await deliver("preview");
+    const retainedRecord = await preview
+      .getAttribute("data-line-summary", { timeout: 1_000 })
+      .catch(() => null);
+    await pressKey(visibleLine, "Escape");
+    await expect(preview).toHaveCount(0);
 
     await test.info().attach("Activity header on the first paint of each reply", {
       contentType: "application/json",
-      body: JSON.stringify({ old, pending, crossed, focused, all, quiet, news }, null, 2),
+      body: JSON.stringify(
+        {
+          old,
+          pending,
+          crossed,
+          focused,
+          all,
+          earlierVisit,
+          laterVisit,
+          crossedReturn,
+          quiet,
+          news,
+          cut,
+          shownRecord,
+          retainedRecord,
+        },
+        null,
+        2,
+      ),
     });
     expect(pending).toEqual(old);
     expect(crossed).toEqual(old);
@@ -468,6 +583,10 @@ test("collapsed Activity holds its line until the current project answers, then 
     expect(all).toEqual(old);
     expect(quiet).toEqual({ words: null, ...still, quiet: true, title: true });
     expect(news).toMatchObject({ words: expect.stringContaining(next), rising: true });
+    expect(cut).toMatchObject({ words: news.words, ...still });
+    expect(retainedRecord, "the same recorded line keeps its already-open preview").toBe(
+      shownRecord,
+    );
   } finally {
     await close();
   }

@@ -1,10 +1,11 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { PanelSummaryLine } from "@shared/personal/contracts";
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FeedLine } from "../design";
 import { useOverflowTitle } from "../design/core/overflowTitle";
 import { motionEase, motionToken } from "../design/motion";
-import { peekFeedLine } from "./panelPoint";
+import { peekFeedLine, sameRecordedFeedLine } from "./panelPoint";
+import { type LineTransition, panelRail } from "./panelRail";
 import { taskPeek } from "./point/taskPeek";
 
 /** Each line holds the header at least this long while newer lines wait. */
@@ -40,22 +41,16 @@ type Shown = { line: PanelSummaryLine; gen: number; rise: boolean };
  */
 export function SaidLine({
   line,
-  retained,
-  held = false,
-  cut,
-  onShown,
+  transition,
   panelTitle,
   onOpen,
 }: {
   line: PanelSummaryLine;
-  retained?: PanelSummaryLine | undefined;
-  held?: boolean;
-  cut?: number | undefined;
-  onShown?: ((line: PanelSummaryLine) => void) | undefined;
+  transition?: LineTransition;
   panelTitle: string;
   onOpen: () => void;
 }) {
-  const [shown, setShown] = useState<Shown>({ line: retained ?? line, gen: 0, rise: false });
+  const [shown, setShown] = useState<Shown>({ line, gen: 0, rise: false });
   const [outgoing, setOutgoing] = useState<Shown | null>(null);
   const queue = useRef<PanelSummaryLine[]>([]);
   const shownRef = useRef(shown);
@@ -68,28 +63,32 @@ export function SaidLine({
   const latest = useRef(line);
   latest.current = line;
   const said = lineKey(line);
-  const lastCut = useRef(cut);
+  const lastTransition = useRef(transition);
   useLayoutEffect(() => {
-    const switched = lastCut.current !== cut;
-    lastCut.current = cut;
-    if (!held && !switched) return;
+    const firstAnswer = typeof transition === "number" && transition !== lastTransition.current;
+    lastTransition.current = transition;
+    if (transition !== "hold" && !firstAnswer) return;
     window.clearTimeout(pump.current);
     pump.current = undefined;
     queue.current = [];
     setOutgoing(null);
     const before = shownRef.current;
-    const next = held ? (retained ?? before.line) : line;
-    const newWords = lineKey(next) !== lineKey(before.line);
+    const newWords = lineKey(line) !== lineKey(before.line);
     if (newWords) lastShownAt.current = Date.now();
-    if (next === before.line && !before.rise) return;
-    const settled = { line: next, gen: before.gen + Number(newWords), rise: false };
+    if (line === before.line && !before.rise) return;
+    const settled = { line, gen: before.gen + Number(newWords), rise: false };
     shownRef.current = settled;
     setShown(settled);
-  }, [cut, held, line, retained]);
-  useLayoutEffect(() => onShown?.(shown.line), [onShown, shown.line]);
+  }, [line, transition]);
+  useLayoutEffect(() => {
+    if (typeof transition === "number" && shown === shownRef.current)
+      panelRail.noteActivityPaint(transition, shown.line);
+  }, [shown, transition]);
+  const activity = transition !== undefined;
+  useLayoutEffect(() => (activity ? panelRail.forgetActivityPaint : undefined), [activity]);
 
   useEffect(() => {
-    if (held) return;
+    if (transition === "hold") return;
     const last = queue.current.at(-1) ?? shownRef.current.line;
     if (lineKey(last) === said) return;
     queue.current = [...queue.current, latest.current].slice(-SAID_LINE_QUEUE_KEEP);
@@ -109,7 +108,7 @@ export function SaidLine({
       const wait = Math.max(0, lastShownAt.current + SAID_LINE_DWELL_MS - Date.now());
       pump.current = window.setTimeout(next, wait);
     }
-  }, [held, said]);
+  }, [said, transition]);
   useEffect(() => () => window.clearTimeout(pump.current), []);
 
   return (
@@ -202,27 +201,32 @@ function Row({
   const words = line.lead ? `${line.lead} ${line.line}` : line.line;
   const lineFit = useOverflowTitle(leaving || line.feed ? undefined : words);
   const quiet = useRef(false);
-  const held = useRef<ReturnType<typeof taskPeek.get>>(null);
-  const rest = (node: HTMLElement | null) => {
-    const page = ref.current?.closest<HTMLElement>("[data-side-panel]");
-    if (!page || !line.feed || leaving) return;
-    if (!node) {
-      if (held.current && taskPeek.get() === held.current) taskPeek.release(page);
-      held.current = null;
-      return;
-    }
-    if (quiet.current) return;
-    const { top, right, bottom, left } = node.getBoundingClientRect();
-    peekFeedLine({ line: line.feed, box: { top, right, bottom, left } }, page, null);
-    held.current = taskPeek.get();
-  };
-  useEffect(() => {
-    const page = ref.current?.closest<HTMLElement>("[data-side-panel]");
-    return () => {
-      if (line.feed && page && held.current && taskPeek.get() === held.current)
-        taskPeek.release(page);
-    };
-  }, [line.feed]);
+  const held = useRef<ReturnType<typeof peekFeedLine>>(null);
+  const release = useCallback(() => {
+    const peek = held.current;
+    held.current = null;
+    if (peek && taskPeek.get() === peek) taskPeek.release(peek.page);
+  }, []);
+  const rest = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node || !line.feed) return release();
+      const page = node.closest<HTMLElement>("[data-side-panel]");
+      if (!page || leaving || quiet.current) return;
+      const { top, right, bottom, left } = node.getBoundingClientRect();
+      held.current = peekFeedLine(
+        { line: line.feed, box: { top, right, bottom, left } },
+        page,
+        null,
+      );
+    },
+    [leaving, line.feed, release],
+  );
+  useLayoutEffect(() => {
+    const peek = held.current;
+    if (!peek || taskPeek.get() !== peek) return;
+    if (!line.feed || !peek.line || !sameRecordedFeedLine(line.feed, peek.line)) rest(ref.current);
+  }, [line.feed, rest]);
+  useLayoutEffect(() => release, [release]);
   return (
     <button
       ref={ref}

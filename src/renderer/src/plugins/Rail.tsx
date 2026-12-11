@@ -1,19 +1,17 @@
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import type { PanelSummaryLine } from "@shared/personal/contracts";
 import type { FrameTheme } from "@shared/plugins/frameDocument";
 import type { RailSide } from "@shared/plugins/manifest";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { projectFocus, useProjectFocus } from "../app/projectFocus";
+import { useProjectFocus } from "../app/projectFocus";
 import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY } from "../app/promptFoot";
 import { RowMenu } from "../design/core/RowMenu";
 import { focusWithRing } from "../design/focus";
@@ -27,7 +25,13 @@ import { askToRemovePanel } from "./PanelRemoveBar";
 import { pushPanelFocus } from "./panelCards";
 import { pressPanel, promptRemoveZone, railTargets, railZones, shownOnRail } from "./panelDrag";
 import { isPanelRemoveKey, PANEL_MOVE_KEYS, PANEL_REMOVE_KEYS, panelStepOf } from "./panelMoveKeys";
-import { panelRail, type RailSaid, summaryLine, useRailSaid } from "./panelRail";
+import {
+  type LineTransition,
+  panelRail,
+  type RailSaid,
+  summaryLine,
+  useRailSaid,
+} from "./panelRail";
 import { removablePanel } from "./panelRemoveQuestion";
 import { railFolds, useRailFolds } from "./railFolds";
 import { headersOnlyRoom, heldByLift, type RailRoom, railRoom } from "./railRoom";
@@ -274,8 +278,8 @@ function PanelMount({
   const said = useRailSaid(panel.id);
   const speaks = panel.rail !== undefined;
   const offRail = panel.rail?.decides === true && said.shown !== true;
-  const summary = collapsed && speaks ? said.summary : null;
-  const pending = activityVisit !== undefined && activityVisit !== said.summaryVisit;
+  const { summary, transition } = panelRail.header(said, activityVisit);
+  const compact = collapsed && speaks ? summary : null;
   const toggle = () => {
     setReveal(true);
     if (folded) railStore.expand(panel.id);
@@ -358,17 +362,16 @@ function PanelMount({
       collapsed={collapsed}
       onToggleCollapsed={toggle}
       compact={
-        summary ? (
+        compact ? (
           <SaidSummary
-            summary={summary}
-            answerVisit={said.summaryVisit}
-            pending={pending}
+            summary={compact}
+            transition={transition}
             panelTitle={panel.title}
             onOpen={toggle}
           />
         ) : undefined
       }
-      compactReplacesTitle={summary !== null && summaryLine(summary) !== null}
+      compactReplacesTitle={compact !== null && summaryLine(compact) !== null}
       headerTool={
         panel.header?.length ? (
           <PanelHeaderButtons panel={panel} collapsed={collapsed} />
@@ -423,9 +426,6 @@ function TemplatePanelBody({
   );
 }
 
-// A dock moved while Activity is answering keeps the line it painted, not its queued news.
-let paintedActivity: { visit: number; line: PanelSummaryLine } | undefined;
-
 /**
  * What a collapsed panel said it holds (`rail.summarize`), drawn as the
  * app's own chrome: its parts in a row, whole (./SaidParts.tsx), the one
@@ -436,46 +436,21 @@ let paintedActivity: { visit: number; line: PanelSummaryLine } | undefined;
  */
 function SaidSummary({
   summary,
-  answerVisit,
-  pending,
+  transition,
   panelTitle,
   onOpen,
 }: {
   summary: NonNullable<RailSaid["summary"]>;
-  answerVisit: number | undefined;
-  pending: boolean;
+  transition: LineTransition;
   panelTitle: string;
   onOpen: () => void;
 }) {
   const line = summaryLine(summary);
-  const retained =
-    pending && paintedActivity?.visit === answerVisit ? paintedActivity?.line : undefined;
-  const remember = useCallback(
-    (line: PanelSummaryLine) => {
-      if (!pending && answerVisit !== undefined) paintedActivity = { visit: answerVisit, line };
-    },
-    [pending, answerVisit],
-  );
-  useLayoutEffect(() => {
-    if (answerVisit === undefined) return;
-    return () => {
-      if (panelRail.get("activity").summaryVisit === projectFocus.state().visit)
-        paintedActivity = undefined;
-    };
-  }, [answerVisit]);
   const parts = summary.flatMap((part) => ("text" in part ? [part] : []));
   if (!line) return <SaidParts parts={parts} fit />;
   return (
     <>
-      <SaidLine
-        line={line}
-        retained={retained}
-        held={pending}
-        cut={answerVisit}
-        onShown={answerVisit === undefined ? undefined : remember}
-        panelTitle={panelTitle}
-        onOpen={onOpen}
-      />
+      <SaidLine line={line} transition={transition} panelTitle={panelTitle} onOpen={onOpen} />
       {parts.length > 0 && (
         <SaidParts
           parts={parts}

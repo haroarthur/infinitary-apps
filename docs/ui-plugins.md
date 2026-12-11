@@ -685,7 +685,8 @@ Every panel of the one shape keeps its body mounted while its dock is collapsed 
   The line takes the title's place while it shows (`SaidLine.tsx`, `[data-panel-summary-line]`), drawn as the activity feed draws a row: a dot in its tone, the lead in mono, the words cut with an ellipsis, the short parts after it at the right.
   The section keeps its title as its name, and the chevron still reads Expand and the title.
   The line is a button named Open and the title, the whole line its description, so resting the pointer reads it whole and a click or Enter opens the panel.
-  A line with new words rises in over `--dur-med` by `--move-stack` while the one it replaces lifts out over `--dur-fast`; each holds the header at least 0.7 seconds and a burst keeps its newest two, the removed whisper's timing (`git show 2044d5ca^:src/renderer/src/app/wisp.ts`).
+  An ordinary update with new words rises in over `--dur-med` by `--move-stack` while the line it replaces lifts out over `--dur-fast`; each holds the header at least 0.7 seconds and a burst keeps its newest two, the removed whisper's timing (`git show 2044d5ca^:src/renderer/src/app/wisp.ts`).
+  A project switch is not new activity: [Activity's first answer for that selection](#a-side-panel-on-the-frame-vehicle) replaces the header without animation.
   The line on mounting rests, and reduced motion makes both moves a cut.
   A line that holds focus as a newer one replaces it hands focus to the newer line, read as the old line leaves in the commit that draws the swap, so a Shift+Tab that lands on it while the swap waits to draw keeps its place (`tests/browser/collapsed-line-focus-swap.test.tsx`).
 - `rail.show(shown, why?)`: only a panel whose `presence` is `{ "code": true }` decides; it starts off its rail until it says `show(true)`, and off it, its section stays in the rail, `hidden`, its page running.
