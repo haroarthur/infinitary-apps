@@ -210,6 +210,10 @@ async function pauseRecorder(wakes: boolean): Promise<{
   const kernelWake = (ms: number) =>
     `{ sec = ${Math.floor(ms / 1000)}, usec = ${Math.round((ms % 1000) * 1000)} } (stand-in)\n`;
   writeFileSync(wakeFile, kernelWake(Date.now() - 60_000));
+  // The first run of a newly written program on a Mac took up to 700 ms in
+  // this test, so the watchdog's read of the wake answered after the stall it
+  // marks had already been written.
+  execFileSync(join(standIns, "sysctl"));
   await buildRecorder(dir);
   const entry = join(dir, "waking.mjs");
   writeFileSync(
