@@ -76,8 +76,7 @@ export class HomePersonalSet {
     enabled: EnabledClaudePlugins | undefined,
     extra: readonly PersonalFile[],
   ): { files: PersonalFile[]; left: string[] } {
-    if (this.options.enabled())
-      return personalSetFiles(this.home(), enabled, extra, this.hidden());
+    if (this.options.enabled()) return personalSetFiles(this.home(), enabled, extra, this.hidden());
     const fit = extraWithinBudget(extra);
     return { files: fit.files, left: fit.left };
   }
