@@ -295,6 +295,7 @@ const readListed = (file: Listed): Buffer =>
 function listSet(
   home: string,
   enabled: EnabledClaudePlugins | undefined,
+  extraBytes: number,
   hidden: ReadonlySet<string>,
 ): {
   instructions: PersonalFile | undefined;
@@ -302,7 +303,7 @@ function listSet(
   left: string[];
 } {
   const read = personalResources(home, new Set(), { enabled }, hidden);
-  let bytes = 0;
+  let bytes = extraBytes;
   let instructions: PersonalFile | undefined;
   if (read.instructions) {
     const data = Buffer.from(read.instructions.content, "utf8");
@@ -330,6 +331,30 @@ function listSet(
 }
 
 /**
+ * The extra files that fit the set's budget, in order, and their bytes: the
+ * kept copies of the person's turned-on hooks go first, and one that does
+ * not fit is not sent, so the computer stops the calls its hook covers.
+ */
+export function extraWithinBudget(extra: readonly PersonalFile[]): {
+  files: PersonalFile[];
+  bytes: number;
+  left: string[];
+} {
+  const files: PersonalFile[] = [];
+  const left: string[] = [];
+  let bytes = 0;
+  for (const file of extra) {
+    if (bytes + file.data.length > PERSONAL_SET_BUDGET_BYTES) {
+      left.push(file.path);
+      continue;
+    }
+    files.push(file);
+    bytes += file.data.length;
+  }
+  return { files, bytes, left };
+}
+
+/**
  * Each file's own fingerprint by what its listing saw (`Listed.stamp`), so
  * the home reads again only a file that changed since it last asked.
  */
@@ -346,10 +371,17 @@ export function personalSetVersion(
   home: string,
   digests: PersonalDigests,
   enabled: EnabledClaudePlugins | undefined,
+  extra: readonly PersonalFile[] = [],
   hidden: ReadonlySet<string> = new Set(),
 ): { version: string; files: number; left: string[] } {
-  const { instructions, listed, left } = listSet(home, enabled, hidden);
-  const entries: [string, string, boolean][] = [];
+  const fit = extraWithinBudget(extra);
+  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes, hidden);
+  const left = [...fit.left, ...skills];
+  const entries: [string, string, boolean][] = fit.files.map((file) => [
+    file.path,
+    sha(file.data),
+    file.exec,
+  ]);
   if (instructions) entries.push([instructions.path, sha(instructions.data), false]);
   const kept = new Set<string>();
   for (const file of listed) {
@@ -380,13 +412,16 @@ export function personalSetVersion(
 export function personalSetFiles(
   home: string,
   enabled: EnabledClaudePlugins | undefined,
+  extra: readonly PersonalFile[] = [],
   hidden: ReadonlySet<string> = new Set(),
 ): {
   files: PersonalFile[];
   left: string[];
 } {
-  const { instructions, listed, left } = listSet(home, enabled, hidden);
-  const files: PersonalFile[] = instructions ? [instructions] : [];
+  const fit = extraWithinBudget(extra);
+  const { instructions, listed, left: skills } = listSet(home, enabled, fit.bytes, hidden);
+  const left = [...fit.left, ...skills];
+  const files: PersonalFile[] = [...fit.files, ...(instructions ? [instructions] : [])];
   for (const file of listed) {
     try {
       files.push({ path: file.path, data: readListed(file), exec: file.exec });

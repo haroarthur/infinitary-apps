@@ -4,15 +4,32 @@
  * every child's git environment walked each runbook folder synchronously,
  * and a busy disk held a walk for 1.5 s on the core's main thread).
  * Repeated reads walk nothing; an added runbook, a replaced one and an
- * edit to a person's own are each read again.
+ * edit to a person's own are each read again. Issue #1145 asked the same of
+ * listing runbooks and finding a story's sections (INF-12719 reproduced it).
  */
 import * as fs from "node:fs";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/cards";
+import type { ChangePresentation } from "@shared/changePresentation";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  SHORT_VALIDATION_FILES,
+  SHORT_VALIDATION_MANIFEST,
+  SHORT_VALIDATION_SECTION,
+  writeShortValidationRunbook,
+} from "../../../tests/helpers/cardSectionRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { programsWithheld } from "../orchestrator/crewmatePrograms";
+import type { CrewSupervisorOptions } from "../orchestrator/crewSupervisorOptions";
+import { SettleFacts } from "../orchestrator/settleCardFacts";
+import { appPanelGates } from "../personal/appPanelsServed";
+import { plainSettingsChannels } from "../settingsChannels";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
+import { seedTask } from "../tasks/seedTask";
+import { TaskService } from "../tasks/taskService";
 import { Runbooks } from "./runbooks";
 
 vi.mock("node:fs", { spy: true });
@@ -136,5 +153,158 @@ describe("the kept runbook scan", () => {
     await vi.waitFor(() => expect(books.naming()?.message).toBe("My names two"), {
       timeout: 4_000,
     });
+  });
+
+  // INF-12193, the main-thread stalls the captain asked to find and fix: the
+  // merge card's fact strip is drawn again for every open card on each
+  // refresh, and each draw walked every added and personal runbook to find
+  // the sections it counts.
+  it("finds a person's redrawn section in the last walk each time the merge cards' strips are drawn again", () => {
+    const home = scratchDir("inf-runbook-reads-");
+    const personal = join(home, "runbooks");
+    const own = join(personal, "short-validation");
+    const counted = {
+      ...SHORT_VALIDATION_MANIFEST,
+      cardSections: [
+        {
+          ...SHORT_VALIDATION_SECTION,
+          foot: { label: "footLabel", value: "footRows", count: "rows" },
+        },
+      ],
+    };
+    for (const [file, text] of Object.entries({
+      ...SHORT_VALIDATION_FILES,
+      "runbook.json": JSON.stringify(counted),
+      "messages/en.json": JSON.stringify({
+        footLabel: "Live",
+        footRows: { plural: "count", one: "{count} scenario", other: "{count} scenarios" },
+      }),
+    })) {
+      mkdirSync(join(own, file, ".."), { recursive: true });
+      writeFileSync(join(own, file), text);
+    }
+    const books = runbooksWith(() => [], personal);
+    const head = "5b69b7e32257d7e49adb27d02ea21019ca45d3f4";
+    const tasks = new TaskService({ db: openInMemoryDatabase(), strict: true, now: () => 0 });
+    const open = [
+      ["t1", "Name the sign in button", "Sign in with a screen reader on"],
+      ["t2", "Keep the window size after a restart", "Restart with the window enlarged"],
+      ["t3", "Show the export's progress", "Export a project of 400 files"],
+    ] as const;
+    for (const [id, title, action] of open) {
+      seedTask(tasks, { id, title, status: "completed" });
+      seedDelivery(tasks, id, { mode: "local-only", headSha: head });
+      const story = {
+        version: 2,
+        taskId: id,
+        revision: 1,
+        title: `fix: ${title.toLowerCase()}`,
+        base: "9c551a6d0b2f4e1a8c3d5b7e9f1a2c4e6b8d0f13",
+        head,
+        destination: { kind: "branch", origin: "https://github.com/example-studio/desk" },
+        why: [`${title}.`],
+        whatChanged: [`${title}.`],
+        before: ["It did not."],
+        after: ["It does."],
+        views: [],
+        noPicture: "Nothing on screen changed.",
+        checked: [],
+        verification: [],
+        risk: Object.fromEntries(
+          RISK_DIMENSIONS.map((dimension) => [dimension, { level: "low", why: "One area" }]),
+        ) as RiskDeclaration,
+        requiredActions: [],
+        unfinished: [],
+        projectText: "",
+        pictures: [],
+        assets: [],
+        liveValidation: {
+          label: "Demonstrated for this version",
+          reason: "Every required scenario passed live on this version.",
+          revision: 1,
+          rows: [{ id: "first", action, result: "Passed live", reason: "As asked.", evidence: [] }],
+        },
+      } as ChangePresentation;
+      tasks.delivery.updateChangePresentation(id, () => ({ revisions: [story], receipts: [] }));
+    }
+    const facts = new SettleFacts(
+      {
+        tasks,
+        repos: { get: () => undefined },
+        runbooks: books,
+      } as unknown as CrewSupervisorOptions,
+      { now: () => 0, taskDelivery: () => "local-only", reviewOpen: () => false },
+    );
+    // A walk reads each runbook's manifest; drawing the section reads only the section's own files.
+    const walks = () =>
+      vi
+        .mocked(fs.readFileSync)
+        .mock.calls.filter(([path]) => String(path) === join(own, "runbook.json")).length;
+    for (const [id] of open) expect(facts.strip(id)).toContain('data-section="live-validation"');
+    const walked = walks();
+    expect(walked).toBeGreaterThan(0);
+    for (let redraw = 0; redraw < 5; redraw += 1) {
+      for (const [id] of open) expect(facts.strip(id)).toContain('data-section="live-validation"');
+    }
+    expect(walks()).toBe(walked);
+  });
+
+  // #1145: the app panels' gates are read again on every feed line and
+  // project event, the Programs switch in every crew brief, the comment wake
+  // on every pull request read and a story's sections each time it is drawn,
+  // and each read walked every added and personal runbook again.
+  it("answers the panel gates, the Programs switch, the comment wake and a story's sections from the last walk", () => {
+    const home = scratchDir("inf-runbook-reads-");
+    const personal = join(home, "runbooks");
+    const own = join(personal, SHORT_VALIDATION_MANIFEST.id);
+    mkdirSync(personal, { recursive: true });
+    cpSync(writeShortValidationRunbook(), own, { recursive: true });
+    const books = runbooksWith(() => [], personal);
+    const withheld = { repos: { get: () => undefined }, runbooks: books } as unknown as Pick<
+      CrewSupervisorOptions,
+      "repos" | "runbooks"
+    >;
+    const sources = {
+      scheduler: { rules: () => [] },
+      keptJobs: { list: () => [] },
+      runbooks: books,
+    };
+    const read = () => {
+      // Batched pull requests start off, so their panel's gate is shut.
+      expect(appPanelGates(sources)).toEqual({
+        knowledge: false,
+        automation: false,
+        "runbook-batches": false,
+      });
+      expect(programsWithheld(withheld, { repoId: null })).toBeUndefined();
+      expect(books.wakes()).toEqual(new Set());
+      expect(books.cardSection("live-validation")?.declaration.title).toBe("Scenarios run live");
+    };
+    const walks = () =>
+      vi
+        .mocked(fs.readFileSync)
+        .mock.calls.filter(([path]) => String(path) === join(own, "runbook.json")).length;
+    read();
+    const walked = walks();
+    expect(walked).toBeGreaterThan(0);
+    for (let again = 0; again < 5; again += 1) read();
+    expect(walks()).toBe(walked);
+  });
+
+  // #1145's fix keeps a fresh read where a person looks right after editing:
+  // Settings, Runbooks lists a folder made by hand before the watch hears it.
+  it("lists a runbook a person just made in Settings at once, and keeps that walk", () => {
+    const home = scratchDir("inf-runbook-reads-");
+    const personal = join(home, "runbooks");
+    const books = runbooksWith(() => [], personal);
+    const settings = plainSettingsChannels({ runbooks: books } as unknown as Parameters<
+      typeof plainSettingsChannels
+    >[0]);
+    const listed = (views: { id: string }[]) => views.some((view) => view.id === "my-names");
+    expect(listed(books.list({ kept: true }))).toBe(false);
+    namingBookAt(join(personal, "my-names"), "my-names", "My names");
+    expect(listed(books.list({ kept: true }))).toBe(false);
+    expect(listed(settings["inf:settings:runbooks:get"]())).toBe(true);
+    expect(listed(books.list({ kept: true }))).toBe(true);
   });
 });
