@@ -5411,7 +5411,7 @@
 "settingsPersonalSkillOffered" = "%1$@ offered to crewmates";
 "settingsPersonalSkillsEmpty" = "No personal skills found. Skills in your skill folders or agent plugins appear here.";
 "settingsPersonalSkillsFolders" = "Skill folders";
-"settingsPersonalSkillsLabel" = "Skills offered to crewmates";
+"settingsPersonalSkillsLabel" = "Skills this setting offers. Turn one off to hold just that skill back from crewmates.";
 "settingsPhoneAccountsThere" = "Sign-ins stay on %1$@. Add, pause or remove an account there.";
 "settingsPhoneAutomationLead" = "Prompts your first mate gets on a schedule.";
 "settingsPhoneAutomationsThere" = "To make, change or delete an automation, open Settings → Automation on %1$@.";
@@ -6126,7 +6126,7 @@
 "settingsSubscriptionsOneAtATime" = "one at a time";
 "settingsSubscriptionsOneAtATimeNoneActive" = "one at a time · none active";
 "settingsSubscriptionsPaused" = "paused";
-"settingsSubscriptionsPersonalResourcesDescription" = "New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.";
+"settingsSubscriptionsPersonalResourcesDescription" = "New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. This setting offers them all; while it is on, the list under it can hold back single skills. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.";
 "settingsSubscriptionsPersonalResourcesTitle" = "Global instructions and skills";
 "settingsSubscriptionsReaderEmpty" = "Your allowance reader found no allowance to show, so Infinitary doesn't measure it.";
 "settingsSubscriptionsReaderFailed" = "Your allowance reader stopped with an error, so the allowance wasn't read this time.";

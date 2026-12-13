@@ -3,10 +3,12 @@ import { type PersonalSkillView, personalSkillKey } from "@shared/personalSkills
 import { useEffect, useState } from "react";
 import { focusWithRing, Switch } from "../design";
 import { rowStep } from "./panelsWords";
-import { ROW_GAP, SECTION_GAP, SectionLabel, SettingError, SettingRow } from "./settingRows";
+import { SETTINGS_QUIET_TEXT, SectionLabel, SettingError } from "./settingRows";
 import { useSettingSave } from "./useSettingSave";
 
 const keyOf = (skill: PersonalSkillView) => personalSkillKey(skill.name, skill.plugin);
+
+const QUIET = { fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT } as const;
 
 /** The skill folders' skills first, then each Claude Code plugin's under the plugin's name. */
 function groups(
@@ -38,7 +40,8 @@ function focusRow(key: string): void {
 }
 
 /**
- * One switch per personal skill: on means crewmates are offered it
+ * The skills the main switch offers, inside its setting: one switch each,
+ * where off holds that skill back from crewmates
  * (docs/personal-resources.md, "Turning a skill off"). The list is one Tab
  * stop, the row last focused or else the first; the arrows, Home and End move
  * between rows and Space switches the one that has focus.
@@ -80,80 +83,41 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   };
   return (
     <div data-personal-skills="">
-      {skills.length === 0 ? (
-        <SettingRow
-          id="personal-skills-empty"
-          title={m.settingsPersonalSkillsLabel()}
-          description={m.settingsPersonalSkillsEmpty()}
-          control={null}
-        />
-      ) : (
-        <div>
-          <div
-            style={{
-              marginTop: SECTION_GAP,
-              fontSize: "var(--text-base)",
-              fontWeight: 500,
-              color: "var(--fg-1)",
-            }}
-          >
-            {m.settingsPersonalSkillsLabel()}
-          </div>
-          {groups(skills).map((group, index) => (
-            <section
-              key={group.id}
-              aria-label={group.heading}
-              style={{ marginTop: index === 0 ? ROW_GAP : SECTION_GAP }}
-            >
-              <SectionLabel>{group.heading}</SectionLabel>
-              <ul
-                aria-label={group.heading}
-                style={{
-                  listStyle: "none",
-                  margin: 0,
-                  padding: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: ROW_GAP,
-                }}
-              >
-                {group.rows.map((skill) => {
-                  const key = keyOf(skill);
-                  return (
-                    <li
-                      key={key}
-                      data-personal-skill={key}
-                      data-offered={skill.offered}
-                      tabIndex={key === current ? 0 : -1}
-                      aria-label={skill.name}
-                      onFocus={(event) => {
-                        if (event.target === event.currentTarget) setFocused(key);
-                      }}
-                      onKeyDown={(event) => onKey(event, skill)}
-                      style={{ outlineOffset: -1, borderRadius: "var(--radius-m)" }}
-                    >
-                      <SettingRow
-                        id={`personal-skill:${key}`}
-                        title={skill.name}
-                        description={null}
-                        control={
-                          <Switch
-                            tabIndex={-1}
-                            aria-label={skill.name}
-                            checked={skill.offered}
-                            disabled={saved.saving}
-                            onChange={(offered) => toggle(skill, offered)}
-                          />
-                        }
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      <div style={QUIET}>
+        {skills.length === 0 ? m.settingsPersonalSkillsEmpty() : m.settingsPersonalSkillsLabel()}
+      </div>
+      {groups(skills).map((group) => (
+        <section key={group.id} aria-label={group.heading} data-personal-skill-group="">
+          <SectionLabel>{group.heading}</SectionLabel>
+          <ul aria-label={group.heading}>
+            {group.rows.map((skill) => {
+              const key = keyOf(skill);
+              return (
+                <li
+                  key={key}
+                  data-personal-skill={key}
+                  data-offered={skill.offered}
+                  tabIndex={key === current ? 0 : -1}
+                  aria-label={skill.name}
+                  onFocus={(event) => {
+                    if (event.target === event.currentTarget) setFocused(key);
+                  }}
+                  onKeyDown={(event) => onKey(event, skill)}
+                >
+                  <span title={skill.name}>{skill.name}</span>
+                  <Switch
+                    tabIndex={-1}
+                    aria-label={skill.name}
+                    checked={skill.offered}
+                    disabled={saved.saving}
+                    onChange={(offered) => toggle(skill, offered)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       <SettingError error={saved.error} surface="personal-skills" />
     </div>
   );
