@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { personalSkillKey } from "@shared/personalSkills";
 import { describe, expect, it } from "vitest";
@@ -254,7 +246,12 @@ describe("the personal set a computer keeps", () => {
     expect(sent.filter((file) => file.path.includes("/skills/changelog/"))).toEqual([]);
     // The copy a crewmate here reads holds none of its files either (`stagePluginTrees`).
     const [offered] = personalResources(home, new Set(), { enabled: setting }, turnedOff).plugins;
-    expect(offered && pluginFiles(offered)?.map((file) => file.path).sort()).toEqual([
+    expect(
+      offered &&
+        pluginFiles(offered)
+          ?.map((file) => file.path)
+          .sort(),
+    ).toEqual([
       ".claude-plugin/plugin.json",
       "README.md",
       "scripts/lib/finding.py",
