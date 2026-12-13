@@ -20,6 +20,7 @@ A session carries the list it opened with (`personalSkillsHidden` on its spec), 
 A turned-off skill keeps holding its name, so a plugin's or a later plugin's skill it shadows stays out too, as the Settings list, which is built with nothing turned off, shows it.
 The set kept for other computers leaves a turned-off skill out, so its files are never staged or sent, and the set's version changes; the existing triggers send it once to each computer.
 The open order still carries `personalResources` as a boolean; the selection adds nothing to the order.
+A computer that runs work reads every plugin it keeps as on, so the set and each staged plugin copy (`pluginFiles`) leave out every skill folder of a plugin from which the reader would take a skill the home does not offer from that plugin, such as a turned-off one or one a turned-off skill of the same name shadows; the deepest folder decides, so a skill folder inside another keeps its own choice.
 A change applies from the next crewmate session; a running one keeps its list, and a reopened Claude conversation renews through the seam below.
 
 ## The home's files
@@ -123,7 +124,7 @@ They also serve a turned-on plugin read through the real settings reader: Pi lis
 `tests/e2e/personal-resources.spec.ts` turns on the switch by keyboard, checks a crewmate's served prompt and verifies the saved choice across a restart; it also turns one skill off by keyboard and checks a new crewmate's served request lacks it, still carries another, and the choice survives a restart.
 `personalCopy.test.ts` also checks a turned-off skill's files are left out of the set.
 Placed-session tests hold the flag's production sender and receiver to the same contract.
-`personalCopy.test.ts` covers keeping, replacing and refusing a set on a computer, and a plugin's files kept under its id with its other parts left out and one fingerprint on both sides.
+`personalCopy.test.ts` covers keeping, replacing and refusing a set on a computer, a plugin's files kept under its id with its other parts left out and one fingerprint on both sides, and a plugin of two skills read from the kept copy with one turned off, or shadowed by a turned-off folder skill.
 `personalSync.test.ts` checks a computer without `personal-plugins` is sent the set without plugin files, once.
 `sessionHostPersonal.test.ts` sends the home's set through the real connection and helper, edits it on the home, and checks one fingerprint on both computers and a crewmate's served prompt with the computer's own files unread.
 It also keeps a new version while a crewmate's conversation is open and checks the skill folder named in its prompt still holds the version it opened with, until that conversation closes.
