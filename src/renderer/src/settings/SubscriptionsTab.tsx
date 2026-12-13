@@ -872,6 +872,14 @@ export function SubscriptionsTab() {
                 title={PERSONAL_RESOURCES_WORDS.title}
                 description={PERSONAL_RESOURCES_WORDS.description}
                 detail={<PolicyLockedLine policy={policy} policyKey="disablePersonalResources" />}
+                below={
+                  !personalOff &&
+                  personalSave.value === true && (
+                    <PersonalSkillsList
+                      pluginsOff={policy?.effective.disableClaudePluginSkills === true}
+                    />
+                  )
+                }
                 control={
                   personalOff ? (
                     <PolicyLockedValue>{m.settingsPolicyOff()}</PolicyLockedValue>
@@ -889,11 +897,6 @@ export function SubscriptionsTab() {
                   )
                 }
               />
-              {!personalOff && personalSave.value === true && (
-                <PersonalSkillsList
-                  pluginsOff={policy?.effective.disableClaudePluginSkills === true}
-                />
-              )}
             </>
           }
         />

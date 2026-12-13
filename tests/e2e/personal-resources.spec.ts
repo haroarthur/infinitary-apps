@@ -72,7 +72,9 @@ test("a person opts in by keyboard, new crew receives local resources and the ch
     const reopenedIntelligence = launched.page.locator('[role="tab"][id$="-tab-subscriptions"]');
     await focusOn(reopenedIntelligence);
     await pressKey(reopenedIntelligence, "Enter");
-    const restored = settingRow(launched.page, "personal-resources").getByRole("switch");
+    const restored = settingRow(launched.page, "personal-resources").getByRole("switch", {
+      name: PERSONAL_RESOURCES_WORDS.title,
+    });
     await expect(restored).toBeChecked();
     await expect(restored).toBeEnabled();
     await refuseNext(launched.app, "inf:settings:personal-resources:set");
@@ -122,7 +124,9 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
     const intelligence = launched.page.locator('[role="tab"][id$="-tab-subscriptions"]');
     await focusOn(intelligence);
     await pressKey(intelligence, "Enter");
-    const main = settingRow(launched.page, "personal-resources").getByRole("switch");
+    const main = settingRow(launched.page, "personal-resources").getByRole("switch", {
+      name: PERSONAL_RESOURCES_WORDS.title,
+    });
     await expect(main).toBeEnabled();
     await expect(launched.page.locator("[data-personal-skills]")).toHaveCount(0);
     await focusOn(main);

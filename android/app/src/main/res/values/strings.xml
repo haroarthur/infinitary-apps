@@ -6241,7 +6241,7 @@
     <string name="settingsPersonalSkillOffered">%1$s offered to crewmates</string>
     <string name="settingsPersonalSkillsEmpty">No personal skills found. Skills in your skill folders or agent plugins appear here.</string>
     <string name="settingsPersonalSkillsFolders">Skill folders</string>
-    <string name="settingsPersonalSkillsLabel">Skills offered to crewmates</string>
+    <string name="settingsPersonalSkillsLabel">Skills this setting offers. Turn one off to hold just that skill back from crewmates.</string>
     <string name="settingsPhoneAccountsThere">Sign-ins stay on %1$s. Add, pause or remove an account there.</string>
     <string name="settingsPhoneAutomationLead">Prompts your first mate gets on a schedule.</string>
     <string name="settingsPhoneAutomationsThere">To make, change or delete an automation, open Settings → Automation on %1$s.</string>
@@ -7028,7 +7028,7 @@
     <string name="settingsSubscriptionsOneAtATime">one at a time</string>
     <string name="settingsSubscriptionsOneAtATimeNoneActive">one at a time · none active</string>
     <string name="settingsSubscriptionsPaused">paused</string>
-    <string name="settingsSubscriptionsPersonalResourcesDescription">New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.</string>
+    <string name="settingsSubscriptionsPersonalResourcesDescription">New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. This setting offers them all; while it is on, the list under it can hold back single skills. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.</string>
     <string name="settingsSubscriptionsPersonalResourcesTitle">Global instructions and skills</string>
     <string name="settingsSubscriptionsReaderEmpty">Your allowance reader found no allowance to show, so Infinitary doesn\'t measure it.</string>
     <string name="settingsSubscriptionsReaderFailed">Your allowance reader stopped with an error, so the allowance wasn\'t read this time.</string>

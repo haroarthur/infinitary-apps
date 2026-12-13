@@ -152437,33 +152437,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsPersonalSkillsLabel() {
     switch (currentLanguage()) {
       case "ar":
-        return `المهارات المتاحة لأفراد الطاقم`;
+        return `المهارات التي يتيحها هذا الإعداد. عطّل إحداها لتحجب تلك المهارة وحدها عن أفراد الطاقم.`;
       case "de":
-        return `Skills, die Crewmitgliedern angeboten werden`;
+        return `Skills, die diese Einstellung anbietet. Schalte einen aus, um nur diesen Skill den Crewmitgliedern nicht anzubieten.`;
       case "es":
-        return `Habilidades que se ofrecen a los tripulantes`;
+        return `Habilidades que ofrece este ajuste. Desactiva una para dejar de ofrecer solo esa habilidad a los tripulantes.`;
       case "fr":
-        return `Compétences proposées aux équipiers`;
+        return `Compétences que ce réglage propose. Désactivez-en une pour ne plus proposer cette seule compétence aux équipiers.`;
       case "ja":
-        return `乗組員に提供するスキル`;
+        return `この設定が提供するスキルです。オフにすると、そのスキルだけを乗組員に提供しません。`;
       case "ko":
-        return `선원에게 제공할 스킬`;
+        return `이 설정이 제공하는 스킬이에요. 하나를 끄면 그 스킬만 선원에게 제공하지 않아요.`;
       case "pt-BR":
-        return `Habilidades oferecidas aos tripulantes`;
+        return `Habilidades que este ajuste oferece. Desative uma para deixar de oferecer só essa habilidade aos tripulantes.`;
       case "ru":
-        return `Навыки, предлагаемые членам экипажа`;
+        return `Навыки, которые предлагает эта настройка. Выключите навык, чтобы больше не предлагать его членам экипажа; остальные останутся.`;
       case "vi":
-        return `Kỹ năng được cung cấp cho thủy thủ`;
+        return `Các kỹ năng cài đặt này cung cấp. Tắt một kỹ năng để chỉ ngừng cung cấp kỹ năng đó cho thủy thủ.`;
       case "zh-Hans":
-        return `提供给船员的技能`;
+        return `此设置提供的技能。关闭某项技能，就只对船员停止提供该技能。`;
       case "zh-Hant":
-        return `提供給船員的技能`;
+        return `這項設定提供的技能。關閉某項技能，就只對船員停止提供該技能。`;
       case "en-XA":
-        return `[Šķîļļš öƒƒéŕéð ţö çŕéŵɱáţéš ~~~~~~~~~]`;
+        return `[Šķîļļš ţĥîš šéţţîñĝ öƒƒéŕš. Ţûŕñ öñé öƒƒ ţö ĥöļð ĵûšţ ţĥáţ šķîļļ ƀáçķ ƒŕöɱ çŕéŵɱáţéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Skills offered to crewmates‬`;
+        return `‮Skills this setting offers. Turn one off to hold just that skill back from crewmates.‬`;
     }
-    return `Skills offered to crewmates`;
+    return `Skills this setting offers. Turn one off to hold just that skill back from crewmates.`;
   }
   function settingsPhoneAccountsThere(input2) {
     const home = input2.home;
@@ -176782,33 +176782,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSubscriptionsPersonalResourcesDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `تستخدم محادثات أفراد الطاقم الجديدة التعليمات والمهارات العامة على الحاسوب الذي يقيم عليه نائب القبطان، ومعها مهارات إضافات الوكلاء التي شغّلتها هناك. تحتفظ الحواسيب الأخرى التي تشغّل العمل بنسخة، لا تُرسل من جديد إلا عند تغيّرها. قواعد الطاقم تحكم التسليم؛ وملفك يوجّه الأسلوب والتقدير.`;
+        return `تستخدم محادثات أفراد الطاقم الجديدة التعليمات والمهارات العامة على الحاسوب الذي يقيم عليه نائب القبطان، ومعها مهارات إضافات الوكلاء التي شغّلتها هناك. يتيحها هذا الإعداد كلها؛ وما دام مفعّلًا، تتيح القائمة التي تحته حجب مهارات بعينها. تحتفظ الحواسيب الأخرى التي تشغّل العمل بنسخة، لا تُرسل من جديد إلا عند تغيّرها. قواعد الطاقم تحكم التسليم؛ وملفك يوجّه الأسلوب والتقدير.`;
       case "de":
-        return `Neue Unterhaltungen von Crewmitgliedern verwenden die globalen Anweisungen und Skills auf dem Computer, auf dem dein erster Offizier lebt, samt den Skills der Agenten-Plugins, die du dort eingeschaltet hast. Andere Computer, die Arbeit ausführen, behalten eine Kopie, die nur nach einer Änderung neu gesendet wird. Die Crew-Regeln bestimmen die Lieferung; deine Datei leitet Stil und Urteil.`;
+        return `Neue Unterhaltungen von Crewmitgliedern verwenden die globalen Anweisungen und Skills auf dem Computer, auf dem dein erster Offizier lebt, samt den Skills der Agenten-Plugins, die du dort eingeschaltet hast. Diese Einstellung bietet sie alle an; solange sie eingeschaltet ist, kann die Liste darunter einzelne Skills zurückhalten. Andere Computer, die Arbeit ausführen, behalten eine Kopie, die nur nach einer Änderung neu gesendet wird. Die Crew-Regeln bestimmen die Lieferung; deine Datei leitet Stil und Urteil.`;
       case "es":
-        return `Las nuevas conversaciones de los tripulantes usan las instrucciones y habilidades globales de la computadora donde vive tu primer oficial, junto con las habilidades de los plugins de agente que activaste allí. Otras computadoras que ejecutan trabajo guardan una copia, que se vuelve a enviar solo cuando cambia. Las reglas de la tripulación rigen la entrega; tu archivo orienta el estilo y el criterio.`;
+        return `Las nuevas conversaciones de los tripulantes usan las instrucciones y habilidades globales de la computadora donde vive tu primer oficial, junto con las habilidades de los plugins de agente que activaste allí. Este ajuste las ofrece todas; mientras está activado, la lista de abajo puede retener habilidades concretas. Otras computadoras que ejecutan trabajo guardan una copia, que se vuelve a enviar solo cuando cambia. Las reglas de la tripulación rigen la entrega; tu archivo orienta el estilo y el criterio.`;
       case "fr":
-        return `Les nouvelles conversations des équipiers utilisent les instructions et compétences globales du ordinateur où vit votre second, avec les compétences des plugins d’agent que vous y avez activés. Les autres ordinateurs qui exécutent du travail en gardent une copie, renvoyée seulement quand elle change. Les règles de l’équipage régissent la livraison ; votre fichier guide le style et le jugement.`;
+        return `Les nouvelles conversations des équipiers utilisent les instructions et compétences globales du ordinateur où vit votre second, avec les compétences des plugins d’agent que vous y avez activés. Ce réglage les propose toutes ; tant qu’il est activé, la liste en dessous peut retenir des compétences précises. Les autres ordinateurs qui exécutent du travail en gardent une copie, renvoyée seulement quand elle change. Les règles de l’équipage régissent la livraison ; votre fichier guide le style et le jugement.`;
       case "ja":
-        return `新しい乗組員の会話では、一等航海士がいるコンピューターの全体の指示とスキルと、そこでオンにしたエージェントプラグインのスキルを使います。作業を実行するほかのコンピューターはその写しを持ち、変更されたときだけ送り直されます。届け方は乗組員のルールが決め、あなたのファイルは書き方と判断の指針になります。`;
+        return `新しい乗組員の会話では、一等航海士がいるコンピューターの全体の指示とスキルと、そこでオンにしたエージェントプラグインのスキルを使います。この設定はそれらをすべて提供します。オンの間は、下のリストで個別のスキルを提供しないようにできます。作業を実行するほかのコンピューターはその写しを持ち、変更されたときだけ送り直されます。届け方は乗組員のルールが決め、あなたのファイルは書き方と判断の指針になります。`;
       case "ko":
-        return `새 선원 대화는 일등항해사가 있는 컴퓨터의 전역 지침과 스킬, 그리고 거기서 켠 에이전트 플러그인의 스킬을 써요. 작업을 실행하는 다른 컴퓨터는 사본을 보관하고, 바뀔 때만 다시 받아요. 전달 방식은 선원 규칙이 정하고, 선장님의 파일은 스타일과 판단을 이끌어요.`;
+        return `새 선원 대화는 일등항해사가 있는 컴퓨터의 전역 지침과 스킬, 그리고 거기서 켠 에이전트 플러그인의 스킬을 써요. 이 설정이 이 모두를 제공해요. 켜져 있는 동안에는 아래 목록에서 스킬을 하나씩 제공하지 않게 할 수 있어요. 작업을 실행하는 다른 컴퓨터는 사본을 보관하고, 바뀔 때만 다시 받아요. 전달 방식은 선원 규칙이 정하고, 선장님의 파일은 스타일과 판단을 이끌어요.`;
       case "pt-BR":
-        return `As novas conversas dos tripulantes usam as instruções e habilidades globais do computador onde mora seu imediato, junto com as habilidades dos plugins de agente que você ativou lá. Os outros computadores que executam trabalho guardam uma cópia, enviada de novo só quando ela muda. As regras da tripulação regem a entrega; seu arquivo orienta o estilo e o julgamento.`;
+        return `As novas conversas dos tripulantes usam as instruções e habilidades globais do computador onde mora seu imediato, junto com as habilidades dos plugins de agente que você ativou lá. Este ajuste oferece tudo isso; enquanto ele está ativado, a lista abaixo pode reter habilidades específicas. Os outros computadores que executam trabalho guardam uma cópia, enviada de novo só quando ela muda. As regras da tripulação regem a entrega; seu arquivo orienta o estilo e o julgamento.`;
       case "ru":
-        return `Новые разговоры членов экипажа используют глобальные инструкции и навыки компьютера, где живёт ваш старпом, а также навыки плагинов агента, которые вы там включили. Другие компьютеры, выполняющие работу, хранят копию и получают её заново, только когда она меняется. Правила экипажа определяют доставку, а ваш файл задаёт стиль и подход к решениям.`;
+        return `Новые разговоры членов экипажа используют глобальные инструкции и навыки компьютера, где живёт ваш старпом, а также навыки плагинов агента, которые вы там включили. Эта настройка предлагает их все; пока она включена, список под ней позволяет не предлагать отдельные навыки. Другие компьютеры, выполняющие работу, хранят копию и получают её заново, только когда она меняется. Правила экипажа определяют доставку, а ваш файл задаёт стиль и подход к решениям.`;
       case "vi":
-        return `Các cuộc trò chuyện mới của thủy thủ dùng chỉ dẫn và kỹ năng chung của máy tính nơi thuyền phó ở, cùng kỹ năng của các plugin tác nhân bạn đã bật ở đó. Các máy tính khác chạy việc sẽ giữ một bản sao, chỉ gửi lại khi có thay đổi. Quy tắc thủy thủ đoàn điều phối việc bàn giao; tệp của bạn định hướng phong cách và đánh giá.`;
+        return `Các cuộc trò chuyện mới của thủy thủ dùng chỉ dẫn và kỹ năng chung của máy tính nơi thuyền phó ở, cùng kỹ năng của các plugin tác nhân bạn đã bật ở đó. Cài đặt này cung cấp tất cả; khi đang bật, danh sách bên dưới có thể giữ lại từng kỹ năng riêng. Các máy tính khác chạy việc sẽ giữ một bản sao, chỉ gửi lại khi có thay đổi. Quy tắc thủy thủ đoàn điều phối việc bàn giao; tệp của bạn định hướng phong cách và đánh giá.`;
       case "zh-Hans":
-        return `新的船员对话使用你的大副所在电脑上的全局说明和技能，以及你在那里开启的智能体插件的技能。运行工作的其他电脑会保留一份副本，只在内容变化时重新发送。船员规则决定交付方式；你的文件引导风格和判断。`;
+        return `新的船员对话使用你的大副所在电脑上的全局说明和技能，以及你在那里开启的智能体插件的技能。此设置会全部提供；开启期间，可在下方列表中逐个停止提供某项技能。运行工作的其他电脑会保留一份副本，只在内容变化时重新发送。船员规则决定交付方式；你的文件引导风格和判断。`;
       case "zh-Hant":
-        return `新的船員對話會使用你的大副所在電腦上的全域指示和技能，以及你在那裡開啟的代理程式外掛的技能。執行工作的其他電腦會保留一份副本，只在內容變更時重新傳送。船員規則決定交付方式；你的檔案引導風格和判斷。`;
+        return `新的船員對話會使用你的大副所在電腦上的全域指示和技能，以及你在那裡開啟的代理程式外掛的技能。這項設定會全部提供；開啟期間，可在下方清單中逐一停止提供某項技能。執行工作的其他電腦會保留一份副本，只在內容變更時重新傳送。船員規則決定交付方式；你的檔案引導風格和判斷。`;
       case "en-XA":
-        return `[Ñéŵ çŕéŵɱáţé šéššîöñš ûšé ţĥé ĝļöƀáļ îñšţŕûçţîöñš áñð šķîļļš öƒ ţĥé çöɱþûţéŕ ŵĥéŕé ýöûŕ ƒîŕšţ ɱáţé ļîṽéš, ŵîţĥ ţĥé šķîļļš öƒ ţĥé áĝéñţ þļûĝîñš ýöû ţûŕñéð öñ ţĥéŕé. Öţĥéŕ çöɱþûţéŕš ţĥáţ ŕûñ ŵöŕķ ķééþ á çöþý, šéñţ áĝáîñ öñļý ŵĥéñ îţ çĥáñĝéš. Çŕéŵ ŕûļéš ĝöṽéŕñ ðéļîṽéŕý; ýöûŕ ƒîļé ĝûîðéš šţýļé áñð ĵûðĝɱéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ñéŵ çŕéŵɱáţé šéššîöñš ûšé ţĥé ĝļöƀáļ îñšţŕûçţîöñš áñð šķîļļš öƒ ţĥé çöɱþûţéŕ ŵĥéŕé ýöûŕ ƒîŕšţ ɱáţé ļîṽéš, ŵîţĥ ţĥé šķîļļš öƒ ţĥé áĝéñţ þļûĝîñš ýöû ţûŕñéð öñ ţĥéŕé. Ţĥîš šéţţîñĝ öƒƒéŕš ţĥéɱ áļļ; ŵĥîļé îţ îš öñ, ţĥé ļîšţ ûñðéŕ îţ çáñ ĥöļð ƀáçķ šîñĝļé šķîļļš. Öţĥéŕ çöɱþûţéŕš ţĥáţ ŕûñ ŵöŕķ ķééþ á çöþý, šéñţ áĝáîñ öñļý ŵĥéñ îţ çĥáñĝéš. Çŕéŵ ŕûļéš ĝöṽéŕñ ðéļîṽéŕý; ýöûŕ ƒîļé ĝûîðéš šţýļé áñð ĵûðĝɱéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.‬`;
+        return `‮New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. This setting offers them all; while it is on, the list under it can hold back single skills. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.‬`;
     }
-    return `New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.`;
+    return `New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. This setting offers them all; while it is on, the list under it can hold back single skills. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.`;
   }
   function settingsSubscriptionsPersonalResourcesTitle() {
     switch (currentLanguage()) {

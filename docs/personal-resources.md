@@ -9,7 +9,8 @@ An administrator's `disablePersonalResources` key turns the switch off and read-
 
 ## Turning a skill off
 
-Under that switch, Settings → Intelligence lists every skill the reader would offer, one row and one switch each, with a plugin's skills under the plugin's name; on means crewmates are offered it, and every skill starts on.
+Inside that switch's setting, directly under it, Settings → Intelligence lists every skill the switch offers, one row and one switch each, with a plugin's skills under the plugin's name; on means crewmates are offered it, off holds back that skill alone, and every skill starts on.
+The setting's description and the list's heading each point to the other: the switch offers the whole set, and each row holds back one skill of it.
 The list is one Tab stop: the arrows, Home and End move between rows and Space switches the one with focus.
 SettingsStore keeps the turned-off skills under `personal-skills-hidden`, each as a skill folder's name or a plugin's id and the skill's name joined by a slash (`personalSkillKey`, `src/shared/personalSkills.ts`); absent or empty offers every skill.
 The `personal-skill` action lets the first mate change one when asked, through the `inf:settings:personal-skills:get` and `:set` channels, which read every skill the main switch would offer, whatever is turned off.
@@ -19,8 +20,8 @@ The reader leaves a turned-off skill out where it leaves out `infinitary-axi`, b
 A session carries the list it opened with (`personalSkillsHidden` on its spec), and Pi, Claude's open, Claude's reopen check and Antigravity all read it through `hiddenPersonalSkills`, so the reopen digest compares the same skills.
 A turned-off skill keeps holding its name, so a plugin's or a later plugin's skill it shadows stays out too, as the Settings list, which is built with nothing turned off, shows it.
 The set kept for other computers leaves a turned-off skill out, so its files are never staged or sent, and the set's version changes; the existing triggers send it once to each computer.
-The open order still carries `personalResources` as a boolean; the selection adds nothing to the order.
 A computer that runs work reads every plugin it keeps as on, so the set and each staged plugin copy (`pluginFiles`) leave out every skill folder of a plugin from which the reader would take a skill the home does not offer from that plugin, such as a turned-off one or one a turned-off skill of the same name shadows; the deepest folder decides, so a skill folder inside another keeps its own choice.
+The open order still carries `personalResources` as a boolean; the selection adds nothing to the order.
 A change applies from the next crewmate session; a running one keeps its list, and a reopened Claude conversation renews through the seam below.
 
 ## The home's files
