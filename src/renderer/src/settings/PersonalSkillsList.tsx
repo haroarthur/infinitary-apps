@@ -133,6 +133,7 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
                       style={{ outlineOffset: -1, borderRadius: "var(--radius-m)" }}
                     >
                       <SettingRow
+                        id={`personal-skill:${key}`}
                         title={skill.name}
                         description={null}
                         control={

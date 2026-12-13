@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { resolve as resolvePath } from "node:path";
 import {
   type AuthProvider,
   type CallToolResult,
@@ -24,7 +23,6 @@ import { cutTextEnd } from "@shared/textCut";
 import { type HttpCredential, httpSecretBroker } from "../../../secrets/httpBroker";
 import { type ProgramStarted, programSecretBroker } from "../../../secrets/programBroker";
 import type { UseState } from "../../../secrets/requests";
-import { findOnPath, isExecutable } from "../../../userBin";
 import {
   type IntegrationBinding,
   type IntegrationConnection,
@@ -57,6 +55,7 @@ import {
 } from "./mcpActions";
 import type { McpIntegrationOptions } from "./mcpIntegrationOptions";
 import { addClient, exchangeForm, ownAppOf } from "./ownApp";
+import { findProgram } from "./program";
 import { type McpRuns, McpRunsError, parseRuns, runsWithKeys, STAYS_ON_LINE } from "./runs";
 import {
   expiryOf,
@@ -188,10 +187,12 @@ export function mcpIntegration(
   const now = options.now ?? Date.now;
   const ownAppPort = options.ownAppPort ?? MCP_OWN_APP_PORT;
   const signInStore = new McpSignInStore(options.root);
-  // Undefined when the file is there but not read whole: then no sign-in is
-  // forgotten for seeming to have no server.
+  // Undefined when the file is there but not a list of sign-ins: then no
+  // sign-in is forgotten for seeming to have no server, and a later save
+  // leaves that file as it is.
   const launchedSignIns = signInStore.read();
   let signIns = launchedSignIns ?? [];
+  let leftUnreadable = false;
   /** A sign-in just made, before its server is saved or it replaces the one before it. */
   const pendingSignIns = new Map<string, McpSavedSignIn>();
   /** Each signed-in server's access key, in the app's memory only. */
@@ -224,7 +225,16 @@ export function mcpIntegration(
   };
   const saveSignIns = (next: McpSavedSignIn[]) => {
     signIns = next;
-    signInStore.write(signIns);
+    if (launchedSignIns !== undefined) {
+      signInStore.write(signIns);
+      return;
+    }
+    // A sign-in made this run stays in memory. Writing it would replace
+    // every record the file held and this start could not see.
+    if (!leftUnreadable) {
+      leftUnreadable = true;
+      console.warn("[integrations] the MCP sign-ins file could not be read; leaving it as it is");
+    }
   };
   const signInOf = (id: string): McpSavedSignIn | undefined =>
     pendingSignIns.get(id) ?? signIns.find((entry) => entry.id === id);
@@ -254,12 +264,14 @@ export function mcpIntegration(
    * wrapper that lowers its priority, and the words would name the wrapper.
    */
   const programOf = (runs: Extract<McpRuns, { kind: "program" }>, env: NodeJS.ProcessEnv) => {
-    const program = runs.command.includes("/")
-      ? resolvePath(options.cwd(), runs.command)
-      : findOnPath(runs.command, env);
-    if (!program || !isExecutable(program))
+    const program = findProgram(runs.command, { cwd: options.cwd(), env });
+    if ("opensWithApp" in program)
+      throw new McpConnectError(
+        m.integrationsMcpWindowsOpensWithApp({ file: program.opensWithApp }),
+      );
+    if ("missing" in program)
       throw new McpConnectError(`${runs.command} could not be found on this computer.`);
-    return program;
+    return program.found;
   };
 
   const stdioOf = (

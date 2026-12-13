@@ -238,6 +238,12 @@ export type HomeReachAnswer = z.infer<typeof homeReachAnswerSchema>;
  */
 export const HOME_MOVE_REACH_DEVICES_CHANGE = "home-move-reach-devices";
 
+/**
+ * A phone answering the same check (`src/shared/contract-changes/home-move-reach-phone.md`):
+ * the home asks a phone `inf:devices:reach`, as a window, only when its hello lists it.
+ */
+export const HOME_MOVE_REACH_PHONE_CHANGE = "home-move-reach-phone";
+
 /** What a device is asked to dial: the destination's addresses, and the pin of the key it must answer with. */
 export const homeDialAskSchema = z.strictObject({
   addresses: z
@@ -516,7 +522,7 @@ export const homeMoveProgressSchema = z.object({
   deviceId: z.string().min(1).max(64),
   name: z.string().min(1).max(160),
   stage: z.enum(["tasks", "copying", "stopping", "arriving", "moved", "failed", "cancelled"]),
-  /** Bytes or tasks done of the stage's total, when it counts any. */
+  /** Bytes of the record's copy crossed of its total, on a step of the copy; any other count is in `text`. */
   done: z.number().int().nonnegative().optional(),
   total: z.number().int().nonnegative().optional(),
   text: z.string().min(1).max(HOME_MOVE_TEXT_MAX),

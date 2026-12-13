@@ -1,5 +1,5 @@
 import type { DeviceView } from "@shared/devices";
-import { deviceLabel } from "@shared/devices";
+import { wordedDeviceLabel } from "@shared/devices";
 import { KEEP_BOTH, type MoveLeave } from "@shared/firstMateRoles";
 import type { HomeMoveGap, HomeMoveProgress, HomeMoveReady } from "@shared/homeMove";
 import * as m from "@shared/i18n/messages.generated";
@@ -56,12 +56,11 @@ export function useHomeMove(devices: readonly DeviceView[]): {
   };
 }
 
+/** How much of the record crossed, in either pass: only the copy counts, in bytes, so it reads as a share. */
 function countOf(progress: HomeMoveProgress): string | null {
   if (progress.total === undefined || progress.done === undefined || progress.total === 0)
     return null;
-  if (progress.stage === "copying")
-    return `${Math.min(100, Math.floor((progress.done / progress.total) * 100))}%`;
-  return `${progress.done}/${progress.total}`;
+  return `${Math.min(100, Math.floor((progress.done / progress.total) * 100))}%`;
 }
 
 /**
@@ -166,7 +165,7 @@ export function HomeMoveQuestion({
   onClose: () => void;
 }) {
   const here = useHereAs();
-  const label = deviceLabel(device);
+  const label = wordedDeviceLabel(device);
   const [ready, setReady] = useState<HomeMoveReady | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);

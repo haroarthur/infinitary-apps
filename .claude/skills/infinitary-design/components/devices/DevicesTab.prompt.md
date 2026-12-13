@@ -356,7 +356,7 @@ It opens a labeled mono address field and "Check", with focus in the field; Ente
 Another key or no answer shows an alert under the field and keeps nothing.
 An answer with the destination’s key replaces the blocked line with a status instead of the note about offered addresses.
 The status says devices will try the address first after the move, and focus returns to Not now.
-Your other connected computers and windows dial the same addresses meanwhile, and the list adds plain `--fg-2` notes after the note naming where Mac mini answered: "MacBook Air and Studio reached Mac mini, so they can reach your first mate there after the move."; one note per device that reached none, in `--warn` and never blocking, "Linux box could not reach Mac mini at any address it would give your devices, so it may not reach your first mate there after the move.
+Your other connected computers, windows and phones dial the same addresses meanwhile, and the list adds plain `--fg-2` notes after the note naming where Mac mini answered: "MacBook Air and Studio reached Mac mini, so they can reach your first mate there after the move."; one note per device that reached none, in `--warn` and never blocking, "Linux box could not reach Mac mini at any address it would give your devices, so it may not reach your first mate there after the move.
 Move now still goes.", with the same mono rows of each address and why under it; and "Not checked: iPhone and Old laptop.
 Each is not connected now, or runs an Infinitary that cannot check whether it reaches Mac mini."
 Move now stays enabled whatever those notes say.
@@ -367,7 +367,8 @@ Where they cannot, the note says why they stay (an older Infinitary there, no ke
 A refused confirmation starts no move: the aside stays as it was and says "You did not confirm on this computer, so your first mate stays here.
 Press Move now to try again." in `--warn` above the actions.
 Once moving, the aside says each step as one `role="status"` line and offers a ghost "Cancel the move" until the first mate stops for the last copy.
-The first line, "Moving your first mate to Mac mini.", stands from the moment the move is accepted, so Move now never shows again while nothing has crossed yet; later lines say each step ("Copying your first mate's record to Mac mini.", with a mono count when it counts).
+The first line, "Moving your first mate to Mac mini.", stands from the moment the move is accepted, so Move now never shows again while nothing has crossed yet; later lines say what the move does now, never a step already done: "Moving started tasks to Mac mini first: 2 of 3 moved so far.", "Packing and sending project 3 of 22 to Mac mini.", "Listing the files of your first mate's record to copy to Mac mini: 1,204,311 found so far." and "Copying your first mate's record to Mac mini." with a mono percentage beside it.
+A count that is not the copy's stays in the line's words, so it never reads as a step number.
 When Mac mini goes out of reach before the first mate stopped, the move waits rather than failing: the step line says "Mac mini is out of reach, so the copy waits for it.
 It carries on where it stopped once Mac mini is back.", keeping the count where the copy stood, and Cancel the move stays.
 A move that fails or is cancelled says why in the same line, with "Not now" to close the aside.

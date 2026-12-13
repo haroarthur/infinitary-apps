@@ -52,7 +52,7 @@ export class CardRequiredActions {
       taskId,
       action,
       shown.createdAt,
-      requiredActionProvenance(this.host.tasks),
+      requiredActionProvenance(this.host.tasks, this.host.cardStore),
     );
     this.seams.reviseBody(shown.id, next.body);
   }
@@ -66,7 +66,7 @@ export class CardRequiredActions {
     const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
     if (!action || !this.cards.has(action.cardId)) return;
     if (this.host.tasks.delivery.captainActionReady(taskId)) return;
-    this.host.tasks.delivery.deferCaptainAction(taskId, "blocked");
+    this.host.tasks.delivery.deferCaptainAction(taskId, { state: "blocked" });
     this.seams.takeDown(action.cardId, "waiting-on-work-it-needs");
   }
 
@@ -90,7 +90,7 @@ export class CardRequiredActions {
           taskId,
           action,
           this.host.now(),
-          requiredActionProvenance(this.host.tasks),
+          requiredActionProvenance(this.host.tasks, this.host.cardStore),
         );
         const stamped = this.evidence.stamp({
           ...next,

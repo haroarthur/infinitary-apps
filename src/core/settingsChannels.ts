@@ -5,7 +5,9 @@ import {
   type CrewActionsView,
   crewApprovalMode,
 } from "@shared/approvalMode";
+import type { HooksChange } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
+import type { ImageGenerationRow } from "@shared/imageGeneration";
 import { NO_POLICY, PolicyLocked } from "@shared/managedPolicy";
 import {
   type PersonalSkillChange,
@@ -33,7 +35,8 @@ import { personalPluginSource, personalSkillViews } from "./session/personalReso
  * the app's cost limit (docs/usage.md, "The cost limit"), the reporting
  * connection (docs/usage-report.md), the Crew actions pick
  * (docs/managed-policy.md, "Approval modes"), where long conversations summarize
- * (INF-6693) and the Web search list's switches (docs/web-search.md). The dispatcher
+ * (INF-6693), the Web search list's switches (docs/web-search.md) and the Image
+ * generation list's switches (docs/image-generation.md). The dispatcher
  * spreads them into its table, so it stays under the size check's ceiling.
  */
 export function plainSettingsChannels(
@@ -49,7 +52,9 @@ export function plainSettingsChannels(
     | "vault"
     | "deviceSignIns"
     | "webSearchKeys"
+    | "images"
     | "policy"
+    | "hooks"
   > &
     Partial<Pick<CoreServices, "placed" | "policy">>,
 ) {
@@ -124,6 +129,9 @@ export function plainSettingsChannels(
       services.settings.setCrewApprovalMode(pick);
       return crewActionsView(services);
     },
+    "inf:settings:hooks:get": () => services.hooks.view(),
+    "inf:settings:hooks:change": (change: HooksChange) => services.hooks.change(change),
+    "inf:settings:hooks:file": (id: string, sha256: string) => services.hooks.file(id, sha256),
     "inf:settings:summary-point:get": () => summaryPointView(services),
     "inf:settings:summary-point:set": (point: SummaryPoint) => {
       services.settings.setSummaryPoint(point);
@@ -133,6 +141,11 @@ export function plainSettingsChannels(
     "inf:settings:web-search:set": (row: WebSearchRow, allowed: boolean) => {
       services.settings.setWebSearchRow(row, allowed);
       return webSearchSettingsView(services);
+    },
+    "inf:settings:image-generation:get": () => services.images.view(),
+    "inf:settings:image-generation:set": (row: ImageGenerationRow, allowed: boolean) => {
+      services.settings.setImageGenerationRow(row, allowed);
+      return services.images.view();
     },
     "inf:settings:web-search:add": async (
       service: SearchService,
