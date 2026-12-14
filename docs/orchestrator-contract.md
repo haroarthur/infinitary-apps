@@ -157,7 +157,7 @@ A theme with a fault is refused in words and nothing changes; the `theme` line w
 
 A run of the captain's own steps on one setting is one feed line and one operation, written where the trail writes them (`settle` in `src/core/dispatcher/actionTrail.ts`; the captain's answers on FI3-1330).
 One drag of the window wash slider, a held size key or a panel folded and opened again would otherwise write a line and file a task number for every step.
-A setting is one catalog action and its target: a panel by surface, an account by id, a provider's preferred account, a crew slot by offering and slot, or the action alone, at one computer: a step pressed in a panel in another computer's window runs at that computer, and its line names it.
+A setting is one catalog action and its target: a panel by surface, an account by id, a provider's preferred account, a crew slot by offering and slot, an integration's action by integration and action, a computer's switch by computer and switch (`settlesAs` on the catalog line), or the action alone, at one computer: a step pressed in a panel in another computer's window runs at that computer, and its line names it.
 The run's first step writes its line and files its operation, and each later step rewrites both in place: the same row and the same task key, with the step's words and time.
 A scale setting's line says where the run started and where it settled (`settled` on the catalog line: `window wash 48% → 76%`, `window size 100% → 125%`); every other line says the setting's settled state in its usual words, and a panel's says what changed since the run's first step.
 A run ends when `SETTLE_MS` (10 seconds) pass with no further step, when any other line enters Activity, or when the captain changes another setting; the next step starts a new run with a new line.
@@ -235,7 +235,7 @@ It runs at the Careful level on the strongest model, so a second crewmate review
   It reports each reading's measured size and how much of it every task needs, and asks the captain about the budget on a card.
 - **The list and its marks.**
   `node scripts/served-sentences.ts` lists every served sentence a change removed or altered, before and after, for both instruction sets, from the text the budget tests count (`SERVED_TEXT_OUT` in `tests/helpers/promptBudget.ts`), including bridged task-command help (`commandHelp`).
-  `tests/crewmate-fixed-context.test.ts` also counts the bridged command lines and each command's help, and `tests/app-tool-command-help.test.ts` checks per command that its help carries every sentence of its tools' descriptions and field descriptions.
+  `tests/crewmate-fixed-context.test.ts` also counts the bridged command lines and each command's help, and `tests/app-tool-command-help.test.ts` checks per command that each verb's `--help --full` carries every sentence of its tools' descriptions and field descriptions.
   It compares the working copy with where it left `origin/main`, or any two versions with `--base` and `--head`.
   The script only lists.
   The trimmer marks each listed sentence kept, with its meaning unchanged; moved, quoting its new place; or dropped.

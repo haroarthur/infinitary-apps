@@ -1,10 +1,17 @@
 package com.getinfinitary.app
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.provider.MediaStore
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,20 +21,29 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.input.key.Key
@@ -38,6 +54,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneCardRequest
+import com.getinfinitary.kit.PhoneIntent
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSession
@@ -49,6 +66,7 @@ import com.getinfinitary.kit.list
 import com.getinfinitary.kit.text
 import com.getinfinitary.kit.whole
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,6 +87,7 @@ import org.junit.Rule
 import com.getinfinitary.app.scene.CrewSceneHost
 import com.getinfinitary.app.scene.CrewStage
 import com.getinfinitary.app.scene.SceneLevel
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -125,16 +144,19 @@ class PhoneScreensTest {
         now: () -> Long = { System.nanoTime() / 1_000_000 },
         scene: ((PhoneSession) -> CrewSceneHost)? = null,
         changes: List<String> = emptyList(),
+        decoding: CoroutineDispatcher = Dispatchers.Default,
+        restoration: StateRestorationTester? = null,
     ): PhoneSession {
-        val session = PhoneSession(mac, { computer }, scope, "1.0.0", now = now)
+        val session = PhoneSession(mac, { computer }, scope, "1.0.0", now = now, decoding = decoding)
         val host = scene?.invoke(session)
-        // Home is on screen first: the test's main looper runs the session only while Compose has content to idle.
-        compose.setContent {
+        val content = @Composable {
             PhoneLook(dark = dark, appearance = appearance) {
                 val home = PhoneHome(context, scope, "1.0.0")
                 if (host == null) PhoneWorkspace(home, session, appearance) else PhoneWorkspace(home, session, appearance, host)
             }
         }
+        // Home is on screen first: the test's main looper runs the session only while Compose has content to idle.
+        if (restoration == null) compose.setContent(content) else restoration.setContent(content)
         session.start()
         until { computer.sent.isNotEmpty() }
         computer.welcome(seq = 0, catchUp = "reload", changes = changes)
@@ -293,6 +315,52 @@ class PhoneScreensTest {
         picture("home-refused")
     }
 
+    /**
+     * Swipes a lone note's card down at its left edge, as the journeys do, then presses its minus with the clock held
+     * `framesAfterLift` frames after the finger lifts. The note has nothing to scroll, yet the swipe leaves the card's
+     * fling at its edge and then the row's settle in progress for a frame or two, and a scroll in progress takes the next
+     * press to stop itself; INF-11922 found the minus lost such a press.
+     */
+    private fun pressTheMinusRightAfterASwipe(framesAfterLift: Int): StandInComputer {
+        val note = PhoneJson.obj(
+            "id" to JsonPrimitive("c-tide"), "title" to JsonPrimitive("The tide note"), "author" to JsonPrimitive("firstmate"),
+            "body" to JsonPrimitive("<p>The next tide is in the morning.</p>"), "actions" to JsonArray(emptyList()),
+            "noteDone" to PhoneJson.obj("label" to JsonPrimitive("Got it"), "restWords" to JsonPrimitive("Got it · the note stays saved"),
+                "closesTask" to JsonPrimitive(false)),
+            "lifecycleId" to JsonPrimitive("life-tide-1"), "offerId" to JsonPrimitive("offer-tide-1"),
+        )
+        val computer = StandInComputer()
+        inReach(computer, cards = JsonArray(listOf(note)))
+        until { compose.onAllNodesWithTag("card-c-tide").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("card-aside").assertIsEnabled()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("card-c-tide").performTouchInput {
+            val x = left + 6.dp.toPx()
+            swipe(Offset(x, top + height / 4f), Offset(x, top + height * 3 / 4f), durationMillis = 200)
+        }
+        repeat(framesAfterLift) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("card-aside").performClick()
+        compose.mainClock.autoAdvance = true
+        until { computer.invokes.any { it["channel"].text == PhoneCardRequest.`minimize`.raw } }
+        return computer
+    }
+
+    @Test fun theMinusPutsTheCardAsideAsASwipeThatMovedNothingEnds() {
+        val computer = pressTheMinusRightAfterASwipe(framesAfterLift = 0)
+        val minimize = computer.invokes.single { it["channel"].text == PhoneCardRequest.`minimize`.raw }
+        assertEquals(listOf("c-tide"), minimize["args"].list.take(1).map { it.text })
+        until { compose.onAllNodesWithTag("card-c-tide").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun theMinusShowsTheComputersRefusalAFrameAfterASwipeThatMovedNothing() {
+        val computer = pressTheMinusRightAfterASwipe(framesAfterLift = 1)
+        val minimize = computer.invokes.single { it["channel"].text == PhoneCardRequest.`minimize`.raw }
+        computer.frame("t" to "result", "id" to minimize["id"].whole, "ok" to false, "error" to "The tide note stays on the stage")
+        until { compose.onAllNodesWithTag("change-notice").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("The tide note stays on the stage").assertIsDisplayed()
+        compose.onNodeWithTag("card-c-tide").assertIsDisplayed()
+    }
+
     // INF-10377's ask: Tasks with search and the task record, Activity, the project filter, the message box with its
     // last two rounds and the conversation sheet, and Settings, each read from the iPhone kit's recorded desktop readings.
 
@@ -327,6 +395,38 @@ class PhoneScreensTest {
         compose.onNodeWithTag("task-${idOf(all["board"]!!, found.first())}").assertIsDisplayed()
         compose.onNodeWithTag("task-${idOf(all["board"]!!, left)}").assertDoesNotExist()
         picture("tasks-search")
+    }
+
+    /**
+     * INF-11893: Ctrl+Shift+F opens the search again after Close search or Escape closed it, as Find a task does on the
+     * iPhone and the Mac (docs/android.md, "Keyboard"). The search's field held the focus, and once it left Compose
+     * handed the keys to no one.
+     */
+    @Test fun findATaskOpensTheSearchAgainAfterItClosed() {
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to reading("several projects")["board"]!!)))
+        compose.onNodeWithTag("tab-tasks").performClick()
+        val window = (compose as androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>).activity.window.decorView
+        // The keys go in where the system delivers them, at the window's root, so they pass through Compose's focus.
+        fun press(code: Int, meta: Int = 0) {
+            compose.runOnUiThread {
+                for (action in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP))
+                    window.dispatchKeyEvent(android.view.KeyEvent(0, 0, action, code, 0, meta))
+            }
+            compose.waitForIdle()
+        }
+        val ctrlShift = android.view.KeyEvent.META_CTRL_ON or android.view.KeyEvent.META_CTRL_LEFT_ON or
+            android.view.KeyEvent.META_SHIFT_ON or android.view.KeyEvent.META_SHIFT_LEFT_ON
+        compose.onNodeWithTag("tasks-search-open").performClick()
+        compose.onNodeWithTag("tasks-search").assertIsFocused()
+        compose.onNodeWithTag("tasks-search-close").performClick()
+        compose.onNodeWithTag("tasks-search").assertDoesNotExist()
+        press(android.view.KeyEvent.KEYCODE_F, ctrlShift)
+        picture("tasks-search-find-after-close")
+        compose.onNodeWithTag("tasks-search").assertIsFocused()
+        press(android.view.KeyEvent.KEYCODE_ESCAPE)
+        compose.onNodeWithTag("tasks-search").assertDoesNotExist()
+        press(android.view.KeyEvent.KEYCODE_F, ctrlShift)
+        compose.onNodeWithTag("tasks-search").assertIsFocused()
     }
 
     @Test fun pressingARowWithNoCardOpensItsRecord() {
@@ -481,23 +581,31 @@ class PhoneScreensTest {
         val crewmate = compose.onNodeWithTag("record-tab-crewmate")
         fun focused() = crewmate.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
         val window = (compose as androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>).activity.window.decorView
-        fun press(code: Int) {
-            for (action in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP))
-                window.dispatchKeyEvent(android.view.KeyEvent(action, code))
-            compose.waitForIdle()
-        }
-        // A hardware key takes a phone out of touch mode, which lets buttons take focus; the window Robolectric builds
-        // never leaves it on a dispatched key, so the test leaves it as the system would.
+        leaveTouchMode(window)
+        repeat(40) { if (!focused()) press(window, android.view.KeyEvent.KEYCODE_TAB) }
+        crewmate.assertIsFocused()
+        press(window, android.view.KeyEvent.KEYCODE_ENTER)
+        compose.waitForIdle()
+        compose.onNodeWithTag("record-tab-crewmate").assertIsSelected().assertIsFocused()
+    }
+
+    /**
+     * A hardware key takes a phone out of touch mode, which lets buttons take focus; a window Robolectric builds never
+     * leaves it on a dispatched key, so a test leaves it as the system would.
+     */
+    private fun leaveTouchMode(window: android.view.View) {
         val attachInfo = android.view.View::class.java.getDeclaredField("mAttachInfo").apply { isAccessible = true }.get(window)
         attachInfo.javaClass.getDeclaredField("mInTouchMode").apply { isAccessible = true }.setBoolean(attachInfo, false)
         android.view.ViewTreeObserver::class.java.getDeclaredMethod("dispatchOnTouchModeChanged", Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(window.viewTreeObserver, false)
         compose.waitForIdle()
-        repeat(40) { if (!focused()) press(android.view.KeyEvent.KEYCODE_TAB) }
-        crewmate.assertIsFocused()
-        press(android.view.KeyEvent.KEYCODE_ENTER)
+    }
+
+    /** One hardware key pressed and let go in `window`, the way the system hands it to the focused window. */
+    private fun press(window: android.view.View, code: Int) {
+        for (action in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP))
+            window.dispatchKeyEvent(android.view.KeyEvent(action, code))
         compose.waitForIdle()
-        compose.onNodeWithTag("record-tab-crewmate").assertIsSelected().assertIsFocused()
     }
 
     /**
@@ -551,6 +659,68 @@ class PhoneScreensTest {
     }
 
     /**
+     * INF-11894's ask: Backlog opened on Tasks is still open, where it was, once a record one of its rows opened closes,
+     * as on the iPhone, whose record covers the list rather than taking its place.
+     */
+    @Test fun aRecordLeavesBacklogOpen() = backlogAfterARecord("compact")
+
+    @Test @Config(qualifiers = WIDE) fun aRecordInTheSidebarLeavesBacklogOpen() = backlogAfterARecord("wide")
+
+    private fun backlogAfterARecord(look: String) {
+        val several = reading("several projects")
+        val board = several["board"]!!
+        val backlog = several["sections"].list.single { it["section"].text == "backlog" }["rows"].list.map { idOf(board, it["key"].text!!) }
+        val task = board["tasks"].list.first { it["id"].text in backlog && it["waitingCardId"].text == null && it["parentId"].text == null }
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)))
+        openSide("tab-tasks")
+        val row = "task-${task["id"].text}"
+        compose.onNodeWithTag("tasks-list").performScrollToNode(hasTestTag("group-backlog"))
+        compose.onNodeWithTag("group-backlog").performClick()
+        compose.onNodeWithTag("tasks-list").performScrollToNode(hasTestTag(row))
+        compose.onNodeWithTag(row).performClick()
+        compose.onNodeWithTag("task-record").assertIsDisplayed()
+        compose.onNodeWithTag("record-back").performClick()
+        compose.onNodeWithTag("tasks-list").assertIsDisplayed()
+        picture("tasks-after-record-$look")
+        compose.onNodeWithTag(row).assertIsDisplayed()
+        compose.onNodeWithTag("group-backlog").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, PhoneMessages.`phoneTasksGroupExpanded`()))
+    }
+
+    /**
+     * INF-11894's ask, for the search: its words and the rows they find are still there once a record a found row opened
+     * closes, and a search closed before a record stays closed, though the find key opened it.
+     */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun aRecordLeavesTheSearchAsItWas() {
+        val all = reading("several projects")
+        val search = reading("a search")
+        val board = all["board"]!!
+        val task = board["tasks"].list.first { it["key"].text in keys(search) && it["waitingCardId"].text == null && it["parentId"].text == null }
+        val left = "task-${idOf(board, keys(all).first { it !in keys(search) })}"
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)))
+        compose.onNodeWithTag("tab-tasks").performClick()
+        compose.onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.F) } } }
+        compose.onNodeWithTag("tasks-search").performTextInput(search["query"].text!!)
+        val row = "task-${task["id"].text}"
+        compose.onNodeWithTag(left).assertDoesNotExist()
+        fun throughARecord() {
+            compose.onNodeWithTag(row).performClick()
+            compose.onNodeWithTag("task-record").assertIsDisplayed()
+            compose.onNodeWithTag("record-back").performClick()
+            compose.onNodeWithTag("tasks-list").assertIsDisplayed()
+        }
+        throughARecord()
+        picture("tasks-search-after-record")
+        compose.onNodeWithTag("tasks-search").assertTextEquals(search["query"].text!!)
+        compose.onNodeWithTag(row).assertIsDisplayed()
+        compose.onNodeWithTag(left).assertDoesNotExist()
+        compose.onNodeWithTag("tasks-search-close").performClick()
+        throughARecord()
+        compose.onNodeWithTag("tasks-search").assertDoesNotExist()
+        compose.onNodeWithTag(left).assertIsDisplayed()
+    }
+
+    /**
      * Review finding: a row's controls go off the moment changes do, not when the reach words come 20 seconds later.
      */
     @Test fun leavingReachTurnsTheRowsOff() {
@@ -593,6 +763,67 @@ class PhoneScreensTest {
     }
 
     /**
+     * INF-11932, the iPhone's INF-2553 on Android: a steer the computer still holds shows at the end of the Crewmate tab's
+     * transcript at the tap, marked Sending…, in sight below a transcript longer than the record's view; once the
+     * computer takes it and its transcript carries the line, that line shows once and no longer reads Sending…. The
+     * window is the emulator journeys' phone, where TalkTasksJourney's steer missed (INF-11720's run of Dec 11).
+     */
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun aHeldSteerShowsAtTheEndOfTheTranscriptAtTheTap() {
+        val board = reading("several projects")["board"]!!
+        val task = board["tasks"].list.first { it["activity"].text == "running" && it["waitingCardId"].text == null }
+        val id = task["id"].text!!
+        val steer = "Count the ones by the breakwater first."
+        val served = mutableMapOf(
+            PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task, PhoneRequest.`crew`.raw to crewmateSession(id, emptyList()),
+        )
+        val computer = StandInComputer(served)
+        inReach(computer)
+        compose.onNodeWithTag("tab-tasks").performClick()
+        compose.onNodeWithTag("tasks-list").performScrollToNode(hasTestTag("task-$id"))
+        compose.onNodeWithTag("task-$id").performClick()
+        compose.onNodeWithTag("record-tab-crewmate").performClick()
+        until { computer.answer(); compose.onAllNodesWithTag("crew-line-said").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("steer-box").performTextInput(steer)
+        compose.onNodeWithTag("steer-task").performClick()
+        // From the tap on, the computer answers nothing: it holds the steer, as TalkTasksJourney's test home does.
+        until { compose.onAllNodesWithTag("crew-sending").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        picture("crewmate-steer-sending")
+        val inTranscript = hasText(steer) and hasAnyAncestor(hasTestTag("crew-transcript"))
+        compose.onNodeWithTag("crew-sending").assertIsDisplayed()
+        compose.onNode(inTranscript).assertIsDisplayed()
+
+        served[PhoneRequest.`crew`.raw] = crewmateSession(id, listOf(steer))
+        until { computer.answer(); compose.onAllNodesWithTag("crew-sending").fetchSemanticsNodes().isEmpty() }
+        compose.onAllNodes(inTranscript).assertCountEquals(1)
+    }
+
+    /**
+     * A crewmate's session on `task` as the computer's transcript read answers it (`inf:tasks:crewmate`, in the lines of
+     * `src/shared/crewTranscript.ts`): its brief, words and tool calls, longer than a phone's record shows at once, then
+     * the captain's `steers`.
+     */
+    private fun crewmateSession(task: String, steers: List<String>): JsonElement {
+        val start = 1_793_982_000_000L
+        fun said(n: Int, text: String) = mapOf("id" to "s1:$n", "kind" to "said", "at" to start + n * 20_000, "text" to text)
+        fun tool(n: Int, name: String, target: String, reading: String) =
+            mapOf("id" to "s1:$n", "kind" to "tool", "at" to start + n * 20_000, "name" to name, "target" to target, "reading" to reading, "result" to null)
+        val lines = listOf(
+            mapOf("id" to "brief", "kind" to "brief", "at" to start, "text" to "Move the phone's list to the desktop's order"),
+            said(1, "I'll read how the desktop orders the task list's sections first."),
+            tool(2, "Read", "src/renderer/src/tasks/taskSections.ts", "Reading the desktop's section order"),
+            tool(3, "Read", "android/kit/src/main/kotlin/com/getinfinitary/kit/PhoneTaskList.kt", "Reading the phone's section order"),
+            said(4, "The phone lists Backlog before Working; the desktop lists it after. I'll move it."),
+            tool(5, "Edit", "android/kit/src/main/kotlin/com/getinfinitary/kit/PhoneTaskList.kt", "Moving Backlog after Working"),
+            tool(6, "Bash", "./gradlew :kit:test", "Running the kit's tests"),
+            said(7, "The kit's tests pass with Backlog after Working."),
+        ) + steers.mapIndexed { at, words ->
+            mapOf("id" to "s1:${8 + at}", "kind" to "sent", "at" to start + (8 + at) * 20_000, "from" to "captain", "text" to words, "queued" to false, "via" to "crewmate-tab")
+        }
+        return StandInComputer.json(mapOf("taskId" to task, "earlier" to 0, "revision" to "s1.jsonl:${lines.size}|s0:0|r0|i0|open", "lines" to lines))
+    }
+
+    /**
      * docs/android.md: Activity opens at its newest line, at the bottom. A short window at twice the text size holds
      * fewer lines than the kit's recorded feed, so the newest is on screen only if the list opened at it.
      */
@@ -610,7 +841,10 @@ class PhoneScreensTest {
         val shown = projectFocus["kept"].list.single { it["focus"].text == null }["lines"].list.map { it.text!! }
         val computer = StandInComputer(mapOf(PhoneRequest.`board`.raw to projectFocus["board"]!!, PhoneContract.feed to projectFocus["lines"]!!))
         var clock = 0L
-        val session = inReach(computer, now = { clock })
+        // Frames decode on the main looper, so waitForIdle hears every frame the stand-in sent before the clock moves.
+        // A frame still decoding on another thread would be heard after the move, at the new time, and restart the
+        // 20 s patience on the looper's clock, which `until` moves only 50 ms a step.
+        val session = inReach(computer, now = { clock }, decoding = Dispatchers.Main)
         compose.onNodeWithTag("tab-activity").performClick()
         compose.waitForIdle()
         computer.cancel(1001)
@@ -743,6 +977,260 @@ class PhoneScreensTest {
         assertEquals("Check the tide table", sent["args"].list[0]["text"].text)
     }
 
+    /** The fixture's newest message as a computer that takes messages back serves it, accepted just now. */
+    private fun freshTurn(): JsonElement = JsonObject(conversation["lastTurn"]!!.jsonObject + ("sentAt" to JsonPrimitive(System.currentTimeMillis())))
+
+    private fun asked(computer: StandInComputer, request: PhoneRequest, from: Int = 0) =
+        computer.invokes.drop(from).filter { it["channel"].text == request.raw }
+
+    private fun shown(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * docs/android.md, "The message box and the Conversation": for the minute after the computer names the newest
+     * message, a long press on it offers Revert and Edit. Edit puts its words back in the box, marked as replacing it,
+     * and the send names the message it replaces, which reads Reverted under the new one at the tap.
+     */
+    @Test fun aLongPressOnTheNewestMessageOffersEditWhoseSendReplacesIt() {
+        val words = conversation["lastTurn"]["you"].text!!
+        val computer = StandInComputer(mapOf(PhoneRequest.`lastTurn`.raw to freshTurn()))
+        inReach(computer, changes = listOf(PhoneContract.takeBackMessage))
+        until { shown("last-turn-revert") }
+        compose.onNodeWithTag("last-turn-revert").assertContentDescriptionEquals(PhoneMessages.`shellLastTurnRevert`())
+        compose.onNodeWithTag("last-turn-you", useUnmergedTree = true).performTouchInput { longClick() }
+        until { shown("last-turn-menu-edit") }
+        compose.onNodeWithTag("last-turn-menu-revert").assertIsDisplayed()
+        compose.onNodeWithTag("last-turn-menu-edit").performClick()
+        until { shown("replacing-mark") }
+        compose.onNodeWithTag("message-input").assertTextEquals(words).assertIsFocused()
+        compose.onNodeWithTag("replacing-drop").assertContentDescriptionEquals(PhoneMessages.`phoneComposerSendAsNew`())
+        picture("message-box-replacing")
+        val before = computer.invokes.size
+        // The words go back with the cursor after them, so what is typed next follows them.
+        compose.onNodeWithTag("message-input").performTextInput(", and Monday")
+        compose.onNodeWithTag("send-button").performClick()
+        until { asked(computer, PhoneRequest.`converse`, before).isNotEmpty() }
+        val sent = asked(computer, PhoneRequest.`converse`, before).single()["args"].list[0]
+        assertEquals("$words, and Monday", sent["text"].text)
+        assertEquals("ask-2", sent["replaces"].text)
+        until { shown("last-turn-older-reverted") }
+        compose.onNodeWithTag("replacing-mark").assertDoesNotExist()
+    }
+
+    /**
+     * The context-menu key opens Revert and Edit from a keyboard. Revert reads Reverted at the tap and takes the icon away,
+     * asks the computer once, and reads the last turn again, since no push follows a take back.
+     */
+    @Test fun theContextMenuKeyOffersRevertWhichTakesTheNewestMessageBack() {
+        val served = mutableMapOf(
+            PhoneRequest.`lastTurn`.raw to freshTurn(),
+            PhoneRequest.`takeBack`.raw to PhoneJson.obj("outcome" to JsonPrimitive("withdrawn")),
+        )
+        val computer = StandInComputer(served)
+        val session = inReach(computer, changes = listOf(PhoneContract.takeBackMessage))
+        until { shown("last-turn-revert") }
+        leaveTouchMode((compose as androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>).activity.window.decorView)
+        compose.onNodeWithTag("last-turn").requestFocus().assertIsFocused().performKeyInput { pressKey(Key.Menu) }
+        until { shown("last-turn-menu-revert") }
+        compose.onNodeWithTag("last-turn-menu-edit").assertIsDisplayed()
+        val before = computer.invokes.size
+        compose.onNodeWithTag("last-turn-menu-revert").performClick()
+        until { shown("last-turn-reverted") }
+        compose.onNodeWithTag("last-turn-revert").assertDoesNotExist()
+        picture("message-box-reverted")
+        val asks = asked(computer, PhoneRequest.`takeBack`, before)
+        assertEquals(1, asks.size)
+        assertEquals("ask-2", asks.single()["args"].list[0]["askId"].text)
+        // The computer marks the message taken back in the last turn it serves from now on.
+        served[PhoneRequest.`lastTurn`.raw] = JsonObject(served.getValue(PhoneRequest.`lastTurn`.raw).jsonObject + ("takenBack" to JsonPrimitive(true)))
+        until { computer.answer(); asked(computer, PhoneRequest.`lastTurn`, before).isNotEmpty() }
+        // The last turn read again holds the mark, which settles the take back; the strip still reads Reverted.
+        until { computer.answer(); session.intents.value.none { it.kind is PhoneIntent.Kind.TakeBack } }
+        assertTrue(shown("last-turn-reverted"))
+        assertEquals(1, asked(computer, PhoneRequest.`takeBack`, before).size)
+    }
+
+    /** A computer that refuses the take back leaves the message standing, with the icon, and says why. */
+    @Test fun aRefusedTakeBackLeavesTheMessageStanding() {
+        val computer = StandInComputer(mapOf(
+            PhoneRequest.`lastTurn`.raw to freshTurn(),
+            PhoneRequest.`takeBack`.raw to PhoneJson.obj("outcome" to JsonPrimitive("refused"), "reason" to JsonPrimitive("past-window")),
+        ))
+        inReach(computer, changes = listOf(PhoneContract.takeBackMessage))
+        until { shown("last-turn-revert") }
+        compose.onNodeWithTag("last-turn-revert").performClick()
+        until { shown("last-turn-reverted") }
+        until { computer.answer(); !shown("last-turn-reverted") }
+        compose.onNodeWithText(PhoneMessages.`refuseNoMessageToRevert`()).assertIsDisplayed()
+        compose.onNodeWithTag("last-turn-revert").assertIsDisplayed()
+    }
+
+    /** A computer from before take backs offers neither the icon nor the long press's menu. */
+    @Test fun aComputerThatCannotTakeBackOffersNoRevert() {
+        inReach(StandInComputer(mapOf(PhoneRequest.`lastTurn`.raw to freshTurn())))
+        compose.onNodeWithText(conversation["lastTurn"]["you"].text!!).assertIsDisplayed()
+        compose.onNodeWithTag("last-turn-revert").assertDoesNotExist()
+        compose.onNodeWithTag("last-turn-you", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("last-turn-menu-edit").assertDoesNotExist()
+    }
+
+    /**
+     * The computer's past card (`pastCardSchema` in src/shared/cards.ts): the fixture's chart card as it closed, which has
+     * no offer any more, with how it ended, the answers its choice sent and its thread.
+     */
+    private fun closedChart(): JsonObject {
+        val chart = StandInComputer.home.list.first { it["id"].text == "c-chart" }.jsonObject
+        return JsonObject(chart - setOf("lifecycleId", "offerId", "currentUpdateId") + mapOf(
+            "meta" to JsonPrimitive("firstmate"),
+            "ending" to PhoneJson.obj(
+                "how" to JsonPrimitive("chose"), "at" to JsonPrimitive(1_797_199_000_000), "actionId" to JsonPrimitive("publish"),
+                "label" to JsonPrimitive("Publish the chart"), "by" to JsonPrimitive("captain"),
+            ),
+            "answers" to JsonArray(listOf(PhoneJson.obj(
+                "name" to JsonPrimitive(PhoneCardWords.anythingElse), "values" to JsonArray(emptyList()),
+                "changed" to JsonPrimitive(true), "written" to JsonPrimitive("Use the March soundings"),
+            ))),
+            "messages" to JsonArray(emptyList()),
+        ))
+    }
+
+    /**
+     * INF-11874, as on the iPhone: a closed card the computer opens again stands alone on Home, read-only, with its Past
+     * mark, how it ended and the words its choice carried, and a message sent beside it names it as `pastCardId`. Hide
+     * gives the stage back, and the next message names no card.
+     */
+    @Test fun aClosedCardOpenedAgainStandsAloneOnHomeAsAPastCard() {
+        val computer = StandInComputer(mapOf(PhoneCardRequest.`past`.raw to closedChart()))
+        val window = StateRestorationTester(compose)
+        inReach(computer, cards = JsonArray(StandInComputer.home.list.filter { it["id"].text != "c-chart" }), restoration = window)
+        compose.onNodeWithTag("card-c-buoys").assertIsDisplayed()
+        computer.frame("t" to "push", "seq" to 1, "channel" to "inf:event", "payload" to mapOf("type" to "past_card_shown", "cardId" to "c-chart"))
+        until { computer.answer(); compose.onAllNodesWithTag("card-c-chart").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("card-c-buoys").assertDoesNotExist()
+        compose.onNodeWithTag("card-kind").assertTextEquals("Past")
+        compose.onNodeWithTag("past-ending").assertTextContains("You chose Publish the chart · ", substring = true)
+        compose.onNodeWithTag("past-sent-words").assertTextEquals("${PhoneCardWords.sentWithChoice} Use the March soundings")
+        compose.onNodeWithTag("card-action-publish").assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Chosen"))
+        compose.onNodeWithTag("card-action-hold").assertIsNotEnabled()
+        compose.onNodeWithTag("card-reply").assertDoesNotExist()
+        picture("home-past-card")
+        // A window made again, as for a new appearance or language, keeps the past card on Home.
+        window.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("card-kind").assertTextEquals("Past")
+
+        val words = "Why was the chart published?"
+        fun send(): JsonObject {
+            val before = computer.invokes.size
+            compose.onNodeWithTag("send-button").performClick()
+            until { computer.invokes.drop(before).any { it["channel"].text == PhoneRequest.`converse`.raw } }
+            return computer.invokes.drop(before).last { it["channel"].text == PhoneRequest.`converse`.raw }
+        }
+        compose.onNodeWithTag("message-input").performTextInput(words)
+        val beside = send()
+        assertEquals("c-chart", beside["args"].list[0]["pastCardId"].text)
+        // A message holds Send until its turn is answered; the computer refuses this one, which puts its words back.
+        computer.frame("t" to "result", "id" to beside["id"].whole, "ok" to false, "error" to "The first mate is restarting")
+        until { compose.onNodeWithTag("message-input").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text == words }
+        compose.onNodeWithTag("card-aside").assertContentDescriptionEquals("Hide").performClick()
+        until { compose.onAllNodesWithTag("card-c-buoys").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("card-c-chart").assertDoesNotExist()
+        // And keeps it hidden once Hide let it go.
+        window.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("card-c-buoys").assertIsDisplayed()
+        compose.onNodeWithTag("card-c-chart").assertDoesNotExist()
+        assertEquals(null, send()["args"].list[0]["pastCardId"])
+    }
+
+    /**
+     * INF-11895, as the iPhone's talk-compose part takes a paste: a picture copied to the clipboard pastes into the
+     * message box as one more photo, the words already typed stay as they are, and the message carries both.
+     */
+    @Test fun aCopiedPicturePastesIntoTheMessageBoxAsAPhoto() {
+        val computer = StandInComputer(mapOf(PhoneRequest.`lastTurn`.raw to conversation["lastTurn"]!!))
+        inReach(computer)
+        // A screenshot of this screen in the phone's photos, copied as a gallery copies one: by its address in the library.
+        val resolver = context.contentResolver
+        val screenshot = requireNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "Screenshot_20261213_101800.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots")
+        }))
+        resolver.openOutputStream(screenshot)!!.use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newUri(resolver, "Screenshot", screenshot))
+
+        compose.onNodeWithTag("message-input").performTextInput("What does this say?")
+        compose.onNodeWithTag("message-input").performSemanticsAction(SemanticsActions.PasteText)
+        until { compose.onAllNodesWithTag("photo-chip").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag("message-input").assertTextEquals("What does this say?")
+
+        val before = computer.invokes.size
+        compose.onNodeWithTag("send-button").performClick()
+        until { computer.invokes.drop(before).any { it["channel"].text == PhoneRequest.`converse`.raw } }
+        val sent = computer.invokes.drop(before).last { it["channel"].text == PhoneRequest.`converse`.raw }["args"].list[0]
+        assertEquals("What does this say?", sent["text"].text)
+        assertEquals(1, sent["images"].list.size)
+    }
+
+    /**
+     * INF-13079, as the iPhone's record shows a card (`PhoneTaskRecord.show`): a closed card's row on a task's record reads
+     * the card again and opens it on Home as a past card, which a message sent beside it names as `pastCardId`. The Files
+     * tab's link to that card opens it the same way, as the iPhone's does, once Hide let it go.
+     */
+    @Test fun aClosedCardsRowOnATasksRecordOpensItOnHomeAsAPastCard() {
+        val board = reading("several projects")["board"]!!
+        val task = board["tasks"].list.first { it["waitingCardId"].text == null && it["parentId"].text == null }
+        // The record's row for the chart card once it closed: a recorded record's closed row holding files, named for it.
+        val held = StandInComputer.recorded("PhoneTaskRecord.generated.json")["cases"].list
+            .single { it["name"].text == "working, its cards holding files, pictures, a recording and clips" }["row"]["cards"].list
+            .first { it["state"].text == "closed" && it["files"].list.isNotEmpty() }.jsonObject
+        val row = JsonObject(held + mapOf(
+            "id" to JsonPrimitive("c-chart"), "title" to JsonPrimitive("Chart the northern entrance"),
+            "ending" to JsonPrimitive("You picked Publish the chart"),
+        ))
+        val computer = StandInComputer(mapOf(
+            PhoneRequest.`board`.raw to board,
+            PhoneRequest.`detail`.raw to JsonObject(task.jsonObject + mapOf("cards" to JsonArray(listOf(row)))),
+            PhoneCardRequest.`past`.raw to closedChart(),
+        ))
+        inReach(computer, cards = JsonArray(StandInComputer.home.list.filter { it["id"].text != "c-chart" }))
+        fun pastReads() = computer.invokes.filter { it["channel"].text == PhoneCardRequest.`past`.raw }.map { it["args"].list[0].text }
+        fun pastCardShows() {
+            until { computer.answer(); compose.onAllNodesWithTag("card-c-chart").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("card-c-buoys").assertDoesNotExist()
+            compose.onNodeWithTag("card-kind").assertTextEquals("Past")
+            compose.onNodeWithTag("past-ending").assertTextContains("You chose Publish the chart · ", substring = true)
+        }
+        fun recordTab(tab: String) {
+            until { computer.answer(); compose.onAllNodesWithTag("record-tab-$tab").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("record-tab-$tab").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("tab-tasks").performClick()
+        compose.onNodeWithTag("task-${task["id"].text}").performClick()
+        recordTab("cards")
+        compose.onNodeWithTag("record-card-c-chart").performScrollTo().assertIsEnabled()
+        picture("task-record-cards")
+        compose.onNodeWithTag("record-card-c-chart").performClick()
+        pastCardShows()
+        picture("home-past-card-from-record")
+        assertEquals(listOf("c-chart"), pastReads())
+
+        val before = computer.invokes.size
+        compose.onNodeWithTag("message-input").performTextInput("Why was the chart published?")
+        compose.onNodeWithTag("send-button").performClick()
+        until { computer.invokes.drop(before).any { it["channel"].text == PhoneRequest.`converse`.raw } }
+        assertEquals("c-chart", computer.invokes.drop(before).last { it["channel"].text == PhoneRequest.`converse`.raw }["args"].list[0]["pastCardId"].text)
+
+        compose.onNodeWithTag("card-aside").performClick()
+        until { compose.onAllNodesWithTag("card-c-buoys").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("tab-tasks").performClick()
+        recordTab("files")
+        compose.onNodeWithTag("task-files-card-link").performScrollTo().performClick()
+        pastCardShows()
+        // Each open reads the card again, as the iPhone's record does, so Home shows it as the computer keeps it now.
+        assertEquals(listOf("c-chart", "c-chart"), pastReads())
+    }
+
     @Test fun theConversationSheetReadsThePagesOldestFirst() {
         val page = conversation["pages"].list[0]
         val computer = StandInComputer(mapOf(
@@ -778,6 +1266,28 @@ class PhoneScreensTest {
         compose.onNodeWithText(PhoneMessages.`shellConversationPartial`()).assertIsDisplayed()
         compose.onNode(androidx.compose.ui.test.hasText(conversation["lastTurn"]["you"].text!!) and
             androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("conversation-scroll"))).assertExists()
+    }
+
+    /**
+     * INF-11898: a message that sent only a picture reads the same picture words on the strip as in its Conversation
+     * bubble, as on the iPhone (`PhoneJourney+TalkCompose`, `verifyLongReplyReading`). The rounds are the journeys' own
+     * reply-reading fixture as the core reads it back; its picture keeps no copy, so the Conversation draws the bubble and
+     * no picture row. "A picture" is the catalog's English `phoneComposerPictureOnly`.
+     */
+    @Test fun aPictureOnlyMessageReadsItsPictureWordsOnTheStripAndInTheConversation() {
+        val reading = PhoneJson.parse(javaClass.classLoader!!.getResource("fixtures/PhoneReplyReading.generated.json")!!.readText())
+        val computer = StandInComputer(mapOf(
+            PhoneRequest.`lastTurn`.raw to reading["lastTurn"]!!, PhoneRequest.`conversation`.raw to reading["page"]!!,
+        ))
+        inReach(computer)
+        until { compose.onAllNodesWithText(reading["lastTurn"]["reply"]["text"].text!!).fetchSemanticsNodes().isNotEmpty() }
+        picture("home-message-box-picture-only")
+        compose.onNodeWithTag("last-turn-you", useUnmergedTree = true).assertTextEquals("A picture")
+        compose.onNodeWithTag("last-turn").performClick()
+        val round = "conversation-round-${reading["page"]["rounds"].list.first()["id"].text}"
+        until { computer.answer(); compose.onAllNodesWithTag(round).fetchSemanticsNodes().isNotEmpty() }
+        picture("conversation-picture-only")
+        compose.onNode(hasTestTag("conversation-you") and hasAnyAncestor(hasTestTag(round))).assertTextEquals("A picture")
     }
 
     @Test fun settingsOffersTheComputerAppearanceAndVersion() {
@@ -827,6 +1337,43 @@ class PhoneScreensTest {
         picture("settings-google")
     }
 
+    /**
+     * INF-13058: Google Play's Privacy policy declaration asks for a link to the policy within the app, and the iPhone's
+     * General ends with one (docs/ios.md, "Settings"). Android's General ends with Privacy policy too, under the computer's
+     * update; Tab reaches it from the keyboard (docs/keyboard.md, "A new feature") and Enter opens the published policy in
+     * the phone's browser.
+     */
+    @Test fun settingsGeneralEndsWithThePrivacyPolicy() {
+        val computer = StandInComputer(mapOf(
+            // The computer's answer, as src/shared/homeUpdate.ts shapes it, while it saves work before the restart.
+            PhoneRequest.`homeUpdate`.raw to PhoneJson.parse(
+                """{"version":"0.7.2-alpha.585","channel":"alpha","offered":"0.7.2-alpha.590","step":"saving","waitingFor":["Fix the footer"],"stops":{"tasks":["Fix the footer"],"jobs":0},"problem":null}""",
+            ),
+        ))
+        inReach(computer, changes = listOf(PhoneContract.homeUpdate))
+        compose.onNodeWithTag("settings-button").performClick()
+        val later = hasTestTag("home-update-later") and hasAnyAncestor(hasTestTag("settings-sheet"))
+        until { computer.answer(); compose.onAllNodes(later).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("settings-sheet").performScrollToNode(hasTestTag("privacy-policy"))
+        val link = compose.onNodeWithTag("privacy-policy").assertIsDisplayed().assertTextEquals("Privacy policy")
+        assertTrue(
+            "Privacy policy sits under the computer's update",
+            link.fetchSemanticsNode().boundsInRoot.top >= compose.onNode(later).fetchSemanticsNode().boundsInRoot.bottom,
+        )
+        picture("settings-privacy-policy")
+
+        val window = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        fun focused() = link.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
+        leaveTouchMode(window)
+        repeat(20) { if (!focused()) press(window, android.view.KeyEvent.KEYCODE_TAB) }
+        link.assertIsFocused()
+        press(window, android.view.KeyEvent.KEYCODE_ENTER)
+        val opened = org.robolectric.Shadows.shadowOf(context).nextStartedActivity
+        assertEquals(android.content.Intent.ACTION_VIEW, opened?.action)
+        // src/shared/sitePages.ts, PRIVACY_POLICY_PAGE.
+        assertEquals("https://getinfinitary.com/privacy/", opened?.dataString)
+    }
+
     /** docs/keyboard.md, "A new feature": Ctrl+2 opens Tasks, Ctrl+1 returns Home, and Ctrl+Enter sends the message box. */
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test fun theKeyboardMovesBetweenTabsAndSendsTheMessage() {
@@ -843,6 +1390,93 @@ class PhoneScreensTest {
         compose.onNodeWithTag("message-input").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
         until { computer.invokes.drop(before).any { it["channel"].text == PhoneRequest.`converse`.raw } }
         assertEquals("Check the tide table", computer.invokes.drop(before).last { it["channel"].text == PhoneRequest.`converse`.raw }["args"].list[0]["text"].text)
+    }
+
+    /**
+     * INF-11900, docs/android.md's keyboard table: Ctrl+Shift+] shows the next card on Home's stage and Ctrl+Shift+[ the
+     * previous one, going round past either end as the desktop's ⇧⌘] and ⇧⌘[ do (docs/keyboard.md); Meta works in place
+     * of Ctrl, and a held chord turns one card, as the desktop's never repeat. The chords come through the window, as a
+     * hardware keyboard's do.
+     */
+    @Test fun ctrlShiftBracketsPageHomesStageRoundEitherEnd() {
+        val three = listOf("card-1", "card-5", "card-fm").map { id -> projectFocus["cards"].list.single { it["id"].text == id } }
+        inReach(StandInComputer(), cards = JsonArray(three))
+        val window = (compose as androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>).activity.window.decorView
+        val ctrl = android.view.KeyEvent.META_CTRL_ON or android.view.KeyEvent.META_CTRL_LEFT_ON
+        fun chord(code: Int, command: Int = ctrl, repeats: Int = 0) {
+            val meta = command or android.view.KeyEvent.META_SHIFT_ON or android.view.KeyEvent.META_SHIFT_LEFT_ON
+            val at = android.os.SystemClock.uptimeMillis()
+            compose.runOnUiThread {
+                for (repeat in 0..repeats) window.dispatchKeyEvent(android.view.KeyEvent(at, at, android.view.KeyEvent.ACTION_DOWN, code, repeat, meta))
+                window.dispatchKeyEvent(android.view.KeyEvent(at, at, android.view.KeyEvent.ACTION_UP, code, 0, meta))
+            }
+            compose.waitForIdle()
+        }
+        fun shows(position: Int) =
+            compose.onNodeWithText(PhoneMessages.`phoneCardsPagerPosition`(`position` = "$position", `total` = "3")).assertIsDisplayed()
+        shows(1)
+        chord(android.view.KeyEvent.KEYCODE_LEFT_BRACKET)
+        // Taken before the check, so a build without the chords pictures the stage they left unturned.
+        picture("home-pager-keys")
+        shows(3)
+        chord(android.view.KeyEvent.KEYCODE_RIGHT_BRACKET)
+        shows(1)
+        chord(android.view.KeyEvent.KEYCODE_RIGHT_BRACKET, repeats = 2)
+        shows(2)
+        chord(android.view.KeyEvent.KEYCODE_RIGHT_BRACKET, command = android.view.KeyEvent.META_META_ON or android.view.KeyEvent.META_META_LEFT_ON)
+        shows(3)
+    }
+
+    /*
+     * INF-13064: on a wide window, a message sent from Home while a task's record shows in the sidebar names the task the
+     * record shows as `taskId`, and no card, as the iPhone's `testMessageContextFollowsTheShownEntry` reads its message
+     * context; once the record closes, the card on Home is named again. Each test sends once: the box holds its next
+     * message until the computer's last turn moves past the first.
+     */
+
+    /** The several-projects board with Tasks open in the sidebar and the record of a task that is part of another. */
+    private fun recordBesideHome(): Triple<StandInComputer, JsonElement, JsonElement> {
+        val board = reading("several projects")["board"]!!
+        val task = board["tasks"].list.first { it["parentId"].text != null && it["waitingCardId"].text == null }
+        val computer = StandInComputer(mapOf(PhoneRequest.`board`.raw to board))
+        inReach(computer)
+        openSide("tab-tasks")
+        compose.onNodeWithTag("tasks-list").performScrollToNode(hasTestTag("task-${task["id"].text}"))
+        compose.onNodeWithTag("task-${task["id"].text}").performClick()
+        compose.onNodeWithTag("task-record-title").assertTextEquals(task["title"].text!!)
+        return Triple(computer, board, task)
+    }
+
+    /** The hint fields of the message Home's box sends with `words`. */
+    private fun hintSent(computer: StandInComputer, words: String): Map<String, String?> {
+        val before = computer.invokes.size
+        compose.onNodeWithTag("message-input").performTextInput(words)
+        compose.onNodeWithTag("send-button").performClick()
+        until { computer.invokes.drop(before).any { it["channel"].text == PhoneRequest.`converse`.raw } }
+        val sent = computer.invokes.drop(before).last { it["channel"].text == PhoneRequest.`converse`.raw }["args"].list[0]
+        assertEquals(words, sent["text"].text)
+        return listOf("taskId", "visibleCardId", "pastCardId").filter { sent[it] != null }.associateWith { sent[it].text }
+    }
+
+    @Test @Config(qualifiers = WIDE) fun aMessageBesideAnOpenRecordNamesItsTask() {
+        val (computer, _, task) = recordBesideHome()
+        assertEquals(mapOf("taskId" to task["id"].text), hintSent(computer, "What is this one waiting on?"))
+    }
+
+    @Test @Config(qualifiers = WIDE) fun aMessageBesideARecordARelatedKeyMovedNamesThatTask() {
+        val (computer, board, task) = recordBesideHome()
+        val parent = board["tasks"].list.single { it["id"].text == task["parentId"].text }
+        compose.onNodeWithTag("task-record-key-${parent["key"].text}").performClick()
+        compose.onNodeWithTag("task-record-title").assertTextEquals(parent["title"].text!!)
+        assertEquals(mapOf("taskId" to parent["id"].text), hintSent(computer, "How far along is the whole of it?"))
+    }
+
+    @Test @Config(qualifiers = WIDE) fun aMessageAfterTheRecordClosesNamesTheCardOnHome() {
+        val (computer, _, _) = recordBesideHome()
+        compose.onNodeWithTag("record-back").performClick()
+        compose.onNodeWithTag("task-record").assertDoesNotExist()
+        // The Home fixture's first card leads the row (homeShowsTheComputersCardsOnTheStage reads its title there).
+        assertEquals(mapOf("visibleCardId" to "c-chart"), hintSent(computer, "Chart it after the survey"))
     }
 
     /*
@@ -967,6 +1601,27 @@ class PhoneScreensTest {
     @Test @Config(qualifiers = "+ar") fun settingsInArabic() = pictureSettings("arabic")
     @Test @Config(fontScale = 2.0f) fun settingsAtTwiceTheTextSize() = pictureSettings("text-200")
     @Test @Config(qualifiers = WIDE) fun settingsOnAWideTablet() = pictureSettings("wide")
+
+    /**
+     * INF-11905: Appearance's Language row names the language the app speaks in that language's own name, as the
+     * iPhone's Language row does, beside its way to Android's language page.
+     */
+    private fun languageRowNames(name: String, look: String) {
+        inReach(StandInComputer(), appearance = PhoneAppearance(PreferencesSaved(context)))
+        compose.onNodeWithTag("settings-button").performClick()
+        compose.onNodeWithTag("settings-appearance").performClick()
+        compose.onNodeWithTag("settings-sheet").performScrollToNode(hasTestTag("settings-language"))
+        picture("settings-language-$look")
+        compose.onNodeWithTag("settings-language").assertTextContains(name)
+        compose.onNodeWithTag("settings-language").assertTextContains(PhoneMessages.`phoneSettingsLanguageOpen`())
+    }
+
+    @Test fun languageRowInEnglish() = languageRowNames("English", "english")
+    @Test @Config(qualifiers = "+ar") fun languageRowInArabic() = languageRowNames("العربية", "arabic")
+    @Test @Config(qualifiers = "+ja") fun languageRowInJapanese() = languageRowNames("日本語", "japanese")
+
+    /** A phone language the catalog lacks, such as Swahili, leaves the app speaking English, and the row says so. */
+    @Test @Config(qualifiers = "+sw") fun languageRowForALanguageTheCatalogLacks() = languageRowNames("English", "swahili")
 }
 
 // A tablet held sideways, as the pictures' own Wide look (pictures/PictureVariant.kt) draws it.

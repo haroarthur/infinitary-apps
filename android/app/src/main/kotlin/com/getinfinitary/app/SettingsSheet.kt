@@ -23,18 +23,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +53,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,21 +61,25 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.getinfinitary.kit.PhoneContract
 import com.getinfinitary.kit.PhoneLook as LookChoice
+import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOwnTheme
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private enum class SettingsPage { List, Computer, Appearance, Integrations, Devices }
 
 /**
  * Settings, the iPhone's `PhoneSettingsSheet` with what this phone does: Your computer (Leave and Forget), Appearance
- * (theme, text size, language), Integrations (Google's sign-in on the computer), Devices while the computer offers
- * Secrets approvals, Notifications, and the version with the computer's own update. A page opens over the list and back,
- * Escape or its Back returns to it.
+ * (the computer's crew grouping, theme, text size, language), Integrations (Google's sign-in on the computer), Devices
+ * while the computer offers Secrets approvals, Notifications, and General: the version, the computer's own update and
+ * the privacy policy. A page opens over the list and back, Escape or its Back returns to it.
  */
 @Composable
 fun SettingsSheet(
@@ -165,13 +175,15 @@ fun SettingsSheet(
                         Text(
                             PhoneMessages.`phoneSettingsVersion`(`version` = appVersion(LocalContext.current)),
                             style = PhoneFonts.callout, color = palette.secondary,
-                            modifier = Modifier.padding(PhoneTheme.space3).testTag("settings-version"),
+                            modifier = Modifier.padding(start = PhoneTheme.space3, top = PhoneTheme.space3, end = PhoneTheme.space3)
+                                .testTag("settings-version"),
                         )
                         if (!session.isSample && session.homeUpdates) {
-                            Box(Modifier.padding(horizontal = PhoneTheme.space3).padding(bottom = PhoneTheme.space3)) {
+                            Box(Modifier.padding(horizontal = PhoneTheme.space3).padding(top = PhoneTheme.space3)) {
                                 HomeUpdateControls(session, row = true)
                             }
                         }
+                        PrivacyPolicyLink()
                     }
                 }
                 SettingsPage.Computer -> {
@@ -192,7 +204,7 @@ fun SettingsSheet(
                 }
                 SettingsPage.Appearance -> if (appearance != null) {
                     Heading(PhoneMessages.`phoneSettingsAppearance`())
-                    AppearancePage(appearance, mac.name)
+                    AppearancePage(session, appearance, mac.name)
                 }
             }
         }
@@ -200,13 +212,14 @@ fun SettingsSheet(
 }
 
 @Composable
-private fun AppearancePage(appearance: PhoneAppearance, computer: String) {
+private fun AppearancePage(session: PhoneSession, appearance: PhoneAppearance, computer: String) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val look by appearance.look.collectAsState()
     val ownThemes by appearance.ownThemes.collectAsState()
     val device = deviceName(context)
 
+    CrewGrouping(session, computer)
     Text(PhoneMessages.`phoneSettingsTheme`(), style = PhoneFonts.headline, color = palette.text)
     ThemeTiles(look, ownThemes, appearance::choose, appearance::step)
     Text(PhoneMessages.`phoneSettingsThemeScope`(`computer` = computer, `device` = device), style = PhoneFonts.caption, color = palette.secondary)
@@ -227,16 +240,68 @@ private fun AppearancePage(appearance: PhoneAppearance, computer: String) {
         else PhoneMessages.`phoneSettingsLanguageFollowsAndroid`(`computer` = computer),
         style = PhoneFonts.callout, color = palette.secondary,
     )
-    PhoneButton(PhoneMessages.`phoneSettingsLanguageOpen`(), tag = "settings-language") {
-        val intent = if (ownLanguage) {
-            Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        } else Intent(Settings.ACTION_LOCALE_SETTINGS)
-        try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) {
-            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    // The language Android picked the app's words from, which each language's strings.xml names; a phone language the
+    // catalog lacks reads English, as the app then speaks it (docs/android-build.md, "Words").
+    val language = PhoneFormats.languageName(context.getString(R.string.catalog_language))
+    Group {
+        SettingsRow(language, PhoneMessages.`phoneSettingsLanguageOpen`(), icon = null, tag = "settings-language") {
+            val intent = if (ownLanguage) {
+                Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            } else Intent(Settings.ACTION_LOCALE_SETTINGS)
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: ActivityNotFoundException) {
+                context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
     }
+}
+
+/**
+ * Group crew animation by project is the computer's own switch (docs/android.md, "Grouping the crew by project"), shown
+ * as the computer shows it and where it shows it, ahead of Theme: once the computer reads the switch and two projects of
+ * the person's own are on its board, or once it is on. Turning it changes the computer's setting, so its scene and every
+ * phone's follow.
+ */
+@Composable
+private fun CrewGrouping(session: PhoneSession, computer: String) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val groups by session.homeGroupsCrew.collectAsState()
+    val grouping by session.crewGrouping.collectAsState()
+    val board by session.taskBoard.collectAsState()
+    val reach by session.reach.collectAsState()
+    val access by session.access.collectAsState()
+    var problem by remember { mutableStateOf<String?>(null) }
+    val own = board?.projects.orEmpty().count { project -> project.archived != true && project.repo?.let { it.kind != "personal" } == true }
+    if (!groups || (grouping != "project" && own < 2)) return
+    val words = PhoneMessages.`phoneSettingsCrewGrouping`()
+    fun turn(on: Boolean) {
+        if (!session.canChange) return
+        problem = null
+        scope.launch {
+            try { session.setCrewGrouping(if (on) "project" else "computer") }
+            catch (error: CancellationException) { throw error } catch (error: Exception) { problem = error.message }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(words, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.weight(1f))
+            Switch(
+                checked = grouping == "project",
+                onCheckedChange = ::turn,
+                enabled = reach == PhoneReach.InReach && access == "full",
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = palette.onAccent, checkedTrackColor = palette.accent,
+                    uncheckedThumbColor = palette.secondary, uncheckedTrackColor = palette.panel, uncheckedBorderColor = palette.lineStrong,
+                ),
+                modifier = Modifier.testTag("phone-crew-grouping").semantics { contentDescription = words },
+            )
+        }
+        Text(PhoneMessages.`phoneSettingsCrewGroupingScope`(`computer` = computer), style = PhoneFonts.callout, color = palette.secondary)
+        problem?.let { Text(it, style = PhoneFonts.callout, color = palette.danger, modifier = Modifier.testTag("phone-crew-grouping-problem")) }
+    }
+    Spacer(Modifier.height(PhoneTheme.space2))
 }
 
 /**
@@ -346,6 +411,24 @@ private fun Window(palette: PhonePalette, shape: RoundedCornerShape, half: Boole
     }
 }
 
+/**
+ * General's last row, the published privacy policy in the phone's browser, as the iPhone's General ends; Google Play asks
+ * for the policy inside the app as well as on its listing.
+ */
+@Composable
+private fun PrivacyPolicyLink() {
+    val palette = LocalPalette.current
+    // A phone with no app for https links makes openUri throw; the press then does nothing.
+    val links = LocalUriHandler.current
+    Text(
+        PhoneMessages.`phoneSettingsPrivacy`(), style = PhoneFonts.callout, color = palette.accent,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button) { runCatching { links.openUri(PhoneContract.privacyPolicyPage) } }
+            .padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2).wrapContentHeight(Alignment.CenterVertically)
+            .testTag("privacy-policy"),
+    )
+}
+
 @Composable
 private fun Heading(words: String) {
     Text(words, style = PhoneFonts.title, color = LocalPalette.current.text, modifier = Modifier.semantics { heading() })
@@ -361,14 +444,16 @@ private fun Group(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tag: String, open: () -> Unit) {
+private fun SettingsRow(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, tag: String, open: () -> Unit) {
     val palette = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(PhoneTheme.space3).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = palette.text, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(PhoneTheme.space3))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = palette.text, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(PhoneTheme.space3))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = PhoneFonts.body, color = palette.text)
             Text(detail, style = PhoneFonts.caption, color = palette.secondary, maxLines = 2)

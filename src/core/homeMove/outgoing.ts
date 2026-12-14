@@ -1,14 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import {
-  closeSync,
-  constants,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  rmSync,
-  writeSync,
-} from "node:fs";
+import { closeSync, constants, mkdirSync, openSync, rmSync, writeSync } from "node:fs";
 import { copyFile, open, readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -42,15 +33,16 @@ import {
   type RecordFile,
 } from "@shared/homeMove";
 import Database from "better-sqlite3";
-import { z } from "zod";
 import { DeviceOutOfReachError } from "../connection/connection";
-import { writePrivate } from "../devices/identity";
-import { DATABASES } from "../folderMove/rewrite";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
+import { ARRIVE_STEPS_ASK_MS, askArriveSteps } from "./arriveSteps";
 import { type DialFound, devicesDialAt, devicesLines } from "./devicesReach";
-import { packedSize, readRemotes } from "./outgoingProjectReads";
+import { MoveSizes } from "./moveSizes";
+import { readRemotes } from "./outgoingProjectReads";
 import { Inflight, type ListedFile, MoveList, PACK_BYTES, packBytes, sha256Of } from "./packs";
+import { type PendingMove, readPendingMove, writePendingMove } from "./pendingMove";
+import { programsMissing } from "./programs";
 import {
   answeredFirst,
   dialReach,
@@ -59,8 +51,9 @@ import {
   type ReachDial,
   type ReachResult,
 } from "./reach";
-import { COPY_ONLY_ROOTS, hashFile, toRecordPath, walkRecordInTurns } from "./record";
-import { type FreeBytes, freeAt, type MoveSize, spaceShort } from "./space";
+import { COPY_ONLY_ROOTS, hashFile, walkRecordInTurns } from "./record";
+import { type FreeBytes, freeAt, spaceShort } from "./space";
+import { MoveSteps } from "./steps";
 import { HOME_MOVE_WORDS } from "./words";
 
 /** A started task on this computer, as the move reads it. */
@@ -81,13 +74,6 @@ export type LocalTask = {
 };
 
 /**
- * How long one walk of the record answers every read of the move's size, in
- * milliseconds: the sheet's read and the read again inside `start` share one
- * walk of a record that may take half a minute.
- */
-const SIZE_REUSE_MS = 60_000;
-
-/**
  * The captain's Look for space to free under a space line, as the first mate
  * hears it (docs/devices.md, "The Ready list"): the computer short of space,
  * null for the one the first mate lives on, and that disk's figures in bytes.
@@ -105,41 +91,6 @@ export type MoveSpaceLine = "space" | "space-here";
 
 /** What the destination answers once the first mate is in place there. */
 type Arrived = { addresses: string[] };
-
-/** The move's mark, written before the commit and kept until the destination answered it. */
-const PENDING_FILE = "pending.json";
-
-const pendingMoveSchema = z.object({
-  version: z.literal(1),
-  move: z.string(),
-  to: z.string(),
-  name: z.string(),
-  homeNumber: z.number().int().min(2),
-  manifestSha256: z.string(),
-  movedHome: z.object({ deviceId: z.string(), key: z.string(), cert: z.string() }),
-  /** The destination's addresses that answered its reach check before the stop, which go first. */
-  reached: z.array(z.string()).optional(),
-});
-type PendingMove = z.infer<typeof pendingMoveSchema>;
-
-function writePendingMove(stagingDir: string, pending: PendingMove): void {
-  writePrivate(join(stagingDir, PENDING_FILE), `${JSON.stringify(pending)}\n`);
-}
-
-/**
- * The move a home stopped for and sent, whose destination has not answered
- * yet, or null. A mark that cannot be read is still a mark: the home keeps
- * its first mate stopped rather than risk running beside the new one.
- */
-export function readPendingMove(stagingDir: string): PendingMove | null {
-  const file = join(stagingDir, PENDING_FILE);
-  if (!existsSync(file)) return null;
-  return pendingMoveSchema.parse(JSON.parse(readFileSync(file, "utf8")));
-}
-
-export function movePending(stagingDir: string): boolean {
-  return existsSync(join(stagingDir, PENDING_FILE));
-}
 
 /** How long the old home waits before asking a destination out of reach again, after the stop. */
 const ASK_AGAIN_MS = 2_000;
@@ -173,6 +124,12 @@ export type OutgoingHost = {
    * unfinished move left there, and drops that once a move is cancelled.
    */
   speaksResume?: (deviceId: string) => boolean;
+  /** Its version lists `home-move-programs`: it answers which programs it does not have. */
+  speaksPrograms?: (deviceId: string) => boolean;
+  /** Its version lists `home-move-arrive-steps`: it says how far its arrive went while it runs. */
+  speaksArriveSteps?: (deviceId: string) => boolean;
+  /** How often to ask it; `ARRIVE_STEPS_ASK_MS` unless a test stands in a shorter wait. */
+  arriveStepsAskMs?: number;
   inReach: (deviceId: string) => boolean;
   /** The pin of the key this home keeps for that computer, which its reach answer must show; undefined when none. */
   pinOf: (deviceId: string) => string | undefined;
@@ -223,6 +180,7 @@ export type OutgoingHost = {
   /** This home's subscriptions, by provider, and the hosts where projects live it is signed in to. */
   providers: () => { id: string; name: string }[];
   forges: () => { host: string; name: string }[];
+  signInsThere?: (deviceId: string) => Promise<Record<"providers" | "forges", string[]> | null>;
   /** The computers that reach this home only through its own SSH connection. */
   sshComputers: () => { id: string; name: string }[];
   secretsKept: () => boolean;
@@ -265,6 +223,11 @@ export type OutgoingHost = {
    * such as GitHub's row, which is the github.com sign-in.
    */
   integrationsSignedIn: () => { name: string; forgeHost?: string; inSecrets?: boolean }[];
+  /**
+   * The local servers the integrations run here, each by its name, the
+   * program its command starts and the search path the command sets, if any.
+   */
+  localServers?: () => { name: string; program: string; path?: string }[];
   dictationOn: () => boolean;
   /** Stops everything the first mate does but its connection to its devices. */
   quiesce: () => Promise<void>;
@@ -333,6 +296,8 @@ type Running = {
   givenAddress?: string;
   /** The destination went out of reach before the stop: the copy waits for it to be back. */
   away?: Promise<void>;
+  /** Where each step stands, which every push carries (`MoveSteps`). */
+  steps: MoveSteps;
   /** The last step said: a wait for the destination counts from it and says it again once back. */
   step?: Pick<HomeMoveProgress, "stage" | "text" | "done" | "total">;
   /**
@@ -388,10 +353,15 @@ export class OutgoingHomeMove {
   private running: Running | null = null;
   /** A click whose Ready list is being read: a second click waits for nothing and is refused. */
   private starting = false;
-  /** The record's size, one walk at a time: in flight, or answered at `at`. */
-  private size: { read: Promise<MoveSize>; at?: number } | null = null;
+  /** The record's size, one walk at a time (`MoveSizes`). */
+  private readonly sizes: MoveSizes;
+  /** The move's last push, which a window opened mid-move reads at once (`now`). */
+  private latest: HomeMoveProgress | null = null;
+  private readonly clock = () => this.host.now?.() ?? Date.now();
 
-  constructor(private readonly host: OutgoingHost) {}
+  constructor(private readonly host: OutgoingHost) {
+    this.sizes = new MoveSizes(host);
+  }
 
   moving(): boolean {
     return this.running !== null;
@@ -505,7 +475,7 @@ export class OutgoingHomeMove {
           ...words.reachNone(shown, withoutGivenTried(reach, given)),
         });
     }
-    const size = await this.moveSize();
+    const size = await this.sizes.read();
     const short = spaceShort(size, facts);
     const offer = (freeBytes: number, needBytes: number) =>
       this.host.cleanupOffered?.()
@@ -550,11 +520,12 @@ export class OutgoingHomeMove {
       gaps.push({ id: "tasks", level: "notes", text: words.tasksMoveFirst(moving.length, name) });
     if (facts.ownRecord)
       gaps.push({ id: "own-record", level: "notes", text: words.ownRecord(name) });
-    // Nothing signed in here is copied: the new home asks for each sign-in.
+    // Nothing here is copied; the first mate arriving there takes over the sign-ins it holds.
+    const there = await this.host.signInsThere?.(deviceId).catch(() => null);
     const signIns = [
-      ...this.host.providers().map((provider) => provider.name),
-      ...this.host.forges().map((forge) => forge.name),
-    ];
+      ...this.host.providers().filter((p) => !there?.providers.includes(p.id)),
+      ...this.host.forges().filter((f) => !there?.forges.includes(f.host)),
+    ].map((held) => held.name);
     if (signIns.length)
       gaps.push({ id: "sign-ins", level: "notes", text: words.signInAgain(name, signIns) });
     for (const computer of this.host.sshComputers())
@@ -610,6 +581,7 @@ export class OutgoingHomeMove {
         level: "notes",
         text: words.integrations(name, integrations),
       });
+    gaps.push(...(await programsMissing(this.host, deviceId, name)));
     for (const project of await this.uncommitted())
       gaps.push({
         id: `uncommitted-${project.id}`.slice(0, 64),
@@ -769,7 +741,19 @@ export class OutgoingHomeMove {
     }
     signal?.throwIfAborted();
     const resumes = this.host.speaksResume?.(deviceId) === true;
+    // Read without waiting: an await here would let a second click in before `running` is set.
+    const size = this.sizes.known();
     const running: Running = {
+      steps: new MoveSteps(
+        this.clock,
+        {
+          projects: this.host.projects().length,
+          ...(size
+            ? { projectBytes: size.projects, recordBytes: size.record, recordFiles: size.files }
+            : {}),
+        },
+        { secretsStay: secrets === "stay" },
+      ),
       remoteSignal: signal,
       move,
       to: deviceId,
@@ -841,7 +825,7 @@ export class OutgoingHomeMove {
     const pending = running?.pending;
     if (!running || !pending || running.startedHere)
       return { ok: false, text: HOME_MOVE_WORDS.notMoving };
-    const now = this.host.now?.() ?? Date.now();
+    const now = this.clock();
     // Back in reach, or with an order on its way, the destination may be starting the first mate.
     if (
       running.asking ||
@@ -855,6 +839,7 @@ export class OutgoingHomeMove {
     this.host.raiseHomeNumber(pending.homeNumber + 1);
     this.host.removeMovedHome(pending.movedHome.deviceId);
     rmSync(this.host.stagingDir, { recursive: true, force: true });
+    running.steps.failed();
     this.say(running, "failed", HOME_MOVE_WORDS.startedHere(running.name));
     this.host.onStopped();
     return { ok: true, text: HOME_MOVE_WORDS.startedHere(running.name) };
@@ -883,7 +868,7 @@ export class OutgoingHomeMove {
       ...(done !== undefined ? { done } : {}),
       ...(total !== undefined ? { total } : {}),
     };
-    this.host.emit({
+    this.latest = {
       deviceId: running.to,
       name: running.name,
       stage,
@@ -892,7 +877,14 @@ export class OutgoingHomeMove {
       ...(startHere ? { startHere } : {}),
       ...(done !== undefined ? { done } : {}),
       ...(total !== undefined ? { total } : {}),
-    });
+      move: running.steps.snapshot(),
+    };
+    this.host.emit(this.latest);
+  }
+
+  /** Where the running move stands, as its last push said, or null with no move running. */
+  now(): HomeMoveProgress | null {
+    return this.running ? this.latest : null;
   }
 
   private async run(running: Running): Promise<void> {
@@ -1006,6 +998,7 @@ export class OutgoingHomeMove {
       rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
       // A cancel before the stop ends the pass too, which nothing sealed with yet.
       this.host.moveSecrets?.drop(running.move, running.to);
+      if (!cancelled) running.steps.failed();
       if (running.frozen) {
         // The first mate stopped: it starts again whole, here.
         this.say(running, "failed", words.failedAfterStop(running.name, reason(caught)));
@@ -1032,6 +1025,7 @@ export class OutgoingHomeMove {
     const pending = readPendingMove(this.host.stagingDir);
     if (!pending || this.running) return false;
     const running: Running = {
+      steps: new MoveSteps(this.clock, { projects: 0 }, { resumed: true }),
       move: pending.move,
       to: pending.to,
       name: pending.name,
@@ -1058,6 +1052,7 @@ export class OutgoingHomeMove {
   private async commit(running: Running, pending: PendingMove): Promise<void> {
     const words = HOME_MOVE_WORDS;
     running.pending = pending;
+    running.steps.begin("start");
     this.say(running, "arriving", words.arriving(running.name));
     const arrive = () =>
       this.untilAnswered(running, () =>
@@ -1075,31 +1070,37 @@ export class OutgoingHomeMove {
       ) as Promise<{ dropped: boolean }>;
     let arrived: Arrived | null = null;
     let refusal: unknown = null;
+    const stopAsking = this.askArriveSteps(running);
     // Each refusal is followed by the abandon; one that did not drop the move
     // asks the arrive again, which answers the arrival once it is there.
-    while (!arrived) {
-      try {
-        const answer = await arrive();
-        if (!answer.addresses[0]) throw new Error(words.notStarted(running.name));
-        arrived = answer;
-        break;
-      } catch (caught) {
-        if (caught instanceof StartedHere) return;
-        refusal = caught;
+    try {
+      while (!arrived) {
+        try {
+          const answer = await arrive();
+          if (!answer.addresses[0]) throw new Error(words.notStarted(running.name));
+          arrived = answer;
+          break;
+        } catch (caught) {
+          if (caught instanceof StartedHere) return;
+          refusal = caught;
+        }
+        try {
+          if ((await abandon()).dropped) break;
+          this.say(running, "arriving", words.waitingFor(running.name));
+        } catch (refused) {
+          if (refused instanceof StartedHere) return;
+          this.say(running, "arriving", words.notDropped(running.name, reason(refused)));
+        }
+        await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS));
       }
-      try {
-        if ((await abandon()).dropped) break;
-        this.say(running, "arriving", words.waitingFor(running.name));
-      } catch (refused) {
-        if (refused instanceof StartedHere) return;
-        this.say(running, "arriving", words.notDropped(running.name, reason(refused)));
-      }
-      await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS));
+    } finally {
+      stopAsking();
     }
     if (!arrived) {
       this.host.moveSecrets?.drop(pending.move, pending.to);
       this.host.removeMovedHome(pending.movedHome.deviceId);
       rmSync(this.host.stagingDir, { recursive: true, force: true });
+      running.steps.failed();
       // The first mate stopped: it starts again whole, here.
       this.say(running, "failed", words.failedAfterStop(running.name, reason(refusal)));
       this.host.onStopped();
@@ -1121,6 +1122,7 @@ export class OutgoingHomeMove {
     } catch {
       // A device not told finds the new home by its announcement, since it shows the same key.
     }
+    running.steps.moved();
     this.say(
       running,
       "moved",
@@ -1147,6 +1149,33 @@ export class OutgoingHomeMove {
   }
 
   /**
+   * Asks the destination how far its arrive went, for the start row. A
+   * destination without `home-move-arrive-steps` is never asked, and its
+   * start shows only its time so far.
+   */
+  private askArriveSteps(running: Running): () => void {
+    if (this.host.speaksArriveSteps?.(running.to) !== true) return () => {};
+    const ask = (channel: string, args: unknown) => this.host.ask(running.to, channel, args);
+    return askArriveSteps(
+      ask,
+      running.move,
+      this.host.arriveStepsAskMs ?? ARRIVE_STEPS_ASK_MS,
+      (answer) => {
+        if (this.running !== running) return;
+        running.steps.arriving(answer);
+        this.sayAgain(running);
+      },
+    );
+  }
+
+  /** The running move's last push again, with where its steps stand now. */
+  private sayAgain(running: Running): void {
+    if (!this.latest || this.running !== running) return;
+    this.latest = { ...this.latest, move: running.steps.snapshot() };
+    this.host.emit(this.latest);
+  }
+
+  /**
    * An order of the move's commit, asked until the destination answers it:
    * out of reach, nothing says whether it acted, so it is asked again under
    * the same move once it is back, and it answers the same. Its refusal is
@@ -1158,6 +1187,7 @@ export class OutgoingHomeMove {
       if (this.host.inReach(running.to)) {
         // Back in reach: the wait starts over, and the offer goes until it is out again.
         running.outSince = undefined;
+        running.steps.waiting(false);
         if (running.offered) {
           running.offered = false;
           this.say(running, "arriving", HOME_MOVE_WORDS.waitingFor(running.name));
@@ -1168,16 +1198,18 @@ export class OutgoingHomeMove {
         const answer = await ask();
         if (running.startedHere) throw new StartedHere();
         running.outSince = undefined;
+        running.steps.waiting(false);
         return answer;
       } catch (caught) {
         if (!(caught instanceof DeviceOutOfReachError)) throw caught;
         running.asking = false;
-        const now = this.host.now?.() ?? Date.now();
+        const now = this.clock();
         running.outSince ??= now;
         // A destination out of reach this long may never answer: the captain may start the first mate here again.
         const offer =
           running.pending !== undefined &&
           now - running.outSince >= (this.host.offerMs ?? START_HERE_OFFER_MS);
+        running.steps.waiting(true);
         this.say(
           running,
           "arriving",
@@ -1213,7 +1245,10 @@ export class OutgoingHomeMove {
         if (task.moving?.to !== running.to) throw new Error(words.taskStopped(task.handle));
       }
       const left = local.filter((task) => task.movable || asked.has(task.id));
-      if (!left.length) return;
+      if (!left.length) {
+        running.steps.tasks(asked.size, asked.size);
+        return;
+      }
       if (running.cancelled) {
         for (const id of asked) this.host.cancelTask(id);
         throw new Cancelled();
@@ -1225,6 +1260,7 @@ export class OutgoingHomeMove {
         const done = await this.host.moveTask(task.id, running.to);
         if (!done.ok) throw new Error(done.text);
       }
+      running.steps.tasks(asked.size - left.length, asked.size);
       this.say(running, "tasks", words.tasks(asked.size - left.length, asked.size, running.name));
       await wait(1_000, undefined, { signal: running.remoteSignal });
     }
@@ -1268,6 +1304,7 @@ export class OutgoingHomeMove {
     const all = this.host.projects();
     for (const [index, project] of all.entries()) {
       if (running.cancelled) throw new Cancelled();
+      running.steps.projects(index, all.length);
       this.say(running, "copying", HOME_MOVE_WORDS.projects(index + 1, all.length, running.name));
       const remotes = await readRemotes(project.path);
       if (remotes === null) {
@@ -1306,11 +1343,11 @@ export class OutgoingHomeMove {
    */
   private async sendRecord(running: Running, list: MoveList, final: boolean): Promise<void> {
     const stage = final ? "stopping" : "copying";
-    const clock = () => this.host.now?.() ?? Date.now();
     list.startPass();
+    running.steps.listed(0, final);
     this.say(running, stage, HOME_MOVE_WORDS.listing(running.name));
     let found = 0;
-    let listedAt = clock();
+    let listedAt = this.clock();
     await walkRecordInTurns(
       this.host.userData,
       this.host.claudeDir,
@@ -1318,17 +1355,20 @@ export class OutgoingHomeMove {
         if (COPY_ONLY_ROOTS.includes(entry.path)) return;
         list.add(entry);
         found += 1;
-        if (clock() - listedAt < LISTING_SAY_MS) return;
-        listedAt = clock();
+        if (this.clock() - listedAt < LISTING_SAY_MS) return;
+        listedAt = this.clock();
+        running.steps.listed(found, final);
         this.say(running, stage, HOME_MOVE_WORDS.listing(running.name, found));
       },
       this.walkOptions(),
     );
+    running.steps.listed(found, final);
     const total = list.total();
     let done = 0;
     let said = -1;
     const say = () => {
       said = done;
+      running.steps.copied(Math.min(done, total), total, final);
       this.say(running, stage, HOME_MOVE_WORDS.copying(running.name), Math.min(done, total), total);
     };
     // Said before the first order crosses, which can take a while on a
@@ -1611,12 +1651,13 @@ export class OutgoingHomeMove {
 
   /**
    * Waits, once for every order on its way, until the destination is in
-   * reach again or the captain cancels, saying so on the step line with
-   * where the copy stood.
+   * reach again or the captain cancels, saying so in the move's words with
+   * where the copy stood, and marking the step it waits in.
    */
   private untilBack(running: Running): Promise<void> {
     running.away ??= (async () => {
       const step = running.step;
+      running.steps.waiting(true);
       this.say(
         running,
         "copying",
@@ -1629,6 +1670,7 @@ export class OutgoingHomeMove {
       // the event loop lets happen.
       do await wait(ASK_AGAIN_MS, undefined, { signal: running.remoteSignal });
       while (!running.cancelled && !this.host.inReach(running.to));
+      running.steps.waiting(false);
       if (!running.cancelled && step)
         this.say(running, step.stage, step.text, step.done, step.total);
     })().finally(() => {
@@ -1716,44 +1758,6 @@ export class OutgoingHomeMove {
 
   private walkOptions(): { sliceMs?: number } {
     return this.host.walkSliceMs !== undefined ? { sliceMs: this.host.walkSliceMs } : {};
-  }
-
-  /** What the move writes, as `spaceShort` counts it: a walk in flight or answered within `SIZE_REUSE_MS` answers again. */
-  private moveSize(): Promise<MoveSize> {
-    const now = this.host.now?.() ?? Date.now();
-    const last = this.size;
-    if (last && (last.at === undefined || now - last.at < SIZE_REUSE_MS)) return last.read;
-    const read = this.measure();
-    const size: { read: Promise<MoveSize>; at?: number } = { read };
-    this.size = size;
-    read.then(
-      () => {
-        size.at = this.host.now?.() ?? Date.now();
-      },
-      () => {
-        if (this.size === size) this.size = null;
-      },
-    );
-    return read;
-  }
-
-  /** The record's files summed by size, opening none and keeping no list of them, and each project's objects. */
-  private async measure(): Promise<MoveSize> {
-    const databases = new Set(DATABASES.map(toRecordPath));
-    let record = 0;
-    let database = 0;
-    await walkRecordInTurns(
-      this.host.userData,
-      this.host.claudeDir,
-      (entry) => {
-        record += entry.size;
-        if (databases.has(entry.path)) database += entry.size;
-      },
-      { kinds: false, ...this.walkOptions() },
-    );
-    let projects = 0;
-    for (const project of this.host.projects()) projects += await packedSize(project.path);
-    return { record, projects, database };
   }
 
   private async uncommitted(): Promise<{ id: string; path: string }[]> {
