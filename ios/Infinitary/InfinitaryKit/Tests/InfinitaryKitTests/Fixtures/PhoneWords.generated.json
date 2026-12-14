@@ -2552,6 +2552,7 @@
   {"said":{"m":"panelChangePanel"},"words":"Where panels sit"},
   {"said":{"m":"panelChangePanelCollapse"},"words":"Fold or open a panel"},
   {"said":{"m":"panelChangePersonalResources"},"words":"Your personal resources"},
+  {"said":{"m":"panelChangePersonalSkill"},"words":"Skills offered to crewmates"},
   {"said":{"m":"panelChangePrivateSiteRemove"},"words":"Take back a private site a task browser may reach"},
   {"said":{"m":"panelChangeProjectBatchAnswer"},"words":"Answer a project's batch question"},
   {"said":{"m":"panelChangeProjectBatchControl"},"words":"Start, pause, resume or stop a project's batches"},

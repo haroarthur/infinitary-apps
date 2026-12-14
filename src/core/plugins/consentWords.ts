@@ -291,10 +291,12 @@ function changesOf(summary: ConsentSummary): PanelChangeName[] {
   return summary.actions.filter(isPanelChange);
 }
 
-/** Match panel catalog names unless Settings already names the same control. */
-export function panelChangeLabel(
-  name: PanelChangeName,
-): "panelChangeTheme" | "settingsPersonalSkillsLabel" {
-  if (name === "personal-skill") return "settingsPersonalSkillsLabel";
+/**
+ * A setting's label message, `panelChange` and its catalog name in
+ * PascalCase: `theme` is `panelChangeTheme`. Each is a message with no
+ * blanks, like the one its type names; `pluginInstaller.test.ts` holds every
+ * allowed name to its message.
+ */
+export function panelChangeLabel(name: PanelChangeName): "panelChangeTheme" {
   return `panelChange${name.replace(/(^|-)([a-z])/g, (_, __, letter: string) => letter.toUpperCase())}` as "panelChangeTheme";
 }

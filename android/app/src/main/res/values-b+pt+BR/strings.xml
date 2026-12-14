@@ -3346,6 +3346,7 @@
     <string name="panelChangePanel">Onde ficam os painéis</string>
     <string name="panelChangePanelCollapse">Recolher ou abrir um painel</string>
     <string name="panelChangePersonalResources">Seus recursos pessoais</string>
+    <string name="panelChangePersonalSkill">Habilidades oferecidas aos tripulantes</string>
     <string name="panelChangePrivateSiteRemove">Retirar um site privado que o navegador de uma tarefa pode abrir</string>
     <string name="panelChangeProjectBatchAnswer">Responder à pergunta de lote de um projeto</string>
     <string name="panelChangeProjectBatchControl">Iniciar, pausar, retomar ou parar os lotes de um projeto</string>

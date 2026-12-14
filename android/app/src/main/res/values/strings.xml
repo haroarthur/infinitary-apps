@@ -3234,6 +3234,7 @@
     <string name="panelChangePanel">Where panels sit</string>
     <string name="panelChangePanelCollapse">Fold or open a panel</string>
     <string name="panelChangePersonalResources">Your personal resources</string>
+    <string name="panelChangePersonalSkill">Skills offered to crewmates</string>
     <string name="panelChangePrivateSiteRemove">Take back a private site a task browser may reach</string>
     <string name="panelChangeProjectBatchAnswer">Answer a project\'s batch question</string>
     <string name="panelChangeProjectBatchControl">Start, pause, resume or stop a project\'s batches</string>

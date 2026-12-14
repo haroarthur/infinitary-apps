@@ -3346,6 +3346,7 @@
     <string name="panelChangePanel">L’emplacement des panneaux</string>
     <string name="panelChangePanelCollapse">Replier ou ouvrir un panneau</string>
     <string name="panelChangePersonalResources">Vos ressources personnelles</string>
+    <string name="panelChangePersonalSkill">Compétences proposées aux équipiers</string>
     <string name="panelChangePrivateSiteRemove">Retirer un site privé accessible au navigateur d’une tâche</string>
     <string name="panelChangeProjectBatchAnswer">Répondre à la question de lot d’un projet</string>
     <string name="panelChangeProjectBatchControl">Démarrer, mettre en pause, reprendre ou arrêter les lots d’un projet</string>
