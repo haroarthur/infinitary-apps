@@ -165,7 +165,7 @@ export function pluginSkillFolders(
   const declared = typeof manifest.skills === "string" ? [manifest.skills] : manifest.skills;
   const paths = ["skills", ...(Array.isArray(declared) ? declared : [])].flatMap((path) => {
     if (typeof path !== "string") return [];
-    const inside = posix.normalize(path.replaceAll("\\", "/"));
+    const inside = posix.normalize(path.replaceAll("\\", "/")).replace(/\/+$/, "");
     const first = inside.split("/")[0] ?? "";
     if (posix.isAbsolute(inside) || first === ".." || first === "." || !first) return [];
     return PLUGIN_PARTS_LEFT_OUT.has(first) ? [] : [join(root, inside)];

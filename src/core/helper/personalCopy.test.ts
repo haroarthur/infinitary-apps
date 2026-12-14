@@ -275,6 +275,27 @@ describe("the personal set a computer keeps", () => {
       offeredNames(atHome),
     );
   });
+
+  // The maintainers' review, for a skill a plugin's manifest names by its own
+  // path written with a trailing slash, as a plugin author may write it.
+  it("leaves out a turned-off skill its plugin's manifest names with a trailing slash", async () => {
+    const home = scratchDir("infinitary-personal-hidden-declared-");
+    const plugin = installClaudePlugin(home, { name: "release-tools" });
+    writeFileSync(
+      join(plugin.root, ".claude-plugin", "plugin.json"),
+      JSON.stringify({ name: "release-tools", version: "1.0.0", skills: ["./changelog/"] }),
+    );
+    putSkill(plugin.root, "changelog", "Write the changelog.");
+    const setting = await readEnabledClaudePlugins(pluginSettings({ [plugin.id]: true }));
+    const turnedOff = new Set([personalSkillKey("changelog", plugin.id)]);
+    expect(keptFrom(personalSetFiles(home, setting).files).plugins).toEqual([
+      `${plugin.id}/release-tools`,
+      `${plugin.id}/changelog`,
+    ]);
+    const sent = personalSetFiles(home, setting, [], turnedOff).files;
+    expect(keptFrom(sent).plugins).toEqual([`${plugin.id}/release-tools`]);
+    expect(sent.filter((file) => file.path.includes("/changelog/"))).toEqual([]);
+  });
 });
 
 function putSkill(root: string, folder: string, description: string): void {
