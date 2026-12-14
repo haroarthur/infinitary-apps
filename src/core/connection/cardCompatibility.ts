@@ -8,6 +8,7 @@ import {
   type DecisionsView,
   decisionsViewBeforeChecks,
   decisionsViewBeforeGemini,
+  decisionsViewBeforeLastUse,
   decisionsViewBeforeProviders,
 } from "@shared/decisions";
 import { type DeviceAbilities, narrowedKind } from "@shared/deviceAbilities";
@@ -90,6 +91,8 @@ export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
  * view's `signingIn`, which an older view reads strictly.
  */
 export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
+/** A view that reads where an MCP server's row runs (`integration-runs-at.md`), which an older view reads strictly. */
+export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
 /** The person's own app for an MCP server's sign-in (`mcp-own-app.md`). */
 export const MCP_OWN_APPS = contractChange("mcp-own-app");
 
@@ -383,12 +386,16 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     type Listed = { integrations: object[]; signingIn?: object };
     const view = value as Partial<Listed> & { view?: Listed };
     const strip = (listed: Listed): object => {
-      const rows = unread.includes("runsRevision")
-        ? {
-            ...(without(listed, ["refreshPending"]) as object),
-            integrations: listed.integrations.map((row) => without(row, ["runsRevision"])),
-          }
-        : listed;
+      const rowFields = ["runsRevision", "runsAt"].filter((field) => unread.includes(field));
+      const rows =
+        rowFields.length > 0
+          ? {
+              ...(unread.includes("runsRevision")
+                ? (without(listed, ["refreshPending"]) as object)
+                : listed),
+              integrations: listed.integrations.map((row) => without(row, rowFields)),
+            }
+          : listed;
       return unread.includes("signInAttempt") && listed.signingIn
         ? { ...rows, signingIn: without(listed.signingIn, ["attempt"]) }
         : rows;
@@ -462,7 +469,9 @@ function devicesRead(channel: string, unread: readonly string[]): boolean {
 function integrationRowsRead(channel: string, unread: readonly string[]): boolean {
   return (
     (channel === "inf:integrations" || channel.startsWith("inf:integrations:")) &&
-    (unread.includes("runsRevision") || unread.includes("signInAttempt"))
+    (unread.includes("runsRevision") ||
+      unread.includes("runsAt") ||
+      unread.includes("signInAttempt"))
   );
 }
 
@@ -738,6 +747,8 @@ export const DECISION_PROVIDERS = contractChange("decision-providers");
 export const DECISION_CHECKS = contractChange("decision-checks");
 /** A Gemini decision model beside Jev (`gemini-decision-model.md`). */
 export const DECISION_GEMINI = contractChange("gemini-decision-model");
+/** A last answer that names its use and every answer of its call (`decision-last-use.md`). */
+export const DECISION_LAST_USE = contractChange("decision-last-use");
 /** The answers that carry the Decisions view, which an older view reads strictly. */
 const DECISIONS_CHANNELS = new Set([
   "inf:settings:decisions",
@@ -747,16 +758,19 @@ const DECISIONS_CHANNELS = new Set([
   "inf:decisions:use:set",
 ]);
 
-/** The Decisions view as a view from before `decision-checks` or `decision-providers` reads it. */
+/** The Decisions view as a view from before `decision-checks`, `decision-providers` or `decision-last-use` reads it. */
 export function decisionsFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
   if (!DECISIONS_CHANNELS.has(channel)) return value;
-  const known = listsChange(changes, DECISION_GEMINI)
+  const gemini = listsChange(changes, DECISION_GEMINI)
     ? (value as DecisionsView)
     : decisionsViewBeforeGemini(value as DecisionsView);
+  const known = listsChange(changes, DECISION_LAST_USE)
+    ? gemini
+    : decisionsViewBeforeLastUse(gemini);
   if (listsChange(changes, DECISION_CHECKS)) return known;
   const checked = decisionsViewBeforeChecks(known);
   return listsChange(changes, DECISION_PROVIDERS) ? checked : decisionsViewBeforeProviders(checked);

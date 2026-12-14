@@ -78,6 +78,7 @@ Record the version, selection reasons, files or parts, required platforms or dev
   The update over the connection, `src/core/devices/computerConnectionUpdates.ts`, is linked to the four tests that drive it through `tests/helpers/computerUpdateWorld.ts`, three hops away.
   The event outbox and crew hand-over owners, `src/core/helper/sessionHostOutbox.ts` and `src/core/orchestrator/crewHandover.ts`, select their event-ordering, restart, update and file-delivery tests through the session entry points and harnesses.
   So are the record owners `DevicePairing` keeps behind its own methods, `src/core/devices/pairingSshRecords.ts`, `pairingSystems.ts`, `pairingFarewells.ts` and `pairingWayBack.ts`, each to the tests that drive its record through it.
+  The Remote Login, system and farewell owners select both `pairing.test.ts` and `pairingRecords.test.ts`.
   The two owners `src/shared/devices.ts` re-exports, `src/shared/homeAddresses.ts` (where devices find this computer, and its firewall) and `src/shared/thisMac.ts` (what this app is on its own computer, and how joining another went), are linked to the tests that read them through `devices.ts`, a hub over `TWO_HOP_IMPORTER_CAP`: those that name what they export, and those, browser tests included, that parse it as they run.
   The owner `src/shared/cards.ts` re-exports, `src/shared/cardAnswers.ts` (what a card's footer click carries: its answers, question definitions and press details), is linked the same way to the tests that read it through `cards.ts`, also a hub: those that name what it exports, those, browser tests included, that parse or call it as they run, and those that fail when one of its bounds or words changes.
   The shell's owners, `src/main/shellJoin.ts`, `src/main/shellHome.ts` and `src/main/shellOptions.ts`, are linked to the shell tests that drive them through `tests/helpers/viewShell.ts` or `tests/helpers/besideShell.ts`, three hops away.
@@ -531,6 +532,17 @@ Most optional packages here are a platform's native part, such as the Claude SDK
 Each package that needs a left-out package still links to it, so pnpm leaves a link that leads nowhere, while a package built for another platform gets no link at all; the check fails on a link that leads nowhere.
 The Windows installer check installs without scripts and runs the check by itself.
 `tests/check-installed-packages.test.ts` runs the project's own pnpm, with the check as its `postinstall`, against a stand-in registry publishing a package shaped as the Claude SDK is, whose native part arrives slowly.
+
+pnpm can also install a patched package without its patch, and says nothing.
+An install over an earlier one, in a working copy after a pull or a reused worktree, patches only the changed packages it reaches from the project's own changed dependencies.
+A new patch on a package the project reaches through an unchanged one, as it reaches `playwright-core` through `@playwright/test` and `playwright`, leaves that package as published, and a later install reads it as installed.
+Without `playwright-core`'s patch, Playwright's runner ends every test at once as passed with its body never run.
+A fresh install patches every package.
+`scripts/apply-skipped-patches.ts` runs second in the project's own `postinstall`: in each folder the install links a package `pnpm-workspace.yaml` patches from, it applies a patch that is not applied yet with `git apply`, and fails the install on a patch that neither applies nor is applied.
+It reads `patchedDependencies` only as `name@version: path`, the form `pnpm patch-commit` writes, and fails on any other.
+`.gitattributes` keeps every file under `patches/` as committed on a Windows checkout too: written with CRLF line endings, a patch neither applies to nor comes off the LF files pnpm installs, and the Windows installer check's install failed on every patch.
+A working copy already left without a patch gets it at its next install that changes anything, since pnpm runs no `postinstall` when it finds nothing to install.
+`tests/apply-skipped-patches.test.ts` runs the project's own pnpm, with the step as its `postinstall`, against a stand-in registry publishing packages shaped as Playwright's are, and installs from a lockfile carrying a changed patch over an earlier install.
 
 ## GitHub refusing a job's token
 
@@ -1294,8 +1306,11 @@ Nothing waits on its result.
 A fill keeps only what a passing build fetched, since every later run restores the newest entry, and a build that failed at a refused download from an empty start holds almost nothing.
 It saves Robolectric's framework only after its build passed: a failed build holds at most the framework restored for an older Robolectric, which a save would keep under the new version's key, so no later fill would fetch the new one.
 `setup-gradle` saves Gradle's home after a failed build too, and no input stops it, under a key naming the commit, which no later fill at that commit could replace, since GitHub keeps one entry per key.
-So the fill's last job, `discard`, runs on GitHub's own machines with an Actions write token when the fill failed and deletes the Gradle home entry that run saved, and later runs restore the last whole one; the entries `setup-gradle` keeps apart by their contents stay unread until GitHub drops them.
-`tests/android-cache-workflow.test.ts` holds which runs write each cache, and runs the `discard` job's script against a stand-in for GitHub's cache list.
+So the fill's `discard` job runs on GitHub's own machines with an Actions write token when the fill failed and deletes the Gradle home entry that run saved, and later runs restore the last whole one; the entries `setup-gradle` keeps apart by their contents stay unread until GitHub drops them.
+Maven Central answers bursts from GitHub's shared addresses with 429 Too Many Requests, and Gradle asks again for a refused file only twice, within three seconds, before it stops reading that repository for the rest of the build.
+So a fill's `checks` job first writes Gradle's own `org.gradle.internal.repository.max.tentatives` and `initial.backoff` system properties into Gradle's home, which give a refused download seven tries over about five minutes.
+A fill that still fails is tried once more: once `discard` passed, since the failed fill's entry would hold the key the second try saves under, `refill` calls the same `checks` job on a new machine, never after a cancel, and `discard-refill` deletes what a failed second try saved.
+`tests/android-cache-workflow.test.ts` holds which runs write each cache and the fill's patience, runs each discard job's script against a stand-in for GitHub's cache list, and walks every result each job can end with, a newer push cancelling the run before or during any of them, to hold that a second fill starts only after the first failed and its entry was deleted, never after a cancel, and that no failed fill's entry stays once every discard passed.
 The `journeys` jobs write no cache and restore the `checks` job's from `main` through `setup-gradle`'s fallback key, so after a passing build the fill also runs `./gradlew :app:fetchJourneyInputs`, which builds and downloads every file `connectedDebugAndroidTest` reads with no device: the instrumented test APK's libraries and the Android Gradle plugin's test platform, which only that task resolves.
 With no cache, each job downloads its plugins and libraries from Google, Maven Central and the Gradle Plugin Portal, any of which can refuse a burst of downloads with 429 Too Many Requests or miss a file for a moment and fail the job.
 A failed run keeps the JVM test reports as `android-test-reports` and each failed journey job's reports as `android-journeys-job-<n>`.
@@ -1829,6 +1844,13 @@ In the 2026-09 release cuts, side-rails' collapse and settings cases and forge-s
 - Vitest cases keep the same rule, selected alone with `pnpm test <file> -t "<name>"`.
   `core.capture.test.ts`'s capture cases share one booted core: a case that needs a project registers its own, the decision case waits out the first mate turn its choice wakes, and the crewmate's spawn, steer, hinted turn, settle and protocol reads are one test whose `section(name, part)` calls name the part a failure stopped in.
   A check over the whole session is an `afterEach` that holds whichever cases ran, never a last case counting what earlier ones made.
+
+## A child's python3
+
+A test that starts a child with a home folder of its own, such as a scratch HOME, and reaches python3 puts the test process's own python3 first on the child's search path with `pathWithOwnPython` (`tests/helpers/ownPython.ts`).
+A version manager's python3, such as asdf's, mise's or pyenv's shim, finds the interpreter it starts from the home folder, so under a scratch HOME it finds none: asdf 0.20's exits 126 with nothing printed, and a workflow step that reads python3's output carries on without it (#1150).
+The helper asks the test process's python3, under the test's own HOME, which interpreter it runs, and links that interpreter as `python3` in a folder of its own at the front of the path; a plain python3 names itself, so on CI's machines the child runs the interpreter it always did.
+`tests/helpers/ownPython.test.ts` holds it against a stand-in shim that reads the home folder as asdf's does.
 
 ## The e2e assertion contract
 
@@ -2386,6 +2408,9 @@ With no window manager the window under the pointer takes the keyboard, so the l
 `scripts/park-pointer.ts` moves the pointer and reads it back through the X library Electron itself loads, called through koffi, so the virtual screen needs no tool beyond Xvfb ("The runner's automatic updates").
 It starts Xvfb with `-noreset`: Xvfb otherwise resets as its last client leaves, which is the park itself before any app opens, and puts the pointer back at the screen's centre.
 Every app window opens centred, so a pointer at the centre sits in each one, and the windows of parallel journeys, opening and closing over one another, hand it to the window under test, whose page then hears it leave what its journey rests on.
+The parallel lanes' apps share that one screen, and an X server keeps one clipboard for all its clients, so a copy in one journey's app replaces what another journey's app had just copied.
+A parallel journey that reads the system clipboard back launches with `ownScreen` (`startOwnScreen` in `tests/e2e/ownScreen.ts`): its app opens on an Xvfb of its own, of the size `SCREEN` names, with `-noreset` and the pointer parked on its last pixel, and that screen stops once the app has closed.
+The desktop lane's clipboard journeys run alone on their machine and need no screen of their own.
 Linux text is antialiased in grey, as macOS draws it (`--disable-lcd-text`): Chromium draws subpixel text only on an opaque layer of its own, so a component would otherwise draw different pixels in a panel and out of one.
 Linux journeys draw in software from the start (`--disable-gpu`), as a virtual Mac's do ("Drawing in software").
 A Linux runner has no graphics card, so the window composites in software either way, but without the switch Chromium's drawing process first starts Mesa's software GL (llvmpipe): its driver and compiler, a GPU watchdog and a shader cache in each launch's fresh home, only to report GL unusable.

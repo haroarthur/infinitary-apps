@@ -537,14 +537,17 @@ describe("local direct unit reach", () => {
       "src/core/devices/pairingSshRecords.ts": [
         "src/core/devices/computerRestart.test.ts",
         "src/core/devices/pairing.test.ts",
+        "src/core/devices/pairingRecords.test.ts",
         "src/core/placed/placedUpdateSave.test.ts",
       ],
       "src/core/devices/pairingSystems.ts": [
         "src/core/devices/pairing.test.ts",
         "src/core/devices/pairingAndroid.test.ts",
+        "src/core/devices/pairingRecords.test.ts",
       ],
       "src/core/devices/pairingFarewells.ts": [
         "src/core/devices/pairing.test.ts",
+        "src/core/devices/pairingRecords.test.ts",
         "src/core/helper/helper.test.ts",
       ],
       "src/core/devices/pairingWayBack.ts": [
@@ -669,6 +672,8 @@ describe("local direct unit reach", () => {
   it("keeps the task-move readers selected when eligibility moves to its owner", () => {
     const readers = [
       "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
       "src/core/orchestrator/taskMoves.test.ts",
     ];
     for (const owner of [

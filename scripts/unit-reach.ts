@@ -60,6 +60,8 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     readers: [
       "src/core/orchestrator/taskMoves.test.ts",
       "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
     ],
   },
   {
@@ -184,6 +186,13 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/mergeReviews.test.ts",
     ],
   },
+  // The GitLab merge review test reaches the forge barrel through
+  // tests/helpers/prCiHarness.ts, a hub over TWO_HOP_IMPORTER_CAP since its
+  // 26th test importer (changePublication.deliveryMove.test.ts).
+  {
+    owns: (path) => path === "src/core/forge/index.ts",
+    readers: ["tests/gitlabMergeReview.test.ts"],
+  },
   // A placed computer's working copy is published through the delivery that
   // tests/helpers/placedHome.ts builds: an address guard refused its stand-in.
   {
@@ -283,6 +292,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/dialTarget.test.ts",
       "src/core/devices/packageWorkerUpdate.test.ts",
       "src/core/devices/pairing.test.ts",
+      "src/core/devices/pairingRecords.test.ts",
       "src/core/devices/remoteLogin.test.ts",
       "src/core/devices/remoteLoginDownload.test.ts",
       "src/core/devices/remoteLoginForward.test.ts",
@@ -318,6 +328,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/packageWorkerUpdate.test.ts",
       "src/core/devices/pairing.test.ts",
       "src/core/devices/pairingAndroid.test.ts",
+      "src/core/devices/pairingRecords.test.ts",
       "src/core/devices/remoteLogin.test.ts",
       "src/core/devices/remoteLoginUbuntu.test.ts",
       "src/core/devices/resetFarewells.test.ts",
@@ -368,6 +379,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     readers: [
       "src/core/devices/computers.test.ts",
       "src/core/devices/pairing.test.ts",
+      "src/core/devices/pairingRecords.test.ts",
       "src/core/devices/remoteLoginFound.test.ts",
       "src/core/helper/helper.test.ts",
       "src/core/placed/placedComputers.test.ts",
@@ -468,6 +480,8 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/sharedCards.test.ts",
       "src/core/orchestrator/startedFromCard.test.ts",
       "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
       "src/core/orchestrator/workPosture.test.ts",
       "src/core/placed/placedAccounts.test.ts",
       "src/core/placed/placedCallbacks.test.ts",
@@ -593,6 +607,8 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/startedFromCard.test.ts",
       "src/core/orchestrator/starts.placedAccount.test.ts",
       "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
       "src/core/pi/codingSession.roomCut.test.ts",
       "src/core/pi/codingSession.summaryFits.test.ts",
       "src/core/placed/moveLeavesLine.test.ts",
@@ -949,6 +965,8 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/taskMoves.claudeSwitch.test.ts",
       "src/core/orchestrator/taskMoves.claudeSwitchThere.test.ts",
       "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
       "src/core/orchestrator/turnOrigins.test.ts",
       "src/core/orchestrator/updateSaveLimit.test.ts",
       "src/core/orchestrator/workShape.test.ts",

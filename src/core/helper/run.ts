@@ -67,6 +67,7 @@ import { HomeLink, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
+import { takeSignInsLeftHere } from "../homeMove/leavingSignIns";
 import {
   answerDial,
   pinnedReach,
@@ -115,10 +116,11 @@ import { readAutomaticStartup, retireStrays, separateMac } from "./background";
 import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { Conversations } from "./conversations";
 import { configureComputerGit, holdsForgeSignIn } from "./forges";
+import { HandOverEnd } from "./handOverEnd";
 import { homePlace, workKindsOf } from "./homePlace";
 import { homeDialAddress } from "./join";
 import { FolderBusyError, folderHolder, lockFolder } from "./lock";
-import { workHomeMoves } from "./movedHomeWork";
+import { handedOverMoves, workHomeMoves } from "./movedHomeWork";
 import { giveWayBackToPackage } from "./packageCopy";
 import { PlacedTasks } from "./placedTasks";
 import { homeDialOptions } from "./route";
@@ -145,6 +147,14 @@ export {
 
 /** A home that reads a computer's administrator policy (`managed-policy.md`). */
 const MANAGED_POLICY = contractChange("managed-policy");
+/**
+ * How long a hand-over to the first mate arriving here waits for each
+ * conversation's turn to stop where nothing is lost before it is cut
+ * (docs/devices.md, "The work already there").
+ */
+const HAND_OVER_SAVE_MS = 2 * 60 * 1000;
+// i18n-exempt: refused to the old home, which logs it
+const HANDED_OVER_WORDS = "This computer's work went to the first mate that runs on it now.";
 /**
  * What runs work for a home on another Mac, or as another user on the home's
  * own Mac, entire (docs/helper.md): the composition the app's work mode
@@ -192,6 +202,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // here stopped in order, which the conversations tell the home with a turn
   // that run left running (docs/inbox.md, "A turn the app stops under twice").
   const runNote = beginRunNote(dataDir, { log });
+  // The sign-ins a first mate that moved away from here left, before any loads (docs/devices.md, "The computer it leaves").
+  // One that throws is taken back from its journal at the next start; the
+  // work run starts with its own sign-ins meanwhile.
+  try {
+    takeSignInsLeftHere({ workDir: dataDir, homeKey: joined.grant.homeKey, log });
+  } catch (error) {
+    // i18n-exempt: a line of the work log, never shown
+    log(`the sign-ins a first mate left here stay where they are: ${String(error)}`);
+  }
   // With the folder held, an agent or copy a move left behind goes.
   if (options.background)
     void retireStrays(options.background.context).catch((error) =>
@@ -401,11 +420,21 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // the first conversation: a computer that signs in to nothing never loads
   // a model's code.
   let signIns: Promise<HeldSignIns> | undefined;
+  // Its work was handed to the first mate arriving here (docs/devices.md,
+  // "The work already there"): nothing it handed over loads again here.
+  let handedOver = false;
+  // ...and once the first mate started on it, when this run ends.
+  const handOverEnd = new HandOverEnd({
+    workDir: dataDir,
+    inReach: () => link.state().contact === "in-reach",
+    end: () => void end("stopped"),
+  });
   const signingIn = (): Promise<HeldSignIns> => {
     // A stop closes only what loaded before it; loaded after, the sign-ins
     // would write their folders back after the stop let go, even after a
     // removal took them away.
     if (stopped && !signIns) return Promise.reject(new Error("This computer is stopping."));
+    if (handedOver && !signIns) return Promise.reject(new Error(HANDED_OVER_WORDS));
     signIns ??= leftSignedOut
       .then(() =>
         (options.signIns ?? (async (start) => (await import("./signIns")).startSignIns(start)))({
@@ -525,6 +554,32 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     background: Boolean(options.startHome),
     ...(options.homeMoveFree ? { free: options.homeMoveFree } : {}),
     ...(options.standbyLock ? { lock: options.standbyLock.custody } : {}),
+    // Its own work goes to the first mate arriving here, so the computer is one device.
+    handOver: {
+      workDir: dataDir,
+      deviceId: () => joined.grant.deviceId,
+      stop: async () => {
+        handedOver = true;
+        const held = await conversations?.catch(() => undefined);
+        if (held) {
+          await held.host.saveForHandOver(HAND_OVER_SAVE_MS).catch((error: unknown) => {
+            // i18n-exempt: a line of the work log, never shown
+            log(`could not stop the conversations here safely: ${String(error)}`);
+          });
+          await held.close();
+        }
+        conversations = undefined;
+        conversationsHeld = undefined;
+        const signedIn = await signIns?.catch(() => undefined);
+        if (signedIn) await signedIn.close();
+        signIns = undefined;
+      },
+      resume: () => {
+        handedOver = false;
+        loadOwnWork();
+      },
+      finished: () => endHandedOver(),
+    },
     // The first mate running here keeps no copy of its own record: the copy goes once it starts.
     startHome: async () => {
       const started = (await options.startHome?.()) ?? false;
@@ -544,6 +599,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const holding = (): Promise<Conversations> => {
     // As with the sign-ins: conversations loaded after a stop would never close.
     if (stopped && !conversations) return Promise.reject(new Error("This computer is stopping."));
+    if (handedOver && !conversations) return Promise.reject(new Error(HANDED_OVER_WORDS));
     conversations ??= Promise.all([leftSignedOut, policyOwner])
       .then(([, policy]) =>
         (
@@ -694,6 +750,30 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return ending;
   };
 
+  /**
+   * What this computer holds of its own loads: a conversation left on disk
+   * by an earlier run still has things to tell the home, and a sign-in kept
+   * here has an allowance to read, or a short-lived sign-in where projects
+   * live to keep renewed, and the home to tell.
+   */
+  function loadOwnWork(): void {
+    if (placedTasks.list().length > 0) void holding().catch(() => undefined);
+    if (existsSync(join(dataDir, "accounts", "registry.json")) || holdsForgeSignIn(dataDir))
+      void signingIn().catch((error: unknown) =>
+        // i18n-exempt: a line of the work log, never shown
+        log(`this computer's sign-ins did not load: ${String(error)}`),
+      );
+  }
+  /**
+   * The first mate started on the work this run handed over: it ends as
+   * `HandOverEnd` says, removing nothing; with its grant set aside, its
+   * background start does not start it again.
+   */
+  function endHandedOver(): void {
+    handedOver = true;
+    say(helperWords.handedOver);
+    handOverEnd.finished();
+  }
   const automaticStartup = readAutomaticStartup(dataDir);
   const findHome = options.findHome;
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
@@ -752,10 +832,13 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     },
     ...(options.retryMs ? { retryMs: options.retryMs } : {}),
     ...(options.now ? { now: options.now } : {}),
-    ...workHomeMoves(joinedHome, options.homeAddresses, log, (local) => {
-      dialing = local;
-      place = homePlace(local, options.interfaces);
-    }),
+    ...handedOverMoves(
+      workHomeMoves(joinedHome, options.homeAddresses, log, (local) => {
+        dialing = local;
+        place = homePlace(local, options.interfaces);
+      }),
+      () => handedOver,
+    ),
     // A computer that runs work is sent no pushes.
     onPush: () => {},
     onLive: (channel) => {
@@ -773,6 +856,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     onInvoke: async (channel, args) => {
       remoteSignal.throwIfAborted();
       if (stopped) throw new Error("This computer is stopping.");
+      // Only the move's own orders, asked again, are answered once the work went to the first mate.
+      if (handedOver && !isHomeMoveOrderChannel(channel)) throw new Error(HANDED_OVER_WORDS);
       // An order that drives this computer waits for its person's yes while its policy asks.
       gateHomeOrder(localYes, channel, {
         deviceId: joined.grant.homeKey,
@@ -896,6 +981,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           log(`could not keep what the home allows this computer: ${String(error)}`);
         }
       }
+      // A run that handed its work over is no device of any home: the old
+      // home dropping it, or the new one not knowing it, removes nothing here.
+      if (handedOver) {
+        if (state.removed || state.contact !== "in-reach") handOverEnd.letGo();
+        return;
+      }
       if (state.removed) {
         // Noted as not finished until the removal says what it could not remove.
         joinedHome.leave(
@@ -959,14 +1050,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         say(helperWords.noNewWork(place, name));
     },
   });
-  // A conversation left on disk by an earlier run still has things to tell the home.
-  if (placedTasks.list().length > 0) void holding().catch(() => undefined);
-  // A sign-in kept here has an allowance to read, or a short-lived sign-in
-  // where projects live to keep renewed, and the home to tell.
-  if (existsSync(join(dataDir, "accounts", "registry.json")) || holdsForgeSignIn(dataDir))
-    void signingIn().catch((error: unknown) =>
-      log(`this computer's sign-ins did not load: ${String(error)}`),
-    );
+  // A hand-over a restart cut short is taken back before anything loads, or
+  // holds this run's own work while the first mate may run on it.
+  if (homeMove.holdsHandOver()) handedOver = true;
+  else loadOwnWork();
   // The captain's Take over, asked by this computer's window once confirmed
   // (docs/devices.md, "Taking over"): only while the home is out of reach.
   takeOver = new TakeOverHere({
@@ -981,7 +1068,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     homeNumber: () => joinedHome.homeNumber(),
     inReach: () => link.state().contact === "in-reach",
     firstMateHere: () => homeMove.firstMateRunning(),
-    arrive: (order) => homeMove.takeOver(order),
+    arrive: (order) => handOverEnd.takeOver(() => homeMove.takeOver(order)),
     filesOf: (move) => homeMove.filesOf(move),
     recover: (move, signal) => homeMove.recover(move, signal),
     copies: {
@@ -989,6 +1076,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       ask: (deviceId, channel, args) => peers.ask(deviceId, channel, args),
     },
     started: (addresses, homeNumber) => {
+      // Its work went to the first mate, so nothing here dials it, and the
+      // run ends once the takeover's answer, written next, is on disk.
+      if (handedOver) {
+        handOverEnd.takeOverStarted();
+        return;
+      }
       // This computer's own work dials the first mate here from now on, in
       // this run and the next.
       const [first] = addresses;
@@ -1007,6 +1100,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     log,
     ...(options.now ? { now: options.now } : {}),
   });
+  // A move that handed the work over before a restart cut its last step short.
+  homeMove.finishHandOvers();
   void Promise.all([checkingRollback, policyOwner]).then(
     ([, owner]) => {
       if (stopped) return;

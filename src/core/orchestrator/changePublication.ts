@@ -100,6 +100,24 @@ export const BATCH_OPEN_WORDS = {
     `Nothing was published: this project merges approved changes together, as one batch pull request, and only a stacked change onto a branch other than the one work goes into opens a pull request of its own. The branch work goes into could not be read to compare with base ${base}: ${why}. Call ${appTool("open_change")} again once it can be read.`,
 } as const;
 
+/**
+ * What a task that merges locally is told when its working copy has another
+ * branch checked out than the task's own (#1119): the local merge lands only
+ * the task's own branch (`landTaskWork`), so a story kept for another branch
+ * never reaches its merge card, and the version checked is not the one landed.
+ */
+export const LOCAL_BRANCH_WORDS = {
+  // i18n-exempt: served to the crewmate in check_change's, prepare_change's, show_merge_card's and emit_card's answers, never shown to a person
+  elsewhere: (own: string, checkedOut: string) =>
+    `This task merges locally, and its local merge lands only the task's own branch, ${own}, but the working copy has ${checkedOut} checked out. If this task's work now lives on ${checkedOut}, declare it with ${appTool("check_change")} rebuild, which makes ${checkedOut} the task's own branch, then prepare its story again with ${appTool("prepare_change")}. Otherwise check out ${own}.`,
+  // i18n-exempt: served to the crewmate in prepare_change's answer, never shown to a person
+  prepare: (own: string, checkedOut: string) =>
+    `No story was saved. ${LOCAL_BRANCH_WORDS.elsewhere(own, checkedOut)}`,
+  // i18n-exempt: served to the crewmate in show_merge_card's answer, never shown to a person
+  card: (own: string, checkedOut: string, passed: boolean) =>
+    `No merge card was shown${passed ? ", and the story words you passed were not saved" : ""}. ${LOCAL_BRANCH_WORDS.elsewhere(own, checkedOut)}`,
+} as const;
+
 export class ChangePublication {
   private readonly options: ChangeDeliveryOptions;
 
@@ -141,6 +159,8 @@ export class ChangePublication {
       const local = this.localStoryDestination(taskId);
       if (local) {
         if (!this.options.presentations) return said("Saved change stories are unavailable.");
+        const elsewhere = await this.localBranchElsewhere(taskId);
+        if (elsewhere) return said(LOCAL_BRANCH_WORDS.prepare(elsewhere.own, elsewhere.checkedOut));
         const revision = await this.options.presentations.prepare(taskId, staged, local, how);
         const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
@@ -357,10 +377,35 @@ export class ChangePublication {
     return { kind: "local", project: record.repoId ?? record.repoDir };
   }
 
+  /**
+   * A task that merges locally whose working copy has another branch checked
+   * out than the task's own, read where the task runs (`checkedOutBranch`).
+   * Undefined for a task whose delivery opens a pull request, a detached
+   * checkout and a working copy that cannot be read.
+   */
+  async localBranchElsewhere(
+    taskId: string,
+  ): Promise<{ own: string; checkedOut: string } | undefined> {
+    const record = this.options.tasks.get(taskId);
+    const own = record?.branch;
+    if (!record || !own || !this.localStoryDestination(taskId)) return undefined;
+    const checkedOut = await checkedOutBranch(this.options, record).catch(() => undefined);
+    return checkedOut && checkedOut !== own ? { own, checkedOut } : undefined;
+  }
+
+  /**
+   * The local story's committed version, checked before its merge card shows
+   * and again before the local merge. The version read is the working copy's
+   * checkout while the merge lands the task's own branch, so another branch
+   * checked out refuses, naming both.
+   */
   async validateLocalStory(taskId: string): Promise<string> {
     const destination = this.localStoryDestination(taskId);
     if (!destination || !this.options.presentations)
       throw new Error("The local story cannot be checked.");
+    const elsewhere = await this.localBranchElsewhere(taskId);
+    if (elsewhere)
+      throw new Error(LOCAL_BRANCH_WORDS.elsewhere(elsewhere.own, elsewhere.checkedOut));
     const head = await this.presentationHead(taskId);
     if (overridePasses(this.options.tasks.get(taskId)?.delivery, "story", head)) return head;
     return this.options.presentations.assertLocal(taskId, destination);
@@ -580,6 +625,8 @@ export class ChangePublication {
       if (selectedRequest !== undefined && existing?.number !== selectedRequest)
         // i18n-exempt: a tool refusal served to the crewmate
         return `The selected ${numberLabel(forge, selectedRequest)} is not the open request for ${branch}. No replacement will be opened.`;
+      const onto = base ? { base } : await this.openRequestBase(record, forge, branch, existing);
+      if ("said" in onto) return onto.said;
       if (existing && hasChangeRequests(forge.kind))
         requireNamed(
           changeTitle(forge.kind, existing) ?? "",
@@ -763,8 +810,9 @@ export class ChangePublication {
         forge,
         read,
         batchRoute ? taskId : undefined,
-        // An explicit or stacked base is the branch the change goes onto, so its range starts there.
-        input.base?.trim() || undefined,
+        // An explicit or stacked base, else the open pull request's, is the branch the change
+        // goes onto, so its range starts there.
+        onto.base,
       );
       if (batchRoute) {
         if (input.around) return BATCH_OPEN_WORDS.around;
@@ -955,6 +1003,43 @@ export class ChangePublication {
         ...(record.key ? { task: record.key } : {}),
       }),
     );
+  }
+
+  /**
+   * Where a call that names no base measures its commits from, once a pull request is open for
+   * the branch (#1176): that pull request's own base, as its merge measures it, and the call
+   * writes to that pull request. The host finds it by the branch alone and answers one of several
+   * (#354), so while the task names another one for the branch that is still open, the call stops
+   * rather than measure or write the wrong one. With none open, the branch work goes into decides.
+   */
+  private async openRequestBase(
+    record: TaskRecord,
+    forge: Forge,
+    branch: string,
+    open: ForgeChange | null,
+  ): Promise<{ base?: string } | { said: string }> {
+    if (!open) return {};
+    const answered = { ...(open.base ? { base: open.base } : {}) };
+    const current = currentChange(record.delivery, record.branch);
+    const ledger = this.options.tasks.delivery.changePresentation(record.id, branch);
+    const named = new Set(
+      [
+        current.branch === branch ? current.number : undefined,
+        ledger?.published?.number,
+        ledger?.reconciled?.number,
+      ].filter((number) => number !== undefined),
+    );
+    if (open.number === undefined || named.size === 0 || named.has(open.number) || !forge.pull)
+      return answered;
+    for (const number of named) {
+      const pull = await forge.pull(number);
+      if (pull.state === "open" && !pull.merged && (pull.branch ?? branch) === branch)
+        // i18n-exempt: a tool refusal served to the crewmate
+        return {
+          said: `${branch} has more than one open request: ${forge.place ?? "the project's host"} answered ${numberLabel(forge, open.number)} onto ${open.base ?? "its base"}, and this task's ${numberLabel(forge, number)} onto ${pull.base} is still open. Nothing was published: with no base named, the call measures and writes to the request the host answers. Close the one that is not this change's where the project lives, then call again.`,
+        };
+    }
+    return answered;
   }
 
   /**
