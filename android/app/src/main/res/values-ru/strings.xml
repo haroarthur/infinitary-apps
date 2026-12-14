@@ -3458,6 +3458,7 @@
     <string name="panelChangePanel">Расположение панелей</string>
     <string name="panelChangePanelCollapse">Свернуть или развернуть панель</string>
     <string name="panelChangePersonalResources">Ваши личные ресурсы</string>
+    <string name="panelChangePersonalSkill">Навыки, предлагаемые членам экипажа</string>
     <string name="panelChangePrivateSiteRemove">Убрать частный сайт, доступный браузеру задачи</string>
     <string name="panelChangeProjectBatchAnswer">Ответить на вопрос проекта о пакетах</string>
     <string name="panelChangeProjectBatchControl">Запустить, поставить на паузу, возобновить или остановить пакеты проекта</string>

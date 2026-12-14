@@ -3122,6 +3122,7 @@
     <string name="panelChangePanel">面板的位置</string>
     <string name="panelChangePanelCollapse">折叠或展开面板</string>
     <string name="panelChangePersonalResources">你的个人资源</string>
+    <string name="panelChangePersonalSkill">提供给船员的技能</string>
     <string name="panelChangePrivateSiteRemove">收回任务浏览器可访问的私有站点</string>
     <string name="panelChangeProjectBatchAnswer">回答项目的批次问题</string>
     <string name="panelChangeProjectBatchControl">开始、暂停、恢复或停止项目的批次</string>

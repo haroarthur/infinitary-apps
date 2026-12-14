@@ -2901,6 +2901,7 @@ public enum PhoneMessages {
     public static func `panelChangePanel`() -> String { PhoneWords.format("panelChangePanel", []) }
     public static func `panelChangePanelCollapse`() -> String { PhoneWords.format("panelChangePanelCollapse", []) }
     public static func `panelChangePersonalResources`() -> String { PhoneWords.format("panelChangePersonalResources", []) }
+    public static func `panelChangePersonalSkill`() -> String { PhoneWords.format("panelChangePersonalSkill", []) }
     public static func `panelChangePrivateSiteRemove`() -> String { PhoneWords.format("panelChangePrivateSiteRemove", []) }
     public static func `panelChangeProjectBatchAnswer`() -> String { PhoneWords.format("panelChangeProjectBatchAnswer", []) }
     public static func `panelChangeProjectBatchControl`() -> String { PhoneWords.format("panelChangeProjectBatchControl", []) }
@@ -10326,6 +10327,7 @@ extension PhoneWords {
         "panelChangePanel": [],
         "panelChangePanelCollapse": [],
         "panelChangePersonalResources": [],
+        "panelChangePersonalSkill": [],
         "panelChangePrivateSiteRemove": [],
         "panelChangeProjectBatchAnswer": [],
         "panelChangeProjectBatchControl": [],

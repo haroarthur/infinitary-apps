@@ -2901,6 +2901,7 @@ object PhoneMessages {
     fun `panelChangePanel`(): String = PhoneWords.format("panelChangePanel", listOf())
     fun `panelChangePanelCollapse`(): String = PhoneWords.format("panelChangePanelCollapse", listOf())
     fun `panelChangePersonalResources`(): String = PhoneWords.format("panelChangePersonalResources", listOf())
+    fun `panelChangePersonalSkill`(): String = PhoneWords.format("panelChangePersonalSkill", listOf())
     fun `panelChangePrivateSiteRemove`(): String = PhoneWords.format("panelChangePrivateSiteRemove", listOf())
     fun `panelChangeProjectBatchAnswer`(): String = PhoneWords.format("panelChangeProjectBatchAnswer", listOf())
     fun `panelChangeProjectBatchControl`(): String = PhoneWords.format("panelChangeProjectBatchControl", listOf())

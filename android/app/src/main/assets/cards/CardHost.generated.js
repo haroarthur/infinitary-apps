@@ -85862,6 +85862,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your personal resources`;
   }
+  function panelChangePersonalSkill() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المهارات المتاحة لأفراد الطاقم`;
+      case "de":
+        return `Skills, die Crewmitgliedern angeboten werden`;
+      case "es":
+        return `Habilidades que se ofrecen a los tripulantes`;
+      case "fr":
+        return `Compétences proposées aux équipiers`;
+      case "ja":
+        return `乗組員に提供するスキル`;
+      case "ko":
+        return `선원에게 제공할 스킬`;
+      case "pt-BR":
+        return `Habilidades oferecidas aos tripulantes`;
+      case "ru":
+        return `Навыки, предлагаемые членам экипажа`;
+      case "vi":
+        return `Kỹ năng được cung cấp cho thủy thủ`;
+      case "zh-Hans":
+        return `提供给船员的技能`;
+      case "zh-Hant":
+        return `提供給船員的技能`;
+      case "en-XA":
+        return `[Šķîļļš öƒƒéŕéð ţö çŕéŵɱáţéš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Skills offered to crewmates‬`;
+    }
+    return `Skills offered to crewmates`;
+  }
   function panelChangePrivateSiteRemove() {
     switch (currentLanguage()) {
       case "ar":
@@ -214383,6 +214414,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangePanel,
     panelChangePanelCollapse,
     panelChangePersonalResources,
+    panelChangePersonalSkill,
     panelChangePrivateSiteRemove,
     panelChangeProjectBatchAnswer,
     panelChangeProjectBatchControl,
@@ -220488,6 +220520,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangePanel": [],
     "panelChangePanelCollapse": [],
     "panelChangePersonalResources": [],
+    "panelChangePersonalSkill": [],
     "panelChangePrivateSiteRemove": [],
     "panelChangeProjectBatchAnswer": [],
     "panelChangeProjectBatchControl": [],

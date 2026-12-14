@@ -3234,6 +3234,7 @@
     <string name="panelChangePanel">Wo Panels sitzen</string>
     <string name="panelChangePanelCollapse">Panel ein- oder ausklappen</string>
     <string name="panelChangePersonalResources">Deine persönlichen Ressourcen</string>
+    <string name="panelChangePersonalSkill">Skills, die Crewmitgliedern angeboten werden</string>
     <string name="panelChangePrivateSiteRemove">Privaten Ort zurücknehmen, den ein Aufgaben-Browser erreichen darf</string>
     <string name="panelChangeProjectBatchAnswer">Batch-Frage eines Projekts beantworten</string>
     <string name="panelChangeProjectBatchControl">Bündel eines Projekts starten, pausieren, fortsetzen oder stoppen</string>

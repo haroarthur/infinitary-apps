@@ -3122,6 +3122,7 @@
     <string name="panelChangePanel">Vị trí đặt các bảng</string>
     <string name="panelChangePanelCollapse">Thu gọn hoặc mở một bảng</string>
     <string name="panelChangePersonalResources">Tài nguyên cá nhân của bạn</string>
+    <string name="panelChangePersonalSkill">Kỹ năng được cung cấp cho thủy thủ</string>
     <string name="panelChangePrivateSiteRemove">Thu hồi một trang riêng tư mà trình duyệt tác vụ được phép truy cập</string>
     <string name="panelChangeProjectBatchAnswer">Trả lời câu hỏi về lô của một dự án</string>
     <string name="panelChangeProjectBatchControl">Bắt đầu, tạm dừng, tiếp tục hoặc dừng các lô của một dự án</string>
