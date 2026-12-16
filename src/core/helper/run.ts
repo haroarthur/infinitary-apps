@@ -67,6 +67,7 @@ import { HomeLink, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
+import { JOIN_SAVE_MS, joinNotedBeside } from "../homeMove/joinHere";
 import { takeSignInsLeftHere } from "../homeMove/leavingSignIns";
 import {
   answerDial,
@@ -133,6 +134,7 @@ import {
 } from "./runOptions";
 import { startHelperUpdates } from "./runUpdates";
 import type { HeldSignIns } from "./signIns";
+import { settleWindowsCopies } from "./update";
 import { endTrial, forgetWentBack, readWentBack } from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
 import { startWorkLocalYes } from "./workLocalYes";
@@ -216,6 +218,17 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     void retireStrays(options.background.context).catch((error) =>
       log(`could not take away what a move left: ${String(error)}`),
     );
+  // A Windows PC's own copies: the ones an update replaced go, or a trial
+  // whose watcher a sign-out ended is watched again.
+  const settleCopies = () =>
+    settleWindowsCopies(dataDir, options.background ?? null, {
+      log,
+      ...(options.trialSeconds !== undefined ? { trialSeconds: options.trialSeconds } : {}),
+    }).catch((error) =>
+      // i18n-exempt: a line in this computer's own log, read in English like its others
+      log(`could not settle this PC's own copies: ${String(error)}`),
+    );
+  void settleCopies();
   let place = homePlace(joined.grant, options.interfaces);
   const updates = startHelperUpdates({
     options,
@@ -703,7 +716,17 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       Promise.all([
         leftSignedOut,
         ...updates.pending(),
-        conversations?.then((held) => held.close()).catch(() => undefined),
+        conversations
+          ?.then(async (held) => {
+            // A join beside it takes this work over once it stops, as a hand-over does.
+            if (joinNotedBeside(dataDir))
+              await held.host.saveForHandOver(JOIN_SAVE_MS).catch((error: unknown) => {
+                // i18n-exempt: a line of the work log, never shown
+                log(`could not stop the conversations here safely: ${String(error)}`);
+              });
+            await held.close();
+          })
+          .catch(() => undefined),
         signIns?.then((held) => held.close()).catch(() => undefined),
         files.close().catch(() => undefined),
       ]),
@@ -794,7 +817,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     failedUpdate: () => readWentBack(dataDir),
     systemPackage: updates.systemPackage,
     packageKind,
-    canKeepCopy,
+    canKeepCopy: updates.helloCanKeepCopy,
     updatesItself: updates.updatesItself,
     keepsOwnCopy: updates.keepsOwnCopy,
     // A home that reaches this computer through its own SSH connection is
@@ -819,7 +842,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
               : {}),
           },
         )),
-    // Every address the home offers, kept for this computer's next run.
+    // Where a move, or the home between welcomes, says it listens now, kept
+    // for this computer's next run.
     onRoutes: (routes) => {
       const kept = joinedHome.read()?.grant;
       if (!kept || !routesFor(kept)) return;
@@ -828,6 +852,34 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         joinedHome.routes(routes.at, routes.also);
       } catch (error) {
         log(`could not keep where the home listens: ${String(error)}`);
+      }
+    },
+    // What each welcome said - every address the home offers, its name, and
+    // where the home says this computer runs - kept for the next run and for
+    // the next time its agent is set up, in one write (docs/windows.md,
+    // "Joining another computer"). One that cannot be kept is said with the
+    // system's reason; this run goes on with what it heard, and the next
+    // welcome, which tells all of it again, tries again.
+    onWelcome: (said) => {
+      const kept = joinedHome.read()?.grant;
+      const routes = said.routes && kept && routesFor(kept) ? said.routes : null;
+      if (routes) dialing = { ...dialing, at: routes.at, also: routes.also };
+      if (said.name) name = said.name;
+      if (said.onHomeMac !== null) onHomeMac = said.onHomeMac;
+      try {
+        joinedHome.heard({
+          ...(routes ? { routes } : {}),
+          ...(said.name ? { name: said.name } : {}),
+          ...(said.onHomeMac === null ? {} : { onHomeMac: said.onHomeMac }),
+        });
+      } catch (error) {
+        say(
+          helperWords.welcomeNotSaved(
+            place,
+            name,
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
       }
     },
     ...(options.retryMs ? { retryMs: options.retryMs } : {}),
@@ -958,20 +1010,6 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       return (await holding()).host.answer(channel, args);
     },
     onState: (state) => {
-      if (state.name && state.name !== name) {
-        name = state.name;
-        joinedHome.name(state.name);
-      }
-      // Where the home says this computer runs, kept on the grant for the
-      // next time its agent is set up and its run starts.
-      if (state.onHomeMac !== null && state.onHomeMac !== onHomeMac) {
-        onHomeMac = state.onHomeMac;
-        try {
-          joinedHome.onHomeMac(state.onHomeMac);
-        } catch (error) {
-          log(`could not keep where the home says this computer runs: ${String(error)}`);
-        }
-      }
       // What the home allows this computer, kept for the window beside it.
       if (state.abilities) {
         try {
@@ -1015,8 +1053,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       ) {
         try {
           // A package restarted before its unit switched cannot accept the AppImage's trial.
-          if (!packageKind() && endTrial(dataDir))
+          if (!packageKind() && endTrial(dataDir)) {
             log("this copy reached the home, so the previous copy went");
+            void settleCopies();
+          }
           // The home heard, at this hello, any copy this one went back from.
           forgetWentBack(dataDir);
         } catch (error) {

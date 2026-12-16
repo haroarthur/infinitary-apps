@@ -176,6 +176,7 @@
   "devicesMountLimitNext": "Starte {device} neu, damit seine alten Mounts verschwinden, und füg ihn dann noch einmal hinzu.",
   "devicesMoveCheckAddress": "Prüfen",
   "devicesMoveDestinationSsh": "{computer} verwendet jetzt SSH. Nach dem Umzug übernimmt der erste Offizier dort seine Arbeit und braucht keine SSH-Verbindung mehr dorthin.",
+  "devicesMoveFirstMateStops": "Dein erster Offizier kann auf {computer} erst antworten, wenn du dich dort bei {provider} anmeldest. Melde dich also dort an, bevor du ihn umziehst.",
   "devicesMoveGiveAddress": "Andere Adresse eingeben",
   "devicesMoveGivenAddressReached": "{name} hat unter {address} geantwortet. Nach dem Umzug versuchen deine Geräte es zuerst mit dieser Adresse.",
   "devicesMoveListed": "Die Dateien im Protokoll deines ersten Offiziers werden aufgelistet, um sie auf {computer} zu kopieren: bisher {count} gefunden.",
@@ -358,6 +359,7 @@
   "devicesSourceWentBack": "{device} ist zur vorherigen Kopie zurückgekehrt, weil sein Build des Codes dieses Computers diesen Computer nicht rechtzeitig erreicht hat.",
   "devicesTakesNoWork": "{device} übernimmt keine Arbeit. Schalte dafür Kann Arbeit übernehmen unter Einstellungen → Geräte ein.",
   "devicesTerminalControlOnly": "Er kann deinen ersten Offizier über das auf {here} geöffnete Infinitary steuern und übernimmt keine Arbeit.",
+  "devicesTerminalJoinNotSaved": "{here} konnte nicht speichern, was dieser Befehl ihm gegeben hat, und der Befehl ist jetzt verbraucht. Erstell einen neuen auf {home}.",
   "devicesTerminalJoinedControlOnly": "Beigetreten. {here} übernimmt keine Arbeit für {home}.",
   "devicesTerminalWorkOnly": "Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern.",
   "devicesUpdateApp": "App aktualisieren",
@@ -370,6 +372,14 @@
   "devicesUpdateSaving": "Arbeit auf {device} wird gesichert.",
   "devicesUpdateSavingUntil": "Läuft um {time} noch Arbeit, wird sie dann gestoppt und nach dem Update fortgesetzt.",
   "devicesUpdateWaitingFor": "Warte darauf, dass {tasks} beendet, was gerade läuft.",
+  "devicesWindowsInstallThere": "Aktualisiere {device} später erneut, sobald Infinitary {version} für Windows heruntergeladen werden kann.",
+  "devicesWindowsNoZip": "Für Infinitary {version} ist keine Windows-Kopie veröffentlicht, daher hat sich dort nichts geändert.",
+  "devicesWindowsZipUnreachable": "Die Downloads von Infinitary {version} waren nicht erreichbar, daher hat sich dort nichts geändert.",
   "devicesWorkCopyGone": "{device} hatte die Infinitary-Kopie, von der seine Arbeit startete, nicht mehr, daher startet seine Arbeit jetzt von dem dort installierten Infinitary.",
-  "devicesWorkSavedByNewer": "Eine neuere Infinitary-Version hat diese Arbeit gespeichert, daher lässt diese Version sie unverändert. Installiere hier diese neuere Infinitary-Version, um weiterzumachen."
+  "devicesWorkJoinHeldMessage": "Infinitary hat begonnen, die Arbeit dieses Computers deinem ersten Offizier zuzuführen, und konnte nach einem Abbruch mittendrin nicht alles zurücksetzen. Infinitary versucht es bei jedem Öffnen erneut.",
+  "devicesWorkJoinHeldNext": "Schließe alle anderen Programme, die Dateien im Ordner von Infinitary verwenden, und öffne Infinitary dann erneut.",
+  "devicesWorkJoinHeldTitle": "Infinitary konnte deine gespeicherte Arbeit noch nicht öffnen",
+  "devicesWorkJoined": "Die Arbeit dieses Computers gehört jetzt zu deinem ersten Offizier: seine Abos, Anmeldungen und Aufgaben sind jetzt die deines ersten Offiziers, und Einstellungen → Geräte zeigt einen Computer",
+  "devicesWorkSavedByNewer": "Eine neuere Infinitary-Version hat diese Arbeit gespeichert, daher lässt diese Version sie unverändert. Installiere hier diese neuere Infinitary-Version, um weiterzumachen.",
+  "devicesWorkWelcomeNotSaved": "{here} konnte nicht speichern, was {home} bei seiner Antwort gesagt hat. Die Arbeit läuft weiter, und es versucht es erneut, wenn {home} das nächste Mal antwortet."
 }

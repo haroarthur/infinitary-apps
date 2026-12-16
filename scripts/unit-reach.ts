@@ -9,9 +9,8 @@ import ts from "typescript";
  *
  * Tuned by replay (INF-9787's fix 6): over 197 branch-check heads, middle modules with 26 to 40
  * test importers added about 4% of the selected tests' measured seconds and no known catch.
- * The widest catch two-hop reach owns, src/shared/providers.ts reaching the Claude classifier
- * test, goes through a middle module with 20 test importers; 25 leaves room for a few more.
- * A catch whose middle module grows past this cap needs a contract row below.
+ * The widest known catch in that replay went through a module with 20 test importers.
+ * A catch whose middle module grows past the cap needs a contract row below.
  */
 export const TWO_HOP_IMPORTER_CAP = 25;
 
@@ -81,6 +80,35 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/crewSessions.leftModelThere.test.ts",
       "src/core/orchestrator/crewSessions.useOnWait.test.ts",
       "src/core/placed/placedRestartRecovery.test.ts",
+    ],
+  },
+  // The tests that reach the completion card's checks gate through CrewmateCards, a hub over
+  // TWO_HOP_IMPORTER_CAP, keep reaching it from its own file.
+  {
+    owns: (path) => path === "src/core/orchestrator/crewmateCardChecks.ts",
+    readers: [
+      "src/core/claude/claudeSession.integration.test.ts",
+      "src/core/orchestrator/cardActions.merge.test.ts",
+      "src/core/orchestrator/crewCounts.reads.test.ts",
+      "src/core/orchestrator/crewTurns.crashHeld.test.ts",
+      "src/core/orchestrator/externalMerge.test.ts",
+      "src/core/orchestrator/firstmateAgent.lane.test.ts",
+      "src/core/orchestrator/firstmateSpentAttempt.test.ts",
+      "src/core/orchestrator/handedResult.test.ts",
+      "src/core/orchestrator/holdRules.test.ts",
+      "src/core/orchestrator/idleLadder.served.test.ts",
+      "src/core/orchestrator/idleLadder.waits.test.ts",
+      "src/core/orchestrator/modelSwitch.test.ts",
+      "src/core/orchestrator/restingBuilder.test.ts",
+      "src/core/orchestrator/settleOwners.autonomy.test.ts",
+      "src/core/orchestrator/spentStarts.rule.test.ts",
+      "src/core/orchestrator/useOnHold.approval.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "tests/replay-claude-session.test.ts",
+      "tests/replay-synthetic-recordings.test.ts",
+      "tests/scale-check.test.ts",
     ],
   },
   {
@@ -169,12 +197,14 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/pi/roomCutHold.test.ts",
     ],
   },
-  // The Claude session contract runs the co-released client through
-  // tests/e2e/mockClaudeClient.ts, which loads the provider catalog: a hub
-  // over TWO_HOP_IMPORTER_CAP (28 test importers).
+  // These Claude tests load the provider catalog through mockClaudeClient.ts and
+  // shared/decisions.ts. Both middle modules exceed TWO_HOP_IMPORTER_CAP.
   {
     owns: (path) => path === "src/shared/providers.ts",
-    readers: ["src/core/claude/claudeSession.contract.integration.test.ts"],
+    readers: [
+      "src/core/claude/claudeClassifierSession.integration.test.ts",
+      "src/core/claude/claudeSession.contract.integration.test.ts",
+    ],
   },
   // The publication tests pin putIn's exact arguments, through the forge
   // barrel (a hub over TWO_HOP_IMPORTER_CAP) and tests/helpers/prCiHarness.ts.
@@ -305,6 +335,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/sshConnections.test.ts",
       "src/core/helper/connect.test.ts",
       "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
       "src/core/placed/placedComputers.test.ts",
       "src/core/placed/placedUpdateSave.test.ts",
     ],
@@ -334,6 +365,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/resetFarewells.test.ts",
       "src/core/devices/sshConnections.test.ts",
       "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
       "src/core/helper/policyReport.test.ts",
       "src/core/helper/sessionHost.idleLetGo.test.ts",
       "src/core/helper/sessionHost.test.ts",
@@ -382,6 +414,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/pairingRecords.test.ts",
       "src/core/devices/remoteLoginFound.test.ts",
       "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
       "src/core/placed/placedComputers.test.ts",
       "src/main/shell.test.ts",
     ],
@@ -488,6 +521,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/placed/placedCutOff.test.ts",
       "src/core/placed/placedRunsOn.test.ts",
       "src/core/placed/placedSignIns.test.ts",
+      "src/core/plugins/installSources.installer.test.ts",
       "src/core/plugins/pluginInstaller.test.ts",
       "src/core/releaseNotes/startup.test.ts",
       "src/core/sentFiles.test.ts",
@@ -619,6 +653,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/placed/placedRestartRecovery.test.ts",
       "src/core/placed/placedRunsOn.test.ts",
       "src/core/placed/placedSignIns.test.ts",
+      "src/core/plugins/installSources.installer.test.ts",
       "src/core/plugins/pluginInstaller.test.ts",
       "src/core/releaseNotes/startup.test.ts",
       "src/core/sentFiles.test.ts",
@@ -716,6 +751,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/relay.test.ts",
       "src/core/helper/fromHome.test.ts",
       "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
       "src/core/helper/signIns.test.ts",
       "src/core/helper/windowKept.test.ts",
       "src/core/homeMove/homeMove.test.ts",
@@ -780,6 +816,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/helper/fromHome.test.ts",
       "src/core/helper/fromWindow.test.ts",
       "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
       "src/core/helper/moveWork.test.ts",
       "src/core/helper/words.test.ts",
       "src/core/helper/workRecordHeld.test.ts",
@@ -973,6 +1010,7 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/pi/cardLint.test.ts",
       "src/core/placed/placedOutside.test.ts",
       "src/core/placed/placedReach.test.ts",
+      "src/core/plugins/installSources.installer.test.ts",
       "src/core/plugins/pluginInstaller.test.ts",
       "src/core/sentFiles.test.ts",
       "src/core/storage/cardColumnMigrations.test.ts",
@@ -1248,6 +1286,21 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path, root) => axiProcessBundle(root).has(path),
     readers: ["src/core/axi/secretTaskFolder.test.ts", "src/core/axi/secretAskStatus.test.ts"],
   },
+  // The resume tests reach the transfer through move wiring and OutgoingHomeMove,
+  // beyond two hops. They exercise shared cancellation, reuse and interrupted copies.
+  {
+    owns: (path) =>
+      path === "src/core/homeMove/outgoingRecord.ts" || path === "src/core/homeMove/outgoingRun.ts",
+    readers: ["src/core/homeMove/resume.test.ts"],
+  },
+  // Retention tests drive the inventory through the integration service or its barrel.
+  {
+    owns: (path) => path === "src/core/integrations/outsideDataInventory.ts",
+    readers: [
+      "src/core/integrations/savedOutsideData.test.ts",
+      "src/core/orchestrator/holdRules.inbox.test.ts",
+    ],
+  },
   // The protected Secrets owner keeps its brokered uses and the archives it
   // seals for a backup, a copy or a move in owners behind its own methods, a
   // hub over TWO_HOP_IMPORTER_CAP, so the tests that drive them, through it or
@@ -1292,6 +1345,50 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
   {
     owns: (path) => path === "src/core/secrets/vault.ts",
     readers: ["src/core/secrets/settings.test.ts"],
+  },
+  // The owners split out of `ChangePresentations`, a hub over `TWO_HOP_IMPORTER_CAP`:
+  // the tests an edit to it selects, which no import walk reaches them from.
+  {
+    owns: (path) =>
+      /^src\/core\/orchestrator\/(storyAttachments|storyHostWords|storyRetainedMedia)\.ts$/.test(path),
+    readers: [
+      "src/core/core.capture.test.ts",
+      "src/core/orchestrator/changeCutover.test.ts",
+      "src/core/orchestrator/changePresentations.contributor.test.ts",
+      "src/core/orchestrator/changePresentations.deliveryMove.test.ts",
+      "src/core/orchestrator/changePresentations.files.test.ts",
+      "src/core/orchestrator/changePresentations.issue.test.ts",
+      "src/core/orchestrator/changePresentations.part.test.ts",
+      "src/core/orchestrator/changePresentations.sections.test.ts",
+      "src/core/orchestrator/changePresentations.test.ts",
+      "src/core/orchestrator/changePresentations.words.test.ts",
+      "src/core/orchestrator/changePublication.test.ts",
+      "src/core/orchestrator/changeRebuild.local.git.test.ts",
+      "src/core/orchestrator/changeRebuild.test.ts",
+      "src/core/orchestrator/ownBatchBranch.bounded.test.ts",
+      "src/core/orchestrator/ownBatchChange.held.test.ts",
+      "src/core/orchestrator/ownBatchChange.ownPull.test.ts",
+      "src/core/orchestrator/ownBatchChange.test.ts",
+      "src/core/orchestrator/ownBatches.test.ts",
+      "src/core/orchestrator/ownBatchesWords.test.ts",
+      "src/core/orchestrator/reviewHandoff.test.ts",
+      "src/core/orchestrator/sinceSeen.test.ts",
+      "src/core/orchestrator/stackApproval.test.ts",
+      "src/core/orchestrator/taskOwnBranch.resolver.test.ts",
+      "src/core/orchestrator/taskOwnBranch.test.ts",
+      "src/core/orchestrator/workingBranchMerge.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedRebuild.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+      "src/core/placed/placedRunsOn.test.ts",
+      "src/core/placed/placedSignIns.test.ts",
+      "src/core/session/refusalSites.test.ts",
+      "src/core/workspace/projectContributions.test.ts",
+      "tests/affected-journeys.test.ts",
+      "tests/githubStub.test.ts",
+      "tests/gitlabStub.test.ts",
+    ],
   },
   // The owners split out of `TaskDeliveries`, a hub over `TWO_HOP_IMPORTER_CAP`:
   // the tests an edit to it selects, and the after-merge tests that reach these

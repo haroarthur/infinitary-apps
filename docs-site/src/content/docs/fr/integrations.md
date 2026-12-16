@@ -11,7 +11,7 @@ source:
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
-    "f9ae5a5fa215678d"
+    "ce24689b954296dc"
   "#a-server-that-asks-you-to-sign-in":
     "1a7eba7bde140bc3"
   "#slack":
@@ -23,7 +23,7 @@ source:
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "f9bc5aa28ccae671"
+    "6291c4b87bb99d59"
   "#the-infinitary-command":
     "00ddff5c32438108"
   "#private-sites":
@@ -205,6 +205,12 @@ Une autre adresse sur cet ordinateur, comme `http://[::1]:3000/mcp`, `http://127
 Un serveur ajouté plus tôt à une telle adresse reste dans la liste, suspendu, jusqu’à ce que vous le retiriez ou que votre organisation lève la limite.
 La même limite s’applique à une page de connexion sur cet ordinateur.
 
+Votre organisation peut aussi n’autoriser que certains serveurs MCP et bloquer certains de leurs outils.
+Cela vaut aussi pour Notion, Linear, Atlassian, Slack et Google, qui se connectent par des serveurs MCP.
+Un serveur qu’elle n’autorise pas ne peut pas être ajouté, et un serveur ajouté plus tôt affiche **Bloqué par votre organisation** et ne démarre pas, en gardant ses clés et sa connexion, jusqu’à ce que vous le retiriez ou que votre organisation l’autorise.
+Un outil bloqué reste dans la liste des actions de son serveur, marqué **Bloqué par votre organisation**, et l’équipage ne peut pas l’appeler.
+**Réglages**, **Général** affiche alors **Serveurs MCP autorisés** et **Outils MCP bloqués** sous **Défini par votre organisation**.
+
 ### Un serveur qui vous demande de vous connecter {#a-server-that-asks-you-to-sign-in}
 
 Certains serveurs situés à une adresse demandent une connexion, pas une clé.
@@ -330,7 +336,7 @@ Toute autre adresse attend sur la carte, « Ouvrir des pages web ? », sous 
 Certaines connexions signalent quand quelque chose se produit, et une automatisation peut l’attendre.
 Une ligne ouverte les liste avec la mention **signale**.
 
-- GitHub : **Une exécution de workflow échoue** et **Une exécution de workflow se termine**, dans un dépôt que vous nommez, et **Une version est publiée** dans ce dépôt, à partir d'une version que vous nommez ou toute nouvelle version.
+- GitHub : **Une exécution de workflow échoue**, **Une exécution de workflow se termine** et **Une exécution de workflow réussit**, dans un dépôt que vous nommez, et **Une version est publiée** dans ce dépôt, à partir d'une version que vous nommez ou toute nouvelle version.
 - Gmail : **Un message arrive**.
 - Agenda : **Un événement d’agenda change**.
 - Un serveur MCP qui le propose : **Une ressource a changé**.

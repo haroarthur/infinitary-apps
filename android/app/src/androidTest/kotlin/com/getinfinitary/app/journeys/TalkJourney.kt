@@ -118,9 +118,20 @@ abstract class TalkJourney : Journey() {
         requireThat(waitForGone(By.res("reach-line"), OUT_OF_REACH_MS), "The app never came back in reach after its relaunch")
     }
 
-    /** The emulator in dark or light, as the iPhone's `appearance-dark` and `appearance-light` set the simulator's. */
+    /**
+     * The emulator in dark or light, as the iPhone's `appearance-dark` and `appearance-light` set the simulator's. A change
+     * makes the activity again, and a key pressed before the new one is resumed goes to the old window, which drops it, so a
+     * change waits for a new resumed activity. The resumed activity is compared, not the focused window: an open sheet is a
+     * window of its own and holds the focus.
+     */
     protected fun night(dark: Boolean) {
-        device.executeShellCommand("cmd uimode night ${if (dark) "yes" else "no"}")
+        val asked = if (dark) "yes" else "no"
+        val before = resumedActivity()
+        val changes = !device.executeShellCommand("cmd uimode night").trim().endsWith(asked)
+        device.executeShellCommand("cmd uimode night $asked")
+        if (before != null && changes) {
+            requireSoon("The activity was never made again after night mode turned $asked") { resumedActivity().let { it != null && it !== before } }
+        }
         device.waitForIdle()
     }
 
@@ -218,8 +229,8 @@ abstract class TalkJourney : Journey() {
     // ---- A card
 
     /**
-     * The card's own scroller, which holds its title, body and choices, tagged with the card's id. It is found by that tag,
-     * not by the title inside it, which an integration's ask does not draw and which scrolls away.
+     * The card's own scroller, `card-scroll` under the card's bar, which holds its title, body and choices. It is found by
+     * that tag, not by the title inside it, which an integration's ask does not draw and which scrolls away.
      */
     protected fun cardScroller(): UiObject2? =
         // The pager shows the neighbouring cards' edges a few pixels wide; the shown card's scroller is the widest.
@@ -339,13 +350,15 @@ abstract class TalkJourney : Journey() {
     }
 
     /**
-     * Chooses the library's newest photo through the system Photo Picker a button opens, and waits for its chip, which shows
-     * once the app read the photo's bytes.
+     * Chooses the library's newest photo through the system Photo Picker a button opens, through its Choose photos when
+     * the button opens a menu, and waits for its chip, which shows once the app read the photo's bytes.
      */
     protected fun choosePhoto(button: BySelector, chip: String) {
         putPhotoInLibrary()
         val before = count(By.res(chip))
         tap(button)
+        // On a device with a camera a card's Add photos opens Choose photos and Take photo first.
+        waitFor(By.res("choose-photos"), 2_000)?.click()
         val photo = requireVisible(PICKED_PHOTO, "a photo in the system's Photo Picker", 20_000)
         photo.click()
         // The picker the app opens takes several photos, so a pick waits for Add; a picker taking one returns at the tap.

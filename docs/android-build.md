@@ -16,6 +16,8 @@ The build needs JDK 17 or later, an Android SDK named by `ANDROID_HOME`, and Go 
 
 From `android/`, `./gradlew :kit:build :app:assembleDebug` builds both modules and `./gradlew :app:testDebugUnitTest` runs the app's tests in Robolectric on the JVM, with no device or emulator.
 The same run draws each screen's pictures into `android/app/build/outputs/roborazzi/`, since `android/gradle.properties` turns Roborazzi's recording on; no picture is compared with a kept one.
+`PhoneScreensTest` covers joining and the workspace, and `PhoneSettingsScreensTest` covers Settings and its computer and appearance pages.
+Both use `PhoneScreenFixture` for their Compose rule and stand-in session.
 `./gradlew :app:connectedDebugAndroidTest` runs the emulator journeys on a running emulator or a connected phone.
 `./gradlew :app:fetchJourneyInputs` builds and downloads every file those journeys read with no device, which the Android check's fill on `main` runs after a passing build so its Gradle cache holds them (`docs/testing.md`, "The Android check on request").
 
@@ -42,6 +44,7 @@ Each generator's `--check`, which `pnpm check` runs, refuses an Android file out
   It also writes the app's `PhoneCardWords.generated.kt`.
 - `scripts/generate-messages.ts` writes each catalog language's `strings.xml`, `res/xml/locales_config.xml`, the kit's `PhoneMessages.generated.kt` and its fills table ("Words").
 - `scripts/generate-phone-theme.ts` writes the app's `PhoneTheme.generated.kt` and `PhoneGlanceColors.generated.kt`, the kit's `PhoneColorThemes.generated.kt`, and `launch_background` in `res/values/colors.xml` and `res/values-night/colors.xml`, which Android draws before any Kotlin runs.
+  The app's theme, `Theme.Infinitary` in `res/values/themes.xml`, gives it to the launch window and, from Android 12, to the splash screen behind the icon, in the phone's own appearance, with bar icons that read on it (`launch_light_bars`); `LaunchWindowTest` reads the theme from the installed package in each appearance.
 - `scripts/generate-phone-cards.ts` writes the card and panel hosts into `android/app/src/main/assets/cards/` with the card fonts.
 - `scripts/generate-phone-settings.ts` writes the Settings words bundle, `assets/SettingsWords.generated.js`.
 - `scripts/generate-phone-scene.ts` and `scripts/generate-phone-conversation.ts` write the scene's data into the app's assets and the shared fixtures into the kit's and the app's test resources.

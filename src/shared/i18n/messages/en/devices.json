@@ -176,6 +176,7 @@
   "devicesMountLimitNext": "Restart {device} to clear its old mounts, then add it again.",
   "devicesMoveCheckAddress": "Check",
   "devicesMoveDestinationSsh": "{computer} uses SSH now. After the move, the first mate there takes over its work and needs no SSH connection to it.",
+  "devicesMoveFirstMateStops": "Your first mate cannot answer on {computer} until you sign in to {provider} there, so sign in there before you move it.",
   "devicesMoveGiveAddress": "Give another address",
   "devicesMoveGivenAddressReached": "{name} answered at {address}. Your devices will try this address first after the move.",
   "devicesMoveListed": "Listing the files of your first mate's record to copy to {computer}: {count} found so far.",
@@ -358,6 +359,7 @@
   "devicesSourceWentBack": "{device} went back to the copy it ran before, because its build of this computer's code did not reach this computer in time.",
   "devicesTakesNoWork": "{device} takes no work. Turn on Can take work for it in Settings → Devices.",
   "devicesTerminalControlOnly": "It can control your first mate from Infinitary opened on {here}, and takes no work.",
+  "devicesTerminalJoinNotSaved": "{here} could not save what that command gave it, and the command is used now. Make a new one on {home}.",
   "devicesTerminalJoinedControlOnly": "Joined. {here} takes no work for {home}.",
   "devicesTerminalWorkOnly": "It takes work only and cannot control your first mate.",
   "devicesUpdateApp": "Update app",
@@ -370,6 +372,14 @@
   "devicesUpdateSaving": "Saving work on {device}.",
   "devicesUpdateSavingUntil": "If work still runs at {time}, it is stopped then and carries on after the update.",
   "devicesUpdateWaitingFor": "Waiting for {tasks} to finish what is running.",
+  "devicesWindowsInstallThere": "Update {device} again later, once Infinitary {version} for Windows can be downloaded.",
+  "devicesWindowsNoZip": "No Windows copy of Infinitary {version} is published, so nothing changed there.",
+  "devicesWindowsZipUnreachable": "The downloads of Infinitary {version} could not be reached, so nothing changed there.",
   "devicesWorkCopyGone": "{device} no longer had the copy of Infinitary its work started from, so its work now starts from the Infinitary installed there.",
-  "devicesWorkSavedByNewer": "A newer Infinitary saved this work, so this version leaves it as it is. Install that newer Infinitary here to carry on."
+  "devicesWorkJoinHeldMessage": "Infinitary started joining this computer's work into your first mate and could not put everything back after it stopped part way. Infinitary tries again each time it opens.",
+  "devicesWorkJoinHeldNext": "Close any other program using files in Infinitary's folder, then open Infinitary again.",
+  "devicesWorkJoinHeldTitle": "Infinitary could not open your saved work yet",
+  "devicesWorkJoined": "This computer's work joined your first mate: its subscriptions, sign-ins and tasks are your first mate's own now, and Settings → Devices shows one computer",
+  "devicesWorkSavedByNewer": "A newer Infinitary saved this work, so this version leaves it as it is. Install that newer Infinitary here to carry on.",
+  "devicesWorkWelcomeNotSaved": "{here} could not save what {home} said when it answered. Its work goes on, and it tries again when {home} next answers."
 }

@@ -30,6 +30,11 @@ On Windows the client runs every command in Git Bash, so the app sets only the p
 A prefix the person set for their own client stays theirs, so a command left running from that crewmate's shell is not refused; a command folder whose path the client would split at ` -` gets no prefix.
 `claudeSession.test.ts` (and its record, upgrade and guardrail groups in `claudeSession.record.test.ts`) holds the two settings and a person's own prefix kept, and `captainCommands.test.ts` a program left running from a shell started the client's way, refused after the shell ended.
 
+The client keeps its own scratch, a folder per session with its background commands' output and its scratchpad, in `claude-<uid>` inside `CLAUDE_CODE_TMPDIR`, else inside `/tmp`, and never removes it; `TMPDIR` does not move it.
+A crewmate's session names its task's temporary folder there (`SessionSpec.scratch`, set by `crewmateSessionSpec` at the home and by `SessionHost` on a computer that runs work), so the task's close removes the scratch with that folder (`docs/task-retention.md`, "A task's temporary folder").
+The variable reaches the commands the client runs too, so a Claude client a command starts keeps its scratch there as well.
+`claudeCrewScratch.integration.test.ts` holds it on the real client.
+
 ## Notes
 
 `claudeEnvFor` unconditionally sets `CLAUDE_CODE_ENTRYPOINT=infinitary`, replacing absent, empty and inherited labels with the app's own identity without mutating the supplied environment.
@@ -44,6 +49,9 @@ The client passes the label on to every command it runs, and the account evaluat
 
 `runClaude` uses piped stdin, stdout and stderr, with no terminal or PTY.
 For sign-in, `claudeAuth.ts` lets the client open the browser.
+Its first step, "Checking Claude Code...", goes before the client check, the organization settings read and the store's lease, so the screen leaves Connecting at once and offers Cancel while they run; a Cancel pressed meanwhile starts no login.
+A `claude auth login` that prints no sign-in link within 30 seconds (`LOGIN_IDLE_MS`) is stopped and the person told to update Claude Code and try again, rather than waiting out the five-minute limit.
+Every run starts with `windowsHide`, so a status, sign-in or sign-out run opens no console window on Windows.
 The app does not open that page again on its own; the person can, and can paste a code the page shows or cancel.
 One Claude sign-in runs at a time.
 Connect never uses a login already there, on this computer or on a computer that runs work, where the code is pasted back: it signs in afresh into the account's own folder ("Each Claude account's own folder", below).
@@ -171,7 +179,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The conversation serves the bound list with each answer too long to read whole saved to a file, on the computer that runs it: `crewmateSessionSpec` on this Mac, `SessionHost` on a computer that runs work, beside the crewmate's shell there ("Complete task reads through the tool-result cap", below).
   `prepare_change` shares this spec: on a paired computer, `inf:work:prepare-change` transfers inspected media to the home behind `CHANGE_PRESENTATIONS_SINCE` (`docs/forge.md`, "Saved change stories").
   The task's browser is no tool: the client's own shell carries the task's command, `infinitary-browser-axi`, in its environment (`docs/axi-commands.md`).
-  While the Claude runtime's switch is on, the spec serves none of the bridged app tools and the shell carries them as commands instead (`docs/axi-commands.md`, "The switch"); every setting starts off.
+  While the Claude runtime's switch is on, the spec serves none of the bridged app tools and the shell carries them as commands instead (`docs/axi-commands.md`, "The switch"); it is on in alpha builds and off in release builds.
   `crewmateTaskTools.test.ts` holds both runtimes to the spec by what they serve and do, and shows that a new entry reaches both and the pin; `claudeToolSurface.test.ts` still captures what the real client sends.
   The transport rules above still bind every entry: the description under the cap, ASCII only, and a rule a Claude crewmate must see in the description or a top-level parameter's description.
   The first mate's live set is on the same spec: `FIRSTMATE_TOOLS` names the whole set, and `claudeToolsOf` generates a Claude seat's set from the very list the Pi seat is served (the Claude seat below serves exactly that list).
@@ -266,6 +274,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     Rolling sessions keep discovered client paths; a missing path searches the project folders asynchronously, sharing concurrent discovery and retrying misses when the client writes later.
     Completion following awaits that discovery before its baseline and each scan, and its owner awaits the final scan before closing the completion index.
     Known-path copies remain immediate; attachment, explicit refresh and retirement wait for discovery, so a new task never walks all Claude project folders on the main thread.
+    A crew task read looks the same way (`src/core/observe/transcriptSource.ts`): it checks the folders the client names after the worktree, its real path's included, and walks the project folders for a session under any other name once per session and account folder, after the read, so a task whose file is gone never walks them again.
     Beside it, `<id>.served.jsonl` stamps the contract (version, prompt, instructions, tools shas) and each prompt's acknowledged uuids (`docs/provenance-capture.md`).
     A resume reads the client's own transcript; an id it has none for (a crash before the first turn, or the client's 30-day sweep) starts fresh under a new id, and the app's copy of the old session stays.
     A crewmate's session that opens under another id than the one it was asked to resume, with no renewal to say why, is carried as one that could not be reopened (`CrewSessions.openCrewmate`).

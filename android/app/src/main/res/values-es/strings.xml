@@ -51,7 +51,9 @@
     <string name="accountsArrivalAway">%1$s está fuera de alcance. El inicio de sesión empezará cuando vuelva.</string>
     <string name="accountsArrivalReconnecting">%1$s se está reconectando. El inicio de sesión empezará cuando vuelva.</string>
     <string name="accountsClaudeAlreadyConnected">Esta cuenta de Claude ya está conectada. Para añadir otra, inicia sesión en una cuenta de Claude distinta.</string>
+    <string name="accountsClaudeChecking">Comprobando Claude Code...</string>
     <string name="accountsClaudeInstallFirst">instala Claude Code primero</string>
+    <string name="accountsClaudeLoginSilent">Claude Code no abrió su página de inicio de sesión en medio minuto, así que el inicio de sesión se detuvo. Actualiza Claude Code y vuelve a intentarlo.</string>
     <string name="accountsClaudeLoginUnfinished">Claude no pudo iniciar sesión. Comprueba la conexión a internet en %1$s y vuelve a intentarlo.</string>
     <string name="accountsClaudeLoginUnreadable">Infinitary no pudo leer el inicio de sesión de Claude en %1$s, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y ábrelo desde el Dock.</string>
     <string name="accountsClaudeLoginUnreadableReopen">Infinitary no pudo leer el inicio de sesión de Claude en %1$s, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y vuelve a abrirlo.</string>
@@ -426,12 +428,23 @@
     </plurals>
     <string name="accountsSavedResetUsedAutoChecking">Infinitary usó un restablecimiento guardado de %1$s para que el trabajo en espera continúe. Vuelve a consultar la asignación.</string>
     <string name="accountsSavedResetUsedChecking">Se usó un restablecimiento guardado de %1$s. Infinitary vuelve a consultar su asignación.</string>
+    <string name="accountsSignInNoAnswer">%1$s no respondió en un minuto, así que su inicio de sesión no llegó a empezar. Vuelve a intentarlo.</string>
     <string name="accountsUseSavedResetsSignInFirst">Codex todavía no inició sesión en %1$s, así que «Usar restablecimientos guardados por sí solo» sigue desactivado. Actívalo en la fila de la cuenta en Ajustes para iniciar sesión en Codex.</string>
     <string name="activityMadeAPicture">Creó una imagen</string>
     <string name="activityMadePicture">Creó una imagen: %1$s</string>
     <string name="activityPanelLinesLabel">Líneas de actividad</string>
     <string name="activitySearchedWebWith">Buscó en la web con %2$s: \"%1$s\"</string>
     <string name="attachCancelled">Se canceló %1$s</string>
+    <string name="automationDaysEveryDay">Todos los días</string>
+    <string name="automationDaysFridays">Los viernes</string>
+    <string name="automationDaysMondays">Los lunes</string>
+    <string name="automationDaysSaturdays">Los sábados</string>
+    <string name="automationDaysSundays">Los domingos</string>
+    <string name="automationDaysThursdays">Los jueves</string>
+    <string name="automationDaysTuesdays">Los martes</string>
+    <string name="automationDaysWednesdays">Los miércoles</string>
+    <string name="automationDaysWeekdays">Entre semana</string>
+    <string name="automationDaysWeekends">Los fines de semana</string>
     <string name="automationEventsSkipped">Eventos omitidos</string>
     <string name="automationKeptOffer">La automatización ahora responde a «%2$s» con «%1$s», sin tarjeta - %3$s</string>
     <string name="automationLooksFailing">Cada consulta de eventos nuevos falla desde %1$s, así que no llega nada nuevo a tu primer oficial. Vuelve a funcionar sola en cuanto una consulta salga bien.</string>
@@ -456,6 +469,7 @@
         <item quantity="many">en pausa: %1$s</item>
         <item quantity="other">en pausa: %1$s</item>
     </plurals>
+    <string name="automationPanelUnreadable">Ahora no se pueden leer tus automatizaciones.</string>
     <string name="automationPanelUnreadableSummary">no se puede leer</string>
     <string name="automationRunAlsoSkipped">%1$s omitidos</string>
     <string name="automationRunFound">Encontrado: %1$s</string>
@@ -466,10 +480,29 @@
     </plurals>
     <string name="automationRunSkippedState">Omitido</string>
     <string name="automationScreenedNote">No se envió a tu primer oficial: el modelo de decisión leyó estos eventos como claramente fuera de la condición Solo si de esta automatización.</string>
+    <string name="automationStateCompleted">Hecha</string>
+    <string name="automationStateDraft">Borrador</string>
+    <string name="automationStateEnabled">En ejecución</string>
     <string name="automationStateFailing">Con fallos</string>
+    <string name="automationStatePaused">En pausa</string>
     <string name="automationWaitsFor">Solo si</string>
     <string name="automationWaitsForNote">Tu primer oficial solo actúa ante los eventos que cumplen esto. Mientras el filtro de eventos esté activado en Configuración, un evento que claramente no cumple esto no llega a tu primer oficial y sigue en el historial de esta automatización.</string>
     <string name="automationWaitsForPlaceholder">Cada evento</string>
+    <string name="automationWhenDaily">Todos los días a las %1$s</string>
+    <string name="automationWhenEventUnknown">Cuando pasa algo en una integración que ahora no está conectada</string>
+    <string name="automationWhenEveryHour">Cada hora</string>
+    <plurals name="automationWhenEveryHours">
+        <item quantity="one">Cada %1$s hora</item>
+        <item quantity="many">Cada %1$s de horas</item>
+        <item quantity="other">Cada %1$s horas</item>
+    </plurals>
+    <plurals name="automationWhenEveryMinutes">
+        <item quantity="one">Cada minuto</item>
+        <item quantity="many">Cada %1$s de minutos</item>
+        <item quantity="other">Cada %1$s minutos</item>
+    </plurals>
+    <string name="automationWhenOnce">Una vez, %1$s</string>
+    <string name="automationWhenWeekly">%1$s a las %2$s</string>
     <string name="batchesControlNotBatched">%1$s no envía sus cambios en lotes, así que no se hizo nada.</string>
     <string name="batchesControlStartEmpty">%1$s no tiene ningún cambio en espera que pueda entrar ahora en un lote, así que no se inició ningún lote.</string>
     <string name="batchesControlStartOpen">%2$s ya tiene %1$s abierto, así que no se inició ningún lote nuevo. El siguiente empieza cuando termine.</string>
@@ -798,8 +831,10 @@
     <string name="cardBrowserActualSize">Tamaño real</string>
     <string name="cardBrowserAddress">Dirección</string>
     <string name="cardBrowserAddressFailed">No se pudo abrir esta dirección. Inténtalo de nuevo.</string>
+    <string name="cardBrowserAddressHttpLocked">%1$s no respondió por https, y tu organización no permite que los navegadores de tareas abran sitios web por http sin cifrar.</string>
     <string name="cardBrowserAddressListener">Infinitary no abrió %1$s: ahí escucha un servidor. Escribe localhost y su puerto en su lugar.</string>
     <string name="cardBrowserAddressNoHttps">%1$s no respondió por https. Por http simple, cualquiera en la red intermedia puede leer o cambiar la página.</string>
+    <string name="cardBrowserAddressPolicy">Tu organización no permite que los navegadores de tareas abran %1$s.</string>
     <string name="cardBrowserAddressPrivate">Infinitary no abrió %1$s, una dirección de una red privada. Un navegador de tarea llega a un sitio privado solo por su nombre, cuando permites ese nombre en Ajustes.</string>
     <string name="cardBrowserAddressUpdate">Infinitary en la computadora donde se ejecuta este navegador necesita una actualización antes de que puedas escribir una dirección aquí.</string>
     <string name="cardBrowserAddressWords">Escribe una dirección web, como example.com o localhost:5173.</string>
@@ -809,6 +844,7 @@
     <string name="cardBrowserBlockedInsecureHeld">Infinitary bloqueó %1$s, un sitio web por http simple, que cualquiera en la red intermedia puede leer o cambiar.</string>
     <string name="cardBrowserBlockedLocal">Infinitary bloqueó %1$s, un programa en la computadora del navegador que el tripulante aún no ha abierto.</string>
     <string name="cardBrowserBlockedLocalHeld">Infinitary bloqueó %1$s, un programa en la computadora del navegador. Devuelve el control y el tripulante podrá dejar que la página llegue a él.</string>
+    <string name="cardBrowserBlockedPolicy">Tu organización bloqueó %1$s en los navegadores de tareas.</string>
     <string name="cardBrowserBlockedPrivate">Infinitary bloqueó %1$s, una dirección de una red privada. Un navegador de tarea llega a un sitio privado solo por su nombre, cuando permites ese nombre en Ajustes.</string>
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Copiar la dirección de la página</string>
@@ -1073,6 +1109,7 @@
     <string name="cardLeaveHideRest">Ocultar · la tarea sigue</string>
     <string name="cardLinkRefused">Infinitary no abrió esta dirección</string>
     <string name="cardLinkRefusedDismiss">Descartar</string>
+    <string name="cardModelAndEffort">%2$s · Razonamiento: %1$s</string>
     <string name="cardModelCreditsMove">¿Pasar a tu primer oficial a %1$s hasta entonces?</string>
     <string name="cardModelCreditsOthers">Sus otros modelos aún tienen asignación, y tus mensajes se guardan.</string>
     <string name="cardModelCreditsSpent">%2$s necesita uso adicional, y %1$s lo ha agotado</string>
@@ -1300,9 +1337,20 @@
         <item quantity="other">%1$s tiene %2$s restablecimientos guardados que puedes usar ahora para renovar su asignación.</item>
     </plurals>
     <string name="cardSavedResetsOpenPage">Abrir la página de uso en %1$s</string>
+    <string name="cardSignInAgainNotNow">Ahora no</string>
     <string name="cardSinceSeenApproved">Aprobaste una versión anterior · %1$s</string>
     <string name="cardSinceSeenChose">Elegiste «%1$s» · %2$s</string>
     <string name="cardSinceSeenSaw">Desde la tarjeta que viste · %1$s</string>
+    <plurals name="cardSkipStripExempt">
+        <item quantity="one">%3$s indica que tu inicio de sesión está exento del conjunto de reglas %2$s, así que no aplica ninguna de sus reglas a esta fusión.</item>
+        <item quantity="many">%3$s indica que tu inicio de sesión está exento de los conjuntos de reglas %2$s, así que no aplica ninguna de sus reglas a esta fusión.</item>
+        <item quantity="other">%3$s indica que tu inicio de sesión está exento de los conjuntos de reglas %2$s, así que no aplica ninguna de sus reglas a esta fusión.</item>
+    </plurals>
+    <string name="cardSkipStripFailedCheck">comprobación fallida</string>
+    <string name="cardSkipStripHeading">Tu clic fusiona esto en %1$s, una sola vez</string>
+    <string name="cardSkipStripMaySkip">%1$s indica que tu inicio de sesión puede omitir cada regla.</string>
+    <string name="cardSkipStripNothingBefore">Nada se fusiona antes de tu clic, y una solicitud de incorporación de cambios modificada no fusiona nada.</string>
+    <string name="cardSkipStripRuleSet">conjunto de reglas %1$s</string>
     <string name="cardSoundUnplayable">No se pudo reproducir este sonido.</string>
     <string name="cardSoundWord">Sonido</string>
     <string name="cardSpentStartAgain">Parte del trabajo detenido no aparece aquí: inícialo de nuevo después de elegir y se ejecutará con ese modelo.</string>
@@ -1360,8 +1408,6 @@
     <string name="cardThreadNewCount">nuevos: %1$s</string>
     <string name="cardThreadNoAnswer">sin respuesta</string>
     <string name="cardThreadNoComment">Sin comentarios</string>
-    <string name="cardThreadRemoveNamed">Quitar %1$s</string>
-    <string name="cardThreadRemovePicture">Quitar imagen</string>
     <string name="cardThreadReplyField">Responder a esta tarjeta</string>
     <string name="cardThreadRevisedBy">Revisada por %1$s</string>
     <string name="cardThreadRevisedByAfterClose">Revisada por %1$s después de cerrarse la tarjeta</string>
@@ -1661,8 +1707,11 @@
         <item quantity="many">%1$s de líneas</item>
         <item quantity="other">%1$s líneas</item>
     </plurals>
+    <string name="composerPictureOpen">Abrir %1$s</string>
+    <string name="composerPicturePeekHint">Haz clic o pulsa Enter para abrir</string>
     <string name="composerPictureTooBig">Esa imagen es demasiado grande, así que no se añadió. Cada imagen puede tener hasta %1$s MB.</string>
     <string name="composerPicturesBudget">Un mensaje lleva hasta %1$s MB de imágenes en total.</string>
+    <string name="composerPicturesNotSent">Imágenes aún sin enviar</string>
     <string name="composerReplacesLast">Reemplaza tu último mensaje</string>
     <string name="composerTextTooBig">Ese texto es demasiado grande, así que no se añadió. El texto pegado puede tener hasta %1$s MB.</string>
     <string name="composerTooLargeForHome">Este mensaje es demasiado largo para enviarlo de una vez a la otra computadora. Envía menos imágenes o archivos más cortos con él, o actualiza Infinitary allí.</string>
@@ -1692,7 +1741,7 @@
     <string name="correctionOfferYourCorrection">Tu corrección</string>
     <string name="crewAPart">Una parte</string>
     <string name="crewFirstmateLabel">Primer oficial - %1$s</string>
-    <string name="crewModelNames">Nombres de los modelos de la tripulación</string>
+    <string name="crewLabels">Etiquetas de la tripulación</string>
     <string name="crewNextComputers">Computadoras siguientes</string>
     <string name="crewNextProjects">Proyectos siguientes</string>
     <string name="crewOrbitLabel">Tripulación - %2$s trabajando, %1$s en reposo</string>
@@ -1984,6 +2033,7 @@
     <string name="devicesMountLimitNext">Reinicia %1$s para quitar sus montajes antiguos y luego vuelve a agregarla.</string>
     <string name="devicesMoveCheckAddress">Comprobar</string>
     <string name="devicesMoveDestinationSsh">%1$s usa SSH ahora. Después de la mudanza, el primer oficial de allí asume su trabajo y ya no necesita una conexión SSH con él.</string>
+    <string name="devicesMoveFirstMateStops">Tu primer oficial no puede responder en %1$s hasta que inicies sesión en %2$s allí, así que inicia sesión allí antes de moverlo.</string>
     <string name="devicesMoveGiveAddress">Indicar otra dirección</string>
     <string name="devicesMoveGivenAddressReached">%2$s respondió en %1$s. Tus dispositivos probarán primero esta dirección después del traslado.</string>
     <string name="devicesMoveListed">Listando los archivos del registro de tu primer oficial para copiarlos a %1$s: %2$s encontrados hasta ahora.</string>
@@ -2166,6 +2216,7 @@
     <string name="devicesSourceWentBack">%1$s volvió a la copia que usaba antes, porque su compilación del código de este ordenador no llegó a tiempo a este ordenador.</string>
     <string name="devicesTakesNoWork">%1$s no acepta trabajo. Activa Puede aceptar trabajo para él en Configuración → Dispositivos.</string>
     <string name="devicesTerminalControlOnly">Puede controlar a tu primer oficial desde Infinitary abierto en %1$s y no acepta trabajo.</string>
+    <string name="devicesTerminalJoinNotSaved">%1$s no pudo guardar lo que le dio ese comando, y el comando ya está usado. Crea uno nuevo en %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Se unió. %1$s no acepta trabajo para %2$s.</string>
     <string name="devicesTerminalWorkOnly">Solo acepta trabajo y no puede controlar a tu primer oficial.</string>
     <string name="devicesUpdateApp">Actualizar app</string>
@@ -2178,8 +2229,16 @@
     <string name="devicesUpdateSaving">Guardando el trabajo en %1$s.</string>
     <string name="devicesUpdateSavingUntil">Si a las %1$s sigue habiendo trabajo en curso, se detiene entonces y continúa después de la actualización.</string>
     <string name="devicesUpdateWaitingFor">Esperando a que %1$s termine lo que está ejecutando.</string>
+    <string name="devicesWindowsInstallThere">Vuelve a actualizar %1$s más tarde, cuando se pueda descargar Infinitary %2$s para Windows.</string>
+    <string name="devicesWindowsNoZip">No hay ninguna copia de Windows publicada de Infinitary %1$s, así que allí no cambió nada.</string>
+    <string name="devicesWindowsZipUnreachable">No se pudo acceder a las descargas de Infinitary %1$s, así que allí no cambió nada.</string>
     <string name="devicesWorkCopyGone">%1$s ya no tenía la copia de Infinitary desde la que empezaba su trabajo, así que ahora su trabajo empieza desde el Infinitary instalado allí.</string>
+    <string name="devicesWorkJoinHeldMessage">Infinitary empezó a unir el trabajo de este ordenador a tu primer oficial y no pudo dejarlo todo como estaba tras detenerse a medias. Infinitary lo intenta de nuevo cada vez que se abre.</string>
+    <string name="devicesWorkJoinHeldNext">Cierra cualquier otro programa que use archivos de la carpeta de Infinitary y vuelve a abrir Infinitary.</string>
+    <string name="devicesWorkJoinHeldTitle">Infinitary aún no pudo abrir tu trabajo guardado</string>
+    <string name="devicesWorkJoined">El trabajo de este ordenador se unió a tu primer oficial: sus suscripciones, inicios de sesión y tareas ahora son de tu primer oficial, y Ajustes → Dispositivos muestra un solo ordenador</string>
     <string name="devicesWorkSavedByNewer">Una versión más nueva de Infinitary guardó este trabajo, así que esta versión lo deja como está. Instala aquí esa versión más nueva de Infinitary para continuar.</string>
+    <string name="devicesWorkWelcomeNotSaved">%1$s no pudo guardar lo que %2$s dijo al responder. Su trabajo sigue, y lo intenta de nuevo cuando %2$s vuelva a responder.</string>
     <string name="dialogAdd">Agregar</string>
     <string name="dialogAttach">Adjuntar</string>
     <string name="dialogCancel">Cancelar</string>
@@ -2196,6 +2255,9 @@
     <string name="displayXvfbSaid">Xvfb dijo: %1$s</string>
     <string name="displayXvfbSilent">Xvfb se detuvo sin decir por qué.</string>
     <string name="displayXvfbSlow">Xvfb todavía se estaba iniciando cuando Infinitary dejó de esperarlo.</string>
+    <string name="feedAddRefusedNowhere">No se pudo agregar «%1$s»: la política de tu organización no permite agregar manuales ni paneles desde ningún lugar.</string>
+    <string name="feedAddRefusedSources">No se pudo agregar «%2$s»: la política de tu organización solo permite agregar manuales y paneles desde %1$s.</string>
+    <string name="feedAddRefusedUnreadable">No se pudo agregar «%1$s»: no se pudo leer un origen de la política de tu organización, así que no se puede agregar ningún manual ni panel desde ningún lugar.</string>
     <string name="feedAmbientMusicOff">%3$smúsica ambiental desactivada, volumen %2$s %%, estilo %1$s</string>
     <string name="feedAmbientMusicOffThere">%4$smúsica ambiental desactivada, volumen %3$s %%, estilo %2$s en %1$s</string>
     <string name="feedAmbientMusicOn">%3$smúsica ambiental activada, volumen %2$s %%, estilo %1$s</string>
@@ -2236,6 +2298,7 @@
     <string name="feedBatchQueuedHost">%2$s: el sitio que aloja el proyecto puso %1$s en la cola de fusión de la rama principal. Se fusiona allí cuando se superen las comprobaciones de la cola.</string>
     <string name="feedBatchRetried">%2$s: %1$s se combinó de nuevo y sus comprobaciones se ejecutan otra vez.</string>
     <string name="feedBatchSentBack">%1$s: «%3$s» se devolvió de su lote: %2$s</string>
+    <string name="feedBatchStoryTooLong">%2$s: %1$s está abierto sin la historia de %3$s: es más larga de lo que cabe en una descripción o un comentario donde se aloja el proyecto, así que el lote no puede llevarla.</string>
     <string name="feedBatchTrial">%2$s: %1$s ejecuta sus comprobaciones con su corrección declarada antes de que se apruebe la corrección. Cuando la corrección se apruebe en esta versión y estas comprobaciones pasen, el lote se fusiona tal como está.</string>
     <string name="feedBatchTrialFailed">%3$s: %2$s sigue retenido porque fallaron estas comprobaciones con su corrección declarada: %1$s. El tripulante de la corrección la repara en una nueva versión.</string>
     <string name="feedBatchTrialFailedUnnamed">%2$s: %1$s sigue retenido porque fallaron sus comprobaciones con su corrección declarada. El tripulante de la corrección la repara en una nueva versión.</string>
@@ -2352,6 +2415,8 @@
     <string name="feedRunsOnFromHere">%2$s ahora se ejecuta %3$s. Su próxima tarea empieza allí; la que se ejecuta %1$s termina %1$s.</string>
     <string name="feedRunsOnHere">%3$s ahora se ejecuta en %1$s. Su próxima tarea empieza %2$s.</string>
     <string name="feedRunsOnThere">%1$s ahora se ejecuta %2$s. Su próxima tarea empieza allí; una que ya se esté ejecutando termina donde empezó.</string>
+    <string name="feedServerReason">%1$s · El servidor dijo: %2$s</string>
+    <string name="feedSignedOff">Su tripulante dio por cerrada la respuesta cuando contestaste debajo</string>
     <string name="feedStarted">Iniciada</string>
     <string name="feedStopped">Detenida</string>
     <plurals name="feedTagCheckFinished">
@@ -2527,6 +2592,8 @@
     <string name="integrationsGoogleAgentOn">Google ya acepta tu cliente.</string>
     <string name="integrationsGoogleAgentRefused">Marca tu cliente para agentes</string>
     <string name="integrationsGoogleAgentRefusedDetail">Los servidores de Gmail, Calendar y Drive de Google solo aceptan un cliente marcado para un agente con IA. Abre tu cliente en Google Cloud, marca “Use this client for an AI-powered agent” y guarda. Infinitary vuelve a comprobarlo cuando regresas.</string>
+    <string name="integrationsGoogleBlocked">La política de tu organización no permite ninguno de los servidores MCP de Google, así que no puedes iniciar sesión en Google.</string>
+    <string name="integrationsGoogleBlockedDetail">La política de tu organización no permite ninguno de los servidores MCP de Google, así que no se accede a Gmail, Calendar, Drive, Docs ni Sheets. Se conserva tu inicio de sesión. Quítalo o pide a tu organización que los permita.</string>
     <string name="integrationsGoogleChecking">Comprobando…</string>
     <string name="integrationsGoogleClientFileIncomplete">A ese archivo de cliente le falta el ID o el secreto del cliente. Vuelve a descargarlo desde la página de Google.</string>
     <string name="integrationsGoogleClientFileNotJson">Ese no es un archivo de cliente de Google. En la página de Google, descarga el archivo de tu cliente con Download JSON y suéltalo aquí.</string>
@@ -2591,6 +2658,8 @@
     <string name="integrationsGoogleWithoutDrive">Drive, Documentos y Hojas de cálculo sin añadir</string>
     <string name="integrationsGoogleWithoutDriveDetail">Tu inicio de sesión de Google deja fuera Drive, Documentos y Hojas de cálculo. Gmail y Calendar siguen funcionando. Para añadirlos, vuelve a iniciar sesión y pulsa Select all en la página de Google.</string>
     <string name="integrationsMcpAdd">Añadir %1$s</string>
+    <string name="integrationsMcpBlocked">Bloqueado por tu organización</string>
+    <string name="integrationsMcpBlockedDetail">La política de tu organización no permite este servidor MCP, así que no se inicia. Se conservan sus claves y su inicio de sesión. Quítalo o pide a tu organización que lo permita.</string>
     <string name="integrationsMcpEditCannotConnect">El nuevo comando no respondió como servidor MCP. El comando guardado no ha cambiado.</string>
     <string name="integrationsMcpEditChanged">La conexión cambió al guardar. Ábrela de nuevo e inténtalo otra vez.</string>
     <string name="integrationsMcpEditCommand">Editar comando</string>
@@ -2622,6 +2691,9 @@
     <string name="integrationsMcpOwnAppOtherSite">La página de inicio de sesión de %1$s está en %2$s, pero sus documentos envían el código y el secreto de tu app a %3$s, otro sitio. Infinitary no usa una app propia con un inicio de sesión repartido entre sitios.</string>
     <string name="integrationsMcpOwnAppReturn">Dirección de vuelta</string>
     <string name="integrationsMcpOwnAppSecret">Secreto de la app, si tiene</string>
+    <string name="integrationsMcpPolicyNone">La política de tu organización no permite ningún servidor MCP.</string>
+    <string name="integrationsMcpPolicyOnly">La política de tu organización solo permite estos servidores MCP: %1$s.</string>
+    <string name="integrationsMcpPolicySetting">La política de tu organización solo permite servidores MCP de su lista, así que la línea del programa no puede definir %1$s.</string>
     <string name="integrationsMcpRegistrationRejected">%1$s no dejó que Infinitary se registrara solo para iniciar sesión (estado %2$s). Puede que necesite una app propia: registra una ahí y luego conéctate con su ID en «Usar una app propia» del formulario de servidor MCP.</string>
     <string name="integrationsMcpRenewOperation">Renovar el inicio de sesión en %1$s para que sus herramientas sigan funcionando</string>
     <string name="integrationsMcpRenewReason">Infinitary renueva tu inicio de sesión en %1$s para que sus herramientas sigan funcionando.</string>
@@ -2663,7 +2735,6 @@
     <string name="integrationsSlackSetupStepCopy">En la página Basic Information de la app, copia aquí su Client ID y su Client Secret.</string>
     <string name="integrationsSlackSetupStepPage">Pulsa Abrir la página de Slack, elige tu espacio de trabajo y pulsa Create. Deja como está lo que Infinitary rellenó.</string>
     <string name="integrationsSlackSetupTitle">Conectar Slack con la app propia de tu equipo</string>
-    <string name="keptCap">Todavía no se puede fusionar: espera tu respuesta sobre sus intentos de reparación. Tu fusión queda pendiente para después.</string>
     <string name="keptChecks">Tu fusión espera: no se superaron todas las comprobaciones. Tu aprobación se mantiene. Si una corrección cambia el trabajo, su tripulante te vuelve a preguntar, salvo que la tarea fusione por su cuenta; si no, la fusión se hace cuando se superen sus comprobaciones.</string>
     <string name="keptChecksFailed">Tu fusión espera una corrección: sus comprobaciones fallaron. Una corrección trae una versión nueva con comprobaciones nuevas: si cambió el trabajo, su tripulante te vuelve a preguntar en una tarjeta nueva, salvo que la tarea fusione por su cuenta; si no, tu fusión se hace cuando se superen.</string>
     <string name="keptConflict">Todavía no se puede fusionar: choca con trabajo más reciente del proyecto. Tu fusión queda pendiente y se hace cuando su tripulante lo haya puesto al día y se superen sus comprobaciones.</string>
@@ -3055,11 +3126,20 @@
     <string name="mergeButtonAfterFixing">Fusionar tras corregir los errores</string>
     <string name="mergeButtonBatch">Fusionar en el próximo lote</string>
     <string name="mergeButtonBranch">Fusionar la rama</string>
+    <string name="mergeButtonFailedChecks">Fusionar con las comprobaciones fallidas</string>
     <string name="mergeButtonOnceApproved">Fusionar cuando se apruebe</string>
     <string name="mergeButtonPullRequest">Fusionar la solicitud de incorporación de cambios</string>
     <string name="mergeButtonSendForReview">Enviar a revisión</string>
     <string name="mergeButtonWhenChecksPass">Fusionar cuando se superen las comprobaciones</string>
     <string name="mergeContinues">La tarea continúa después de esta fusión.</string>
+    <string name="mergeDirectionAsk">Tu directriz %1$s te reserva esta fusión.</string>
+    <string name="mergeDirectionAtVersion">Versión %2$s: %1$s</string>
+    <string name="mergeDirectionInvalidated">la directriz ya no permite fusionar esta versión</string>
+    <string name="mergeDirectionNone">Ninguna directriz permanente cubre esta fusión.</string>
+    <string name="mergeDirectionPermit">Tu directriz %1$s permite esta fusión.</string>
+    <string name="mergeDirectionSource">Según tu directriz %1$s: «%2$s»</string>
+    <string name="mergeDirectionStale">Esta fusión necesita una nueva propuesta porque cambió la versión o su aprobación.</string>
+    <string name="mergeDirectionUnsure">El modelo de decisión no pudo determinar si alguna directriz cubre esta fusión.</string>
     <string name="mergeHeldCommitted">Se hizo un commit más reciente en la rama de esta tarea después de que apareciera esta tarjeta. Fusionar vuelve cuando la tarjeta muestre el commit más reciente.</string>
     <string name="mergeHeldEarlier">Una versión anterior de Infinitary mostró esta tarjeta. Fusionar vuelve cuando la tarjeta se muestre de nuevo. El cambio en sí no se movió.</string>
     <string name="mergeHeldOther">Otra solicitud de incorporación de cambios pasó a ser el cambio actual de esta tarea después de que apareciera esta tarjeta. Fusionar vuelve cuando la tarjeta la muestre.</string>
@@ -3084,7 +3164,9 @@
     <string name="mergedChangeOnHost">Se fusionó %1$s en el sitio que aloja el proyecto</string>
     <string name="mergedChangeSkippedReview">Se fusionó %1$s en %2$s. %2$s permitió a tu sesión omitir la revisión que se pidió a %3$s</string>
     <string name="mergedChangeSkippedReviewUnnamed">Se fusionó %1$s en %2$s. %2$s permitió a tu sesión omitir la revisión que exige</string>
+    <string name="mergedChangeSkippingRules">Se fusionó %1$s en %2$s, omitiendo las reglas de rama</string>
     <string name="mergedChangeWhereItLives">Se fusionó %1$s donde se aloja el proyecto</string>
+    <string name="mergedChangeWithFailedChecks">Se fusionó %1$s en %2$s con comprobaciones fallidas</string>
     <string name="mergedFiledNoShownStep">La tarjeta de fusión en la que hiciste clic indicaba pasos para después de fusionar, y la fusión no registró ninguno: %1$s. Se avisó a tu primer oficial.</string>
     <string name="mergedInCommit">Se fusionó en la confirmación %1$s</string>
     <string name="mergedInPull">Se fusionó en la solicitud de incorporación de cambios %1$s</string>
@@ -3374,7 +3456,8 @@
     <string name="panelChangeCopyStop">Dejar de guardar una copia en otra computadora</string>
     <string name="panelChangeCostLimit">Cuándo una tarea pregunta antes de gastar más</string>
     <string name="panelChangeCrewGrouping">Agrupar la animación de la tripulación por proyecto</string>
-    <string name="panelChangeCrewModelNames">Mostrar los nombres de modelo de la tripulación</string>
+    <string name="panelChangeCrewLabels">Qué muestran las etiquetas de la tripulación</string>
+    <string name="panelChangeCrewModelNames">Mostrar las etiquetas de la tripulación</string>
     <string name="panelChangeCrewReasoning">Cuánto piensa la tripulación</string>
     <string name="panelChangeCrewSlots">Los modelos de la tripulación</string>
     <string name="panelChangeCrewSlotsReset">Restablecer los modelos de la tripulación</string>
@@ -3620,6 +3703,7 @@
     <string name="phoneCardsApprovalOnDevices">%1$s no puede confirmar que eres tú, así que permítelo esta vez en %2$s.</string>
     <string name="phoneCardsApprovalStillWaiting">Tu computadora no aceptó esta decisión. El uso sigue esperando.</string>
     <string name="phoneCardsApprovalTurnOn">Para permitir aquí, activa Aprueba usos de secretos en Configuración. También puedes permitir en %1$s.</string>
+    <string name="phoneCardsCameraNotAllowed">Permite Cámara para Infinitary en Ajustes para hacer una foto.</string>
     <string name="phoneCardsChooseFallback">Elegir</string>
     <string name="phoneCardsChoosePhotos">Elegir fotos</string>
     <string name="phoneCardsChosen">Elegida</string>
@@ -4174,6 +4258,7 @@
     <string name="phoneSettingsDevices">Dispositivos</string>
     <string name="phoneSettingsFoldSplit">Dividir en el pliegue</string>
     <string name="phoneSettingsFoldSplitScope">Abierto como un libro, este teléfono muestra Tareas y Actividad a un lado del pliegue e Inicio al otro. Desactívalo para que se organice como un iPad.</string>
+    <string name="phoneSettingsFoldSplitScopeAndroid">Abierto como un libro, este teléfono muestra Tareas y Actividad a un lado del pliegue e Inicio al otro. Desactívalo para que se organice como una tableta.</string>
     <string name="phoneSettingsGeneral">General</string>
     <string name="phoneSettingsGoogleSignedIn">Sesión iniciada</string>
     <string name="phoneSettingsGoogleSignedOut">Sin sesión iniciada</string>
@@ -4194,6 +4279,8 @@
     <string name="phoneSettingsPrivacy">Política de privacidad</string>
     <string name="phoneSettingsSecretsApprovals">Aprobaciones de Secretos</string>
     <string name="phoneSettingsSetUpAgain">Volver a configurar aprobaciones</string>
+    <string name="phoneSettingsStylusTop">Mover el cuadro de mensaje para un lápiz</string>
+    <string name="phoneSettingsStylusTopScope">Con un lápiz, este dispositivo sube el cuadro de mensaje y le da espacio para escribir. Un dedo o el teclado lo devuelven a su sitio. Solo se aplica en este dispositivo.</string>
     <string name="phoneSettingsSwipeToDecide">Deslizar para decidir</string>
     <string name="phoneSettingsSwipeToDecideScope">Desliza una tarjeta hacia su opción principal para elegirla y hacia el otro lado para sus otras opciones. Solo se aplica en este %1$s.</string>
     <string name="phoneSettingsTextSize">Tamaño del texto</string>
@@ -4420,16 +4507,29 @@
     <string name="phoneWorkspaceShow">Mostrar</string>
     <string name="phoneWorkspaceTabs">Pestañas</string>
     <string name="placeAs">como %1$s</string>
+    <string name="placeHeldRoomWait">Esperando espacio reservado para otras tareas que están empezando. El trabajo existente se queda donde empezó.</string>
     <string name="placeHere">aquí</string>
+    <string name="placeModelWait">Esperando una computadora con un modelo que pueda encargarse de esta tarea. El trabajo existente se queda donde empezó.</string>
+    <string name="placeNamedModelWait">Esperando una computadora cuyos inicios de sesión ofrezcan %1$s, el modelo que pediste. El trabajo existente se queda donde empezó.</string>
     <string name="placeOn">en %1$s</string>
     <string name="placeOnOther">en la otra computadora</string>
     <string name="placeOther">La otra computadora</string>
+    <string name="placePickedAwayWait">Esperando a que %1$s vuelva: el modelo de decisiones eligió esa computadora según tus directrices permanentes. El trabajo existente se queda donde empezó.</string>
+    <string name="placePickedRoomWait">Esperando espacio en %1$s: el modelo de decisiones eligió esa computadora según tus directrices permanentes. El trabajo existente se queda donde empezó.</string>
     <string name="placePremiumModelWait">Esperando: %1$s, el modelo indicado para esta tarea, ahora está en Premium, y no se pidió Premium. El trabajo existente se queda donde empezó.</string>
     <string name="placeRunningAs">Se ejecuta como %1$s</string>
     <string name="placeSignInWait">Esperando el inicio de sesión de %1$s en esta computadora, que ya no funciona. Empieza sola en cuanto vuelva a funcionar.</string>
     <string name="placeSourceHomeWait">Esperando a que el trabajo de %2$s vuelva desde %1$s. Empieza sola en cuanto ese trabajo quede guardado.</string>
+    <string name="placeSpareCpuHeldWait">Esperando una computadora compatible con capacidad de procesamiento libre para empezar. Otras tareas que están empezando también ocupan parte de su espacio. El trabajo existente se queda donde empezó.</string>
+    <string name="placeSpareCpuMemoryHeldWait">Esperando una computadora compatible con capacidad de procesamiento y memoria libres para empezar. Otras tareas que están empezando también ocupan parte de su espacio. El trabajo existente se queda donde empezó.</string>
+    <string name="placeSpareCpuMemoryWait">Esperando una computadora compatible con capacidad de procesamiento y memoria libres para empezar. El trabajo existente se queda donde empezó.</string>
+    <string name="placeSpareCpuWait">Esperando una computadora compatible con capacidad de procesamiento libre para empezar. El trabajo existente se queda donde empezó.</string>
+    <string name="placeSpareMemoryHeldWait">Esperando una computadora compatible con memoria libre para empezar. Otras tareas que están empezando también ocupan parte de su espacio. El trabajo existente se queda donde empezó.</string>
+    <string name="placeSpareMemoryWait">Esperando una computadora compatible con memoria libre para empezar. El trabajo existente se queda donde empezó.</string>
+    <string name="placeTaskChosenComputerWait">«%1$s» espera a que la computadora elegida confirme la preparación. No empezará en otro lugar.</string>
     <string name="placeTaskWait">«%1$s»: %2$s</string>
     <string name="placeThisComputer">esta computadora</string>
+    <string name="placeUncomparedWait">Esperando una computadora compatible con espacio para empezar. El trabajo existente se queda donde empezó.</string>
     <string name="placeUseOnNoneHere">Ninguna cuenta de este ordenador tiene permitido ejecutar el trabajo de este proyecto. Añade el proyecto al «Usar en» de una cuenta en Configuración → Inteligencia.</string>
     <string name="placeUseOnWait">Esperando: ninguna cuenta que pueda usar tiene permitido ejecutar %1$s. Añade %1$s al «Usar en» de una cuenta en Configuración → Inteligencia.</string>
     <string name="planNeedEvent">llegue %1$s</string>
@@ -4463,6 +4563,12 @@
     <string name="planStepAsksAfter">Te pregunta cuando %1$s</string>
     <string name="planStepAsksAfterAll">Te pregunta cuando ocurra todo esto:</string>
     <string name="planStepAsksAtApproval">Te pregunta cuando apruebes este plan</string>
+    <string name="planStepAtApproval">Te pregunta cuando lo apruebes</string>
+    <string name="planStepAtApprovalAfterWork">Te pregunta cuando lo apruebes y termine el trabajo que espera</string>
+    <string name="planStepCardUpAfterWork">Su propia tarjeta aparece cuando termine el trabajo que espera</string>
+    <string name="planStepCardUpNow">Su propia tarjeta ya está a la vista</string>
+    <string name="planStepClosed">Ya está cerrado, así que no te lo vuelve a pedir</string>
+    <string name="planStepCommand">El comando que ejecuta</string>
     <string name="planStepYou">Tú</string>
     <string name="policyAsksFirst">Pregunta antes</string>
     <string name="policyCareBound">La fusión local usa el cuidado Predeterminado; Cuidadoso sigue solicitado para las solicitudes de incorporación de cambios.</string>
@@ -4821,6 +4927,9 @@
         <item quantity="other">Esperando %1$s de sus %2$s partes</item>
     </plurals>
     <string name="recordPartsOpenGuidance">%1$s. Esta tarea se cierra sola cuando se cierran sus partes.</string>
+    <string name="recordPartsOpenUnderFinishedGuidance">%1$s. Bajo sus partes terminadas: %2$s. Esta tarea se cierra sola cuando se cierran sus partes.</string>
+    <string name="recordPartsUnderFinished">Esperando el trabajo bajo sus partes terminadas</string>
+    <string name="recordPartsUnderFinishedGuidance">Bajo sus partes terminadas: %1$s.</string>
     <string name="recordPersonalNone">Ninguna, en %1$s</string>
     <string name="recordPersonalVersion">Versión %2$s del %3$s, en %1$s</string>
     <string name="recordPolicyParentTask">Tarea principal</string>
@@ -4868,10 +4977,12 @@
     <string name="recordValidationScenario">Escenario</string>
     <string name="recordValidationSupplementary">%1$s (complementario)</string>
     <string name="recordWaitingDelivery">Pendiente de entrega: %1$s</string>
+    <string name="refuseACallIsOn">Ya hay una llamada en curso en otra ventana</string>
     <string name="refuseACardCoversTheComputers">Una tarjeta tapa las computadoras</string>
     <string name="refuseACardCoversTheProjects">Una tarjeta tapa los proyectos</string>
     <string name="refuseARecordingIsRunning">Hay una grabación en curso</string>
     <string name="refuseBrowserTabCannotBeFound">La pestaña Navegador muestra una imagen de una página, así que sus palabras no se pueden buscar</string>
+    <string name="refuseCallFailed">La llamada no pudo empezar · vuelve a intentarlo</string>
     <string name="refuseCardIsComingUp">La tarjeta aún está apareciendo</string>
     <string name="refuseCloseTheOpenDialogFirst">Primero cierra el cuadro de diálogo abierto</string>
     <string name="refuseCommandSearchIsOpen">La búsqueda de comandos está abierta</string>
@@ -4881,10 +4992,12 @@
     <string name="refuseFirstMateCannotControl">Este ordenador no puede controlarlo</string>
     <string name="refuseFirstMateShownNow">Ya se muestra</string>
     <string name="refuseInfinitaryCouldNotConfirmHowThisCopy">Infinitary no pudo confirmar cómo se instaló esta copia</string>
+    <string name="refuseLiveVoiceUnavailable">El inicio de sesión o la clave del modelo de voz en vivo ya no está</string>
     <string name="refuseNoCardIsShown">No se muestra ninguna tarjeta</string>
     <string name="refuseNoCardIsShownOrPutAside">No se muestra ni está apartada ninguna tarjeta</string>
     <string name="refuseNoCardThreadIsReadAboveIts">Ningún hilo de tarjeta está leído por encima de su último mensaje</string>
     <string name="refuseNoCardsAreOpen">No hay tarjetas abiertas</string>
+    <string name="refuseNoLiveVoiceModel">Primero elige un modelo de voz en vivo en Configuración → Inteligencia</string>
     <string name="refuseNoMessageToRevert">No hay mensaje que revertir: tiene más de un minuto o ya se revirtió</string>
     <string name="refuseNoOtherCardIsNew">No hay otra tarjeta nueva</string>
     <string name="refuseNoPageToPointAt">No se muestra ninguna página que señalar</string>
@@ -5259,8 +5372,12 @@
     <string name="settingsAppearanceCrewGroupedByProject">Animación de la tripulación agrupada por proyecto</string>
     <string name="settingsAppearanceCrewGrouping">Agrupar la animación de la tripulación por proyecto</string>
     <string name="settingsAppearanceCrewGroupingDescription">En la animación de la tripulación, los tripulantes de cada proyecto orbitan juntos, sea cual sea la computadora que los ejecuta.</string>
-    <string name="settingsAppearanceCrewModelNames">Nombres de modelo de la tripulación</string>
-    <string name="settingsAppearanceCrewModelNamesDescription">Muestra los nombres de los modelos mientras los tripulantes usan una sola órbita.</string>
+    <string name="settingsAppearanceCrewLabels">Etiquetas de la tripulación</string>
+    <string name="settingsAppearanceCrewLabelsDescription">Lo que muestra la etiqueta de cada tripulante mientras una órbita tiene %1$s tripulantes o menos.</string>
+    <string name="settingsAppearanceCrewLabelsKey">Clave de tarea</string>
+    <string name="settingsAppearanceCrewLabelsModel">Modelo</string>
+    <string name="settingsAppearanceCrewLabelsOff">Desactivado</string>
+    <string name="settingsAppearanceCrewLabelsShort">Título corto</string>
     <string name="settingsAppearanceHeading">Apariencia</string>
     <string name="settingsAppearanceKeepMaximized">Mantener las tarjetas maximizadas</string>
     <string name="settingsAppearanceKeepMaximizedDescription">Después de maximizar una tarjeta, todas siguen maximizadas hasta que restaures una.</string>
@@ -5315,10 +5432,15 @@
     <string name="settingsAutomationEventSlackThreadReplied">Alguien responde en un hilo</string>
     <string name="settingsAutomationEventTaskClosed">Una tarea se cierra</string>
     <string name="settingsAutomationEventTaskTagged">El trabajo llega a un tag</string>
+    <string name="settingsAutomationEventWorkflowRunFailed">Falla una ejecución de un flujo de trabajo</string>
+    <string name="settingsAutomationEventWorkflowRunFinished">Termina una ejecución de un flujo de trabajo</string>
+    <string name="settingsAutomationEventWorkflowRunSucceeded">Una ejecución de un flujo de trabajo tiene éxito</string>
     <string name="settingsAutomationEventsPreview">- (un resumen de cada evento que llegó)</string>
     <string name="settingsAutomationFilterGmailSearch">Palabras de búsqueda (con el formato de Gmail, como from:ada@example.com; vacío para cada mensaje)</string>
     <string name="settingsAutomationFilterReleaseAtLeast">Versión mínima (vacío para cualquier versión nueva)</string>
-    <string name="settingsAutomationFilterReleaseRepository">Repositorio (propietario/nombre)</string>
+    <string name="settingsAutomationFilterRepository">Repositorio (propietario/nombre)</string>
+    <string name="settingsAutomationFilterRunBranch">Rama (vacío para todas)</string>
+    <string name="settingsAutomationFilterRunWorkflow">Flujo de trabajo (nombre o archivo; vacío para todos)</string>
     <string name="settingsAutomationFilterSlackChannel">Conversación (su ID, como C0123ABCD, o un enlace de Slack a ella)</string>
     <string name="settingsAutomationFilterSlackFrom">De (el ID de miembro de Slack de una persona, vacío para cualquiera)</string>
     <string name="settingsAutomationFilterSlackMentionChannel">Conversación (vacío para todas)</string>
@@ -5331,6 +5453,10 @@
     <string name="settingsAutomationHistory">Historial</string>
     <string name="settingsAutomationInsert">Insertar</string>
     <string name="settingsAutomationInsertDetail">Insertar un dato de la programación</string>
+    <string name="settingsAutomationInsertEvents">Eventos</string>
+    <string name="settingsAutomationInsertMissedRuns">Ejecuciones perdidas</string>
+    <string name="settingsAutomationInsertScheduledTime">Hora programada</string>
+    <string name="settingsAutomationInsertTimeZone">Zona horaria</string>
     <string name="settingsAutomationKeptCheck">Comprobar</string>
     <string name="settingsAutomationKeptCheckUnfinished">La comprobación no terminó · %1$s</string>
     <string name="settingsAutomationKeptDescription">Trabajos que un tripulante configuró a petición tuya y que siguen en marcha después de cerrarse su tarea. Se ejecutan en su computadora aunque Infinitary esté cerrado.</string>
@@ -5454,6 +5580,7 @@
     <string name="settingsAutomationTurnOn">Activar</string>
     <string name="settingsAutomationTurnOnLabel">Activar esta automatización</string>
     <string name="settingsAutomationTurnOnQuestion">¿Activar esta automatización?</string>
+    <string name="settingsAutomationUnreadable">Ahora no se pueden leer tus automatizaciones.</string>
     <string name="settingsAutomationUpdateForTimes">Esta automatización se ejecuta varias veces al día, algo que esta versión de la app no puede mostrar. Actualiza la app para cambiarla.</string>
     <string name="settingsAutomationUpdateHomeForTimes">Actualiza Infinitary en la computadora donde vive tu primer oficial antes de dar a una automatización varias horas al día.</string>
     <string name="settingsAutomationVersion">versión %1$s</string>
@@ -5569,6 +5696,8 @@
     <string name="settingsDecisionUseInsideJobShared">Las líneas y el motivo de un trabajo que permitiste a una tarea, y el método, el proyecto y la ruta de la nueva solicitud de esa tarea, van al modelo que responde las decisiones. El motivo propio de la nueva solicitud no.</string>
     <string name="settingsDecisionUseKindName">Clasificación de tareas</string>
     <string name="settingsDecisionUseKindReads">Cada tarea nueva se ejecuta con un modelo adecuado al trabajo, así que las tareas sencillas gastan menos de la asignación de tu plan. Para ello, lee el título y el objetivo de la tarea, tus palabras, su proyecto y el trabajo relacionado.</string>
+    <string name="settingsDecisionUseMergeName">Fusionar según tus directrices</string>
+    <string name="settingsDecisionUseMergeReads">Al solicitar una fusión, se comparan la tarjeta, los nombres de archivos y recuentos de líneas, el origen de la tarea, la revisión y tus palabras con tus directrices permanentes. No se envía el diff.</string>
     <string name="settingsDecisionUseReplyChecksName">Proponer directrices permanentes</string>
     <string name="settingsDecisionUseReplyChecksReads">Cuando le dices a tu primer oficial cómo te gusta que se hagan las cosas, te ofrece guardarlo como una directriz permanente del proyecto, para que no tengas que repetirlo. Para ello, lee tus respuestas nuevas, la conversación en torno a ellas y la tarjeta que respondiste.</string>
     <string name="settingsDecisionUseReviewerName">Elegir un modelo para las revisiones</string>
@@ -6062,6 +6191,7 @@
     <string name="settingsDevicesWindowsFirewallWay">Para dejarlos entrar, ejecuta esto una vez en PowerShell como administrador:</string>
     <string name="settingsDevicesWorkAppPlace">Su trabajo no puede empezar: Infinitary en %1$s se abre desde una imagen de disco o desde su carpeta de descargas. Muévelo allí a Aplicaciones y vuelve a abrirlo.</string>
     <string name="settingsDevicesWorkBackgroundOff">Su trabajo no puede empezar: Infinitary en %1$s no tiene permiso para funcionar en segundo plano. En una Mac, actívalo allí en Configuración del Sistema › General › Ítems de inicio.</string>
+    <string name="settingsDevicesWorkJoinFailed">Su trabajo no pudo unirse a tu primer oficial en el mismo ordenador, así que sigue ejecutándose como antes. Tu primer oficial lo intentará de nuevo tras su próxima actualización.</string>
     <string name="settingsDevicesWorkNewerWork">Su trabajo no puede empezar: una versión más nueva de Infinitary guardó su trabajo en %1$s. Instala allí esa versión más nueva de Infinitary.</string>
     <string name="settingsDevicesWorkNoBackground">Su trabajo no puede empezar: %1$s no tiene forma de ejecutar Infinitary en segundo plano.</string>
     <string name="settingsDevicesWorkNotReached">Su trabajo está en marcha en %1$s, pero no ha llegado a esta computadora.</string>
@@ -6184,7 +6314,7 @@
     <string name="settingsGeneralModelDescription">El modelo con el que responde tu primer oficial. Automático prueba tus modelos para tareas difíciles, luego normales, Premium y luego simples, en tus suscripciones; un cambio se aplica en el siguiente momento de reposo.</string>
     <string name="settingsGeneralModelStranded">%1$s — no puede ejecutar a tu primer oficial</string>
     <string name="settingsGeneralNotify">Avisarme cuando mi primer oficial me necesite</string>
-    <string name="settingsGeneralNotifyDescription">Una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.</string>
+    <string name="settingsGeneralNotifyDescription">Una notificación discreta en tus computadoras para decisiones e informes mientras la ventana está en segundo plano. Los teléfonos y las tabletas siguen su propia configuración de notificaciones.</string>
     <string name="settingsGeneralPurge">Eliminar los datos de las tareas</string>
     <string name="settingsGeneralPurgeButton">Eliminar</string>
     <string name="settingsGeneralPurgeConfirm">Confirmar la eliminación</string>
@@ -6489,6 +6619,44 @@
     <string name="settingsLevelsTurnOffLabel">Desfijar %1$s</string>
     <string name="settingsLevelsUsedAt">Realiza %1$s.</string>
     <string name="settingsLevelsUsedNone">Sin usar. Nunca se elige por sí solo.</string>
+    <string name="settingsLiveVoiceActions">Acciones de voz en vivo</string>
+    <string name="settingsLiveVoiceAddKey">Agregar una clave de Gemini</string>
+    <string name="settingsLiveVoiceCannotCall">no puede mantener una llamada</string>
+    <string name="settingsLiveVoiceCheckLimited">%1$s está limitado ahora · no cambió nada</string>
+    <string name="settingsLiveVoiceCheckNetwork">No se pudo contactar con %1$s · no cambió nada</string>
+    <string name="settingsLiveVoiceCheckNoAccount">Ningún inicio de sesión llega a %1$s ahora · no cambió nada</string>
+    <string name="settingsLiveVoiceCheckRefused">%1$s respondió la llamada de prueba sin hablar ni actuar · no puede mantener una llamada</string>
+    <string name="settingsLiveVoiceCheckSignIn">%1$s rechazó el inicio de sesión · no cambió nada</string>
+    <string name="settingsLiveVoiceCheckTimeout">%1$s no respondió a tiempo la llamada de prueba · no cambió nada</string>
+    <string name="settingsLiveVoiceChecking">Haciendo una breve llamada de prueba con %1$s</string>
+    <string name="settingsLiveVoiceChoice">Elige otro modelo o desactiva las llamadas cuando quieras. No se envía nada hasta que inicies una llamada, salvo una breve llamada de prueba ahora.</string>
+    <string name="settingsLiveVoiceCostGemini">Google cobra cada llamada a la cuenta de tu clave de Gemini mientras dure.</string>
+    <string name="settingsLiveVoiceCostGrok">Cada llamada usa la asignación de tu suscripción de Grok mientras dure.</string>
+    <string name="settingsLiveVoiceHeading">Voz en vivo</string>
+    <string name="settingsLiveVoiceKeyLabel">Clave de Gemini para voz en vivo</string>
+    <string name="settingsLiveVoiceKeyNotKept">Secretos no pudo guardar la clave ahora. Abre Configuración → Secretos y vuelve a agregar la clave.</string>
+    <string name="settingsLiveVoiceKeyNote">Infinitary guarda la clave en Secretos y solo la envía a Google, para listar sus modelos en vivo y abrir cada llamada.</string>
+    <string name="settingsLiveVoiceKeyPlaceholder">Tu clave de API de Gemini</string>
+    <string name="settingsLiveVoiceKeyRejected">Google rechazó la clave de Gemini · reemplázala para listar los modelos de Gemini</string>
+    <string name="settingsLiveVoiceKeySave">Guardar clave</string>
+    <string name="settingsLiveVoiceKeyTitle">Agregar una clave de Gemini para voz en vivo</string>
+    <string name="settingsLiveVoiceKeysFrom">Las claves se obtienen en %1$s</string>
+    <string name="settingsLiveVoiceLine">%1$s · %2$s</string>
+    <string name="settingsLiveVoiceModels">Modelos de voz en vivo</string>
+    <string name="settingsLiveVoiceNoModels">Aún no hay modelo de voz en vivo · inicia sesión en una suscripción de Grok o agrega una clave de Gemini</string>
+    <string name="settingsLiveVoiceOff">Llamadas desactivadas · elige un modelo de voz en vivo</string>
+    <string name="settingsLiveVoiceRemoveKey">Quitar la clave de Gemini</string>
+    <string name="settingsLiveVoiceReplaceKey">Reemplazar la clave de Gemini</string>
+    <string name="settingsLiveVoiceShared">Durante una llamada, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, y las respuestas habladas de tu primer oficial van a %1$s de %2$s. El audio nunca se guarda en esta computadora.</string>
+    <string name="settingsLiveVoiceSubtitle">La voz con la que habla tu primer oficial en una llamada</string>
+    <string name="settingsLiveVoiceTalkThrough">Hablar mediante %1$s</string>
+    <string name="settingsLiveVoiceTurnOff">Desactivar las llamadas</string>
+    <string name="settingsLiveVoiceTurnOn">Activar</string>
+    <string name="settingsLiveVoiceTurnOnTitle">Hablar mediante %1$s</string>
+    <string name="settingsLiveVoiceUnavailable">%1$s · su inicio de sesión o su clave ya no está</string>
+    <string name="settingsLiveVoiceUseModels">Listar los modelos de voz en vivo a los que llega tu clave de Gemini</string>
+    <string name="settingsLiveVoiceUseResult">La lista de modelos de Google, o un token de llamada que sirve una sola vez</string>
+    <string name="settingsLiveVoiceUseToken">Abrir una llamada con un modelo de voz en vivo de Gemini</string>
     <string name="settingsLocalSeatEndpoint">Punto de conexión</string>
     <string name="settingsLocalSeatEndpointDescription">Una URL base compatible con OpenAI, como %1$s de Ollama.</string>
     <string name="settingsLocalSeatEndpointLabel">Punto de conexión local</string>
@@ -6563,7 +6731,18 @@
     <string name="settingsPersonalSkillsFolders">Carpetas de habilidades</string>
     <string name="settingsPersonalSkillsLabel">Habilidades que ofrece este ajuste. Desactiva una para dejar de ofrecer solo esa habilidad a los tripulantes.</string>
     <string name="settingsPhoneAccountsThere">Los inicios de sesión se quedan en %1$s. Agrega, pausa o quita una cuenta allí.</string>
+    <plurals name="settingsPhoneAutomationActive">
+        <item quantity="one">activas: %1$s</item>
+        <item quantity="many">activas: %1$s</item>
+        <item quantity="other">activas: %1$s</item>
+    </plurals>
     <string name="settingsPhoneAutomationLead">Indicaciones que tu primer oficial recibe según una programación.</string>
+    <plurals name="settingsPhoneAutomationPaused">
+        <item quantity="one">%1$s · en pausa: %2$s</item>
+        <item quantity="many">%1$s · en pausa: %2$s</item>
+        <item quantity="other">%1$s · en pausa: %2$s</item>
+    </plurals>
+    <string name="settingsPhoneAutomationUnreadable">%1$s · no se puede leer</string>
     <string name="settingsPhoneAutomationsThere">Para crear, cambiar o eliminar una automatización, abre Configuración → Automatización en %1$s.</string>
     <string name="settingsPhoneByFirstMate">La configuró tu primer oficial</string>
     <string name="settingsPhoneLastRan">Última ejecución</string>
@@ -6578,6 +6757,16 @@
     </plurals>
     <string name="settingsPhoneProjectsThere">Para agregar o quitar un proyecto, o cambiar su carpeta, abre Configuración → Proyectos en %1$s.</string>
     <string name="settingsPhoneRunbooksLead">Guía que siguen tu primer oficial y tu tripulación. Desactiva un manual para trabajar sin él.</string>
+    <plurals name="settingsPhoneRunbooksOff">
+        <item quantity="one">%2$s · desactivados: %1$s</item>
+        <item quantity="many">%2$s · desactivados: %1$s</item>
+        <item quantity="other">%2$s · desactivados: %1$s</item>
+    </plurals>
+    <plurals name="settingsPhoneRunbooksOn">
+        <item quantity="one">activados: %1$s</item>
+        <item quantity="many">activados: %1$s</item>
+        <item quantity="other">activados: %1$s</item>
+    </plurals>
     <string name="settingsPhoneSave">Guardar</string>
     <string name="settingsPhoneSignIn">%1$s %2$s.</string>
     <string name="settingsPhoneSignInAction">Inicia sesión</string>
@@ -6588,6 +6777,7 @@
     <string name="settingsPlacePath">Configuración › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Configuración › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">gasto, presupuesto, dinero, coste, dólares</string>
+    <string name="settingsPlaceWordsCrewLabels">nombres de modelo, claves de tarea, títulos cortos, animación de la tripulación</string>
     <string name="settingsPlaceWordsDiagnostics">informes de fallos, registros, privacidad, compartir</string>
     <string name="settingsPlaceWordsDictation">voz, habla, micrófono, hablar</string>
     <string name="settingsPlaceWordsInbox">bandeja de entrada, notas, línea de comandos, terminal</string>
@@ -6605,7 +6795,7 @@
     <string name="settingsPolicyAddressAnswered">Última respuesta %1$s.</string>
     <string name="settingsPolicyAddressApplied">Aplicada</string>
     <string name="settingsPolicyAddressExpired">Su copia ha caducado.</string>
-    <string name="settingsPolicyAddressLocked">Hasta que responda con una copia válida, cada otro ajuste de arriba sigue desactivado, y los servidores MCP en esta computadora siguen limitados.</string>
+    <string name="settingsPolicyAddressLocked">Hasta que responda con una copia válida, cada otro ajuste de arriba sigue desactivado, y no se inicia ningún servidor MCP.</string>
     <string name="settingsPolicyAddressNoCopy">Infinitary aún no tiene una copia firmada de ella.</string>
     <string name="settingsPolicyAddressNotAnswered">Aún no ha respondido.</string>
     <string name="settingsPolicyAddressNotPolicy">Su respuesta no es una directiva firmada que Infinitary pueda leer.</string>
@@ -6618,10 +6808,21 @@
     <string name="settingsPolicyAutoReview">Reglas de «Revisión automática»</string>
     <string name="settingsPolicyAutoReviewOverLimit">Hay más reglas de las que la tripulación puede llevar, así que «Revisión automática» no está permitida.</string>
     <string name="settingsPolicyAutoReviewRules">Reglas del revisor de Claude: %2$s de entorno, %1$s de permitir, %4$s de denegación suave y %3$s de denegación estricta.</string>
+    <string name="settingsPolicyBlocked">Bloqueado por tu organización</string>
     <string name="settingsPolicyBrowser">Navegadores de tareas</string>
+    <string name="settingsPolicyBrowserAllowed">Sitios web que pueden abrir los navegadores de tareas</string>
+    <string name="settingsPolicyBrowserBlocked">Sitios web que los navegadores de tareas nunca abren</string>
+    <string name="settingsPolicyBrowserDownloads">Descargas en los navegadores de tareas</string>
+    <string name="settingsPolicyBrowserDownloadsOff">Desactivado. Un navegador de tareas no guarda ningún archivo que ofrezca un sitio web.</string>
     <string name="settingsPolicyBrowserEngine">Motor de navegador integrado</string>
     <string name="settingsPolicyBrowserEngineOff">Desactivado. El navegador de la tripulación solo se abre en un Chrome o Edge instalado, con un perfil nuevo para cada navegador.</string>
     <string name="settingsPolicyBrowserEngineOffBrowserOff">Desactivado. Los navegadores de tareas también están desactivados, así que la tripulación no abre ningún navegador, ni siquiera un Chrome o Edge instalado.</string>
+    <string name="settingsPolicyBrowserHeaders">Encabezados que envían los navegadores de tareas</string>
+    <string name="settingsPolicyBrowserHeadersAdded">%1$s a %2$s.</string>
+    <string name="settingsPolicyBrowserHeadersClash">%1$s tiene dos valores para %2$s, así que los navegadores de tareas no abren ninguno.</string>
+    <string name="settingsPolicyBrowserHeadersNone">No se añade ningún encabezado.</string>
+    <string name="settingsPolicyBrowserHttp">Sitios web por http sin cifrar</string>
+    <string name="settingsPolicyBrowserHttpOff">Desactivado. Cuando un sitio web no responde por https, un navegador de tareas no ofrece abrirlo por http sin cifrar.</string>
     <string name="settingsPolicyBrowserOff">Desactivado. La tripulación no abre ninguna página web en un navegador propio.</string>
     <string name="settingsPolicyDiagnostics">Diagnósticos</string>
     <string name="settingsPolicyDiagnosticsOff">Desactivados. Infinitary no envía diagnósticos desde esta computadora ni desde los teléfonos vinculados a ella.</string>
@@ -6629,6 +6830,9 @@
     <string name="settingsPolicyHeading">Establecido por tu organización</string>
     <string name="settingsPolicyHooks">Hooks de la organización</string>
     <string name="settingsPolicyHooksRun">Se ejecutan antes o después de cada llamada de un tripulante, antes que tus propios hooks. Ajustes, General enumera cada uno. En Claude, uno que también tienen los ajustes administrados de Claude Code se ejecuta en cambio según las reglas de Claude Code.</string>
+    <string name="settingsPolicyInstallSources">De dónde vienen los manuales y paneles</string>
+    <string name="settingsPolicyInstallSourcesNone">No se puede agregar ningún manual ni panel desde ningún lugar.</string>
+    <string name="settingsPolicyInstallSourcesOnly">Solo se pueden agregar manuales y paneles desde un lugar que permita cada origen: %1$s.</string>
     <string name="settingsPolicyIntro">Tu organización administra estos ajustes en esta computadora. No se pueden cambiar aquí.</string>
     <string name="settingsPolicyLimited">Limitado</string>
     <string name="settingsPolicyListAllowedNone">No se permite nada.</string>
@@ -6646,6 +6850,9 @@
     <string name="settingsPolicyLoopbackMcpLimited">Limitado. Solo se llega a un servidor MCP en esta computadora en localhost o 127.0.0.1, con un puerto de 1024 a 65535.</string>
     <string name="settingsPolicyManagedHooksOnly">Tus propios hooks</string>
     <string name="settingsPolicyManagedHooksOnlyOff">Solo se ejecutan los hooks de tu organización. Tus propios hooks y los de tus proyectos están desactivados.</string>
+    <string name="settingsPolicyMcpServers">Servidores MCP permitidos</string>
+    <string name="settingsPolicyMcpServersEvery">Solo un servidor que permita cada fuente. Nombran %1$s.</string>
+    <string name="settingsPolicyMcpTools">Herramientas MCP bloqueadas</string>
     <string name="settingsPolicyOff">Desactivado</string>
     <string name="settingsPolicyOn">Permitido</string>
     <string name="settingsPolicyPersonal">Instrucciones y habilidades globales</string>
@@ -6681,7 +6888,7 @@
     <string name="settingsPolicyUnknownValues">Valores de lista que esta versión no conoce</string>
     <string name="settingsPolicyUnknownValuesDescription">%1$s. Esta versión de Infinitary no permite ni bloquea nada por ellos.</string>
     <string name="settingsPolicyUnreadable">Directiva que no se pudo leer</string>
-    <string name="settingsPolicyUnreadableDescription">Infinitary no pudo leerla, así que cada otro ajuste de arriba sigue desactivado, los servidores MCP en esta computadora siguen limitados, la tripulación solo trabaja en «Preguntar antes» y las actualizaciones siguen en versiones estables, hasta que pueda.</string>
+    <string name="settingsPolicyUnreadableDescription">Infinitary no pudo leerla, así que cada otro ajuste de arriba sigue desactivado, no se inicia ningún servidor MCP, la tripulación solo trabaja en «Preguntar antes» y las actualizaciones siguen en versiones estables, hasta que pueda.</string>
     <string name="settingsPolicyUpdateChannel">Canal de actualizaciones</string>
     <string name="settingsPolicyUpdateChannelAlpha">Esta computadora también se actualiza a versiones tempranas.</string>
     <string name="settingsPolicyUpdateChannelStable">Esta computadora solo se actualiza a versiones estables, y espera a la siguiente en lugar de volver a una versión anterior.</string>
@@ -7025,6 +7232,7 @@
     <string name="settingsRunbookTestingDescription">Guía de pruebas para planificar y cambiar el código de un proyecto.</string>
     <string name="settingsRunbookTestingName">Reglas de pruebas</string>
     <string name="settingsRunbooksAsk">Pídeselo al primer oficial con tus propias palabras. Por ejemplo:</string>
+    <string name="settingsRunbooksBlockedPolicy">Sin usar: tu organización no permite el lugar desde el que se agregó este manual. Se usa en su lugar el manual incluido que reemplazó.</string>
     <string name="settingsRunbooksBuiltIn">Incluidos</string>
     <string name="settingsRunbooksExampleAdd">Agrega el manual de una dirección web o una carpeta que alguien compartió.</string>
     <string name="settingsRunbooksExampleCopy">Copia %1$s y haz que siempre planifique antes de construir.</string>
@@ -7038,6 +7246,10 @@
     <string name="settingsRunbooksOpenFolder">Abrir carpeta</string>
     <string name="settingsRunbooksPanels">Mientras está activo, muestra %1$s en tus barras.</string>
     <string name="settingsRunbooksPersonalPolicy">Sin usar: tu organización desactivó tus propios manuales, incluidas tus copias de manuales incluidos. Se usa en su lugar el manual incluido que tu copia reemplazó.</string>
+    <string name="settingsRunbooksRemoveAsk">¿Quitar %1$s? Sus archivos y los datos guardados de sus paneles se quitan con él.</string>
+    <string name="settingsRunbooksRemoveConfirm">Quitar</string>
+    <string name="settingsRunbooksRemoveKeep">Conservar</string>
+    <string name="settingsRunbooksRemoveNamed">Quitar %1$s</string>
     <string name="settingsRunbooksReplacedByPolicy">Desactivado: tu organización mantiene activado el manual %1$s en su lugar. No se puede cambiar aquí.</string>
     <string name="settingsRunbooksView">Ver</string>
     <string name="settingsRunbooksViewLabel">Ver %1$s</string>
@@ -7118,6 +7330,7 @@
     <string name="settingsSecretsKeptDecisionModels">Infinitary guarda esta clave para un modelo de decisiones que activaste y la envía sin preguntar: activar el modelo con su clave fue tu consentimiento. Reemplázala o quítala en Configuración → Inteligencia.</string>
     <string name="settingsSecretsKeptForProgram">Infinitary guarda esto para un servidor que agregaste en Integraciones y se lo da al servidor cada vez que se inicia, sin preguntar: agregarlo con el servidor fue tu consentimiento. Quita el servidor allí para olvidarlo.</string>
     <string name="settingsSecretsKeptLeftOver">Ninguna conexión de informes usa ya este encabezado, así que no se pierde nada si lo olvidas.</string>
+    <string name="settingsSecretsKeptLiveVoice">Infinitary guarda esta clave para los modelos de voz en vivo de Gemini y la envía sin preguntar: agregarla en Configuración → Inteligencia fue tu consentimiento. Reemplázala o quítala allí.</string>
     <string name="settingsSecretsKeptSignIn">Infinitary guarda esto para un inicio de sesión que hiciste en Integraciones y lo usa sin preguntar: iniciar sesión fue tu consentimiento. Cierra la sesión allí para quitarlo.</string>
     <string name="settingsSecretsKeptUsageReport">Infinitary guarda este encabezado para tu conexión de informes y lo envía sin preguntar: guardar la conexión fue tu consentimiento. Cámbialo o quítalo en Configuración → Inteligencia.</string>
     <string name="settingsSecretsKeptWebSearch">Infinitary guarda esta clave para un servicio de búsqueda que agregaste a Búsqueda web y la envía sin preguntar: agregar el servicio fue tu consentimiento. Quítalo en Configuración → Inteligencia.</string>
@@ -7245,10 +7458,15 @@
     <string name="settingsSoundStyleWayfinderNightDescription">Voces que tararean, una kalimba y un tambor lento sobre olas suaves.</string>
     <string name="settingsSoundVolume">Volumen</string>
     <string name="settingsSoundVolumeDescription">A qué volumen suena la música ambiental.</string>
+    <string name="settingsSpeedCostCodex">Ultrafast usa 8× la asignación de tu plan o 6× los créditos comprados. Fast usa 2,5× la asignación o 2× los créditos.</string>
+    <string name="settingsSpeedCostGrok">Grok cobra Fast a 2× su tarifa por token. Con una suscripción de Grok, Fast puede usar unas 6× los créditos semanales de Estándar en Grok 4.5 a 4.7, y 2× en los demás modelos.</string>
     <string name="settingsSpeedCrewSpeed">Velocidad de la tripulación</string>
     <string name="settingsSpeedLabel">Velocidad de la tripulación con %1$s</string>
+    <string name="settingsSpeedLastServed">%1$s sirvió %2$s por última vez en este modelo durante el último día.</string>
+    <string name="settingsSpeedRepliesUnknown">%1$s indica en cada respuesta la velocidad que sirvió. Aún no hay respuestas a una petición más rápida en el último día.</string>
     <string name="settingsSpeedSaveFailed">No se pudo guardar la velocidad de la tripulación. Se sigue mostrando tu elección anterior. Inténtalo de nuevo.</string>
     <string name="settingsSpeedSavedUnavailable">%1$s · guardada, no disponible</string>
+    <string name="settingsSpeedScope">Solo el trabajo de la tripulación y los resúmenes de sus conversaciones. Tu primer oficial y Decisiones siguen en Estándar.</string>
     <string name="settingsSpeedShared">Se comparte entre las cuentas que ofrecen esta velocidad. Si no, el trabajo usa Estándar en el mismo modelo y la misma cuenta.</string>
     <string name="settingsSpeedUnavailable">%1$s · no disponible</string>
     <string name="settingsSpeedUnknown">Se desconoce la disponibilidad. El trabajo usa Estándar hasta que una cuenta confirme que la admite.</string>
@@ -7945,10 +8163,20 @@
     <string name="shellProjectMoreMenu">Más proyectos</string>
     <string name="shellProjectPillWords">%2$s · %3$s esperándote · %4$s trabajando · %1$s en reposo</string>
     <string name="shellProjectShowAll">Mostrar todos los proyectos</string>
+    <string name="shellPromptCheckConnection">comprueba primero tu conexión</string>
+    <string name="shellPromptConnectFirst">conecta primero una suscripción</string>
+    <string name="shellPromptFirstTask">dale una tarea a tu primer oficial</string>
+    <string name="shellPromptFirstTaskVoice">dale una tarea a tu primer oficial, o presiona o mantén %1$s derecha para hablar</string>
+    <string name="shellPromptFirstTaskVoiceShort">dale una tarea, o mantén %1$s derecha para hablar</string>
     <string name="shellPromptMessageFirstMate">escribe a tu primer oficial</string>
     <string name="shellPromptReturnToMessage">presiona %1$s para escribir un mensaje</string>
+    <string name="shellPromptReturnToMessageShort">presiona %1$s para escribir</string>
+    <string name="shellPromptReturnToMessageShortest">%1$s para escribir</string>
     <string name="shellPromptTranscribing">transcribiendo lo que dijiste</string>
     <string name="shellPromptTranscribingShort">transcribiendo</string>
+    <string name="shellPromptVoice">escribe, o presiona o mantén %1$s derecha para hablar</string>
+    <string name="shellPromptVoiceShort">presiona o mantén %1$s derecha para hablar</string>
+    <string name="shellPromptVoiceShortest">%1$s derecha para hablar</string>
     <string name="shellReducedMotionChangeLinux">Para cambiarlo, vuelve a activar las animaciones en la configuración de accesibilidad de tu escritorio.</string>
     <string name="shellReducedMotionChangeMac">Para cambiarlo, abre Configuración del Sistema › Accesibilidad › Pantalla › Reducir movimiento.</string>
     <string name="shellReducedMotionCrewSubject">Los tripulantes</string>
@@ -8249,6 +8477,7 @@
     <string name="uiPictureViewerPicturesFrom">Imágenes de %1$s</string>
     <string name="uiPictureViewerPlay">Reproducir</string>
     <string name="uiPictureViewerPrevious">Imagen anterior</string>
+    <string name="uiPictureViewerRemove">Quitar del mensaje</string>
     <string name="uiPictureViewerReplay">Volver a reproducir</string>
     <string name="uiPictureViewerSaveFailed">No se pudo guardar la imagen</string>
     <string name="uiPictureViewerSaveToDownloads">Guardar en Descargas</string>
@@ -8355,6 +8584,7 @@
     <string name="updateDownloadUnreachable">Infinitary no pudo acceder a la descarga. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="updateInstallerNoStart">El instalador no pudo iniciarse, así que no se instaló nada.</string>
     <string name="updateLinuxInstallerNeeds">El instalador del sistema se detuvo, así que nada cambió. No pudo instalar lo que necesita esta versión: %1$s.</string>
+    <string name="updateMacNotStaged">La actualización se descargó, pero no se pudo preparar para reemplazar esta copia, así que no cambió nada. Inténtalo de nuevo o descarga la imagen de disco desde la página de versiones.</string>
     <string name="updateNotFollowed">Esta app ya no sigue esa versión, así que no se instaló nada.</string>
     <string name="updateNotInstalled">No se pudo instalar la actualización, así que no cambió nada.</string>
     <string name="updatePasswordFreeAsk">Desde ahora, instalar las actualizaciones sin contraseña</string>

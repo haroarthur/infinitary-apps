@@ -11,6 +11,7 @@ import {
 import { CONNECTION_PORT } from "@shared/connection";
 import type { PresetId } from "@shared/keyPresets";
 import { withoutAwsEnvironment } from "../../src/shared/awsEnvironment";
+import { markActiveToday } from "../helpers/activeMark";
 import { budgetTimer } from "../helpers/budgets";
 import { claimedPort } from "../helpers/claimedPort";
 import { standInDnsSd } from "../helpers/dnsSdStandIn";
@@ -520,10 +521,20 @@ export function hermeticEnv(input: {
     // listens on (9, discard), never to xAI with a made-up key; a spec
     // that serves the read names its own stub in `env`.
     INFINITARY_GROK_KEY_URL: "http://127.0.0.1:9/v1/api-key",
+    // So do a seeded Codex, Grok subscription and Kimi Code sign-in's reads,
+    // never to ChatGPT, Grok or Kimi with a made-up token.
+    INFINITARY_CODEX_USAGE_URL: "http://127.0.0.1:9/backend-api/wham/usage",
+    INFINITARY_GROK_USAGE_URL:
+      "http://127.0.0.1:9/grok_api_v2.GrokBuildBilling/GetGrokCreditsConfig",
+    INFINITARY_KIMI_USAGE_URL: "http://127.0.0.1:9/coding/v1/usages",
     // A seeded Claude login's allowance read goes there too, never to
     // Anthropic with a made-up token, whose answer (a 429 or a 401) would
     // make the row depend on the network.
     INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/api/oauth/usage",
+    // A seeded Copilot sign-in's allowance read goes there too, never to
+    // GitHub with a made-up token, whose answer would make the row depend on
+    // the network; a spec that serves the read names its own stub in `env`.
+    INFINITARY_COPILOT_USAGE_URL: "http://127.0.0.1:9/copilot_internal/user",
     // An OpenCode Go key's allowance read goes there too, never to OpenCode.
     INFINITARY_OPENCODE_GO_USAGE_URL: "http://127.0.0.1:9/inference/go/v1/usage",
     // A decision asked of Gemini Decision 1 goes there too, never to Google
@@ -550,6 +561,11 @@ export function hermeticEnv(input: {
     // So do the searches with a service the person adds, and its key with them.
     INFINITARY_BRAVE_SEARCH_URL: "http://127.0.0.1:9/res/v1/web/search",
     INFINITARY_EXA_SEARCH_URL: "http://127.0.0.1:9/search",
+    // A call's live voice and a Gemini key's model list go to the same
+    // unused port, never to xAI or Google; a spec that holds a call names
+    // the stand-in voice in `env` (docs/live-voice.md, "Stand-ins").
+    INFINITARY_LIVE_VOICE_GROK_URL: "ws://127.0.0.1:9/v1/realtime",
+    INFINITARY_LIVE_VOICE_GEMINI_URL: "http://127.0.0.1:9",
     // Only an explicit Chrome trial may use an installed browser.
     INFINITARY_TASK_BROWSER_ENGINE:
       process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "built-in",
@@ -606,6 +622,11 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   // userData after the first app has quit. scratchDir removes them when this
   // Playwright worker exits, inside the run's private TMPDIR either way.
   const userDataDir = options.userDataDir ?? scratchDir("infinitary-e2e-");
+  // An emulated installed build reads the real release feed, as a Linux copy
+  // on any computer since its host composition reads Linux: a fresh folder
+  // would count every packaged launch as one more Linux copy marking a new
+  // month (docs/sharing.md, "The update check's active mark").
+  if (options.packaged) markActiveToday(userDataDir);
   const homeDir = options.homeDir ?? scratchDir("infinitary-home-");
   options.prepareHome?.(homeDir);
 

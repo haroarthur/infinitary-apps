@@ -402,6 +402,13 @@ export type CrewSupervisorOptions = {
   policyOf?: (taskId: string) => import("@shared/managedPolicy").EffectivePolicy;
   /** The personal skills the person turned off, read as each session opens (docs/personal-resources.md). */
   personalSkillsHidden?: () => string[];
+  /**
+   * The policy of the computer a task runs on, source by source: the home's
+   * own for a task at the home, null for a computer that said nothing.
+   * Its install sources are judged as the home's are (docs/managed-policy.md,
+   * "Install sources").
+   */
+  computerPolicyOf?: (taskId: string) => import("@shared/managedPolicy").ManagedPolicy | null;
   /** Where long conversations summarize (Settings → Intelligence), read as each prompt goes. */
   summaryPoint?: () => import("@shared/summaryPoint").SummaryPoint;
   /**
@@ -410,6 +417,7 @@ export type CrewSupervisorOptions = {
    * and that computer's policy (docs/managed-policy.md, "Approval modes").
    */
   crewApproval?: (machineId: string) => import("@shared/approvalMode").CrewApproval;
+  mergeDecision?: import("./mergeDirections").MergeDecisionInputs;
   /** The home's action gate, deciding one crewmate call on a computer (docs/action-gate.md). */
   actionGate?: (
     taskId: string,

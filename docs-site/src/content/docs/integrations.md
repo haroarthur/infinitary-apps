@@ -174,6 +174,12 @@ Another address on this computer, such as `http://[::1]:3000/mcp`, `http://127.0
 A server you added earlier at such an address stays listed, held, until you remove it or your organization lifts the limit.
 The same limit applies to a sign-in page on this computer.
 
+Your organization can also allow only some MCP servers and block some of their tools.
+This covers Notion, Linear, Atlassian, Slack and Google too, which connect through MCP servers.
+A server it does not allow cannot be added, and one you added earlier shows **Blocked by your organization** and does not start, keeping its keys and sign-in, until you remove it or your organization allows it.
+A blocked tool stays listed among its server's actions, marked **Blocked by your organization**, and the crew cannot call it.
+**Settings**, **General** then lists **MCP servers allowed** and **MCP tools blocked** under **Set by your organization**.
+
 ### A server that asks you to sign in
 
 Some servers at an address ask for a sign-in, not a key.
@@ -299,7 +305,7 @@ Any other address waits as a row on the card, "Open web pages?", showing the who
 Some connections tell when something happens, and an automation can wait for it.
 An open row lists these marked **tells**.
 
-- GitHub: **A workflow run fails** and **A workflow run finishes**, in a repository you name, and **A release is published** there, from a version you name or any new one.
+- GitHub: **A workflow run fails**, **A workflow run finishes** and **A workflow run succeeds**, in a repository you name, and **A release is published** there, from a version you name or any new one.
 - Gmail: **A message arrives**.
 - Calendar: **A calendar event changes**.
 - An MCP server that offers it: **A resource changed**.

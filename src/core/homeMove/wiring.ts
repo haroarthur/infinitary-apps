@@ -30,12 +30,14 @@ import { localNetworkRefused } from "../devices/nearby";
 import type { CoreEventSink } from "../events";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
+import { forgeHostIntegrationIds } from "../integrations/providers/forgeHosts";
 import { type McpRuns, parseRuns } from "../integrations/providers/mcp/runs";
 import { hostPlatform } from "../platform";
 import { sealedFor } from "../standby/sealedSecrets";
 import { readStandIns } from "../standIns";
 import type { ViewWindows } from "../viewWindows";
 import { DEVICE_REACH_WAIT_MS, type DevicesReachHost, devicesReach } from "./devicesReach";
+import { serviceBeside } from "./joinHere";
 import { leaveBehind } from "./leaveBehind";
 import { type HomeHandOver, type LocalTask, OutgoingHomeMove } from "./outgoing";
 import { pinnedReach, pinnedReachThrough } from "./reach";
@@ -75,7 +77,9 @@ async function quiesce(services: CoreServices, stopCopies: () => void): Promise<
 /**
  * The new home's asks for each sign-in the old home had (`askSignInsAgain`):
  * now, and again whenever the accounts or the hosts where projects live
- * change, so a card goes once its sign-in is here.
+ * change, so a card goes once its sign-in is here. A host where projects
+ * live is in use while a project here lives there or an automation rule
+ * waits on its events.
  */
 export function askSignInsAgainAt(
   services: CoreServices,
@@ -93,9 +97,14 @@ export function askSignInsAgainAt(
             // Unknown or unavailable is not absent: only the host's own refusal asks again.
             .signIns.filter((signIn) => signIn.state !== "needs_reauth")
             .map((signIn) => signIn.host),
+        forgeInUse: (host) =>
+          services.repos.list().some((repo) => repo.host?.name === host) ||
+          forgeHostIntegrationIds(host).some((id) => services.scheduler.listeners(id) > 0),
       },
       {
         ask: (id, signIn, from) => cards.addSignInAgainCard(id, signIn, from),
+        revise: (id, signIn, from) =>
+          cards.addSignInAgainCard(id, signIn, from, { reviseOnly: true }),
         clear: (id) => cards.clearAuthDecisionCard(id),
       },
     );
@@ -177,8 +186,10 @@ export function outgoingHomeMove(
     ownName,
     computer: (deviceId) => {
       const device = services.computers.list().find((each) => each.id === deviceId);
-      // Named as its row in Settings, Devices names it.
-      return device && !device.homeWork
+      // Named as its row in Settings, Devices names it. This computer's own
+      // work service, beside the first mate after a join that failed, is no
+      // computer to move to.
+      return device && device.id !== serviceBeside(userData, (id) => services.devices.keyPinOf(id))
         ? {
             name: deviceLabel(device),
             shown: wordedDeviceLabel(device),
@@ -305,6 +316,7 @@ export function outgoingHomeMove(
     },
     forges: () =>
       services.forges.view().signIns.map((signIn) => ({ host: signIn.host, name: signIn.name })),
+    firstMateProvider: () => services.settings.getFirstmateModel()?.provider ?? null,
     signInsThere: async (deviceId) => {
       const there = await services.deviceSignIns.signInsOf(deviceId);
       if (!there) return null;

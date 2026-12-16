@@ -2,11 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { PERSONAL_ID_PATTERN } from "@shared/personal/manifest";
-import type { NamingRule } from "@shared/runbooks";
 import { cutText } from "@shared/textCut";
 import type { PanelSourceFile } from "../plugins/pluginLint";
 import { APP_GIT_IDENTITY, git } from "../workspace/git";
-import { namedSubject } from "../workspace/naming";
 import { PERSONAL_ENTRY_FILES } from "./compiler";
 
 /**
@@ -53,17 +51,11 @@ const PORCELAIN_LINE = /^([ MADRCU?!]{1,2}) (.+)$/;
 /**
  * The workspace-relative paths git reports as changed, staged or not, untracked included.
  * The lint and place tools, and a reconcile with no live task, read this
- * while the host may be committing a turn, so the read never takes git's
- * optional index lock: a read holding it makes the turn's `git add` or
- * `git commit` fail on `index.lock: File exists` (`commitWorkspace`).
+ * while the host may be committing a turn (`commitWorkspace`), which relies
+ * on the git runner's reads never taking the index lock.
  */
 export async function changedPaths(workspaceDir: string): Promise<string[]> {
-  const out = await git(workspaceDir, [
-    "--no-optional-locks",
-    "status",
-    "--porcelain",
-    "--untracked-files=all",
-  ]);
+  const out = await git(workspaceDir, ["status", "--porcelain", "--untracked-files=all"]);
   return out
     .split("\n")
     .map((line) => line.trimEnd())
@@ -335,8 +327,7 @@ const SUBJECT_WIDTH = 72;
  * the last commit or on disk when the commit runs - stays out, so an edit
  * landing after the caller read what changed stays out with it; each top
  * level folder or file named in `leaveOut` stays out as well. The
- * report's first sentence is the subject, kept when the active naming
- * runbook accepts it and otherwise put in the runbook's form. The rest rides as the body, so the report stays whole in the history.
+ * report's first sentence is the subject. The rest rides as the body, so the report stays whole in the history.
  */
 export async function commitWorkspace(
   workspaceDir: string,
@@ -345,7 +336,6 @@ export async function commitWorkspace(
     only?: string[];
     panels?: string[];
     leaveOut?: string[];
-    namingRule?: NamingRule | null;
   } = {},
 ): Promise<WorkspaceCommit> {
   const only = options.only && options.only.length > 0 ? options.only : ["."];
@@ -372,12 +362,11 @@ export async function commitWorkspace(
     .filter(Boolean);
   if (changed.length === 0) return { committed: false, paths: [] };
   const { subject, body } = splitMessage(message);
-  const named = namedSubject(subject, options.namingRule ?? null, SUBJECT_WIDTH);
   await git(workspaceDir, [
     ...APP_GIT_IDENTITY,
     "commit",
     "-m",
-    named,
+    subject,
     ...(body ? ["-m", body] : []),
     ...(paths ? ["--only", "--", ...paths] : []),
   ]);

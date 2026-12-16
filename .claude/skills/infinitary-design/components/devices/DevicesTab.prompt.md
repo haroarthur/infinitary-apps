@@ -57,7 +57,8 @@ The inspector uses the Projects list's box and the existing device row shape:
 The summary line is "Runs website and api" or "Runs no project yet", then "Signed in to Codex, Claude and GitHub" or "No sign-ins yet".
 It leads with "Controlling your first mate now" while Infinitary is open on that computer.
 A Windows PC that joined from its window controls and runs work as a Mac does, and reads the same.
-On another version, its line ends "Install the newer Infinitary on that computer.", since no update reaches a Windows PC yet, and it has no Match button.
+A PC whose work keeps its own copy of Infinitary is updated over the connection as a Mac is, and its row offers Match the same way.
+One from before that, on another version, ends its line "Install the newer Infinitary on that computer.", since no update reaches it, and it has no Match button.
 On the right one mono status - "1 task" in `--accent`, "idle", "connecting" while its SSH connection is being made, or "out of reach since 14:02" in `--warn` - then the row's ⋯ (below, "The row").
 The dot is `ok` while the device answers, `idle` while its connection is being made (its status reads "connecting"), and `warn` while it is out of reach.
 While Infinitary there is updated, its row follows the update's step in place of the status, even when Devices opened part way, and its dot is `idle` while it is out of reach; the Map reads "Updating" on a dotted edge, never Out of reach, for up to three minutes heard from nowhere.
@@ -442,6 +443,11 @@ One `--fg-2` sentence, "This Mac ran your first mate until Mac Studio took over 
 What this Mac saved after that never reached Mac Studio:", says which computer took over and from when its copy was.
 A box lists the newest task feed lines this Mac saved after that copy, one row each with a `warn` dot: the task's title as the name, then the line and its time in `--fg-2`; with none, one row with an `ok` dot reads "Nothing: Mac Studio had everything this Mac saved."
 A last `--fg-2` sentence says this Mac keeps its own record of that time set aside, and nothing opens it again.
+
+**Work that could not join.**
+The work service on the first mate's own computer, whose work could not join the first mate at its start (`docs/devices.md`, "Work a move left beside the first mate"), keeps its own row, and its first strip, in `--warn` with no button, reads "Its work could not join your first mate on the same computer, so it keeps running as before.
+Your first mate tries again after its next update."
+Once its work joined, the computer is one row, this computer's own, and nothing says it was two.
 
 **Another version.**
 A computer that runs work, connected on another version of Infinitary than this computer's, says so on a strip of its own: "Has Infinitary 0.1.20, older than this computer's." or "Has Infinitary 0.1.31, newer than this computer's."

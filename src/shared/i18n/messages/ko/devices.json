@@ -173,6 +173,7 @@
   "devicesMountLimitNext": "{device}을(를) 재시작해 오래된 마운트를 정리한 다음 다시 추가하세요.",
   "devicesMoveCheckAddress": "확인",
   "devicesMoveDestinationSsh": "지금은 {computer}에서 SSH를 사용해요. 이동 후에는 그곳의 일등항해사가 작업을 이어받아 SSH 연결이 필요 없어요.",
+  "devicesMoveFirstMateStops": "{computer}에서 {provider}에 로그인하기 전까지 일등항해사는 그곳에서 답할 수 없어요. 옮기기 전에 그곳에서 로그인하세요.",
   "devicesMoveGiveAddress": "다른 주소 입력",
   "devicesMoveGivenAddressReached": "{name}이(가) {address}에서 응답했습니다. 이동 후 기기에서 이 주소를 먼저 시도합니다.",
   "devicesMoveListed": "{computer}에 복사할 일등항해사의 기록 파일 목록을 만드는 중이에요. 지금까지 {count}개를 찾았어요.",
@@ -352,6 +353,7 @@
   "devicesSourceWentBack": "{device}에서 이 컴퓨터의 코드로 만든 빌드가 제때 이 컴퓨터에 연결되지 않아, 이전에 쓰던 사본으로 돌아갔어요.",
   "devicesTakesNoWork": "{device} 컴퓨터는 작업을 맡지 않아요. 설정 → 기기에서 작업을 맡을 수 있음을 켜세요.",
   "devicesTerminalControlOnly": "{here}에서 연 Infinitary에서 일등항해사를 조작할 수 있고, 작업은 맡지 않아요.",
+  "devicesTerminalJoinNotSaved": "{here}은(는) 그 명령으로 받은 내용을 저장하지 못했어요. 명령은 이미 사용됐어요. {home}에서 새로 만드세요.",
   "devicesTerminalJoinedControlOnly": "참여했어요. {here}은(는) {home}의 작업을 맡지 않아요.",
   "devicesTerminalWorkOnly": "작업만 맡고 일등항해사는 조작할 수 없어요.",
   "devicesUpdateApp": "앱 업데이트",
@@ -364,6 +366,14 @@
   "devicesUpdateSaving": "{device}에서 작업을 저장하고 있어요.",
   "devicesUpdateSavingUntil": "{time}에도 작업이 실행 중이면 그때 멈추고 업데이트 후에 이어서 진행돼요.",
   "devicesUpdateWaitingFor": "{tasks}이 실행 중인 일을 마치기를 기다리고 있어요.",
+  "devicesWindowsInstallThere": "Windows용 Infinitary {version}을(를) 다운로드할 수 있게 되면 나중에 {device}을(를) 다시 업데이트하세요.",
+  "devicesWindowsNoZip": "Infinitary {version}의 Windows용 사본이 게시되지 않아 그곳에서는 아무것도 바뀌지 않았습니다.",
+  "devicesWindowsZipUnreachable": "Infinitary {version}의 다운로드에 연결할 수 없어 그곳에서는 아무것도 바뀌지 않았습니다.",
   "devicesWorkCopyGone": "{device}에 작업을 시작하던 Infinitary 사본이 더 이상 없어서, 이제 그곳에 설치된 Infinitary에서 작업을 시작해요.",
-  "devicesWorkSavedByNewer": "이 작업은 더 새로운 Infinitary가 저장했기 때문에 이 버전은 그대로 둬요. 계속하려면 여기에 그 새로운 Infinitary를 설치하세요."
+  "devicesWorkJoinHeldMessage": "Infinitary가 이 컴퓨터의 작업을 일등항해사에게 합치기 시작했지만, 도중에 멈춘 뒤 모든 것을 되돌리지 못했습니다. Infinitary는 열 때마다 다시 시도합니다.",
+  "devicesWorkJoinHeldNext": "Infinitary 폴더의 파일을 사용하는 다른 프로그램을 모두 닫은 다음 Infinitary를 다시 여세요.",
+  "devicesWorkJoinHeldTitle": "Infinitary가 저장된 작업을 아직 열지 못했습니다",
+  "devicesWorkJoined": "이 컴퓨터의 작업이 일등항해사에게 합쳐졌습니다. 구독, 로그인, 작업은 이제 일등항해사의 것이며, 설정 → 기기에 컴퓨터 한 대로 표시됩니다",
+  "devicesWorkSavedByNewer": "이 작업은 더 새로운 Infinitary가 저장했기 때문에 이 버전은 그대로 둬요. 계속하려면 여기에 그 새로운 Infinitary를 설치하세요.",
+  "devicesWorkWelcomeNotSaved": "{here}은(는) {home}이(가) 응답할 때 알려 준 내용을 저장하지 못했어요. 작업은 계속되고, {home}이(가) 다음에 응답할 때 다시 시도해요."
 }

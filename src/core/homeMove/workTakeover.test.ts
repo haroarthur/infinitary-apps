@@ -7,11 +7,14 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME_ARRIVE_ORDER, HOME_MOVE_MANIFEST } from "@shared/homeMove";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { WORK } from "../../../tests/helpers/handedOverCopy";
 import {
   destination,
   filesUnder,
@@ -43,9 +46,14 @@ import {
   writeTakeOverAsk,
 } from "../standby/takeOver";
 import { git } from "../workspace/git";
-import { type HandOverHost, HOME_ARRIVING_DIR, IncomingHomeMove } from "./arriving";
+import {
+  HAND_OVER_STEPS_FILE,
+  type HandOverHost,
+  HOME_ARRIVING_DIR,
+  IncomingHomeMove,
+} from "./arriving";
 import { HANDED_OVER_FILE, HANDED_OVER_OUTBOX } from "./handOver";
-import type { HandOverStep } from "./handOverJournal";
+import { type HandOverSave, type HandOverStep, HandOverStepLog } from "./handOverJournal";
 import { hashFile, listRecord } from "./record";
 import { HOME_MOVE_WORDS } from "./words";
 
@@ -114,6 +122,60 @@ describe("a first mate arriving over a computer's work service", () => {
       expect(existsSync(join(at.homeData, "moved-away", MOVE, "work", "repos", "project"))).toBe(
         true,
       );
+    },
+    TIMEOUT_MS,
+  );
+
+  // INF-14072: a conflict resolved before a move left git's cleanup failing in the project at
+  // every commit and fetch, 3.88 GiB of partial packs in 28 hours.
+  it(
+    "brings all the copy's index and history log name, so git's cleanup finishes in the project folder",
+    async () => {
+      const at = await world();
+      const replaced = await git(at.copy, ["rev-parse", "HEAD"]);
+      await WORK.amend(at.copy, "Hello again");
+      await WORK.rebase(at.copy, "Hello");
+      await WORK.later(at.copy, "To do");
+      // A person's own settings and tag: bringing objects deletes no ref the clone lacks.
+      await git(at.project, ["config", "fetch.prune", "true"]);
+      await git(at.project, ["config", "fetch.pruneTags", "true"]);
+      await git(at.project, ["tag", "my-own"]);
+
+      const { result } = await handOver(at);
+
+      expect(result.tasks).toEqual([{ id: "t1", copy: "linked" }]);
+      await git(at.project, ["gc", "--quiet"]);
+      expect(
+        readdirSync(join(at.project, ".git", "objects", "pack")).filter((name) =>
+          name.startsWith("tmp_pack"),
+        ),
+      ).toEqual([]);
+      // The history log's older version can still be restored.
+      expect(await git(at.copy, ["show", `${replaced}:page.html`])).toBe("<h1>Hello there</h1>");
+      expect(await git(at.project, ["tag"])).toBe("my-own");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "unpacks anew a copy whose clone lacks a file version its index names, so git's cleanup finishes in the project folder",
+    async () => {
+      const at = await world();
+      await WORK.rebase(at.copy, "Hello");
+      // As a cleanup by git before 2.38 leaves a clone: the version from before the conflict was
+      // resolved is gone once no history log names its commit, while the index still names it.
+      await git(at.copy, ["reflog", "expire", "--expire=now", "--all"]);
+      const undo = await git(at.copy, ["ls-files", "--resolve-undo"]);
+      const ours = /^\d+ ([0-9a-f]+) 3\t/m.exec(undo)?.[1] as string;
+      expect(await git(at.copy, ["cat-file", "blob", ours])).toBe("Hello ours");
+      rmSync(join(at.clone, ".git", "objects", ours.slice(0, 2), ours.slice(2)));
+
+      const { result, lines } = await handOver(at);
+
+      expect(result.tasks).toEqual([{ id: "t1", copy: "unpacked" }]);
+      expect(lines.join("\n")).toContain(`its index names ${ours}`);
+      await git(at.project, ["gc", "--quiet"]);
+      expect(readFileSync(join(at.copy, "page.html"), "utf8")).toBe("Hello both\n");
     },
     TIMEOUT_MS,
   );
@@ -275,6 +337,50 @@ describe("the hand-over inside the arrive", () => {
   );
 
   it(
+    "notes each step of the hand-over as one more line of the move's step log, never rewriting the steps before it",
+    async () => {
+      // A service that ran over 10,000 tasks hands over more than 100,000 steps; noted by rewriting
+      // every step before it in arriving.json, the arrive held the move for hours.
+      const sizes = new Set<number>();
+      const lines: [number, number][] = [];
+      // A rewrite through a new file and a rename gives the log a new inode; appending keeps its one.
+      const inodes = new Set<number>();
+      let dir = "";
+      let atStart: unknown;
+      const startHome = async () => {
+        atStart = (
+          JSON.parse(readFileSync(join(dir, "arriving.json"), "utf8")) as { handOver?: unknown }
+        ).handOver;
+        return true;
+      };
+      const to = destination(startHome, undefined, undefined, (homeData) => ({
+        ...serviceHost([])(homeData),
+        beforeStep: (index) => {
+          const arriving = join(homeData, "work", HOME_ARRIVING_DIR);
+          dir ||= join(arriving, readdirSync(arriving)[0] as string);
+          sizes.add(statSync(join(dir, "arriving.json")).size);
+          const log = join(dir, HAND_OVER_STEPS_FILE);
+          const text = existsSync(log) ? readFileSync(log, "utf8") : "";
+          lines.push([index, text.split("\n").length - 1]);
+          if (existsSync(log)) inodes.add(statSync(log).ino);
+        },
+      }));
+      serviceFolder(join(to.homeData, "work"));
+      const { outgoing, progress } = move(oldHome(), to);
+      await outgoing.start("mini");
+      expect(await finished(progress)).toMatchObject({ stage: "moved" });
+      expect(lines.length).toBeGreaterThan(5);
+      expect(lines.filter(([index, count]) => index !== count)).toEqual([]);
+      expect(sizes.size).toBe(1);
+      expect(inodes.size).toBe(1);
+      // Written again as the first mate starts, arriving.json still holds none of the steps.
+      expect(atStart).toEqual({ steps: [] });
+      expect(existsSync(join(dir, HAND_OVER_STEPS_FILE))).toBe(false);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     "keeps a step it could not take back, and the record it placed, while the old home asks again, then takes it all back",
     async () => {
       const calls: string[] = [];
@@ -427,19 +533,27 @@ describe("the hand-over inside the arrive", () => {
     TIMEOUT_MS,
   );
 
-  it(
-    "takes back at the service's start a hand-over a restart cut short, or holds the service's work once the first mate began to start",
-    async () => {
+  it.each([
+    "its step log, as the arrive notes them",
+    "arriving.json, as an earlier version noted them",
+  ])(
+    "takes back at the service's start a hand-over a restart cut short, or holds the service's work once the first mate began to start, with its steps in %s",
+    async (noted) => {
       const at = await world();
       const arrivingFile = join(at.workDir, HOME_ARRIVING_DIR, MOVE, "arriving.json");
+      const stepLog = join(dirname(arrivingFile), HAND_OVER_STEPS_FILE);
       const state: Record<string, unknown> = {
         aside: true,
         homeNumber: null,
         clones: [],
         addresses: ["192.168.1.30:47213"],
       };
-      const save = (steps: readonly HandOverStep[]) =>
+      let save: HandOverSave = (steps) =>
         writeJson(arrivingFile, { ...state, handOver: { steps } });
+      if (noted.startsWith("its step log")) {
+        writeJson(arrivingFile, { ...state, handOver: { steps: [] } });
+        save = new HandOverStepLog(stepLog);
+      }
       const cut = new Error("restarted here");
       await handOver(
         at,
@@ -502,6 +616,7 @@ describe("the hand-over inside the arrive", () => {
         accounts: [{ id: "svc-claude" }, { id: "svc-codex" }],
       });
       expect(JSON.parse(readFileSync(arrivingFile, "utf8"))).toEqual(state);
+      expect(existsSync(stepLog)).toBe(false);
       expect(incoming().holdsHandOver()).toBe(false);
     },
     TIMEOUT_MS,

@@ -214,8 +214,10 @@ export function reviewAssignedWords(review: ReviewAssigned): string {
 export type CrewDelegate = {
   commission(input: {
     title: string;
+    shortTitle?: string;
     /** The structured intent (spawn v2); the host renders the brief. */
     intent: SpawnIntent;
+    direction?: string;
     repoId?: string;
     /**
      * The facts the Firstmate alone can see (contract v3.3): the task whose
@@ -543,12 +545,11 @@ export function groupSpawnArgs(args: Record<string, unknown>): Record<string, un
 export const RESULT_SCHEMA_PARAM = Type.Unsafe<Record<string, unknown>>({ type: "object" });
 
 /**
- * The task's branch name the first mate writes from the naming runbook's
- * words (docs/architecture.md, "A task's branch"); the app adds the code.
+ * A branch is chosen before the builder has a working copy in which to read project instructions.
  */
 export const BRANCH_PARAM = Type.String({
   description:
-    "The task's branch, as the naming runbook says; the app adds a short code. Omit to name it from the title.",
+    "The final branch name. Use the destination base's naming instructions and applicable standing directions; runbook words fill gaps. Omit for a title slug and task code.",
 });
 
 /**
@@ -671,6 +672,13 @@ export function createCrewTools(delegate: CrewDelegate) {
     ].join(" "),
     parameters: Type.Object({
       title: Type.String({ description: "As create_task's title." }),
+      short_title: Type.Optional(Type.String({ description: "As create_task's short_title." })),
+      direction: Type.Optional(
+        Type.String({
+          description:
+            "The standing direction behind autonomy_ask, if any. While the merge decision use is on, omit both: the app reads directions at the merge offer.",
+        }),
+      ),
       goal: Type.String({
         description:
           "One plain sentence: only the asked-for change. Preserve via constraints: “leave ... as it is”, not how it works now.",
@@ -828,7 +836,9 @@ export function createCrewTools(delegate: CrewDelegate) {
       if (contradicts) return { text: `${NOTHING_SPAWNED} ${contradicts}` };
       const { taskId, crewmate, review, key, title } = await delegate.commission({
         title: params.title,
+        ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
         intent,
+        ...(params.direction?.trim() ? { direction: params.direction.trim() } : {}),
         ...(params.repo_id ? { repoId: params.repo_id } : {}),
         ...(shape ? { shape } : {}),
         ...(startAfter ? { startAfter } : {}),
@@ -1000,7 +1010,7 @@ export function createCrewTools(delegate: CrewDelegate) {
       "a report, its pull request closed or merged, and its work merged or named elsewhere. " +
       "captain_words passes them all. Use crew_status to pick the task id; never guess among several matches.",
     parameters: Type.Object({
-      task_id: Type.String({ description: "Task id from crew_status or spawn" }),
+      task_id: Type.String({ description: "Task id" }),
       mode: stringEnum(["merge-pr", "land", "discard", "done"]),
       why: Type.Optional(stringEnum([...DONE_WHYS])),
       carried_by: Type.Optional(
@@ -1015,7 +1025,7 @@ export function createCrewTools(delegate: CrewDelegate) {
       captain_words: Type.Optional(
         Type.String({
           description:
-            "For done on the captain's own words asking it: turn, or the card id or crewmate-tab they came in",
+            "For done on the captain's own words asking the close or saying the work is over, never thanks or an acknowledgement alone: turn, or the card id or crewmate-tab they came in",
         }),
       ),
       drop_waiting: Type.Optional(
@@ -1217,7 +1227,7 @@ function shapeAskFrom(params: {
     ...(params.result_schema ? { result_schema: params.result_schema } : {}),
     ...(params.branch_from?.trim() ? { branch_from: params.branch_from.trim() } : {}),
     ...(params.merge_from?.length ? { merge_from: params.merge_from } : {}),
-    ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
+    ...(params.branch === undefined ? {} : { branch: params.branch }),
     ...(params.into?.trim() ? { into: params.into.trim() } : {}),
   };
   return Object.keys(ask).length > 0 ? ask : undefined;
