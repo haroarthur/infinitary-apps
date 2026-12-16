@@ -5,22 +5,17 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import org.junit.Assert.fail
 import java.util.regex.Pattern
-import kotlin.math.abs
 
 /**
- * What the parts reading a card's body share (`cards-reads` and the keyboard parts): the shown card's body, read as the
+ * What the parts reading a card's body share (`cards-reads`, `cards-swipe` and the keyboard parts): the shown card's body, read as the
  * iPhone reads its `card-body` web view.
  *
  * The body's tag stays inside Compose: the WebView it wraps reports itself to UiAutomator by its class alone, under the
  * card's page, with the page's own elements beside it. So the shown body is the WebView inside the shown card's page.
  */
 abstract class CardBodyJourney : Journey() {
-    /** The shown card's page: of the pages drawn, the one more than half on screen nearest the row's middle. */
     protected fun shownPage(): UiObject2? = runCatching {
-        val middle = device.displayWidth / 2
-        device.findObjects(By.res(PAGE).clazz("android.widget.ScrollView"))
-            .filter { it.visibleBounds.width() > device.displayWidth / 2 }
-            .minByOrNull { abs(it.visibleBounds.centerX() - middle) }
+        shownOf(device.findObjects(By.res(PAGE).clazz("android.widget.ScrollView"))) { it.visibleBounds.width() }
     }.getOrNull()
 
     /** The shown card's body. A neighbour's body draws the same lines, so only the shown page's is read. */

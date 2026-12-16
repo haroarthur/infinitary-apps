@@ -11,7 +11,7 @@ source:
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
-    "f9ae5a5fa215678d"
+    "ce24689b954296dc"
   "#a-server-that-asks-you-to-sign-in":
     "1a7eba7bde140bc3"
   "#slack":
@@ -23,7 +23,7 @@ source:
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "f9bc5aa28ccae671"
+    "6291c4b87bb99d59"
   "#the-infinitary-command":
     "00ddff5c32438108"
   "#private-sites":
@@ -205,6 +205,12 @@ Eine andere Adresse auf diesem Computer, etwa `http://[::1]:3000/mcp`, `http://1
 Ein Server, den du früher unter einer solchen Adresse hinzugefügt hast, bleibt angehalten in der Liste, bis du ihn entfernst oder deine Organisation die Beschränkung aufhebt.
 Dieselbe Beschränkung gilt für eine Anmeldeseite auf diesem Computer.
 
+Deine Organisation kann außerdem nur bestimmte MCP-Server erlauben und einzelne ihrer Werkzeuge blockieren.
+Das gilt auch für Notion, Linear, Atlassian, Slack und Google, die sich über MCP-Server verbinden.
+Einen Server, den sie nicht erlaubt, kannst du nicht hinzufügen, und einer, den du früher hinzugefügt hast, zeigt **Von deiner Organisation blockiert** und startet nicht; seine Schlüssel und seine Anmeldung bleiben erhalten, bis du ihn entfernst oder deine Organisation ihn erlaubt.
+Ein blockiertes Werkzeug bleibt unter den Aktionen seines Servers aufgeführt, markiert mit **Von deiner Organisation blockiert**, und die Crew kann es nicht aufrufen.
+**Einstellungen**, **Allgemein** führt dann **Erlaubte MCP-Server** und **Blockierte MCP-Werkzeuge** unter **Von deiner Organisation festgelegt** auf.
+
 ### Ein Server, der eine Anmeldung verlangt {#a-server-that-asks-you-to-sign-in}
 
 Manche Server, die unter einer Adresse erreichbar sind, verlangen eine Anmeldung statt eines Schlüssels.
@@ -330,7 +336,7 @@ Jede andere Adresse wartet als Zeile auf der Karte „Webseiten öffnen?“, mit
 Manche Verbindungen melden, wenn etwas passiert, und eine Automatisierung kann darauf warten.
 Eine geöffnete Zeile listet diese mit der Markierung **meldet**.
 
-- GitHub: **Ein Workflow-Lauf schlägt fehl** und **Ein Workflow-Lauf endet**, in einem Repository, das du nennst, und dort **Ein Release wird veröffentlicht**, ab einer Version, die du nennst, oder jedes neue.
+- GitHub: **Ein Workflow-Lauf schlägt fehl**, **Ein Workflow-Lauf endet** und **Ein Workflow-Lauf ist erfolgreich**, in einem Repository, das du nennst, und dort **Ein Release wird veröffentlicht**, ab einer Version, die du nennst, oder jedes neue.
 - Gmail: **Eine Nachricht kommt an**.
 - Kalender: **Ein Kalendertermin ändert sich**.
 - Ein MCP-Server, der es anbietet: **Eine Ressource hat sich geändert**.

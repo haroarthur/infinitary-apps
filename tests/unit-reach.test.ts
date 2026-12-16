@@ -103,10 +103,10 @@ describe("local direct unit reach", () => {
     expect(
       directUnitReach(
         ["resources/runbooks/naming/runbook.json"],
-        ["src/core/workspace/naming.test.ts", ...readers],
+        ["tests/naming-replacement.test.ts", "src/core/workspace/naming.test.ts", ...readers],
         root,
       ),
-    ).toEqual(["src/core/workspace/naming.test.ts"]);
+    ).toEqual(["tests/naming-replacement.test.ts"]);
   });
 
   // INF-2925's audit, the captain's fix-1: "Widen the pull request's unit
@@ -283,11 +283,8 @@ describe("local direct unit reach", () => {
       expect(directUnitReach([owner], readers, root)).toEqual(readers);
       expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(contracts));
     }
-    // PR 1589 gave the provider catalog an import that plain Node could not
-    // load; both integration tests reach providers.ts in two hops. The classifier's narrowest
-    // middle module has 20 test importers, the widest catch two-hop reach owns, which INF-9787's
-    // replay set the cap above; the contract test's, tests/e2e/mockClaudeClient.ts, has more,
-    // so it keeps a contract row.
+    // PR 1589 gave the provider catalog an import that plain Node could not load.
+    // Both integration tests must run even when their middle modules outgrow the two-hop cap.
     expect(directUnitReach(["src/shared/providers.ts"], readers, root)).toEqual([
       classifier,
       "src/core/claude/claudeSession.contract.integration.test.ts",
@@ -480,6 +477,56 @@ describe("local direct unit reach", () => {
     expect(directUnitReach(["src/shared/voice.ts"], read, root)).toEqual([]);
   });
 
+  // docs/testing.md, "What a task branch requests": the owners split out of ChangePresentations
+  // keep the tests their code selected while it lived there.
+  it("keeps the saved story's readers selected for the owners split out of it", () => {
+    const read = [
+      "src/core/core.capture.test.ts",
+      "src/core/orchestrator/changeCutover.test.ts",
+      "src/core/orchestrator/changePresentations.contributor.test.ts",
+      "src/core/orchestrator/changePresentations.deliveryMove.test.ts",
+      "src/core/orchestrator/changePresentations.files.test.ts",
+      "src/core/orchestrator/changePresentations.issue.test.ts",
+      "src/core/orchestrator/changePresentations.part.test.ts",
+      "src/core/orchestrator/changePresentations.sections.test.ts",
+      "src/core/orchestrator/changePresentations.test.ts",
+      "src/core/orchestrator/changePresentations.words.test.ts",
+      "src/core/orchestrator/changePublication.test.ts",
+      "src/core/orchestrator/changeRebuild.local.git.test.ts",
+      "src/core/orchestrator/changeRebuild.test.ts",
+      "src/core/orchestrator/ownBatchBranch.bounded.test.ts",
+      "src/core/orchestrator/ownBatchChange.held.test.ts",
+      "src/core/orchestrator/ownBatchChange.ownPull.test.ts",
+      "src/core/orchestrator/ownBatchChange.test.ts",
+      "src/core/orchestrator/ownBatches.test.ts",
+      "src/core/orchestrator/ownBatchesWords.test.ts",
+      "src/core/orchestrator/reviewHandoff.test.ts",
+      "src/core/orchestrator/sinceSeen.test.ts",
+      "src/core/orchestrator/stackApproval.test.ts",
+      "src/core/orchestrator/taskOwnBranch.resolver.test.ts",
+      "src/core/orchestrator/taskOwnBranch.test.ts",
+      "src/core/orchestrator/workingBranchMerge.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedRebuild.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+      "src/core/placed/placedRunsOn.test.ts",
+      "src/core/placed/placedSignIns.test.ts",
+      "src/core/session/refusalSites.test.ts",
+      "src/core/workspace/projectContributions.test.ts",
+      "tests/affected-journeys.test.ts",
+      "tests/githubStub.test.ts",
+      "tests/gitlabStub.test.ts",
+    ];
+    for (const owner of ["storyAttachments", "storyHostWords", "storyRetainedMedia"]) {
+      const path = `src/core/orchestrator/${owner}.ts`;
+      expect(directUnitReach([path], read, root)).toEqual(read);
+      const linux = selectLinuxReach([path], root);
+      expect([...linux.run, ...linux.elsewhere]).toEqual(expect.arrayContaining(read));
+    }
+    expect(directUnitReach(["src/shared/voice.ts"], read, root)).toEqual([]);
+  });
+
   // docs/testing.md, "What a task branch requests": the answers at /pair and /firstmate, split
   // out of the connection, select the tests that post to them through startConnection.
   it("keeps the connection's readers selected for the answers behind its listener", () => {
@@ -538,6 +585,7 @@ describe("local direct unit reach", () => {
         "src/core/devices/computerRestart.test.ts",
         "src/core/devices/pairing.test.ts",
         "src/core/devices/pairingRecords.test.ts",
+        "src/core/helper/helperSsh.test.ts",
         "src/core/placed/placedUpdateSave.test.ts",
       ],
       "src/core/devices/pairingSystems.ts": [
@@ -749,6 +797,23 @@ describe("local direct unit reach", () => {
     const owner = "src/core/orchestrator/modelReroutes.ts";
     expect(directUnitReach([owner], readers, root)).toEqual(readers);
     expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
+
+  // docs/testing.md, "What a task branch requests": the completion card's checks gate was one
+  // method of CrewmateCards, a hub, so every test that reached the hub reaches the gate's file.
+  it("selects the tests that reach CrewmateCards when the completion card's checks gate changes", () => {
+    const owner = "src/core/orchestrator/crewmateCardChecks.ts";
+    const hub = directUnitReach(["src/core/orchestrator/crewmateCards.ts"], unitFiles(root), root);
+    const reach = directUnitReach([owner], unitFiles(root), root);
+    const readers = [
+      "src/core/orchestrator/cardActions.merge.test.ts",
+      "src/core/orchestrator/externalMerge.test.ts",
+      "src/core/orchestrator/holdRules.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+    ];
+    expect(reach).toEqual(expect.arrayContaining(readers));
+    expect(reach).toEqual(expect.arrayContaining(hub));
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
 

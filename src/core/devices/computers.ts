@@ -249,6 +249,7 @@ export class Computers {
     const projects = working ? repos.list() : [];
     const resuming = working ? this.readResumingTasks() : new Map<string, string[]>();
     const booted = this.options.bootedAt();
+    const joinFailedId = this.options.joinFailedId?.() ?? null;
     const listening = work.listening();
     // What each app open now said of its version, read once for the whole list.
     const apps = appVersions(devices, this.options, this.appFollows);
@@ -306,7 +307,7 @@ export class Computers {
       return {
         ...device,
         inReach,
-        ...(device.id === this.options.homeWorkId ? { homeWork: true as const } : {}),
+        ...(joinFailedId && device.id === joinFailedId ? { joinFailed: true as const } : {}),
         ...(otherVersion ? { otherVersion } : {}),
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
@@ -404,8 +405,16 @@ export class Computers {
     if (!deviceRunsWork(device.kind))
       throw new Error(`${device.name} controls your first mate, and runs no work to update.`);
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
-    // No home sends a Windows PC a build: a newer Infinitary is installed there.
-    if (installedThere(device)) throw new Error(installItThereWords(deviceLabel(device)));
+    // A Windows PC whose work keeps no copy of its own is updated by a newer
+    // Infinitary installed there.
+    const running = this.options.work.version(deviceId);
+    if (
+      installedThere(
+        device,
+        running ? compareOtherVersion(device, running, this.options) : undefined,
+      )
+    )
+      throw new Error(installItThereWords(deviceLabel(device)));
     const homeApp = this.options.home?.app;
     if (homeApp && !isStableVersion(homeApp) && this.options.keepsStable?.(deviceId))
       throw new Error(remoteLoginWords.policyStable(deviceLabel(device), homeApp).join(" "));

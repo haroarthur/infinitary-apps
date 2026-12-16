@@ -12,7 +12,6 @@ import * as m from "@shared/i18n/messages.generated";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import type { SinceRead } from "@shared/work";
-import type { NamingRule } from "../../shared/runbooks";
 import { retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
 import { hostEnv } from "../hostEnv";
@@ -48,11 +47,10 @@ import {
   landingBranch,
   requireFolderTakesMerge,
 } from "./localLand";
-import { composedName, requireNamedRange } from "./naming";
+import { PNPM_NOT_FOUND, type PnpmCommand, pnpmCommand } from "./pnpmCommand";
 import { readBranchHead, readSince } from "./reviewRevision";
 import {
-  defaultTaskBranch,
-  markedTaskBranch,
+  branchForWorktree,
   markTaskBranch,
   nameTaskBranch,
   type TaskBranchStem,
@@ -145,10 +143,10 @@ export type WorkspacePaths = Pick<
 >;
 
 export type WorkspaceServiceOptions = {
-  /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
-  namingRule?: () => NamingRule | null;
   /** The pnpm executable; tests point it at a stub. */
   pnpm?: string;
+  /** The search path an install finds pnpm or corepack on and runs with; the host's unless a test names one. */
+  searchPath?: string;
   /** Bound on one install attempt. */
   installTimeoutMs?: number;
   /** Deletes a retired tree in the background; tests hold it to observe the order. */
@@ -317,11 +315,6 @@ export class WorkspaceService {
         : new WorktreePool(paths.worktreePoolDir, (dir) => this.discardDir(dir), options.pool);
   }
 
-  /** The active naming runbook's rule, which names and checks every commit here. */
-  private naming(): NamingRule | null {
-    return this.options.namingRule?.() ?? null;
-  }
-
   /**
    * Install a fresh worktree's dependencies before the crewmate's first turn,
    * so the worktree can build without the crewmate spending a turn on it.
@@ -329,35 +322,55 @@ export class WorkspaceService {
    * machine, so `--offline` usually links everything with no network; only
    * when the store is missing a package does the online attempt run. The
    * lockfile is frozen either way - installing never rewrites the branch.
+   * pnpm runs as the search path offers it, through corepack when only
+   * that is there (`pnpmCommand`).
    * Never throws: a failed install is an outcome the caller records.
    */
   async installDependencies(cwd: string): Promise<DependencyInstall> {
     if (!existsSync(join(cwd, "pnpm-lock.yaml"))) return { outcome: "skipped" };
     const started = Date.now();
+    const env: NodeJS.ProcessEnv = {
+      ...hostEnv({ CI: "true" }),
+      ...(this.options.searchPath ? { PATH: this.options.searchPath } : {}),
+      // Corepack 0.26 through 0.31 (Node 22.14 ships 0.31) writes
+      // `packageManager` into a package.json that lacks it, an edit to the
+      // task's branch; a corepack-enabled pnpm runs through corepack too.
+      COREPACK_ENABLE_AUTO_PIN: "0",
+    };
+    const pnpm: PnpmCommand | null = this.options.pnpm
+      ? [this.options.pnpm]
+      : await pnpmCommand(env);
+    if (!pnpm) return { outcome: "failed", ms: Date.now() - started, error: PNPM_NOT_FOUND };
     const base = ["install", "--frozen-lockfile"];
     try {
-      await this.pnpm(cwd, [...base, "--offline"]);
+      await this.pnpm(pnpm, cwd, [...base, "--offline"], env);
       return { outcome: "offline", ms: Date.now() - started };
     } catch {
       // The shared store lacks something: fetch it.
     }
     try {
-      await this.pnpm(cwd, base);
+      await this.pnpm(pnpm, cwd, base, env);
       return { outcome: "online", ms: Date.now() - started };
     } catch (caught) {
       return { outcome: "failed", ms: Date.now() - started, error: installError(caught) };
     }
   }
 
-  private async pnpm(cwd: string, args: string[]): Promise<void> {
+  private async pnpm(
+    pnpm: PnpmCommand,
+    cwd: string,
+    args: string[],
+    env: NodeJS.ProcessEnv,
+  ): Promise<void> {
+    const [file, ...words] = pnpm;
     // An install links thousands of files and may build native modules:
     // below the UI, with everything it starts (../utilityQos.ts).
-    const command = atUtilityQos(this.options.pnpm ?? "pnpm", args);
+    const command = atUtilityQos(file, [...words, ...args]);
     await execFileAsync(command.file, command.args, {
       cwd,
       timeout: this.options.installTimeoutMs ?? INSTALL_TIMEOUT_MS,
       maxBuffer: 16 * 1024 * 1024,
-      env: hostEnv({ CI: "true" }),
+      env,
     });
   }
 
@@ -667,12 +680,12 @@ export class WorkspaceService {
       "# Infinitary workspace\n\nThe app-managed default workspace. Tasks not tied to a registered repo run here, one git worktree per task.\n",
     );
     await git(dir, ["add", "-A"]);
-    await git(dir, ["commit", "-m", composedName("initialize default workspace", this.naming())]);
+    await git(dir, ["commit", "-m", "initialize default workspace"]);
     return dir;
   }
 
   /**
-   * A new task's branch name, from `stem` and the task's code, read among
+   * A new task's exact or generated branch name, checked among
    * the branches of its project or, with none, of the default workspace
    * (`nameTaskBranch`, docs/architecture.md "A task's branch").
    */
@@ -682,7 +695,8 @@ export class WorkspaceService {
     stem: TaskBranchStem,
   ): Promise<string> {
     const repo = repoDir ?? (await this.ensureDefaultRepo());
-    return nameTaskBranch({ taskId, repoDir: repo, ...stem });
+    // A placed task may start from its remote while this computer’s project folder is missing.
+    return nameTaskBranch({ taskId, repoDir: existsSync(repo) ? repo : undefined, ...stem });
   }
 
   /**
@@ -712,14 +726,10 @@ export class WorkspaceService {
     const at = startAt && "headSha" in startAt ? startAt : undefined;
     const repo = repoDir ?? (await this.ensureDefaultRepo());
     const cwd = join(this.paths.worktreesDir, taskId);
-    // A branch the repository already marks as the task's is its name,
-    // whatever this attempt sends: a computer that runs work, asked again
-    // after a lost answer or a changed title, answers the copy it made.
-    const branch =
-      (await markedTaskBranch(repo, taskId)) ??
-      (typeof named === "object"
-        ? await nameTaskBranch({ taskId, repoDir: repo, ...named })
-        : named || defaultTaskBranch(taskId));
+    const { branch, mayExist } = await branchForWorktree(repo, taskId, named, [
+      fromBranch,
+      this.options.workingBranch?.(repo, taskId),
+    ]);
     await mkdir(this.paths.worktreesDir, { recursive: true });
     await git(repo, ["worktree", "prune"]);
     if (at && (await resolveCommit(repo, at.headSha)) !== at.headSha)
@@ -748,6 +758,8 @@ export class WorkspaceService {
       await rm(cwd, { recursive: true, force: true });
     }
     const existing = await branchExists(repo, branch);
+    if (existing && !mayExist)
+      throw new Error(`The branch ${branch} is taken. Give this task another branch name.`);
     const existingHead = existing ? await this.branchHead(repo, branch) : null;
     if (at && existing && existingHead !== at.headSha)
       throw new Error("The task's branch holds another commit; nothing was replaced.");
@@ -1162,10 +1174,10 @@ export class WorkspaceService {
    * and leaves the project exactly as found.
    */
   async landTaskWork(
-    workspace: TaskWorkspace,
+    workspace: TaskWorkspace & { authored?: { head: string; subject: string; body: string } },
     beforeDispatch?: (head?: string) => string | undefined,
   ): Promise<{ mode: "fast-forward" | "merge"; into: string }> {
-    const { repoDir, branch } = workspace;
+    const { repoDir, branch, authored } = workspace;
     const head = await git(repoDir, ["rev-parse", `${branch}^{commit}`]);
     const current = await git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(
       () => "",
@@ -1177,18 +1189,22 @@ export class WorkspaceService {
     if (!into) throw new Error("The repository is on a detached HEAD; check out a branch first.");
     const target = await git(repoDir, ["rev-parse", `refs/heads/${into}^{commit}`]);
     const base = await git(repoDir, ["merge-base", target, head]);
-    await requireNamedRange(repoDir, base, head, this.naming());
+
     const check = () => {
       const refusal = beforeDispatch?.(head);
       if (refusal) throw new Error(refusal);
     };
+    if (authored && authored.head !== head)
+      throw new Error("The local branch changed after its story was checked.");
     // A branch already in, merged by hand (#1074), lands with nothing to
     // write: a merge commit beside the folder would add an empty one.
     if (base === head) {
       check();
       return { mode: "fast-forward", into };
     }
-    const message = composedName("integrate task work", this.naming());
+    const message = authored
+      ? [authored.subject, authored.body].filter(Boolean).join("\n\n")
+      : "integrate task work";
     if (into === current) {
       await requireFolderTakesMerge(repoDir, base, head);
       check();
@@ -1381,7 +1397,7 @@ export class WorkspaceService {
       tree,
       ...parents,
       "-m",
-      composedName(`keep work of task ${taskId}${branch ? ` (${branch})` : ""}`, this.naming()),
+      `keep work of task ${taskId}${branch ? ` (${branch})` : ""}`,
       "-m",
       `Saved when the task closed and its working copy was removed: ${held}.`,
     ]);

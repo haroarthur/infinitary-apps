@@ -78,7 +78,7 @@ import { dictationKeyTakenByPointer } from "../dictationKey";
 import { useCommandKeys } from "../keyHints";
 import { oncePressesHeard, pressesSoFar } from "../presses";
 import { firstTabbable, lastTabbable } from "../regions";
-import { foldRails, type ShellLayout, useShellLayout } from "../shellLayout";
+import { foldRails, readShellLayout, type ShellLayout, useShellLayout } from "../shellLayout";
 import {
   type CenterView,
   CONVERSATION_ENTRY_ID,
@@ -108,6 +108,7 @@ import {
   drawnBody,
   type EntryView,
   entryView,
+  panelsBack,
   STAGE_LIFT_EASE,
   STAGE_TOP,
   unpreparable,
@@ -336,10 +337,13 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   // Each newly shown entry starts from the saved size. Manual restore and
   // Go to the main message override it for this visit, never the next card,
   // unless Keep cards maximized carries the maximize or restore to every card.
-  const mainFocusRequest = useShellStore((s) => s.focusRequest);
+  // Only the main message's focus request ends a maximize: a request to focus
+  // a card (a Now panel row pointing at the card already in front, or at a
+  // put-aside card brought back) keeps it, and another column taking focus
+  // restores it through useColumnFocusRequest.
+  const focusRequest = useShellStore((s) => s.focusRequest);
   const cardFocusRequest = useShellStore((s) => s.cardFocusRequest);
   const cardFocusTarget = useShellStore((s) => s.cardFocusTarget);
-  const focusRequest = mainFocusRequest + cardFocusRequest;
   const openingSize = {
     cardId,
     defaultCardSize,
@@ -394,6 +398,17 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   };
   const view = card ? entryView(card, pastRead, facts, maximized) : undefined;
   const folded = !listing && (view?.folded ?? false);
+  // A panel asked into sight over this entry (`askPanelRoom`), as Find a task
+  // asks the Tasks panel, takes its docks back: the entry gives up what folds
+  // them, as the Show panels edge tabs do (`panelsBack`). The rails never
+  // fold for it meanwhile, or the panel would slide away and hand the focus
+  // the ask gave it to the main message.
+  const panelAskOver = useShellStore((s) => s.panelAskOver);
+  const givesRoom =
+    folded && card && view && panelAskOver === cardId
+      ? panelsBack(card, pastRead, facts, view)
+      : null;
+  const foldsRails = folded && givesRoom === null;
   // The fold is one CSS state on the document (design/styles.css): the
   // rails keep their panels and give up their width, so the measurement
   // that folded them still reads true and the pair cannot oscillate. A
@@ -406,7 +421,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     const root = document.documentElement;
     if (cardId) root.setAttribute("data-card-stack-open", "");
     else root.removeAttribute("data-card-stack-open");
-    foldRails("card", folded);
+    foldRails("card", foldsRails);
     if (maximized) root.setAttribute("data-card-maximized", "");
     else root.removeAttribute("data-card-maximized");
     return () => {
@@ -414,7 +429,30 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
       root.removeAttribute("data-card-stack-open");
       root.removeAttribute("data-card-maximized");
     };
-  }, [folded, cardId, maximized]);
+  }, [foldsRails, cardId, maximized]);
+  // The ask is answered once, on a layout that measured the panel it brought
+  // out of its collapse: this render's may predate it, and `useShellLayout`
+  // has then already asked for the render that reads it. An ask over an
+  // entry that is no longer shown is let go.
+  useLayoutEffect(() => {
+    if (panelAskOver === null) return;
+    if (panelAskOver === cardId) {
+      const now = readShellLayout();
+      if (
+        now.windowWidth !== layout.windowWidth ||
+        now.left !== layout.left ||
+        now.right !== layout.right
+      )
+        return;
+      if (givesRoom?.thread) {
+        if (view?.request || view?.crewColumn)
+          setRequestColumn(view.request?.cardId ?? panelAskOver, "folded");
+        else closeThread(panelAskOver);
+      }
+      if (givesRoom?.regular) dragCard(panelAskOver, THREAD_CARD_MAX);
+    }
+    useShellStore.setState({ panelAskOver: null });
+  });
   // What focus left last, read by the maximized Tab round's guards
   // (`FocusEdge`): `relatedTarget` names no element when focus leaves a
   // frame, such as a side panel's or the card's own body, and the element
@@ -1022,8 +1060,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
         ? null
         : {
             entryId: cardId,
-            focusRequest:
-              useShellStore.getState().focusRequest + useShellStore.getState().cardFocusRequest,
+            focusRequest: useShellStore.getState().focusRequest,
           },
     });
     // Every card follows this one from now on, until the next maximize or restore.
@@ -1366,7 +1403,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   };
   return (
     <>
-      {folded && !maximized && view && cardId && (view.threadOpen || canRestoreLonePanels) && (
+      {foldsRails && !maximized && view && cardId && (view.threadOpen || canRestoreLonePanels) && (
         <FoldedRailTabs
           left={layout.left > 0}
           right={layout.right > 0}

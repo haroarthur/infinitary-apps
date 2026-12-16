@@ -175,6 +175,19 @@ Amazon Bedrock and custom API connections are not checked this way.
 To check one account right away, open its **⋯** menu and choose **Check for new models**.
 It uses no allowance, and the row then says **Checked just now** or why the check could not run.
 
+## Crew speed
+
+Codex and Grok models can run your crew faster for a higher cost.
+In **Models**, choose a Codex or Grok model, then pick its **Crew speed**: **Standard**, the default, or a faster speed.
+You can also ask your first mate to change the speed for one task.
+Crew work and its conversation summaries use the choice; your first mate and Decisions stay **Standard**.
+
+- **Codex** offers **Fast** and **Ultrafast**. Fast uses 2.5× your plan's allowance or 2× purchased credits, and Ultrafast 8× or 6×.
+- **Grok** offers **Fast**, which asks Grok for priority service on the same model. Grok charges it at 2× its token rate, and on a Grok subscription it can use about 6× the weekly credits of **Standard** on Grok 4.5 to 4.7, and 2× on other models.
+
+Each Grok reply names the speed it served, and the model's panel says which speed Grok last served in the past day.
+When the chosen speed is unavailable, the task uses **Standard** on the same model and account and says why in its Activity.
+
 ## When an allowance runs out
 
 Your crew moves on by itself.
@@ -366,6 +379,21 @@ Codex Free plans make no pictures, and once a plan's allowance is spent your cre
 Your crew makes Grok pictures only while the Grok meter shows shared credits left.
 Turn a switch off and your crew makes no pictures with it.
 Tab reaches each switch, and Space turns it on or off.
+
+## Live voice
+
+Under **Intelligence**, **Models** ends with **Live voice**: the model your first mate talks in when you call it.
+It lists every live voice model your sign-ins reach:
+
+- **Grok Voice** shows while a Grok subscription is connected on this computer, and each call counts on its allowance.
+- **Gemini** live models show once you add a Gemini API key with **Add a Gemini key** in the row's menu. Infinitary keeps the key in [Secrets](/secrets/) and lists the live models Google offers that key. Google bills each call to the key's account.
+
+Choose **Live voice models** in the row's menu and pick one.
+The first time you pick a model from Grok or from Google, an approval screen says what a call sends and what it costs, and **Turn on** accepts it.
+Infinitary then holds one short test call with fixed words, and keeps the model only if it both spoke and asked to do something.
+If the test call fails, the row says why and keeps the model you had.
+**Turn calls off** in the same menu forgets the pick.
+What a call uses, as its provider reports it, counts under **Usage** like your crew's work.
 
 ## Long conversations
 

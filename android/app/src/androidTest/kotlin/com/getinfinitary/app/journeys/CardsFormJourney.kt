@@ -20,9 +20,10 @@ import java.util.regex.Pattern
  * The `cards-form` part (scripts/android-test-plan.ts), what the iPhone's `testCardForm` checks: a card's body runs
  * inside its boundary, where an effect, the network, its parent and native code all refuse it and a press that tries
  * to leave the card goes nowhere; the card's own controls keep a full touch area; the default choice waits for the
- * required answer; a sideways swipe on the head or the body changes cards, while a drag on the body's own slider moves
- * the slider and an upward drag leaves the card where it is; a held press on a choice's words picks it; and the
- * answers and the staged value given before paging away and back leave together with the choice.
+ * required answer; a sideways swipe on the head or the body changes cards, while a sideways drag on the body's own slider
+ * moves the slider, one straight up from it scrolls the card and leaves the slider as it was, and an upward drag leaves
+ * the card where it is; a held press on a choice's words picks it; and the answers and the staged value given before
+ * paging away and back leave together with the choice.
  *
  * Data: the disposable test home's cards fixture: the harbour choice with its required question, slider and staged
  * chart, the chart card and the tide note. Completion: the computer records the choice with North Basin and the
@@ -38,9 +39,12 @@ class CardsFormJourney : Journey() {
         val choice = fixture.getString("choice")
         val chart = fixture.getString("conversation")
         showCard(choice)
-        // Android's card head scrolls with the card, so the shown card is told by its own column, which keeps its name.
-        val choiceColumn = shownColumn()?.resourceName ?: throw AssertionError("The choice has no column of its own\n${dump()}")
+        // The shown card is told by its own frame, which keeps the card's name; the scroller under its bar is named alike
+        // on every card.
+        val choiceCard = shownCard()?.resourceName ?: throw AssertionError("The choice has no frame of its own\n${dump()}")
         reveal(By.text(BOUNDARY), "the body's boundary words")
+        // Revealing the words can scroll the head, and its minus, off the card.
+        toTop()
 
         // The card's own controls keep Android's 48 dp touch area, as the iPhone's keep 44 points.
         val least = (48 * instrumentation.targetContext.resources.displayMetrics.density).toInt() - 1
@@ -49,7 +53,10 @@ class CardsFormJourney : Journey() {
         roomy(requireVisible(By.res("card-aside"), "the card's minus").visibleBounds, "The minus")
         val pager = requireVisible(By.res("card-pager"), "the pager")
         assertTrue("The pager is ${pager.visibleBounds.height()} px tall\n${dump()}", pager.visibleBounds.height() >= least)
-        val chevrons = pager.children.filter { it.isClickable }
+        // Between the chevrons the count opens the stack's menu (INF-13695), a press of its own.
+        val count = requireVisible(By.res("card-pager-count"), "the pager's count")
+        roomy(count.visibleBounds, "The count")
+        val chevrons = pager.children.filter { it.isClickable && it.resourceName != "card-pager-count" }
         assertEquals("The pager has its two chevrons\n${dump()}", 2, chevrons.size)
         chevrons.forEach { roomy(it.visibleBounds, "A chevron") }
         picture("card-form-before-answer")
@@ -86,19 +93,32 @@ class CardsFormJourney : Journey() {
         // A drag that starts on the body's own slider moves the slider and never the card. The finger rests on the slider
         // for 50 ms, then drags slowly for 600 ms, as the iPhone's press and slow drag do.
         val shownPlace = place()
-        val depth = reveal(By.clazz("android.widget.SeekBar"), "the body's Chart depth slider").visibleBounds
+        val depth = sliderOnCard()
         requireVisible(By.text("Chart depth 8"), "the slider at the fixture's depth before the drag", 2_000)
         val from = Point(depth.left + depth.width() * 8 / 10, depth.centerY())
         val to = depth.left + depth.width() / 20
         device.swipe(arrayOf(from, from) + (1..12).map { Point(from.x + (to - from.x) * it / 12, from.y) }, 10)
         device.waitForIdle()
-        assertEquals("A drag on the body's slider changed cards\n${dump()}", choiceColumn, shownColumn()?.resourceName)
+        assertEquals("A drag on the body's slider changed cards\n${dump()}", choiceCard, shownCard()?.resourceName)
         assertEquals("A drag on the body's slider changed cards\n${dump()}", shownPlace, place())
-        requireVisible(By.text(Pattern.compile("Chart depth (?!8$)\\d+")), "the slider at a new depth after the drag", 2_000)
+        val moved = requireVisible(By.text(Pattern.compile("Chart depth (?!8$)\\d+")), "the slider at a new depth after the drag", 2_000).text
+        // A drag straight up that starts on the slider at 80%, away from where the drag above left it, scrolls the card
+        // and leaves the slider at its new depth, as on the iPhone, whose slider takes only a drag that starts on its thumb.
+        val track = sliderOnCard()
+        val unscrolled = shownWords(shownColumn() ?: throw AssertionError("The choice has no column\n${dump()}"))
+        val up = track.left + track.width() * 8 / 10
+        device.swipe(up, track.centerY(), up, track.centerY() - 200, 40)
+        device.waitForIdle()
+        assertTrue("A drag up from the slider left the card unscrolled\n${dump()}", shownColumn()?.let { shownWords(it) } != unscrolled)
+        assertEquals("A drag up from the slider changed cards\n${dump()}", choiceCard, shownCard()?.resourceName)
+        val after = reveal(By.text(Pattern.compile("Chart depth \\d+")), "the slider's depth after a drag up from it").text
+        assertEquals("A drag up from the slider set its value\n${dump()}", moved, after)
+        // The upward drag and the picks below read the card from its top, where the harbour choices show.
+        toTop()
         val row = requireVisible(By.res("card-row"), "the card row").visibleBounds
         device.swipe(row.centerX(), row.top + row.height() * 6 / 10, row.centerX() - 30, row.top + row.height() * 6 / 10 - 160, 40)
         device.waitForIdle()
-        assertEquals("An upward drag on the card changed cards\n${dump()}", choiceColumn, shownColumn()?.resourceName)
+        assertEquals("An upward drag on the card changed cards\n${dump()}", choiceCard, shownCard()?.resourceName)
         assertEquals("An upward drag on the card changed cards\n${dump()}", shownPlace, place())
 
         // A finger held on a choice's words picks it, however long it stays down; the tap on North Basin then moves
@@ -118,7 +138,7 @@ class CardsFormJourney : Journey() {
         cardTitle(choice)
 
         reveal(By.res("card-action-choose"), "the default choice").click()
-        assertTrue("The chosen card left Home\n${dump()}", waitForGone(By.res(choiceColumn)))
+        assertTrue("The chosen card left Home\n${dump()}", waitForGone(By.res(choiceCard)))
         val past = eventually("The computer recorded the choice") { home("card-state", method = "GET").optJSONObject("choice") }
         val answers = past.getJSONArray("answers")
         assertEquals("The answer that left is North Basin: $past", listOf("north"), values(answers, "harbour"))
@@ -168,24 +188,51 @@ class CardsFormJourney : Journey() {
     }
 
     /**
-     * Finds what matches on the shown card, scrolling the card down and then up until it shows: UiAutomator reads only
-     * what is on the screen.
+     * Finds what matches on the shown card, scrolling the card down and then up until it lies inside the card's column.
+     * A body's nodes report bounds past the column's clip, over the pager and the message box, so a match found there
+     * is still hidden and a press on it lands on whatever is drawn over it.
      */
     private fun reveal(selector: BySelector, why: String, timeout: Long = 2_000): UiObject2 {
-        waitFor(selector, timeout)?.let { return it }
+        waitFor(selector, timeout)
         for (direction in listOf(Direction.DOWN, Direction.UP)) {
             for (step in 0 until 12) {
-                device.findObject(selector)?.let { return it }
+                onCard(selector)?.let { return it }
                 if (!scrollCard(direction)) break
             }
         }
-        return requireVisible(selector, why, 2_000)
+        return onCard(selector) ?: throw AssertionError("Never showed inside the shown card: $why\n${dump()}")
+    }
+
+    /** The match lying wholly inside the shown card's column, rather than on a neighbour's edge beside it or under its clip. */
+    private fun onCard(selector: BySelector): UiObject2? = runCatching {
+        val column = shownColumn()?.visibleBounds ?: return null
+        device.findObjects(selector).firstOrNull {
+            val bounds = it.visibleBounds
+            bounds.centerX() in column.left..column.right && bounds.top >= column.top && bounds.bottom <= column.bottom
+        }
+    }.getOrNull()
+
+    /**
+     * The body's slider, scrolled whole inside the shown card's column first: a body's nodes report bounds past the
+     * column's clip, so a slider below the card's fold reads as found while the pager covers it, and a drag there misses it.
+     */
+    private fun sliderOnCard(): Rect {
+        val selector = By.clazz("android.widget.SeekBar")
+        reveal(selector, "the body's Chart depth slider")
+        val column = shownColumn()?.visibleBounds ?: throw AssertionError("The choice has no column of its own\n${dump()}")
+        val slider = CardNodes.reveal(device) {
+            runCatching { device.findObjects(selector).firstOrNull { it.visibleBounds.centerX() in column.left..column.right }?.visibleBounds }.getOrNull()
+        }
+        if (slider == null || slider.top < column.top || slider.bottom > column.bottom) {
+            throw AssertionError("The Chart depth slider never came inside the card at $column: $slider\n${dump()}")
+        }
+        return slider
     }
 
     /**
      * Drags the shown card one step in `direction`, answering false once nothing on it moved. The drag runs down the
-     * card's own margin, beside the body: Chromium sets a range input to wherever a touch lands on it, so a drag through
-     * the body would move its slider, and a vertical drag never pages the row.
+     * card's own margin, beside the body, so it lands on none of the body's controls, whose scripts hear a touch that
+     * does, and a vertical drag never pages the row.
      */
     private fun scrollCard(direction: Direction): Boolean {
         val column = shownColumn() ?: return false
@@ -203,15 +250,14 @@ class CardsFormJourney : Journey() {
         for (step in 0 until 16) if (!scrollCard(Direction.UP)) break
     }
 
-    /**
-     * The shown card's own column: the widest scroll view on the row. It is read by its class, since a column whose
-     * content still fits, such as one whose body has not drawn, reads as not scrollable.
-     */
-    private fun shownColumn(): UiObject2? = runCatching {
-        device.findObject(By.res("card-row"))?.findObjects(By.clazz("android.widget.ScrollView"))
-            ?.filter { it.resourceName != "card-row" }
+    /** The shown card's frame: the widest card on the row, the one holding a card scroller. */
+    private fun shownCard(): UiObject2? = runCatching {
+        device.findObject(By.res("card-row"))?.findObjects(By.res(Pattern.compile("card-.+")).hasChild(By.res("card-scroll")))
             ?.maxByOrNull { it.visibleBounds.width() }
     }.getOrNull()
+
+    /** The shown card's scroller, which holds everything on the card below its bar. */
+    private fun shownColumn(): UiObject2? = runCatching { shownCard()?.findObject(By.res("card-scroll")) }.getOrNull()
 
     private fun shownWords(column: UiObject2): List<String> = runCatching {
         column.findObjects(By.text(Pattern.compile(".+"))).map { "${it.text}@${it.visibleBounds.top}" }

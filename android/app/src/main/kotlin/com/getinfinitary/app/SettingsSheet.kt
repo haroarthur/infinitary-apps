@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +37,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +47,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
@@ -58,10 +70,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.getinfinitary.kit.PhoneContract
+import com.getinfinitary.kit.capability
 import com.getinfinitary.kit.PhoneLook as LookChoice
 import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneGoogle
@@ -70,25 +84,60 @@ import com.getinfinitary.kit.PhoneOwnTheme
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
+import com.getinfinitary.kit.PhoneAutomationPage
+import com.getinfinitary.kit.PhoneIntelligencePage
+import com.getinfinitary.kit.PhoneProjectsPage
+import com.getinfinitary.kit.PhoneRulePage
+import com.getinfinitary.kit.PhoneRunbooksPage
+import com.getinfinitary.kit.PhoneSettings
+import com.getinfinitary.kit.PhoneSettingsPlace
+import com.getinfinitary.kit.PhoneUsagePage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { List, Computer, Appearance, Integrations, Devices }
+private enum class SettingsPage(val section: PhoneSettings.Section? = null) {
+    List, Computer, Appearance, Integrations, Devices,
+    Projects(PhoneSettings.Section.Projects),
+    Intelligence(PhoneSettings.Section.Intelligence),
+    Runbooks(PhoneSettings.Section.Runbooks),
+    Usage(PhoneSettings.Section.Usage),
+    Automation(PhoneSettings.Section.Automation),
+    ;
+
+    /** How often the open page reads again on its own, as often as the computer's own page does; null reads only on a change. */
+    val readsEvery: Long?
+        get() = when (this) {
+            Intelligence -> 10_000
+            Automation -> 30_000
+            else -> null
+        }
+}
+
+/** What opens over one of the computer's pages: one automation, its review before it turns on, or one project. */
+private sealed interface SettingsDetail : java.io.Serializable {
+    val id: String
+
+    data class Rule(override val id: String) : SettingsDetail
+    data class Review(override val id: String) : SettingsDetail
+    data class Project(override val id: String) : SettingsDetail
+}
 
 /**
  * Settings, the iPhone's `PhoneSettingsSheet` with what this phone does: Your computer (Leave and Forget), Appearance
  * (the computer's crew grouping, theme, text size, language), Integrations (Google's sign-in on the computer), Devices
- * while the computer offers Secrets approvals, Notifications, and General: the version, the computer's own update and
- * the privacy policy. A page opens over the list and back, Escape or its Back returns to it.
+ * (This phone, what it may do, and Secrets approvals while the computer offers them), the computer's own Projects,
+ * Intelligence, Runbooks, Usage and Automation pages in its own words (`SettingsPages.kt`), Notifications, and General:
+ * the version, the computer's own update and the privacy policy. A page opens over the list and back, Escape or its Back returns to it.
  */
 @Composable
 fun SettingsSheet(
     home: PhoneHome, session: PhoneSession, appearance: PhoneAppearance?, google: PhoneGoogle?, frosted: Boolean,
     /**
-     * The desktop's section a panel opened Settings at: "appearance", "integrations" or "devices" opens that page while
-     * its row shows; otherwise the list.
+     * Where a panel opened Settings: Appearance, Integrations or Devices opens while its row shows, one of the computer's
+     * own pages once it is read, with the rule or project its item names; otherwise the list.
      */
-    opening: String? = null,
+    opening: PhoneSettingsPlace? = null,
     onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -102,23 +151,132 @@ fun SettingsSheet(
     var page by rememberSaveable {
         mutableStateOf(
             when {
-                opening == "appearance" && appearance != null -> SettingsPage.Appearance
-                opening == "integrations" && googleState?.read == true -> SettingsPage.Integrations
-                opening == "devices" && approves -> SettingsPage.Devices
-                else -> SettingsPage.List
+                opening?.section == PhoneSettingsPlace.Section.Appearance && appearance != null -> SettingsPage.Appearance
+                opening?.section == PhoneSettingsPlace.Section.Integrations && googleState?.read == true -> SettingsPage.Integrations
+                opening?.section == PhoneSettingsPlace.Section.Devices -> SettingsPage.Devices
+                else -> SettingsPage.entries.firstOrNull { it.section != null && it.section.name == opening?.section?.name } ?: SettingsPage.List
             },
         )
     }
-    val back = { page = SettingsPage.List }
+    val context = LocalContext.current
+    // The window's strings name the language the person picked; a window made again after they pick another words the
+    // next page in it.
+    remember(context) { SettingsScript.shared(context) }
+    val settings = remember(session) { home.settings(session) }
+    var path by rememberSaveable { mutableStateOf(listOf<SettingsDetail>()) }
+    val detail = path.lastOrNull()
+    val settingsRead = settings?.read?.collectAsState()?.value == true
+    val pages = SettingsPages(
+        settings?.projects?.collectAsState()?.value, settings?.intelligence?.collectAsState()?.value,
+        settings?.runbooks?.collectAsState()?.value, settings?.usage?.collectAsState()?.value,
+        settings?.automation?.collectAsState()?.value,
+    )
+    val rule = settings?.rule?.collectAsState()?.value
+    val changesOff by session.changesOff.collectAsState()
+    val settingsRevision by session.settingsRevision.collectAsState()
+    val board by session.taskBoard.collectAsState()
+    fun shown(of: SettingsPage) = settingsRead && pages.of(of) != null
+    val back = {
+        settings?.clearProblem()
+        if (path.isNotEmpty()) path = path.dropLast(1) else page = SettingsPage.List
+        if (path.none { it !is SettingsDetail.Project }) settings?.closeRule()
+    }
+    val scope = rememberCoroutineScope()
+    fun openPage(to: SettingsPage) { settings?.clearProblem(); path = emptyList(); settings?.closeRule(); page = to }
+    fun open(to: SettingsDetail, over: Boolean = false) {
+        settings?.clearProblem()
+        if (to is SettingsDetail.Project || over) { path = if (over) path + to else listOf(to); return }
+        // A rule's page opens once its reading is drawn: the sheet takes the height of what it shows, and an empty page
+        // for a moment would leave it sitting low once the page fills in.
+        val from = page
+        scope.launch {
+            val shown = settings ?: return@launch
+            shown.openRule(to.id)
+            if (page == from && path.isEmpty() && shown.rule.value?.id == to.id) path = listOf(to)
+        }
+    }
+    // Turning a draft on drops its review from the reading, which leaves the review page's own scope, so the sheet's scope waits for the answer.
+    fun turnOn(id: String) {
+        scope.launch { if (settings?.turnOn() == true && path.lastOrNull() == SettingsDetail.Review(id)) back() }
+    }
+    // A panel's item opens its rule's or project's page over the section it opened, once, not again in a window made anew,
+    // and only after reading that section afresh: a rule's page builds from the rules Automation's reading saved, and a
+    // reading kept from an earlier open may predate the rule the panel shows.
+    var itemOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val section = page.section
+        if (itemOpened || section == null || opening?.detail == null) return@LaunchedEffect
+        settings?.refresh(section)
+        itemOpened = true
+        // A person who left the section while it read has gone elsewhere on purpose.
+        if (page.section != section || path.isNotEmpty()) return@LaunchedEffect
+        when (val item = opening.detail) {
+            is PhoneSettingsPlace.Detail.Rule -> open(SettingsDetail.Rule(item.id))
+            is PhoneSettingsPlace.Detail.Project -> open(SettingsDetail.Project(item.id))
+            null -> {}
+        }
+    }
     // Integrations shows once the computer answered its connections; one that cannot hides it.
     LaunchedEffect(google, reach) { if (reach == PhoneReach.InReach) google?.refresh() }
     // A page the computer stopped answering leaves for the list.
     LaunchedEffect(googleState?.read) { if (page == SettingsPage.Integrations && googleState?.read != true) page = SettingsPage.List }
+    LaunchedEffect(page, settingsRead, pages) {
+        if (page.section != null && settingsRead && pages.of(page) == null) { path = emptyList(); settings?.closeRule(); page = SettingsPage.List }
+    }
+    // A project the Projects reading does not hold, one removed on the computer or a panel's item naming another, shows
+    // Projects' list, as the iPhone's does.
+    val projectGone = (detail as? SettingsDetail.Project)?.let { open -> pages.projects?.projects?.none { it.id == open.id } } == true
+    LaunchedEffect(projectGone) { if (projectGone) path = emptyList() }
+    // Reads what the open page shows: at once as it opens, once after a burst of changes settles, and again as often
+    // as the computer's own page does; the list reads every page for its one-line summaries. It reads again as the
+    // computer comes into reach and on what the computer says changed, and Usage on new work too; out of reach each
+    // page keeps its last reading.
+    val followed = remember { mutableStateOf<Pair<SettingsPage, SettingsDetail?>?>(null) }
+    LaunchedEffect(settings, page, detail, reach, settingsRevision, if (page == SettingsPage.Usage) board?.seq else null) {
+        if (settings == null || reach != PhoneReach.InReach) return@LaunchedEffect
+        val place = page to detail
+        if (followed.value == place) delay(400)
+        followed.value = place
+        val section = page.section
+        if (page == SettingsPage.List) { settings.refresh(); return@LaunchedEffect }
+        if (section == null) return@LaunchedEffect
+        settings.refresh(section)
+        val wait = page.readsEvery ?: return@LaunchedEffect
+        while (true) {
+            delay(wait)
+            settings.refresh(section)
+        }
+    }
 
-    PhoneSheet(frosted, onClose = { if (page == SettingsPage.List) onClose() else back() }, tall = true) {
+    val firstRow = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    // Ctrl+[ presses Back and Ctrl+, opens the list from any page, as Command-[ and Command-Comma do in the iPhone's sheet.
+    // On the list the up and down arrows move among its rows, starting on the first, Your computer; the list holds no
+    // field, so no arrow a field needs is taken.
+    val keys = { event: KeyEvent, itself: Boolean ->
+        when {
+            PhoneKeyCommand.Back.matches(event) -> (page != SettingsPage.List).also { if (it) back() }
+            PhoneKeyCommand.Settings.matches(event) -> { openPage(SettingsPage.List); true }
+            page == SettingsPage.List && (event.key == Key.DirectionDown || event.key == Key.DirectionUp) && !event.isCtrlPressed &&
+                !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed -> when {
+                itself -> runCatching { firstRow.requestFocus() }.isSuccess
+                else -> focusManager.moveFocus(if (event.key == Key.DirectionDown) FocusDirection.Down else FocusDirection.Up)
+            }
+            else -> false
+        }
+    }
+    PhoneSheet(frosted, onClose = { if (page == SettingsPage.List) onClose() else back() }, tall = true, onKey = keys) {
         BackHandler(enabled = page != SettingsPage.List, onBack = back)
+        // Each page opens at its top, whatever the page it came from was scrolled to.
+        val scroll = key(page, path.size) { rememberScrollState() }
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PhoneTheme.space4)
+            // A scroll by TalkBack or another accessibility service moves only the page: through the sheet's nested
+            // scrolling, what a scroll up past the top could not use would drag the sheet down and leave it there, even
+            // off the screen.
+            Modifier.fillMaxWidth()
+                .semantics { scrollBy { _, y -> scope.launch { scroll.scrollBy(y) }; true } }
+                .verticalScroll(scroll)
+                .padding(horizontal = PhoneTheme.space4)
                 .padding(bottom = PhoneTheme.space5).testTag("settings-sheet"),
             verticalArrangement = Arrangement.spacedBy(PhoneTheme.space3),
         ) {
@@ -142,7 +300,7 @@ fun SettingsSheet(
                         SettingsRow(
                             PhoneMessages.`phoneComputerTitle`(),
                             PhoneMessages.`phoneSettingsComputerSummary`(`computer` = mac.name, `reach` = if (session.isSample) PhoneMessages.`phoneSampleReach`() else reachWords(reach, overTailscale)),
-                            PhoneIcons.computer, "settings-computer",
+                            PhoneIcons.computer, "settings-computer", focus = firstRow,
                         ) { page = SettingsPage.Computer }
                         if (appearance != null) {
                             SettingsRow(
@@ -150,6 +308,11 @@ fun SettingsSheet(
                                 PhoneMessages.`phoneSettingsThemeSummary`(`theme` = lookWords(look, ownThemes)),
                                 PhoneIcons.palette, "settings-appearance",
                             ) { page = SettingsPage.Appearance }
+                        }
+                        for (section in SettingsPage.entries.filter { it.section != null && shown(it) }) {
+                            SettingsRow(section.title, pages.of(section)?.summary.orEmpty(), null, "settings-${section.name.lowercase()}") {
+                                openPage(section)
+                            }
                         }
                         if (googleState?.read == true) {
                             SettingsRow(
@@ -161,12 +324,11 @@ fun SettingsSheet(
                                 PhoneIcons.plug, "settings-integrations",
                             ) { page = SettingsPage.Integrations }
                         }
-                        if (approves) {
-                            SettingsRow(
-                                PhoneMessages.`phoneSettingsDevices`(), PhoneMessages.`phoneSettingsSecretsApprovals`(),
-                                PhoneIcons.phone, "settings-devices",
-                            ) { page = SettingsPage.Devices }
-                        }
+                        // Devices is always listed, as on the iPhone: its page says what this phone may do.
+                        SettingsRow(
+                            PhoneMessages.`phoneSettingsDevices`(), PhoneMessages.`phoneSettingsThisPhone`(),
+                            PhoneIcons.phone, "settings-devices",
+                        ) { page = SettingsPage.Devices }
                     }
                     val pushes = home.pushes
                     if (pushes != null && !session.isSample) Group { CardAlertsSettings(pushes, session) }
@@ -200,11 +362,17 @@ fun SettingsSheet(
                 SettingsPage.Devices -> {
                     Heading(PhoneMessages.`phoneSettingsDevices`())
                     Text(PhoneMessages.`phoneSettingsThisPhone`(), style = PhoneFonts.headline, color = palette.text)
-                    if (secrets != null) ApprovalsSection(session, secrets)
+                    val changesOff by session.changesOff.collectAsState()
+                    Text(session.capability(changesOff), style = PhoneFonts.callout, color = palette.secondary, modifier = Modifier.testTag("this-phone-capability"))
+                    Text(PhoneMessages.`phoneSettingsConversationStays`(), style = PhoneFonts.callout, color = palette.secondary)
+                    if (secrets != null && approves) ApprovalsSection(session, secrets)
                 }
                 SettingsPage.Appearance -> if (appearance != null) {
                     Heading(PhoneMessages.`phoneSettingsAppearance`())
                     AppearancePage(session, appearance, mac.name)
+                }
+                else -> if (settings != null) {
+                    ComputerSettingsPage(page, detail, pages, rule, settings, changes = changesOff == null, open = { to, over -> open(to, over) }, turnOn = { turnOn(it) }, back = back)
                 }
             }
         }
@@ -255,6 +423,94 @@ private fun AppearancePage(session: PhoneSession, appearance: PhoneAppearance, c
             }
         }
     }
+    SwipeToDecide(appearance, device)
+    LocalFoldPrefs.current?.let { FoldSplit(it); StylusTop(it) }
+}
+
+/**
+ * Move the message box for a stylus, this device's own switch (docs/android.md, "The message box and the Conversation"),
+ * as the iPad's for Apple Pencil: on from the start, shown once the device has seen a stylus, and saved beside Theme,
+ * never sent to the computer. Off, the message box stays at the foot whatever the stylus does.
+ */
+@Composable
+private fun StylusTop(prefs: PhoneFoldPrefs) {
+    val palette = LocalPalette.current
+    val seen by prefs.stylusSeen.collectAsState()
+    val top by prefs.stylusTop.collectAsState()
+    if (!seen) return
+    val words = PhoneMessages.`phoneSettingsStylusTop`()
+    Spacer(Modifier.height(PhoneTheme.space2))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(words, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.weight(1f))
+        Switch(
+            checked = top,
+            onCheckedChange = prefs::stylusTop,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = palette.onAccent, checkedTrackColor = palette.accent,
+                uncheckedThumbColor = palette.secondary, uncheckedTrackColor = palette.panel, uncheckedBorderColor = palette.lineStrong,
+            ),
+            modifier = Modifier.testTag("phone-stylus-top").semantics { contentDescription = words },
+        )
+    }
+    Text(PhoneMessages.`phoneSettingsStylusTopScope`(), style = PhoneFonts.callout, color = palette.secondary)
+}
+
+/**
+ * Swipe to decide, the iPhone's switch under Appearance (docs/android.md, "Swipe to decide"): off by default and kept on
+ * this phone alone, never sent to the computer. The whole row turns it, so a tap or Enter on its words does as the switch.
+ */
+@Composable
+private fun SwipeToDecide(appearance: PhoneAppearance, device: String) {
+    val palette = LocalPalette.current
+    val on by appearance.swipeToDecide.collectAsState()
+    val words = PhoneMessages.`phoneSettingsSwipeToDecide`()
+    Spacer(Modifier.height(PhoneTheme.space2))
+    Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(value = on, role = Role.Switch, onValueChange = appearance::swipeToDecide)
+                .testTag("phone-swipe-to-decide"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(words, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.weight(1f))
+            Switch(
+                checked = on, onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = palette.onAccent, checkedTrackColor = palette.accent,
+                    uncheckedThumbColor = palette.secondary, uncheckedTrackColor = palette.panel, uncheckedBorderColor = palette.lineStrong,
+                ),
+            )
+        }
+        Text(PhoneMessages.`phoneSettingsSwipeToDecideScope`(`device` = device), style = PhoneFonts.callout, color = palette.secondary)
+    }
+}
+
+/**
+ * Split at the fold, this device's own switch (docs/android.md, "Tablets and foldables"): on from the start, shown once the
+ * device has shown a fold, and saved beside Theme, never sent to the computer. Off, the layout heeds no fold, so an open
+ * foldable lays out as a tablet does.
+ */
+@Composable
+private fun FoldSplit(prefs: PhoneFoldPrefs) {
+    val palette = LocalPalette.current
+    val seen by prefs.seen.collectAsState()
+    val split by prefs.split.collectAsState()
+    if (!seen) return
+    val words = PhoneMessages.`phoneSettingsFoldSplit`()
+    Spacer(Modifier.height(PhoneTheme.space2))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(words, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.weight(1f))
+        Switch(
+            checked = split,
+            onCheckedChange = prefs::split,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = palette.onAccent, checkedTrackColor = palette.accent,
+                uncheckedThumbColor = palette.secondary, uncheckedTrackColor = palette.panel, uncheckedBorderColor = palette.lineStrong,
+            ),
+            modifier = Modifier.testTag("phone-fold-split").semantics { contentDescription = words },
+        )
+    }
+    Text(PhoneMessages.`phoneSettingsFoldSplitScopeAndroid`(), style = PhoneFonts.callout, color = palette.secondary)
 }
 
 /**
@@ -444,10 +700,12 @@ private fun Group(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, tag: String, open: () -> Unit) {
+private fun SettingsRow(
+    title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, tag: String, focus: FocusRequester? = null, open: () -> Unit,
+) {
     val palette = LocalPalette.current
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(PhoneTheme.space3).testTag(tag),
+        Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier).clickable(role = Role.Button, onClick = open).padding(PhoneTheme.space3).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -474,3 +732,69 @@ internal fun reachWords(reach: PhoneReach, overTailscale: Boolean): String = whe
 
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0.0.0"
+
+/** The computer's five pages as last read, null for one it has not answered. */
+private data class SettingsPages(
+    val projects: PhoneProjectsPage?, val intelligence: PhoneIntelligencePage?, val runbooks: PhoneRunbooksPage?,
+    val usage: PhoneUsagePage?, val automation: PhoneAutomationPage?,
+) {
+    fun of(page: SettingsPage): Summarized? = when (page) {
+        SettingsPage.Projects -> projects?.let { Summarized(it.summary) }
+        SettingsPage.Intelligence -> intelligence?.let { Summarized(it.summary) }
+        SettingsPage.Runbooks -> runbooks?.let { Summarized(it.summary) }
+        SettingsPage.Usage -> usage?.let { Summarized(it.summary) }
+        SettingsPage.Automation -> automation?.let { Summarized(it.summary) }
+        else -> null
+    }
+
+    data class Summarized(val summary: String)
+}
+
+private val SettingsPage.title: String
+    get() = when (this) {
+        SettingsPage.Projects -> PhoneMessages.`panelSettingsProjects`()
+        SettingsPage.Intelligence -> PhoneMessages.`panelSettingsIntelligence`()
+        SettingsPage.Runbooks -> PhoneMessages.`panelSettingsRunbooks`()
+        SettingsPage.Usage -> PhoneMessages.`panelSettingsUsage`()
+        SettingsPage.Automation -> PhoneMessages.`panelSettingsAutomation`()
+        else -> ""
+    }
+
+/** One of the computer's own pages, or what opens over it, as the computer last answered it. */
+@Composable
+private fun ComputerSettingsPage(
+    page: SettingsPage, detail: SettingsDetail?, pages: SettingsPages, rule: PhoneRulePage?, settings: PhoneSettings, changes: Boolean,
+    open: (SettingsDetail, Boolean) -> Unit, turnOn: (String) -> Unit, back: () -> Unit,
+) {
+    when (detail) {
+        is SettingsDetail.Rule -> rule?.takeIf { it.id == detail.id }?.let { shown ->
+            RulePage(shown, settings, changes) { open(SettingsDetail.Review(shown.id), true) }
+        }
+        is SettingsDetail.Review -> rule?.takeIf { it.id == detail.id }?.let { shown ->
+            // The reading that answers Turn on has no review left, and the page leaves only once Turn on returns; until
+            // then it keeps the review it showed, so the sheet never shrinks to an empty page.
+            val kept = remember(detail.id) { arrayOfNulls<PhoneRulePage.Review>(1) }
+            (shown.review?.also { kept[0] = it } ?: kept[0])?.let { review ->
+                RuleReviewPage(shown, review, settings, changes, turnOn = { turnOn(shown.id) }, back = back)
+            }
+        }
+        is SettingsDetail.Project -> pages.projects?.projects?.firstOrNull { it.id == detail.id }?.let { ProjectPage(it, settings, changes) }
+        null -> {
+            Heading(page.title)
+            when (page) {
+                SettingsPage.Projects -> pages.projects?.let { ProjectsPage(it) { id -> open(SettingsDetail.Project(id), false) } }
+                SettingsPage.Intelligence -> pages.intelligence?.let { IntelligencePage(it) }
+                SettingsPage.Runbooks -> pages.runbooks?.let { RunbooksPage(it, settings, changes) }
+                SettingsPage.Usage -> pages.usage?.let { UsagePage(it, settings) }
+                SettingsPage.Automation -> pages.automation?.let { automation ->
+                    AutomationPage(
+                        automation, settings, changes,
+                        open = { id -> open(SettingsDetail.Rule(id), false) },
+                        review = { id -> open(SettingsDetail.Review(id), false) },
+                    )
+                }
+                else -> Unit
+            }
+        }
+    }
+}

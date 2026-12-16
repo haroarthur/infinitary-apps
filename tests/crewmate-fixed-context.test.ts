@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { appToolAxi, type BridgeToolSpec, type JsonSchema } from "../src/core/axi/appToolCommands";
 import {
   APP_TOOL_COMMANDS,
+  type AppToolVerbDef,
   appCommandForTool,
   CARD_AXI_COMMAND,
   CHANGE_AXI_COMMAND,
@@ -403,6 +404,24 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
     home: { command: CARD_AXI_COMMAND, verb: "emit" },
     says: "settle discard drops the worktree unmerged; confirm true only when the body already says there are unmerged commits or uncommitted edits",
   },
+  {
+    intent: "what reaches the captain",
+    rule: "a merge card declares only the captain's own part as a step",
+    home: { command: CARD_AXI_COMMAND, verb: "emit", flag: "--required-actions" },
+    says: "Declare only the captain's own part, such as a device in hand, a payment or a click only they can make, and ask for consent, not manual work, when consent is all you lack.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "browser work's sign-in rides with that task's hand-over, never a declared step",
+    home: { command: CARD_AXI_COMMAND, verb: "emit", flag: "--required-actions" },
+    says: "that task's browser asks for the sign-in it needs, so the sign-in is never declared.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "work another task does goes undeclared only when it is crew work; a shared captain step is still declared",
+    home: { command: CARD_AXI_COMMAND, verb: "emit", flag: "--required-actions" },
+    says: "For crew work an open task already does, name that task's key in your report instead of declaring it or listing it in afterMerge; a captain step another task also needs is still declared, with that step's sharedId.",
+  },
 ];
 
 describe("the crewmate's fixed context (INF-416 piece J)", () => {
@@ -429,7 +448,17 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     }
     const lineTokens = Math.ceil(block.length / 4);
     expect(lineTokens).toBeGreaterThan(0);
-    expect(lineTokens).toBeLessThan(600);
+    // A verb marked described-whole carries its tool's description under its template, which
+    // INF-13348's approved plan adds to the prompt (progress, 504 characters); the templates and
+    // command lines keep their own 720. INF-13677's approved plan, part
+    // `commands-words-less-output`, makes each placeholder its field's short rule, about 110
+    // tokens across all templates, and the captain raised the cap from 600 to keep it, since its
+    // screening round measured lower output and cost with the longer templates.
+    const described = APP_TOOL_COMMANDS.flatMap((def) =>
+      (def.verbs as readonly AppToolVerbDef[]).filter((verb) => verb.describedWhole),
+    ).map((verb) => CREWMATE_TOOLS.find((tool) => tool.name === verb.tool)?.description ?? "");
+    const describedTokens = Math.ceil(described.join("\n    ").length / 4);
+    expect(lineTokens).toBeLessThan(720 + describedTokens);
 
     const rows = RUNTIMES.flatMap((runtime) =>
       KINDS.map((kind) => {

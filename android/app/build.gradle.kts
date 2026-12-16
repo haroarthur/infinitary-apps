@@ -85,6 +85,10 @@ android {
             it.systemProperty("infinitary.catalog", rootDir.resolve("../src/shared/i18n/messages").absolutePath)
             // The screen tests' stand-in computer holds the iPhone kit's own Home fixture, as the kit's tests do.
             it.systemProperty("infinitary.iosFixtures", rootDir.resolve("../ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures").absolutePath)
+            // The launcher icon's test holds it to the iPhone's, the app icon drawn flat.
+            val appIcon = rootDir.resolve("../ios/Infinitary/InfinitaryApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+            it.inputs.file(appIcon)
+            it.systemProperty("infinitary.appIcon", appIcon.absolutePath)
         }
     }
 }
@@ -92,7 +96,8 @@ android {
 // The emulator journeys' connectedDebugAndroidTest reads more than the build and JVM tests fetch: the instrumented test
 // APK's libraries, and the test platform AGP runs it with, a configuration AGP adds only while it configures that task.
 // This task takes every file that one reads, so it builds and downloads all of them with no device; android.yml runs it
-// on main, whose Gradle cache every emulator job restores (docs/testing.md, "The Android check on request").
+// on main, whose Gradle cache every emulator job restores, and scripts/android-journeys.ts runs it once before a job's
+// classes, which then run offline (docs/testing.md, "The Android check on request").
 tasks.register("fetchJourneyInputs") {
     description = "Builds and downloads every file connectedDebugAndroidTest reads, with no device."
     val journeyInputs = tasks.named("connectedDebugAndroidTest").get().inputs.files
@@ -143,6 +148,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.webkit)
+    implementation(libs.javascriptengine)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
@@ -152,6 +158,8 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.blur)
     implementation(libs.biometric)
+    implementation(libs.glance.appwidget)
+    implementation(libs.window)
     // Installs the Baseline Profile on phones whose store did not, so the scene and Home start compiled.
     implementation(libs.profileinstaller)
     implementation(platform(libs.firebase.bom))
@@ -166,6 +174,7 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.glance.appwidget.testing)
     // The empty activity Robolectric draws a picture's composable in.
     debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)

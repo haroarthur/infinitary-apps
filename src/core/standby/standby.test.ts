@@ -65,7 +65,11 @@ import { TAKE_OVER_WORDS } from "./words";
  */
 const watching = vi.hoisted(() => ({ silent: null as string | null }));
 
-/** While `seen` is set, it hears each path the walk over the record measures. */
+/**
+ * While `seen` is set, it hears each path the main thread measures. The
+ * record's thread (`LookThread`) loads its own `node:fs`, which this mock
+ * never reaches, so a walk there is never heard.
+ */
 const measuring = vi.hoisted(() => ({ seen: null as ((path: string) => void) | null }));
 
 vi.mock("node:fs", async (load) => {
@@ -154,7 +158,7 @@ function stream(
   computers: Computer[],
   takeOver?: Pick<
     StandbyStreamHost,
-    "speaksTakeOver" | "homeFacts" | "nameOf" | "addressesChanged" | "walkSliceMs"
+    "speaksTakeOver" | "homeFacts" | "nameOf" | "addressesChanged" | "walkSliceMs" | "step"
   >,
 ) {
   const listeners = new Set<(deviceId: string) => void>();
@@ -658,13 +662,14 @@ function ordersOf(there: Computer, channel: string): Record<string, unknown>[] {
  * INF-7300: starting to keep a copy, at every start of a home that names
  * one, and a full copy's size before one was measured, listed the whole
  * record in one turn. The same walk held a home for 32 s on a large record,
- * and a computer that runs work drops a home that misses a 10 s ping
- * (docs/devices.md, "One numbered stream").
+ * and a computer that runs work drops a home that misses a 10 s ping. The
+ * listing, each look and that size read now walk the record on its own
+ * thread, never the main thread (docs/devices.md, "One numbered stream").
  */
 describe("listing the record without holding the home", () => {
   const FILES = 200;
 
-  /** `FILES` small files of one task, and their folder: at a slice of 0 ms a walk takes a turn for each. */
+  /** `FILES` small files of one task, and their folder. */
   function manyFiles(at: Home): string {
     const dir = join(at.userData, "crewmates", "t1", "many");
     mkdirSync(dir, { recursive: true });
@@ -673,55 +678,63 @@ describe("listing the record without holding the home", () => {
     return dir;
   }
 
-  /** How many of the files in `dir` the walk measured before the process's next turn. */
-  function measuredBeforeNextTurn(dir: string): () => number | undefined {
-    let measured = 0;
+  /** Every path in `dir` the main thread measures from now on. */
+  function measuredHere(dir: string): string[] {
+    const measured: string[] = [];
     measuring.seen = (path) => {
-      if (path.startsWith(dir)) measured += 1;
+      if (path.startsWith(dir)) measured.push(path);
     };
-    let before: number | undefined;
-    setImmediate(() => {
-      before = measured;
-    });
-    return () => before;
+    return measured;
   }
 
-  it("starting to keep a copy gives the turn back while it lists the record", async () => {
+  it("starting to keep a copy lists the record, and looks it over, with the main thread measuring none of its files", async () => {
     const at = home();
     const dir = manyFiles(at);
     const one = computer("one");
-    const { s, state } = stream(at, [one], { walkSliceMs: 0 });
+    // Away while the record is listed: a full copy measures the record's
+    // files on the main thread, so one under way would be counted too.
+    one.reach = false;
+    // A watch that names a file has the main thread measure it.
+    unwatched();
+    const { s, state, reach } = stream(at, [one]);
     s.start();
-    const measured = measuredBeforeNextTurn(dir);
+    const measured = measuredHere(dir);
     s.name("one", true);
+    // A look starts only once the first listing has ended.
+    await s.rescan();
+    expect(measured).toEqual([]);
+    reach(one, true);
     await until(() => state("one")?.state === "in-sync", "in sync");
-    expect(measured()).toBeLessThan(FILES);
     expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
   });
 
-  it("a home that starts with a copy named gives the turn back while it lists the record", async () => {
+  it("a home that starts with a copy named lists the record, and looks it over, with the main thread measuring none of its files", async () => {
     const at = home();
     const dir = manyFiles(at);
     const one = computer("one");
+    unwatched();
     const first = stream(at, [one]);
     first.s.start();
     first.s.name("one", true);
     await until(() => first.state("one")?.state === "in-sync", "in sync");
     await first.stop();
-    const again = stream(at, [one], { walkSliceMs: 0 });
-    const measured = measuredBeforeNextTurn(dir);
+    one.reach = false;
+    const again = stream(at, [one]);
+    const measured = measuredHere(dir);
     again.s.start();
+    await again.s.rescan();
+    expect(measured).toEqual([]);
+    again.reach(one, true);
     await until(() => again.state("one")?.state === "in-sync", "in sync again");
-    expect(measured()).toBeLessThan(FILES);
   });
 
-  it("a full copy's size, before one was measured, is read without holding the home", async () => {
+  it("a full copy's size, before one was measured, is read with the main thread measuring none of the record's files", async () => {
     const at = home();
     const dir = manyFiles(at);
-    const { s } = stream(at, [], { walkSliceMs: 0 });
-    const measured = measuredBeforeNextTurn(dir);
+    const { s } = stream(at, []);
+    const measured = measuredHere(dir);
     const bytes = await s.fullCopyBytes();
-    expect(measured()).toBeLessThan(FILES);
+    expect(measured).toEqual([]);
     measuring.seen = null;
     expect(bytes).toBe(
       listRecord(at.userData, null, { kinds: false }).reduce((sum, entry) => sum + entry.size, 0),
@@ -749,6 +762,49 @@ describe("listing the record without holding the home", () => {
     await until(() => state("one")?.state === "in-sync", "in sync after the change");
     expect(one.asks.filter((ask) => ask === STANDBY_APPLY_ORDER)).toHaveLength(1);
     expect(recordDigest(copyOf(one))).toEqual(recordDigest(at.userData));
+  });
+});
+
+// INF-13481's approved plan: "Keep the 60 s rhythm, starting the next look
+// only after the last one ends". A look over a large record took longer
+// than the minute between looks, so looks ran back to back.
+describe("the minute between looks over the record", () => {
+  it("starts the next look a minute after the last one ended, never while one runs", async () => {
+    const MINUTE = 60_000;
+    const at = home();
+    const one = computer("one");
+    // Away, so nothing asks it: only the stream's timer runs.
+    one.reach = false;
+    let looks = 0;
+    let endLook = () => {};
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { s } = stream(at, [one], {
+        step: <T>(name: string, run: () => T): T => {
+          if (name !== "standby-rescan") return run();
+          looks += 1;
+          return new Promise<void>((resolve) => {
+            endLook = resolve;
+          }) as T;
+        },
+      });
+      s.start();
+      s.name("one", true);
+      await vi.advanceTimersByTimeAsync(MINUTE - 1);
+      expect(looks).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(looks).toBe(1);
+      // A look that runs three minutes holds the next one back.
+      await vi.advanceTimersByTimeAsync(3 * MINUTE);
+      expect(looks).toBe(1);
+      endLook();
+      await vi.advanceTimersByTimeAsync(MINUTE - 1);
+      expect(looks).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(looks).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
