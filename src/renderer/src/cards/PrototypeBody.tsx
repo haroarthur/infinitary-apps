@@ -82,6 +82,7 @@ import {
   INSET_SPACER,
 } from "./prototypeSrcdoc";
 import { type RevealBody, revealInCard, useRevisionNavigation } from "./RevisionNavigation";
+import { followSelectionDrag } from "./selectionDrag";
 import { type TaskLinks, taskKeyGesture, useTaskLinks } from "./taskLinks";
 
 const MIN_BODY_HEIGHT = 48;
@@ -624,6 +625,7 @@ function cardFrameSpec(
         : Promise.reject(new Error("This card is not the one on screen.")),
     onInteraction: interaction,
     onLiveChange: interaction,
+    onSelecting: (on) => followSelectionDrag(on ? frameRef.current : null, controller),
     addresses: true,
     onResize: (reported) => setHeight(cardBodyHeight(reported, props.floor)),
     // A drawing counts at the frame's own width, once the frame is back at
