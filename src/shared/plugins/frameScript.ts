@@ -896,6 +896,9 @@ ${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: 
     drag.range = range.cloneRange();
     drag.backward = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
   }, true);
+  document.addEventListener("pointermove", function (event) {
+    if (event.isTrusted && event.pointerType === "mouse" && event.buttons === 1) post({ type: "selecting", on: true });
+  }, true);
   document.addEventListener("pointerup", function (event) {
     if (event.isTrusted && event.pointerType === "mouse") post({ type: "selecting", on: false });
   }, true);
@@ -1259,4 +1262,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-aATH2Jw2H9PoHyWGjfT/oNWgo0vo+8/c4IAnSBWedV4=";
+export const FRAME_BRIDGE_SHA256 = "sha256-btu0xUIFlToB5FR6DjgSx830tzo2u0akxXuWtxex1do=";
