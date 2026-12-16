@@ -726,6 +726,8 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
       pressMoved();
     } else if (data.type === "activate") {
       activate();
+    } else if (data.type === "extend-selection") {
+      extendSelection(data.x, data.y);
     } else if (data.type === "markup") {
       // A new revision ends visual mode, since the words it moved through are gone.
       visualEnd(false, true);
@@ -843,6 +845,15 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
 ${FRAME_PICTURE_SCRIPT}
 ${FRAME_COMPARE_SCRIPT}${FRAME_PRESS_SCRIPT}
 ${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: null };
+  // The pointer is held past the card's visible part, where the frame hears nothing, so the host
+  // scrolls the card and says where the pointer is now.
+  function extendSelection(x, y) {
+    var selection = getSelection();
+    if (!pressed.mouse || !selection.rangeCount || !isFinite(x) || !isFinite(y)) return;
+    var caret = document.caretPositionFromPoint(
+      Math.min(Math.max(0, x), innerWidth - 1), Math.min(Math.max(0, y), innerHeight - 1));
+    if (caret) selection.extend(caret.offsetNode, caret.offset);
+  }
   function selectionEnds(selection) {
     return [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset];
   }
@@ -857,6 +868,7 @@ ${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: 
     var mouse = event.pointerType === "mouse";
     var drawing = mouse && event.isTrusted && event.button === 0 && caps.pictures && !event.target.closest?.(DRAWING_CONTROL)
       ? outermostDrawing(event.target) : null;
+    if (mouse && event.isTrusted && event.button === 0) post({ type: "selecting", on: true });
     pressed = {
       ends: selectionEnds(getSelection()), x: event.clientX, y: event.clientY, mouse: mouse,
       drag: isDiagram(drawing)
@@ -883,6 +895,9 @@ ${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: 
     }
     drag.range = range.cloneRange();
     drag.backward = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+  }, true);
+  document.addEventListener("pointerup", function (event) {
+    if (event.isTrusted && event.pointerType === "mouse") post({ type: "selecting", on: false });
   }, true);
   document.addEventListener("pointercancel", function (event) {
     if (event.isTrusted && pressed.drag?.pointer === event.pointerId) pressed.drag = null;
@@ -1244,4 +1259,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-hF6U40Hz8mN/ARtl2hc3bKNQtlqghw2Qi/EyFvTQqyg=";
+export const FRAME_BRIDGE_SHA256 = "sha256-aATH2Jw2H9PoHyWGjfT/oNWgo0vo+8/c4IAnSBWedV4=";
