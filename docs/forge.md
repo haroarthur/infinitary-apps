@@ -11,7 +11,7 @@ This is the one home of what the seam is in the code.
 
 | Call | GitHub | GitLab | Bitbucket | Plain Git host | Kept on this Mac |
 |---|---|---|---|---|---|
-| `changeFor(branch)` | the open pull request for the branch and its selected source project | the open merge request from the project's own branch or its selected contribution fork | the open pull request from the project's own branch or the person's selected contribution fork | the branch, if it has been sent up | never one |
+| `changeFor(branch, which?)` | the open pull request for the branch and its selected source project, onto the base or with the number `which` names ("One branch onto several bases") | the open merge request from the project's own branch or its selected contribution fork, named the same way | the open pull request from the project's own branch or the person's selected contribution fork, named the same way | the branch, if it has been sent up; it has one change for a branch and ignores `which` | never one |
 | `checks(change)` | every page of the check runs (a cancelled run superseded by a later run of its workflow set aside) and commit statuses on the head; a suite past the ten pages read keeps a pending item, so it never reads green | the pipelines for the head and each one's jobs ("GitLab merge requests" below) | the build statuses on the head, up to five pages ("Bitbucket pull requests" below) | none: green with zero checks | none |
 | `holdsCommit(sha)` | whether the Git database holds that exact full commit id (`git/commits`), since the commit reads `checks` uses resolve a longer id by its first 40 characters; a 404 counts only once the repository reads | whether `repository/commits` answers that exact full id, once the project reads | whether the commit read answers that exact full id, once the repository reads | absent | absent |
 | `branchesAt(sha)` | the branches whose head is that version (`branches-where-head`), where a pushed or dispatched run can still start | the branches `repository/commits/:sha/refs` says hold it whose own head it is; a full page is unknown | absent | absent | absent |
@@ -73,11 +73,32 @@ The start, the brief and the crew prompt's rebase and no-push sentences, the pul
 The review's changed files, counted lines and change reading, the pre-change effect check and whether a named commit is on the main line measure from it through `WorkspaceService.taskReviewBase` and the task's id.
 The brief names the task's own pull request only where its delivery opens one where the project lives.
 Every change's commit range runs from its merge base with the branch it goes onto, an explicit or stacked `open_change` base included.
+That base is the tip `ls-remote` reads from the approved address; the tracking ref is fetched only when it differs, and a fetch git refuses because another fetch of the same repository moved that ref meanwhile (a crewmate's own in its linked worktree, which shares `refs/remotes/origin/*`) still counts when the ref now holds that tip (`ChangeContext.defaultRangeBase`).
 An `open_change` or `show_merge_card` that names no base, for a branch whose pull request is already open, measures from that pull request's own base, as its merge does (`ChangePublication.openRequestBase`).
-The host finds that pull request by the branch alone and answers one when several are open from it, so while the pull request the task names for the branch (its current change or its published story's) is another one still open, the call stops and writes nothing.
+The host is asked for the pull request the task names for the branch (its current change or its published story's), so when it answers another while that one is still open, the call stops and writes nothing.
 A change going into a branch other than the project's working branch opens its own pull request onto it and merges alone at the captain's click, on a batched project too; a batch never carries it.
 `github_write` refuses moving or deleting the branch an open task of that project goes into, as it refuses the working branch.
 The task's details, the merge card's fact strip and the phone's task page name the branch while it is not the project's own.
+
+## One branch onto several bases
+
+A host keeps at most one open pull request for each pair of head branch and base, so one branch can have several open at once.
+A lookup says which one it means (`WhichChange`, `src/core/forge/forge.ts`):
+
+- **`base`** answers only the open one onto that base, or none.
+  GitHub, GitLab and Bitbucket Cloud are asked for the pair (`base`, `target_branch`, `destination.branch.name`); Bitbucket Data Center's list takes no base, so the pair is found in what it answered.
+- **`number`** answers that one while it is open, else the host's first from the branch, so its reader compares the number it got.
+- With neither, the host's first from the branch.
+
+`open_change` with a `base` looks for that pair alone: with none open it opens a new pull request, and the branch's other ones keep their title, description, base and story.
+With no `base` it is for the pull request the task already names on the branch.
+Every later reader of a known change - checks, readiness, the merge and its story, a batch's line - asks by its number (`ChangeContext.openRequest`), because a host can move a pull request onto another base after it opens.
+
+Each open pull request keeps a saved story of its own (`docs/task-record.md`, "A task's change"), and `offerStory` (`src/core/orchestrator/storyOffer.ts`) picks whose a publication writes.
+A story whose own pull request was onto the named base and has closed still answers for that base, so the call says it is no longer open rather than opening another.
+The pull request opened or read last is the task's current one; its merge leaves the others open, and discarding the work closes every one its stories name.
+
+Evidence: `src/core/forge/changeLookup.bounded.test.ts` (each host's own adapter over every list of up to three open requests), `src/core/orchestrator/branchOntoBases.bounded.test.ts` (every three-step order of offers onto two bases and none) and `branchOntoBases.test.ts`.
 
 ## A rebuild on a new branch
 
@@ -494,7 +515,7 @@ A project's clone address is the server's own HTTPS clone link with the account'
 
 `DataCenterForge` (`providers/bitbucket/dataCenterForge.ts`) reaches the repository at `/rest/api/latest/projects/<KEY>/repos/<slug>`:
 
-- **Its ordinary change** is a pull request from the project's own branch onto the default branch (`POST /pull-requests` with `fromRef` and `toRef`, as a draft when asked), named `#N`; its head is the full commit id the server names (`fromRef.latestCommit`), and `changeFor` lists the branch's open outgoing pull requests (`at`, `direction=OUTGOING`).
+- **Its ordinary change** is a pull request from the project's own branch onto the default branch (`POST /pull-requests` with `fromRef` and `toRef`, as a draft when asked), named `#N`; its head is the full commit id the server names (`fromRef.latestCommit`), and `changeFor` lists the branch's open outgoing pull requests (`at`, `direction=OUTGOING`) and finds the named base or number among them.
 - **Its story** is the saved story's Markdown with every picture on the merge card (`media: "card-only"`); a description is replaced at the version read (`PUT` with `version`), keeping the reviewers, and the server refuses an older version.
 - **Its checks** are the build statuses on the head (`GET /rest/build-status/latest/commits/<id>`), the newest per key; a cancelled build reads cancelled.
 - **Its readiness** is the server's own merge check (`GET .../pull-requests/<N>/merge`): a draft, a conflict, any veto such as a missing approval or build, or not known yet.
@@ -800,6 +821,7 @@ Outside-project and account writes retain the same consent boundary.
 
 ### A write that asks
 
+Whether a write is kept, and whether a named yes passes it, is the one check's answer (`primitives/cards-and-consent.md`, "What a yes covers").
 FI3-1571 piece 4, the captain's answers: the crewmate asks, and the app adds the exact call and the button; a task that only answers asks for every write it makes but a run start or rerun on its own project (INF-729 way D), and so does a side-effect task, whose reply or close on an outside item is the captain's to send (`docs/task-graph.md`, "A side-effect task"); GitLab follows the same rule.
 `github_write` keeps, instead of sending, a write outside the task's own project, any other write of a task that only answers - cancelling a run included - and any write through the github.com sign-in.
 The merge guard runs first: a merge or default-branch move on the task's own project is refused with its pointer to the merge card, asked or not, and so is deleting a GitLab project or a GraphQL call.
@@ -972,7 +994,7 @@ A check in another workflow or event still counts, and so does the latest run's 
 So a newer request at the version replaces every check it shares a name with: a retry there asks for the same selection again, or reruns the failed job, never a narrower one.
 While that later run has not created the check, it reads pending; the reading does not invent a successful check.
 Once every later run finished without a check of its name, the earlier check counts as it reads, with one exception: a cancelled job that never started holds nothing once one of those later runs passed (INF-12323).
-GitHub names a matrix job it cancels before its list expands by its unexpanded template, such as `${{ (inputs.trigger || 'Manual request') }} · Android journeys (emulator; job ${{ matrix.number }}/${{ needs.request.outputs.count }})`, which no later run makes, so a workflow whose concurrency group cancels duplicate requests would otherwise hold a version every later request passed.
+GitHub names a matrix job it cancels before its list expands by its unexpanded template, such as `${{ (inputs.trigger || 'Manual request') }} · Android journeys (emulator; job ${{ matrix.number }}/${{ needs.request.outputs.count }})`, which no later run makes, so a workflow that cancels duplicate requests would otherwise hold a version every later request passed.
 The reading asks GitHub for that run's jobs only then, and counts a job as never started when it has no runner and no steps; a list it cannot read whole leaves the check counting.
 GitHub reads a job stopped at its `timeout-minutes` as cancelled, so a cancelled job that started, like a failed, timed-out or action-required check, still needs a later check of its name, and only a later run that passed sets a never-started job aside.
 The reading identifies incomplete lists rather than inventing a check for a physical read limit.
@@ -1751,6 +1773,13 @@ A version already told to bring it up to date with the default branch (`mainTold
 
 Evidence: `src/core/orchestrator/ownBatches.test.ts` ("an approval that ends while its change waits": a stop in a batch, a pass finding a revoked approval in line, no notice for a change with no place or a guidance hold, two approvals ending at one version, an outside pull request, and a stop of a left-out change whose rebuilt version was approved but not yet in line, followed by the merge of the change ahead after its batch lost a member), `mergeReviews.outside.test.ts` (the removal of a left-out outside pull request, an approval for another pull request, source or project at the same version, and a left-out record an older build saved without its pull request), `batches.test.ts` ("an approval withdrawn": a removal whose place no longer answers, and a left-out outside pull request keeping its number and source), `firstmateAgent.actions.test.ts` (the first mate's stop answer) and `wakes.words.batches.test.ts` (both wakes' words).
 
+### A direction approval asked again
+
+When the answer an approval the app took under a direction rests on no longer matches the merge question's current reading at its version, as after a direction is added, revised or retired, the batch neither carries the change nor leaves it out: it reads the change as still checking, and starts that approval's kept merge once for that answer, which asks the question again ([delivery rigor](delivery-rigor.md), "Changing policy on open work").
+An approval that stands on the new answer carries the change again at the same version, and one that ends takes it out of the line as above, its ended words naming what changed (`covers` in `src/core/orchestrator/ownBatches.ts`).
+
+Evidence: `src/core/orchestrator/mergeDirections.rebuild.test.ts` ("keeps a direction-approved change in its batch while its question is asked again, starting that run once").
+
 ### A held batch
 
 A batch holds when one of its checks fails, when the project allows no merge that keeps its commits, or when the host refuses the merge (`BatchHold`, reasons `checks` and `merge-way`).
@@ -2513,7 +2542,9 @@ Hosted files can outlive a failed or abandoned opening, and local cleanup never 
 New stories print no publication-time checks status; the host's live checks strip remains authoritative.
 If checked facts change after publication, the author updates them and verification in a new story revision and deliberately republishes it before offering completion.
 A push alone is not such a change: when a pull request moves past its published story, the host republishes that story at the pushed version itself (INF-2509, the captain's answer 5 on INF-1868: "The host republishes the declared story at the new head itself and refuses nothing; the merge still carries the story you saw").
-The republication is a new revision with the same words, the same confirmed attachments and the content hash the merge card binds; it records the revision its author published as `refreshOf`, and After media without an applicability declaration gets one saying it was captured on an earlier version.
+The republication is a new revision with the same words, the same confirmed attachments and the content hash the merge card binds; it records the revision its author published as `refreshOf`, and the story gets one applicability declaration, `afterApplicability`, saying once for every After picture without its own that it was captured on an earlier version.
+An earlier move's declaration stays, and an author's revision cannot carry one.
+The story's size limit leaves that declaration out, so an approved story that fitted is never refused for the app's own words, however many pictures it has.
 A merge card names the author's revision or the republished one; the card offers, and the merge click checks, the republished one (`ChangePresentations.atPushedVersion`).
 The author vouches for the story at the code they committed, so the merge card first needs the committed code to be the pushed version; the refusal says to push and show the card again.
 A merge reads the pushed branch alone and republishes a story a push left behind before it sends (`republishMoved`), except where a kept approval covers another version.

@@ -6,6 +6,7 @@ import type { HostReplyEmote } from "@shared/emotes";
 import { cardWordsMark, saidMark } from "@shared/i18n/said";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { loadImages } from "../attachments";
+import { seatTool, seatWords } from "../axi/appToolWords";
 import type { CoreDispatch } from "../dispatcher";
 import {
   KNOWLEDGE_TOOL,
@@ -27,6 +28,7 @@ import { createLocateProjectTool } from "../pi/locateTool";
 import { createOpenWorkTool } from "../pi/openWorkTool";
 import { createPersonalizeTool } from "../pi/personalizeTool";
 import { createInstallPluginTool } from "../pi/pluginTools";
+import { createProjectReadTools, projectFolders } from "../pi/projectReadTools";
 import { createScheduleTools } from "../pi/scheduleTools";
 import { createSecretTools } from "../pi/secretTools";
 import {
@@ -104,10 +106,15 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
 // scripted calls from this list (`tests/helpers/scriptedCalls.ts`).
+/**
+ * `commands`: the seat serves its tools as commands, and only then holds
+ * the reads of a project's folder (`projectReadTools.ts`).
+ */
 export function buildFirstmateTools(
   host: FirstmateToolHost,
   answerWhole: number | undefined,
   writingModel: () => WritingModel | undefined,
+  commands = false,
 ) {
   const supervisor = host.options.supervisor;
   // Knowledge (docs/knowledge.md) runs in every build.
@@ -683,7 +690,7 @@ export function buildFirstmateTools(
                 : undefined;
               if (extra.project && (!project || project.archivedAt !== null)) {
                 throw new Error(
-                  `No project "${extra.project}"; use a project key from the backlog or tasks with projects.`,
+                  `No project "${extra.project}"; use a project key from the backlog or ${seatTool("tasks")} with projects.`,
                 );
               }
               const record = scheduler.create(
@@ -1029,6 +1036,7 @@ export function buildFirstmateTools(
           },
         )
       : []),
+    ...(commands ? createProjectReadTools(projectFolders(host.options.repos)) : []),
   ];
   // The one retry only shows an answer, and nothing more is done for a
   // message the captain took back: every work-changing tool answers with a
@@ -1046,7 +1054,8 @@ export function buildFirstmateTools(
       ...attributed,
       run: (params: Parameters<typeof tool.run>[0], signal?: AbortSignal) => {
         if (!ANSWER_ONLY_REFUSED_TOOLS.has(tool.name)) return attributed.run(params, signal);
-        if (host.delivery.outputOnly) return Promise.resolve({ text: ANSWER_ONLY_REFUSAL });
+        if (host.delivery.outputOnly)
+          return Promise.resolve({ text: seatWords(ANSWER_ONLY_REFUSAL) });
         const takenBack = takenBackOf(host.options.tasks, creditedAsks(params, host.turn.read));
         return takenBack
           ? Promise.resolve({ text: takenBackRefusalText(takenBack) })

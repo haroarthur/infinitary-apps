@@ -9,21 +9,19 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
@@ -72,7 +70,7 @@ Consulta [Generación de imágenes](/es/subscriptions-and-quota/#image-generatio
 
 Un tripulante trabaja en una copia de trabajo de tu proyecto en tu computadora.
 Cuando una tarea se ofrece como solicitud de incorporación de cambios, su rama se inserta donde se aloja tu proyecto, como GitHub, GitLab o Bitbucket, y la solicitud de incorporación de cambios se abre ahí.
-Un proyecto que solo se guarda en esta computadora se queda en esta computadora.
+Un proyecto que solo se guarda en la computadora donde vive tu primer oficial se queda allí.
 
 Cuando un tripulante prepara una copia de trabajo o hace su tarea, puede obtener lo que tu proyecto necesita, como lo harías a mano.
 
@@ -105,14 +103,6 @@ Las condiciones de Google para una clave de pago son distintas.
 Si el modelo no puede responder, responden en su lugar tus propios modelos.
 Desactívalo o quítalo en el mismo lugar.
 
-## Una llamada con tu primer oficial {#a-call-with-your-first-mate}
-
-Una llamada va al modelo de voz en vivo que elegiste en Configuración → **Inteligencia** → **Modelos** → **Voz en vivo**: Grok Voice a xAI a través de tu suscripción de Grok, o un modelo en vivo de Gemini a Google con tu clave de Gemini.
-No sale nada hasta que empiezas una llamada, salvo una breve llamada de prueba con palabras fijas cuando eliges un modelo.
-Mientras hay una llamada en curso, tu voz, el título, las palabras y las opciones de la tarjeta que tienes delante, y las respuestas habladas de tu primer oficial van a ese modelo.
-Tus palabras y sus respuestas se guardan en tu conversación como texto; el sonido nunca se guarda en tu computadora.
-La clave de Gemini se queda en [Secretos](/es/secrets/), e Infinitary la envía solo a Google, para enumerar sus modelos en vivo y para abrir cada llamada.
-
 ## Los informes de uso de tu empresa {#your-companys-usage-reporting}
 
 Si tu archivo de ajustes de Claude Code o tu shell configura informes de uso para tu empresa, como describe la guía de Claude Code, Infinitary envía el uso de todo el trabajo hecho aquí al mismo lugar.
@@ -135,7 +125,7 @@ Configuración → **General** nombra ese lugar en **Establecido por tu organiza
 
 Una conexión de informes que agregas en Configuración → **Inteligencia** envía el uso de tu tripulación a la herramienta de supervisión o trazas que indiques, como Grafana, Datadog o Langfuse, en cuanto la guardas.
 Envía los mismos registros: tiempos, modelos, tokens y costo estimado, si el trabajo lo hizo tu primer oficial o un tripulante y el tipo de trabajo, nunca títulos de tareas ni nombres de proyectos.
-Cada registro lleva además el correo de tu inicio de sesión en Claude Code, si este computador tiene uno, para que la herramienta cuente tu trabajo por persona.
+Cada registro lleva además el correo de tu inicio de sesión en Claude Code, si la computadora donde vive tu primer oficial tiene uno, para que la herramienta cuente tu trabajo por persona.
 Tus palabras solo se envían si activas **Enviar también prompts y respuestas**: los prompts que recibe tu tripulación, sus respuestas y lo que da a sus herramientas, con las claves y contraseñas que Infinitary reconoce ocultas antes.
 La configuración de informes de una empresa nunca recibe tus palabras.
 Envía cada diez minutos, y una vez más al salir.
@@ -148,8 +138,8 @@ En un ordenador que gestiona tu organización, su administrador puede desactivar
 
 En un ordenador que gestiona tu organización, su administrador puede servir la directiva desde una dirección propia.
 Infinitary pide entonces la directiva a esa dirección al iniciarse y de nuevo con la frecuencia que fijó el administrador, cada hora salvo que eligiera otra.
-La petición lleva la versión de la app y nada sobre ti, este ordenador o tu trabajo.
-Infinitary solo aplica una directiva firmada con una clave que el administrador fijó en este ordenador, y guarda la última que aplicó para que siga vigente mientras no se pueda llegar a la dirección.
+La petición lleva la versión de la app y nada sobre ti, la computadora o tu trabajo.
+Infinitary solo aplica una directiva firmada con una clave que el administrador fijó en esa computadora, y guarda la última que aplicó para que siga vigente mientras no se pueda llegar a la dirección.
 Configuración → **General** muestra la dirección en **Establecido por tu organización**, con cuándo respondió por última vez.
 Los administradores la configuran como describe [Administrar Infinitary en tu organización](/es/manage-in-your-organization/#serve-the-policy-from-your-own-address).
 

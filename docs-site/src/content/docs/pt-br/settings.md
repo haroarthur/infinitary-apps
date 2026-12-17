@@ -3,15 +3,15 @@ source:
   start:
     "fbd0ab74252b686a"
   "#the-sections":
-    "acc8f324980df860"
+    "08a7ecd211af637e"
   "#general":
-    "4044991c917bcb28"
+    "afebfe4d9750ce5e"
   "#appearance":
     "501de18110f14488"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "525df963d359e5a4"
+    "37425fed18206a47"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -53,7 +53,7 @@ Palavras como caixa de entrada, tema ou gastos encontram o ajuste mesmo quando o
 | **Automação** | Pedidos que rodam em um horário marcado ou quando algo acontece, e serviços mantidos em execução | [Automação](/pt-br/automation/) |
 | **Integrações** | Seus logins do GitHub, do GitLab e do Bitbucket, serviços que você conecta, como o Google, e o que cada um pode fazer sem perguntar a você | [Integrações](/pt-br/integrations/) |
 | **Segredos** | Valores que sua tripulação usa mas nunca vê, e os sites em que você fez login no navegador de uma tarefa | [Segredos](/pt-br/secrets/) |
-| **Dispositivos** | Seus outros computadores e celulares, e como eles encontram este computador | [Seus outros computadores](/pt-br/your-other-computers/), [iPhone e iPad](/pt-br/iphone-and-ipad/) |
+| **Dispositivos** | Seus outros computadores e celulares, e como eles encontram o computador onde seu imediato mora | [Seus outros computadores](/pt-br/your-other-computers/), [iPhone e iPad](/pt-br/iphone-and-ipad/) |
 
 Em um computador que controla seu imediato de outro lugar, Aparência, Teclado e Painéis pertencem a esse computador, e as outras seções ao computador em que seu imediato vive.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
@@ -86,12 +86,12 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Excluir dados das tarefas** remove todas as tarefas, com a cópia de trabalho, as notas, os cartões e os arquivos de trabalho mantidos de cada uma, e o conhecimento que sua tripulação registrou.
   Seus projetos, logins e ajustes ficam.
   Pressione **Excluir** e depois **Confirmar exclusão**.
-- **Redefinir o Infinitary** deixa o Infinitary neste computador como estava logo depois de instalado.
-  Ele apaga tudo o que o Infinitary guarda aqui, incluindo tarefas, logins, Segredos, ajustes e dispositivos pareados, enquanto os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
+- **Redefinir o Infinitary** deixa o Infinitary no computador que você está usando como estava logo depois de instalado, e, em um computador que controla seu imediato, também no computador onde seu imediato mora.
+  Ele apaga tudo o que o Infinitary guarda lá, incluindo tarefas, logins, Segredos, ajustes e dispositivos pareados, enquanto os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
   Pressione **Redefinir**, depois **Redefinir o Infinitary**, e confirme que é você do jeito que seu computador pedir.
   Veja [Redefinir o Infinitary](/pt-br/update-and-remove/#reset-infinitary).
 - **Compartilhamento** contém o interruptor **Diagnóstico**, uma linha sobre o que a verificação de atualizações nos informa seja qual for a posição desse interruptor, e **O que sairia deste computador**.
-  **Política de privacidade** abre nossa política de privacidade, que está em inglês, no seu navegador; os Ajustes do celular → **Geral** também a têm.
+  **Política de privacidade** abre nossa política de privacidade, que está em inglês, no seu navegador; os Ajustes do celular → **Este celular** → **Sobre** também a têm.
   Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Versão** diz a versão que você usa e abre de novo cada nota de versão que já foi mostrada a você.
   Embaixo dela, o Infinitary diz se você está com a versão mais recente, com um botão como **Verificar atualizações**.
@@ -141,7 +141,7 @@ Cada uma oferece a fonte própria do Infinitary, **Fonte deste computador** ou u
 
 **Idioma** define as palavras que o Infinitary mostra e o idioma em que seu imediato e sua tripulação escrevem para você.
 Inglês é o padrão.
-Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe e russo, cada um com o nome no próprio idioma.
+Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe, russo e polonês, cada um com o nome no próprio idioma.
 Algumas partes do Infinitary ainda aparecem em inglês.
 
 ### Som {#sound}

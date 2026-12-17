@@ -74,6 +74,32 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a longer command is listed as Not run, shown cut; the person moves it into a script the command names",
     ),
   },
+  // One read or search answer is one tool result in the first mate's context
+  // (docs/axi-commands.md, "The first mate's reads"); each answer says where it
+  // stopped and how to narrow or read on.
+  "src/core/workspace/projectReads.ts": {
+    READ_MAX_LINES: physical(
+      "the read stops there and its answer names the next line; the first mate reads on with from and to, or hands a long file to a crewmate",
+    ),
+    READ_MAX_CHARS: physical(
+      "the read stops at the last whole line under 60,000 characters and names the next one; the first mate reads on with from",
+    ),
+    READ_LINE_MAX_CHARS: physical(
+      "a longer line shows its first 2,000 characters and its whole length; a crewmate reads the whole line",
+    ),
+    SEARCH_MAX_ENTRIES: physical(
+      "the search stops after 20,000 entries and says so; the first mate gives under or a names pattern to search less",
+    ),
+    SEARCH_MAX_RESULTS: physical(
+      "the search lists the first 100 results and says more matched; the first mate narrows with under, names or a stricter expression",
+    ),
+    SEARCH_FILE_MAX_BYTES: physical(
+      "a file over 1 MB is counted as skipped in the answer; the first mate reads it with the read verb or hands it to a crewmate",
+    ),
+    SEARCH_LINE_MAX_CHARS: physical(
+      "a matching line shows its first 200 characters; the first mate reads the file for the whole line",
+    ),
+  },
   "src/core/hooks/hookRunner.ts": {
     OUTPUT_MAX: physical(
       "a hook's output past 64 KiB per stream is not read; its exit code still decides, and the hook writes its answer first",
@@ -339,6 +365,15 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     // The 64 characters are the approved plan's (INF-13677, part commands-words-less-output).
     TEMPLATE_PLACEHOLDER_MAX: record(
       "a longer description shows the field's name in the call template; <command> <verb> --help --full reads the description whole",
+    ),
+    // The approved plan's "small object field" (INF-9709, part command-templates); check_back, the
+    // object the alpha day's refusals named, has two fields.
+    FLAT_OBJECT_MAX_FIELDS: record(
+      "a bigger object takes its JSON, inline, from @file or --<flag>-file, as every object does",
+    ),
+    // The approved plan's templates (INF-9709, part command-templates): a shape past it is help's.
+    TEMPLATE_SHAPE_MAX: record(
+      "a longer shape shows as <json|@file> in the call template; <command> <verb> --help gives it whole",
     ),
   },
   "src/core/axi/cli.ts": {
@@ -976,6 +1011,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/workspace/projectLocator.ts": {
     MAX_RESULTS: physical("the rest drop unnamed; a fuller name narrows the search"),
   },
+  "src/core/workspace/savedWorkRefs.ts": {
+    MAX_REFUSED: physical(
+      "a project whose folder git cannot write, such as on a full disk, is tried again at the next launch",
+    ),
+  },
   "src/core/workspace/taskBranches.ts": {
     // The captain's approved branch-naming plan chose 48 for a title's slug.
     SLUG_MAX: {
@@ -1363,6 +1403,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
 export const BASELINE: Record<string, Record<string, string>> = {
   "src/core/accounts/credentialHealth.ts": {
     CREDENTIAL_RENEW_MAX_ATTEMPTS: "proactive renewal stops; a vendor rejection or a remedy still renews",
+  },
+  // A key's shape on a signed-in page (docs/task-browser.md, "A signed-in page"): lengths chosen on made-up
+  // keys and ordinary words, since a shape alone tells no key from an id; an agent cannot judge what it never reads.
+  "src/core/browser/keyShapes.ts": {
+    SHAPE_MIN: "a shorter run reads as written unless a label is near or a known format names it",
+    LABELLED_MIN: "a shorter run after a key's label reads as written unless a known format names it",
   },
   "src/core/forge/projects.ts": {
     MAX_LISTED: "first 8 shown, hidden matches uncounted; a fuller name narrows it",

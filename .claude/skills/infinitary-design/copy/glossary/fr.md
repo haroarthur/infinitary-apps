@@ -14,6 +14,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | a panel by <name> | un panneau de <nom> | |
 | A phone (the item under Devices) | « Un téléphone » |  |
 | a stronger model | un modèle plus puissant | "Passée à un modèle plus puissant". |
+| About (the phone's Settings row) | À propos | Under This phone; holds the app's version and the privacy policy. |
 | account | compte | |
 | administrative template (Windows) | modèle d’administration | Windows’s own French name; the Group Policy editor shows « Modèles d’administration ». |
 | agent plugins | plugins d’agent | Only the plugins turned on in the person's coding agent; a panel stays "panneau". |
@@ -78,6 +79,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | discard | abandonner | "Abandonnée", "Abandon impossible". |
 | Done / Got it (a note's button) | Terminé / Compris | |
 | drop (a task) | écarter | "Écartée", kept apart from "abandonner" so each English word keeps one French word. |
+| dropdown (a card question's closed list of options) | liste déroulante | A long list of like names, such as projects, on a card. |
 | early run (a held batch's checks run with its fix before the fix is approved) | exécution anticipée | |
 | End access (on a secret's row) | Mettre fin à l’accès | Ends what Allow for this task allowed. |
 | error (never said) | what happened | "Fusion impossible", "n’a pas pu", never "erreur". |
@@ -110,6 +112,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | idle (a count under Working) | au repos | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
 | Infinitary | Infinitary | Never translated; "d’Infinitary" with elision. |
 | intake round (a docs site guide) | tournée de réception | A scheduled task that reads new issues and pull requests and drafts replies; "tournée" reads as a regular pass, feminine. |
+| Integrations | Intégrations | The Settings section. |
 | Intelligence | Intelligence | |
 | issue (where the project lives) | ticket | |
 | join (the phone joins a computer) | rejoindre | "Rejoindre votre ordinateur"; "In reach" is "À portée". |
@@ -142,6 +145,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | mount (a FUSE file system's, on Linux) | montage | "limite de montages" for FUSE's limit. |
 | Not now | Pas maintenant | |
 | note (a comment pointed at part of a card) | note | The queued comment, feminine: "Non envoyée", "Envoyer 2 notes". |
+| Notifications (the phone's Settings row) | Notifications | Under This phone. |
 | offline, disconnected (never said) | hors de portée | |
 | Only this time (secrets approval button) | Seulement cette fois | Gives the secret to one run. |
 | out of reach | hors de portée | Never "hors ligne" or "déconnecté". |
@@ -160,6 +164,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difficile / Normale / Simple, Difficulté | How hard the task is, never a reasoning word. |
 | priority: urgent / high / normal / low (a task's) | Urgente / Haute / Normale / Basse | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | projet | |
+| project files (a repository's `.infinitary` folder) | fichiers du projet | The docs page and glossary entry for the folder. |
 | prompt (an automation's) | consigne | What the second is told on a schedule, as in "Consigne de la tâche". |
 | provider | fournisseur | |
 | pull request | demande de tirage | GitHub's own French docs say "demande de tirage"; feminine, so a merged one is "fusionnée". |
@@ -197,6 +202,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | runbooks | procédures | The Settings section "Procédures". |
 | Save secret / Don't save (an ask for a secret) | Enregistrer le secret / Ne pas enregistrer | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | réinitialisation enregistrée | ChatGPT's saved resets for Codex; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
+| Secrets approvals (the phone's Settings row) | Approbations des secrets | Under This phone. |
 | send back (a change out of a batch) | renvoyer | "Renvoyer avec un motif". |
 | server, address (a custom API's) | serveur, adresse | Said only where English names the person's own server and its address. |
 | session, transcript (never said) | conversation | |
@@ -223,7 +229,8 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | the project's host | l’hébergeur du projet | |
 | the record (a task's record) | la fiche (de la tâche) | "Fiche de la tâche" as a label; "dossier" would collide with a folder. |
 | Theme: Device / Dark / Light | Thème : Appareil / Sombre / Clair |  |
-| this computer | cet ordinateur | |
+| this computer | cet ordinateur | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
+| This phone, This iPad (the phone's Settings side) | Ce téléphone; Cet iPad | The side of the phone's Settings for the device's own settings; the other side is First mate. |
 | thread (a card's) | fil | |
 | token (a custom API's sign-in token) | jeton | "Commande de jeton"; the same word as billable model tokens. |
 | token, OAuth, credential (never said) | connexion, clé | "jetons" appears only for billable model tokens, as English "tokens" does. |

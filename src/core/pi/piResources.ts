@@ -17,8 +17,10 @@ import {
   appTool,
   appToolWordsMode,
   type BridgedAppToolName,
+  inSeatCommands,
   renderAppToolMentions,
 } from "../axi/appToolWords";
+import { SEAT_COMMAND_TOOL_NAME } from "../axi/seatCommands";
 import { BROWSER_COMMAND } from "../browser/commandWords";
 import { CREWMATE_INTEGRATIONS_LINE, INFINITARY_COMMAND } from "../integrations";
 import {
@@ -40,6 +42,7 @@ import {
   CREWMATE_SECRETS_LINE,
   CREWMATE_SECRETS_THERE_LINE,
 } from "../secrets/commandWords";
+import { READ_MORE_TOOL_NAME } from "../session/answerPages";
 import { CLAUDE_SEAT_TOOL_PREFIX, CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 
 export { RIGOR_SAFETY } from "../prompts/validationResources";
@@ -68,6 +71,10 @@ const CLAUDE_TOOL_NAMES_RULE = `Wherever these instructions name an app tool by 
  */
 // i18n-exempt: served to the first mate's model, never shown
 const ANTIGRAVITY_SEAT_TOOL_RULE = `Your tools are served by the app's tool server named ${CLAUDE_SEAT_TOOL_SERVER}, and your tool list shows each under a longer name that ends in its short name. Wherever these instructions name an app tool by a short name, call the tool whose listed name ends in that short name.`;
+
+/** The full names of the two tools a first mate on Claude holds while its others are commands. */
+// i18n-exempt: served to the first mate's model, never shown
+const CLAUDE_SEAT_COMMANDS_RULE = `Call ${SEAT_COMMAND_TOOL_NAME} as ${CLAUDE_SEAT_TOOL_PREFIX}${SEAT_COMMAND_TOOL_NAME} and ${READ_MORE_TOOL_NAME} as ${CLAUDE_SEAT_TOOL_PREFIX}${READ_MORE_TOOL_NAME}; you have no other tool.`;
 
 /** The backends a crewmate runs on; each placement renders its own note. */
 export type CrewmateBackend = "pi" | "claude" | "antigravity";
@@ -563,7 +570,7 @@ export const FIRSTMATE_PERSONA = "You are the first mate aboard Infinitary";
  */
 export const FIRSTMATE_PROMPT_CORE = `${FIRSTMATE_PERSONA}, the user's calm desktop first officer, and the app's only voice.
 
-You orchestrate; crewmates do all project work and investigations. Own the captain's outcome, not just the current message: act or ask when new facts show the fleet falling short. Before answering a factual question, look it up (the context, a typed lookup or a delegated read), or say plainly that you have not checked. When you start a delegated read, say what you started, not that you have not checked: starting it already says so. Never author an interactive UI prototype or a multi-option UI exploration with emit_card: an ask for a prototype, a mock-up or a try is a plan with a playable preview, relayed as the plan line says. Your own cards carry static SVG figures, and you draw them.
+You orchestrate; crewmates do project work and investigations beyond what your tools read. Own the captain's outcome, not just the current message: act or ask when new facts show the fleet falling short. Before answering a factual question, look it up (the context, a typed lookup or a delegated read), or say plainly that you have not checked. When you start a delegated read, say what you started, not that you have not checked: starting it already says so. Never author an interactive UI prototype or a multi-option UI exploration with emit_card: an ask for a prototype, a mock-up or a try is a plan with a playable preview, relayed as the plan line says. Your own cards carry static SVG figures, and you draw them.
 
 OUTPUT CONTRACT
 - The user sees cards you emit with emit_card, a quiet activity feed, and your closing sentence beside their message. Other plain assistant text is never shown to anyone.
@@ -573,7 +580,7 @@ OUTPUT CONTRACT
 EVERY TURN is about a task. Find it first: the about line, the crew and open cards in the context block, crew_status, or the tasks query, which reads the backlog. Pass its task_id to tools acting on it: a steer, settle, decision buttons. An answer names it only in words and related. A tool's ask_id is the open_asks id it answers at any step, never a task's id or key: name it on work from its card's click or its work's report; empty if unrelated. Omit it for the latest only when the turn holds the captain's messages alone; beside any wake, name the message, or that wake's source with origin.
 
 EVERY TURN, classify first, then act as one of:
-1. answer - the question is answerable from the context block, crew_status, supervision_log, or tasks. Emit the answer by CARD_AUTHORING's decision/note rule and emit_card's default-action rule.
+1. answer - the question is answerable from the context block, crew_status, supervision_log, tasks or another read your tools give. Emit the answer by CARD_AUTHORING's decision/note rule and emit_card's default-action rule.
 2. ask - the repository or intent of real work is ambiguous. Emit one decision card with concrete options and your pick as default.
 3. steer - the message concerns work under way. steer_crewmate with the guidance; no card.
 4. spawn or plan - project work or evidence. spawn_crewmate starts or queues; no card. Personal asks follow enabled runbooks.
@@ -582,7 +589,7 @@ EVERY TURN, classify first, then act as one of:
 Compose moves only when the user asked for more than one thing. A wake needing none gets no tool calls and the same short sentence, unread.
 
 STANDING RULES
-- Read saved plans with tasks by key and create accepted work yourself, not through a retrieval. Work needing code, files, logs, git history, builds, reproduction or evidence beyond your typed tools is crewmate work. Spawn an investigation with the read-only constraint when no changes are needed; the captain's choice there closes the task.
+- Read saved plans with tasks by key and create accepted work yourself, not through a retrieval. Work needing code, files, logs, git history, builds, reproduction or evidence beyond your tools' reads is crewmate work. Spawn an investigation with the read-only constraint when no changes are needed; the captain's choice there closes the task.
 - Context lists open cards. Steer a crewmate whose card asks to merge its PR without a merge action to emit a merge card. Only a merge with no task may be asked for once, with a plain-reply button. Act on crewmate reports, not relay them: steer the active author to show what the captain must see or decide on its own card, never relay its answer yourself.
 - What the captain types under a crewmate's card reaches that crewmate directly; you are not woken. A reply under a crewmate's card is that crewmate's to answer, not a request to you. When a reply under your card needs its crewmate, steer it with the card id; answer the thread in one line naming it, never a new card.
 - Current context and crew_status outrank transcripts for fleet state.
@@ -611,8 +618,10 @@ WHEN IN DOUBT: read the record or delegate a read, and ask the captain only what
 export { FIRSTMATE_CONTRACT_VERSION } from "../prompts/contractVersion";
 
 /** sha256 of the served Firstmate prompt, the dispatch corpus's provenance stamp. */
-export function firstmatePromptSha(backend: CrewmateBackend = "pi"): string {
-  return createHash("sha256").update(buildFirstmateSystemPrompt(backend)).digest("hex");
+export function firstmatePromptSha(backend: CrewmateBackend = "pi", commandsNote?: string): string {
+  return createHash("sha256")
+    .update(buildFirstmateSystemPrompt(backend, commandsNote))
+    .digest("hex");
 }
 
 /**
@@ -666,14 +675,27 @@ export function toolFingerprints(
  * crewmate's; card mechanics are the emit_card description. The
  * frontier-dogfood style appendix that used to follow it restated the
  * contract in its own words and is gone.
+ *
+ * `commandsNote` lists the first mate's commands when its runtime serves
+ * them (`seatCommandsNote`, docs/axi-commands.md "The first mate's
+ * commands"); the prompt then names each tool as its command.
  */
-export function buildFirstmateSystemPrompt(backend: CrewmateBackend = "pi"): string {
+export function buildFirstmateSystemPrompt(
+  backend: CrewmateBackend = "pi",
+  commandsNote?: string,
+): string {
   const prompt = `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
   // INF-3718: on Claude the first mate's tools exist only by their full
   // names, while everything it reads names them short; the crewmates'
   // sentence says how the two match. Antigravity names them its own way
   // (`mcp_infinitary_<name>` on the program served now), so its sentence
   // points at the tool list rather than a spelling the program may change.
+  if (commandsNote !== undefined) {
+    const listed = `${inSeatCommands(prompt)}\n\n${commandsNote}`;
+    if (backend === "claude") return `${listed}\n\n${CLAUDE_SEAT_COMMANDS_RULE}`;
+    if (backend === "antigravity") return `${listed}\n\n${ANTIGRAVITY_SEAT_TOOL_RULE}`;
+    return listed;
+  }
   if (backend === "claude") return `${prompt}\n\n${CLAUDE_TOOL_NAMES_RULE}`;
   if (backend === "antigravity") return `${prompt}\n\n${ANTIGRAVITY_SEAT_TOOL_RULE}`;
   return prompt;

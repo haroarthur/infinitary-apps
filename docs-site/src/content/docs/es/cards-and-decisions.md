@@ -13,7 +13,7 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "bcfa5ef78ceec0be"
+    "27659f570cb7b6b8"
   "#old-and-new-wording":
     "c05bed1b00287465"
   "#the-reply-field-and-the-thread":
@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "c5bd2015e84244b6"
+    "c858039fcef57c31"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Tarjetas y decisiones
@@ -122,6 +122,8 @@ Elige una respuesta para cada una y luego presiona un botón para enviarlas toda
 Hacer clic dentro de la tarjeta nunca envía nada por sí solo.
 Para enviar tus respuestas sin elegir, presiona ⌘Enter (Ctrl+Enter en Linux y Windows) en una pregunta: van como respuesta, con lo que hayas escrito en el campo de respuesta, y la tarjeta se queda.
 
+- Una pregunta muestra sus opciones a la vista, y cada una dice qué consigues al elegirla y a qué renuncias.
+  Una lista larga de nombres parecidos, como tus proyectos, aparece como una lista desplegable.
 - No se elige nada por ti.
   La opción que recomienda su autor lleva la etiqueta **Recomendada**.
 - Una pregunta que puedes omitir marca esa opción como **Predeterminada**.
@@ -320,7 +322,8 @@ Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve
 Haz lo que dice y luego presiona su botón para confirmarlo.
 Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer oficial organiza una corrección.
 Un paso que se hace en un sitio web también puede ofrecer **Hacerlo en el navegador de la tripulación**: tu primer oficial inicia una tarea que hace el paso en el navegador de la tripulación, y tú allí solo inicias sesión, escribes un código, pagas o eliges.
-**Ahora no** la deja en Esperándote, en Tareas.
+**Ahora no** la deja en Esperándote, en Tareas, donde su fila dice qué trae su tarjeta de vuelta, o que nada está configurado para hacerlo; **Mostrar la tarjeta** en su tarea la vuelve a mostrar.
+Cuando pospones un paso hasta que pase algo, como una versión, tu primer oficial registra esa espera, y la misma tarjeta vuelve entonces.
 **Rechazar** dice que no lo harás: la tarjeta se cierra, el paso se descarta y tu primer oficial recibe tu negativa con lo que hayas escrito.
 
 Un paso que necesita permisos de administrador, como reconstruir el sistema de un Mac, muestra su comando exacto completo, con **Copiar**.

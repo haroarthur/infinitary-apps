@@ -14,6 +14,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | a panel by <name> | {name} 製作的面板 | Avoids 外掛 and 擴充功能 (plugin, extension). |
 | A phone (the item under Devices) | 「手機」 |  |
 | a stronger model | 更強的模型 | As in 已改用更強的模型. |
+| About (the phone's Settings row) | 關於 | Under This phone; holds the app's version and the privacy policy. |
 | account | 帳號 | Taiwan's word; 賬戶 or 账号 forms are avoided. |
 | address (a server's) | 位址 | Taiwan's word for a network address, as in 伺服器位址. |
 | address (of a computer) | 位址 | A computer's SSH address; a browser page's address is 網址. |
@@ -77,6 +78,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | discard | 捨棄 | Standard in Taiwan software. |
 | Done / Got it | 完成 / 知道了 | The note's two buttons. |
 | drop (a task) | 放棄 | Kept apart from 捨棄 so both words stay distinct. |
+| dropdown (a card question's closed list of options) | 下拉選單 | A long list of like names, such as projects, on a card. |
 | Dynamic routing | 動態分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | early run (a held batch's checks run with its fix before the fix is approved) | 提前執行 | |
 | End access (on a secret's row) | 結束存取 | Ends what Allow for this task allowed. |
@@ -146,6 +148,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | mount (a FUSE file system's, on Linux) | 掛載 | |
 | Not now | 暫時不要 | The decline button. |
 | note (a comment pointed at part of a card) | 筆記 | The queued comment, counter 則: 「送出 2 則筆記」. |
+| Notifications (the phone's Settings row) | 通知 | Under This phone. |
 | offline, disconnected (never said) | 連絡不上 | Never 離線. |
 | Only this time (secrets approval button) | 僅此一次 | Gives the secret to one run. |
 | out of reach | 連絡不上 | Avoids 離線 (offline) and 斷線 (disconnected). |
@@ -171,6 +174,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | private network | 私人網路 | A network that joins computers wherever they are. |
 | program (a set of task parts) | 程序 | Kept apart from 程式, which means the app. |
 | project | 專案 | Taiwan's word; 項目 is the mainland form and is avoided. |
+| project files (the .infinitary folder) | 專案檔案 | A docs page title and glossary entry; the folder name stays `.infinitary`. |
 | provider | 供應商 | Allowed name on the bill. |
 | pull request | pull request | Kept in English as GitHub shows it in Taiwan; Microsoft's 提取要求 is avoided as unfamiliar. |
 | purge (task data) | 清除 | Settings → General's button and its confirm; distinct from 移除 for a device. |
@@ -209,6 +213,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | saved reset (a provider's, refills the allowance) | 已儲存的重設 | ChatGPT's saved resets for Codex, counted with 次; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | schedule (an automation's) | 排程 | As in 依排程. |
 | Secrets | 機密 | The Settings tab; 密鑰 and 秘密 are avoided. |
+| Secrets approvals (the phone's Settings row) | 機密核准 | Under This phone. |
 | send back (a change out of a batch) | 退回 | |
 | server (a custom API's) | 伺服器 | Taiwan's word; 服務器 is mainland. |
 | session, transcript (never said) | 對話 | Never 工作階段 or 逐字稿. |
@@ -242,7 +247,8 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | the project's host | 專案的主機 | Literal and short. |
 | the record (a task's record) | 紀錄 / 任務紀錄 | Taiwan writes 紀錄 for a kept record, not 記錄. |
 | Theme: Device / Dark / Light | 主題：跟隨裝置 / 深色 / 淺色 |  |
-| this computer | 這台電腦 | Counter 台. |
+| this computer | 這台電腦 | Counter 台. Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
+| This phone, This iPad (the phone's Settings side) | 這支手機; 這台 iPad | The side of the phone's Settings for the device's own settings; the other side is First mate. |
 | thread (a card's) | 討論串 | Taiwan's forum word for a thread. |
 | token (a collector's) | 權杖 | What a headers command prints for the collector. |
 | token (a custom API's token command) | 權杖 | Microsoft Taiwan's word, only on that form; model sizes stay "token" as on the usage line. |

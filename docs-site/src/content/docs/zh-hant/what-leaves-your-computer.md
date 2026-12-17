@@ -9,21 +9,19 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
@@ -72,7 +70,7 @@ Infinitary 在你的電腦上執行，透過你已經有的訂閱方案運作。
 
 船員在你電腦上的專案工作副本裡工作。
 當一項任務以 pull request 提出時，它的分支會推送到專案所在處，例如 GitHub、GitLab 或 Bitbucket，pull request 也會在那裡開啟。
-只放在這台電腦上的專案，就只會留在這台電腦上。
+只放在大副所在的電腦上的專案，就只會留在那裡。
 
 船員準備工作副本或執行任務時，可能會擷取專案需要的東西，就像你手動做的那樣。
 
@@ -105,14 +103,6 @@ Infinitary 每次提問時只把它傳送到該模型的服務，不會詢問你
 如果該模型無法回答，就由你自己的模型代為回答。
 要關閉或移除它，也在同一個地方。
 
-## 與你的大副通話 {#a-call-with-your-first-mate}
-
-通話會傳送到你在設定 → **智慧等級** → **模型** → **即時語音** 中選擇的即時語音模型：Grok Voice 透過你的 Grok 訂閱傳送到 xAI，Gemini 即時模型則帶著你的 Gemini 金鑰傳送到 Google。
-在你開始通話之前，什麼都不會傳送，只有你選擇模型時那一次使用固定話語的簡短測試通話除外。
-通話進行時，你的語音、你面前那張卡片的標題、文字和選項，以及大副的語音回覆都會傳送到該模型。
-你的話和它的回覆會以文字形式保存在你的對話中；聲音從不保存在你的電腦上。
-Gemini 金鑰留在[機密](/zh-hant/secrets/)中，Infinitary 只把它傳送給 Google，用於列出其即時模型和開啟每次通話。
-
 ## 你公司的用量回報 {#your-companys-usage-reporting}
 
 如果你的 Claude Code 設定檔或 shell 依照 Claude Code 指南為你的公司設定了用量回報，Infinitary 會把在這裡完成的所有工作的用量傳送到同一個地方。
@@ -135,7 +125,7 @@ Infinitary 也會把大副和船員工作中每個失敗的步驟、每個以失
 
 你在設定 → **智慧等級** 中新增的報告連線，儲存後會把船員的用量傳送到你指定的監控或追蹤工具，例如 Grafana、Datadog 或 Langfuse。
 它傳送同樣的記錄：時間、模型、權杖與估計費用、工作是大副還是船員做的，以及工作類型，從不包含任務標題或專案名稱。
-如果這台電腦登入了 Claude Code，每筆記錄還會帶上該登入的電子郵件，讓工具依人統計你的工作。
+如果大副所在的電腦登入了 Claude Code，每筆記錄還會帶上該登入的電子郵件，讓工具依人統計你的工作。
 只有開啟 **同時傳送提示和回覆** 後，你的話語才會一併傳送：船員收到的提示、它的回覆以及交給工具的內容，Infinitary 辨識出的金鑰和密碼會先被隱藏。
 公司的報告設定永遠不會收到你的話語。
 它每十分鐘傳送一次，結束時再傳送一次。
@@ -148,8 +138,8 @@ Infinitary 也會把大副和船員工作中每個失敗的步驟、每個以失
 
 在你的組織管理的電腦上，管理員可以從自己的位址提供原則。
 Infinitary 會在啟動時向這個位址要求原則，之後依管理員設定的頻率再次要求，未設定時每小時一次。
-要求只帶有 App 的版本，不含關於你、這台電腦或你的工作的任何資訊。
-Infinitary 只套用由管理員在這台電腦上設定的金鑰簽署的原則，並保留最近一次套用的原則，在位址無法連線時繼續生效。
+要求只帶有 App 的版本，不含關於你、電腦或你的工作的任何資訊。
+Infinitary 只套用由管理員在那台電腦上設定的金鑰簽署的原則，並保留最近一次套用的原則，在位址無法連線時繼續生效。
 設定 → **一般** 在 **由你的組織設定** 下列出這個位址，以及它最近一次回應的時間。
 管理員依照 [在你的組織中管理 Infinitary](/zh-hant/manage-in-your-organization/#serve-the-policy-from-your-own-address) 的說明來設定。
 

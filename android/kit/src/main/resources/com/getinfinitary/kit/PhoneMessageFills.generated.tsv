@@ -1008,13 +1008,13 @@ cardRecordLoading
 cardRecordNoPlanWhy		
 cardRecordNoReason		
 cardRecordNoVerdict		
+cardRecordNotLoaded		
 cardRecordPartOf		
 cardRecordParts		
 cardRecordProjectRepository	project,repository	
 cardRecordRunsOn		
 cardRecordSpend		
 cardRecordStillStarting		
-cardRecordUnreadable		
 cardRecordVerdict	verdict	
 cardRecordWaitsOn		
 cardRecordWhy		
@@ -1190,6 +1190,10 @@ commandBrowserControl
 commandBrowserControlWords		
 commandBrowserPage		
 commandBrowserPageWords		
+commandCallMute		
+commandCallMuteWords		
+commandCallToggle		
+commandCallToggleWords		
 commandCancel		
 commandCancelWords		
 commandCardsChoice1		
@@ -1437,6 +1441,7 @@ composerPictureTooBig	max
 composerPicturesBudget	max	
 composerPicturesNotSent		
 composerReplacesLast		
+composerTextNotSent		
 composerTextTooBig	max	
 composerTooLargeForHome		
 composerTooLongShorten		
@@ -1804,6 +1809,8 @@ devicesMoveStoppedAnswering	computer
 devicesMoveTask	computer	
 devicesMoveTasks	computer,done,total	
 devicesMoveWaitingInCopy	computer	
+devicesMovedAtLogin	computer,from	
+devicesMovedNotAtLogin	computer,from	
 devicesNearbyPort		
 devicesNearbyPortPlaceholder		
 devicesNearbyRemoteLoginOn		
@@ -2328,9 +2335,9 @@ integrationsMcpOwnAppCopied
 integrationsMcpOwnAppCopy		
 integrationsMcpOwnAppHint		
 integrationsMcpOwnAppId		
-integrationsMcpOwnAppOtherSite	name,page,token	
 integrationsMcpOwnAppReturn		
 integrationsMcpOwnAppSecret		
+integrationsMcpOwnAppTokenAt	host	
 integrationsMcpPolicyNone		
 integrationsMcpPolicyOnly	servers	
 integrationsMcpPolicySetting	names	
@@ -2712,11 +2719,24 @@ mergeDirectionPermit	id
 mergeDirectionSource	id,words	
 mergeDirectionStale		
 mergeDirectionUnsure		
+mergeDirectionUseOff		
 mergeHeldCommitted		
 mergeHeldEarlier		
 mergeHeldOther		
 mergeHeldPushed		
 mergeHeldUnpushed		
+mergeRecheckAsk	changes,id	
+mergeRecheckDirectionAdded	id	
+mergeRecheckDirectionChanged	id	
+mergeRecheckDirectionGone	id	
+mergeRecheckFacts		
+mergeRecheckNone	changes	
+mergeRecheckOther		
+mergeRecheckReview		
+mergeRecheckRigor		
+mergeRecheckUnasked	changes	
+mergeRecheckUnsure	changes	
+mergeRecheckWords		
 mergeRefusedCommitted		
 mergeRefusedEarlier		
 mergeRefusedUnpushed		
@@ -3663,6 +3683,7 @@ phoneSessionOutOfReach
 phoneSessionRequestRefused		
 phoneSessionUpdateComputer		
 phoneSessionUpdatePhone		
+phoneSettingsAbout		
 phoneSettingsAppStore		
 phoneSettingsAppearance		
 phoneSettingsApprovalCode	code	
@@ -3683,11 +3704,9 @@ phoneSettingsComputerSummary	computer,reach
 phoneSettingsConversationStays		
 phoneSettingsCrewGrouping		
 phoneSettingsCrewGroupingScope	computer	
-phoneSettingsDevices		
 phoneSettingsFoldSplit		
 phoneSettingsFoldSplitScope		
 phoneSettingsFoldSplitScopeAndroid		
-phoneSettingsGeneral		
 phoneSettingsGoogleSignedIn		
 phoneSettingsGoogleSignedOut		
 phoneSettingsGoogleSummary	account	
@@ -3695,6 +3714,7 @@ phoneSettingsIntegrations
 phoneSettingsLanguageFollowsAndroid	computer	
 phoneSettingsLanguageOpen		
 phoneSettingsLanguageScope	computer,device	
+phoneSettingsMoreComputers	count,reach	count
 phoneSettingsNotifications		
 phoneSettingsNotificationsNeedPlay	device	
 phoneSettingsNotificationsNotAsked	computer	
@@ -3707,6 +3727,11 @@ phoneSettingsPencilTopScope
 phoneSettingsPrivacy		
 phoneSettingsSecretsApprovals		
 phoneSettingsSetUpAgain		
+phoneSettingsSideFirstMate		
+phoneSettingsSides		
+phoneSettingsStateConfirm	computer	
+phoneSettingsStateOff		
+phoneSettingsStateOn		
 phoneSettingsStylusTop		
 phoneSettingsStylusTopScope		
 phoneSettingsSwipeToDecide		
@@ -3997,6 +4022,7 @@ projectFilesFaultUnpaired	missing,path
 projectFilesFaultsTitle	commit	
 projectFilesHeldRule	rule	
 projectFilesHeldSettings		
+projectFilesLearnMore		
 projectFilesMergeAdd	rule	
 projectFilesMergeBoth	rule	
 projectFilesMergeChecksOff		
@@ -4249,12 +4275,11 @@ recordValidationResult
 recordValidationScenario		
 recordValidationSupplementary	action	
 recordWaitingDelivery	words	
-refuseACallIsOn		
 refuseACardCoversTheComputers		
 refuseACardCoversTheProjects		
 refuseARecordingIsRunning		
 refuseBrowserTabCannotBeFound		
-refuseCallFailed		
+refuseCallsAreNotInThisBuild		
 refuseCardIsComingUp		
 refuseCloseTheOpenDialogFirst		
 refuseCommandSearchIsOpen		
@@ -4264,12 +4289,11 @@ refuseEveryProjectIsShown
 refuseFirstMateCannotControl		
 refuseFirstMateShownNow		
 refuseInfinitaryCouldNotConfirmHowThisCopy		
-refuseLiveVoiceUnavailable		
+refuseNoCallIsOn		
 refuseNoCardIsShown		
 refuseNoCardIsShownOrPutAside		
 refuseNoCardThreadIsReadAboveIts		
 refuseNoCardsAreOpen		
-refuseNoLiveVoiceModel		
 refuseNoMessageToRevert		
 refuseNoOtherCardIsNew		
 refuseNoPageToPointAt		
@@ -4382,6 +4406,7 @@ secretsApprovalAlwaysOn	computer
 secretsApprovalAlwaysProject		
 secretsApprovalAskedApp		
 secretsApprovalCannotConfirm		
+secretsApprovalCannotConfirmNoPassword		
 secretsApprovalChanged		
 secretsApprovalChecked		
 secretsApprovalComputer		
@@ -5166,6 +5191,7 @@ settingsDevicesMoveSecretsStayClosed
 settingsDevicesMoveSecretsStayNoConfirm	device	
 settingsDevicesMoveSecretsStayNoLock	device	
 settingsDevicesMoveSecretsStayOlder	device	
+settingsDevicesMoveStartAtLogin	device	
 settingsDevicesMoveStartHere		
 settingsDevicesMoveStartHereConfirm		
 settingsDevicesMoveStartHereSure	device	
@@ -5310,8 +5336,7 @@ settingsDevicesTailscaleOffPlace	place
 settingsDevicesTailscaleOnPlace	place	
 settingsDevicesTailscaleOtherTailnet	device,home,tailnet	
 settingsDevicesTailscalePhoneInApp		
-settingsDevicesTailscalePhoneTurnOn	device	
-settingsDevicesTailscalePhoneTurnOnAndroid	device	
+settingsDevicesTailscalePhoneTurnOn	device,home	
 settingsDevicesTailscaleSignIn		
 settingsDevicesTailscaleSignOut		
 settingsDevicesTailscaleStarting		
@@ -5766,8 +5791,11 @@ settingsLiveVoiceCheckSignIn	model
 settingsLiveVoiceCheckTimeout	model	
 settingsLiveVoiceChecking	model	
 settingsLiveVoiceChoice		
+settingsLiveVoiceCostBedrock		
 settingsLiveVoiceCostGemini		
 settingsLiveVoiceCostGrok		
+settingsLiveVoiceCostOpenai		
+settingsLiveVoiceCostOpenrouter		
 settingsLiveVoiceHeading		
 settingsLiveVoiceKeyLabel		
 settingsLiveVoiceKeyNotKept		
@@ -5784,6 +5812,7 @@ settingsLiveVoiceOff
 settingsLiveVoiceRemoveKey		
 settingsLiveVoiceReplaceKey		
 settingsLiveVoiceShared	model,provider	
+settingsLiveVoiceSharedOpenrouter	model	
 settingsLiveVoiceSubtitle		
 settingsLiveVoiceTalkThrough	model	
 settingsLiveVoiceTurnOff		
@@ -6364,9 +6393,11 @@ settingsSecretsCountedEnded	state,uses
 settingsSecretsCountedUses	count,day	count
 settingsSecretsCrewElsewhere	devices	
 settingsSecretsCrewOffAppImage		
+settingsSecretsCrewOffApprover		
 settingsSecretsCrewOffBody		
 settingsSecretsCrewOffNix		
 settingsSecretsCrewOffNoDesktop		
+settingsSecretsCrewOffNoPassword		
 settingsSecretsCrewOffNote		
 settingsSecretsCrewOffNoteThere	mac	
 settingsSecretsCrewOffOther		
@@ -7064,6 +7095,13 @@ shellAmbientPlay
 shellAmbientQuiet		
 shellAmbientStop		
 shellAmbientStyleNamed	name	
+shellCallAgain		
+shellCallBusy		
+shellCallDropped		
+shellCallNotStarted		
+shellCallOpenSettings		
+shellCallTryAgain		
+shellCallUnavailable		
 shellCardFoldPanels		
 shellCardMateAnswering		
 shellCardNotesFirst		
@@ -7169,6 +7207,7 @@ shellPromptFirstTask
 shellPromptFirstTaskVoice	key	
 shellPromptFirstTaskVoiceShort	key	
 shellPromptMessageFirstMate		
+shellPromptOnCall		
 shellPromptReturnToMessage	key	
 shellPromptReturnToMessageShort	key	
 shellPromptReturnToMessageShortest	key	
@@ -7297,6 +7336,8 @@ taskNextMoveCrewStopped	ago,until,why
 taskNextMoveReviewStopped	ago,review,until,why	
 taskNoteReworkHeld	title	
 taskNoteSameFiles	head,reviewed	
+taskNoteStepPutOff	back	
+taskNoteStepPutOffNothing		
 taskOverrideDirectionGone	direction,holds	
 taskOverrideDirectionRevised	direction,holds	
 taskOverrideDirectionTask	direction,holds,words	
@@ -7334,6 +7375,11 @@ taskStatusComputerOutOfReach	computer
 taskStatusComputerRestarting	computer	
 taskStatusComputerUpdating	computer	
 taskStatusFirstmateOnStart		
+taskStatusStepBackOnAnyTag		
+taskStatusStepBackOnEvent	event	
+taskStatusStepBackOnTag	tag	
+taskStatusStepBackOnWork	tasks	
+taskStatusStepPutOff		
 taskStatusStoppedByCrewmate	why	
 taskStatusStoppedByReview	review,why	
 taskStatusSwitchingModel		
@@ -7391,6 +7437,15 @@ terminalStepVersion	version
 trayOpen		
 trayQuit		
 uiButtonPending		
+uiCallConnecting		
+uiCallControls		
+uiCallEnd		
+uiCallMute		
+uiCallMuted		
+uiCallMutedKey	key	
+uiCallSpoken		
+uiCallStart		
+uiCallUnmute		
 uiCardFind		
 uiCardFindClose		
 uiCardFindCount	current,total	

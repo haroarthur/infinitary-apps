@@ -13,7 +13,7 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "bcfa5ef78ceec0be"
+    "27659f570cb7b6b8"
   "#old-and-new-wording":
     "c05bed1b00287465"
   "#the-reply-field-and-the-thread":
@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "c5bd2015e84244b6"
+    "c858039fcef57c31"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Cartes et décisions
@@ -122,6 +122,8 @@ Choisissez une réponse pour chacune, puis appuyez sur un bouton pour les envoye
 Cliquer dans la carte n’envoie jamais rien à lui seul.
 Pour envoyer vos réponses sans choisir, appuyez sur ⌘Enter (Ctrl+Enter sous Linux et Windows) dans une question : elles partent en réponse, avec ce que contient le champ de réponse, et la carte reste.
 
+- Une question montre ses options en clair, chacune disant ce qu’elle vous apporte et ce qu’elle vous fait abandonner.
+  Une longue liste de noms semblables, comme vos projets, se présente en liste déroulante.
 - Rien n’est choisi à votre place.
   L’option que recommande son auteur porte l’étiquette **Recommandé**.
 - Une question que vous pouvez passer étiquette plutôt cette option **Par défaut**.
@@ -320,7 +322,8 @@ Après la fusion du changement ou l’approbation du plan, chacune de ces action
 Faites ce qu’elle dit, puis appuyez sur son bouton pour confirmer.
 Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisissez **Ça n’a pas marché**, et votre second organise une correction.
 Une étape sur un site web peut aussi proposer **Le faire dans le navigateur de l’équipage** : votre second lance une tâche qui fait l’étape dans le navigateur de l’équipage, et vous n’y faites que vous connecter, saisir un code, payer ou choisir.
-**Pas maintenant** la laisse sous En attente de vous dans Tâches.
+**Pas maintenant** la laisse sous En attente de vous dans Tâches, où sa ligne dit ce qui ramène sa carte, ou que rien n'est prévu pour cela ; **Afficher la carte** dans sa tâche la réaffiche.
+Quand vous reportez une étape jusqu'à ce que quelque chose arrive, comme une version, votre second enregistre cette attente, et la même carte revient alors.
 **Refuser** indique que vous ne le ferez pas : la carte se ferme, l’étape est abandonnée, et votre second reçoit votre refus avec ce que vous avez écrit.
 
 Une étape qui demande des droits d’administrateur, comme reconstruire le système d’un Mac, affiche sa commande exacte en entier, avec **Copier**.

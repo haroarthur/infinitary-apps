@@ -5,12 +5,13 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { git } from "./git";
+import { APP_GIT_IDENTITY, git, holdCleanups } from "./git";
 
 // This file chains real git and is not about the utility-QoS clamp (tests/helpers/unclampedQos.ts).
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -24,6 +25,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * own trace names each program it started and the program that started it.
  */
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH = [
   "fetch",
   "--quiet",
@@ -121,6 +123,26 @@ it("starts none where the repository or the fetch asks for none", async () => {
   expect(cleanups().map(({ project }) => project)).toEqual([join(later, ".git")]);
 });
 
+// INF-13489: a launch holds the cleanups while it names saved work again, which
+// one would delete, and brings a folder that is behind up to date meanwhile.
+it("starts none from any command while the cleanups are held", async () => {
+  const project = projectDueForCleanup();
+  const commit = [...APP_GIT_IDENTITY, "commit", "--quiet", "--allow-empty", "-m"];
+  const release = holdCleanups();
+  onTestFinished(release);
+  await git(project, FETCH);
+  await git(project, ["merge", "--quiet", "--ff-only", "refs/remotes/origin/main"]);
+  await git(project, ["switch", "--quiet", "--create", "side"]);
+  await git(project, [...commit, "beside"]);
+  await git(project, ["switch", "--quiet", "main"]);
+  await git(project, [...APP_GIT_IDENTITY, "merge", "--quiet", "--no-ff", "-m", "both", "side"]);
+  expect(cleanups()).toEqual([]);
+  release();
+  await git(project, [...commit, "later"]);
+  expect(cleanups()).toHaveLength(1);
+  await cleaned(project);
+});
+
 it("does not start a cleanup that failed over at the next fetch, whichever working copy fetches", async () => {
   const said = vi.spyOn(console, "warn").mockImplementation(() => {});
   const project = projectDueForCleanup();
@@ -141,4 +163,42 @@ it("does not start a cleanup that failed over at the next fetch, whichever worki
     join(project, ".git"),
     join(later, ".git"),
   ]);
+});
+
+it("removes an empty lock a stopped git left days ago, so the cleanup drops old history again", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const project = projectDueForCleanup();
+  const [first, newest] = ["main", "origin/main"].map((name) => byHand(project, "rev-parse", name));
+  const ref = "refs/remotes/pr/320";
+  // A branch with history older than the 90 days git's cleanup keeps (gc.reflogExpire).
+  const daysAgo = (days: number) => Math.floor((Date.now() - days * DAY_MS) / 1000);
+  execFileSync(
+    "git",
+    [
+      ...["-c", "user.name=Cleanup Test", "-c", "user.email=cleanup@test", "-C", project],
+      ...["update-ref", "--create-reflog", ref, first ?? ""],
+    ],
+    {
+      env: { ...process.env, GIT_TRACE2_EVENT: "0", GIT_COMMITTER_DATE: `@${daysAgo(100)} +0000` },
+    },
+  );
+  byHand(project, "update-ref", ref, newest ?? "");
+  const history = () => byHand(project, "log", "--walk-reflogs", "--format=%H", ref).split("\n");
+  expect(history()).toEqual([newest, first]);
+  // What a stopped git left beside it, as old as the two locks INF-14069 found.
+  const lock = join(project, ".git", `${ref}.lock`);
+  writeFileSync(lock, "");
+  utimesSync(lock, daysAgo(3), daysAgo(3));
+  await git(project, FETCH);
+  await vi.waitFor(() => expect(existsSync(lock)).toBe(false), { interval: 50 });
+  expect(byHand(project, "rev-parse", ref)).toBe(newest);
+  // The failed cleanup still packed the fetched objects, so the next one due is the one that drops history.
+  byHand(join(dirname(project), "origin"), "commit", "--quiet", "--allow-empty", "-m", "fifth");
+  await vi.waitFor(
+    async () => {
+      await git(project, FETCH);
+      expect(history()).toEqual([newest]);
+    },
+    { interval: 50 },
+  );
 });

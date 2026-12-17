@@ -81,6 +81,8 @@ Pick an answer for each, then press a button to send them all together.
 Clicking inside the card never sends anything on its own.
 To send your answers without choosing, press ⌘Enter (Ctrl+Enter on Linux and Windows) in a question: they go as a reply, with anything typed in the reply field, and the card stays.
 
+- A question shows its options in the open, each saying what choosing it gets and what it gives up.
+  A long list of like names, such as your projects, comes as a dropdown.
 - Nothing is picked for you.
   The option its author recommends carries a **Recommended** tag.
 - A question you may skip tags that option **Default** instead.
@@ -279,7 +281,8 @@ After you merge the change or approve the plan, each of these comes back as a ca
 Do what it says, then press its button to confirm.
 If it did not work, paste what you saw into its field and choose **It failed**, and your first mate arranges a fix.
 A step done on a website can also offer **Do it in the crew's browser**: your first mate starts a task that does the step in the crew's browser, and you only sign in, enter a code, pay or choose there.
-**Not now** leaves it under Waiting on you in Tasks.
+**Not now** leaves it under Waiting on you in Tasks, where its row says what brings its card back, or that nothing is set to; **Show the card** on its task puts it up again.
+When you put a step off until something happens, such as a release, your first mate records that wait, and the same card comes back then.
 **Decline** says you will not do it: the card closes, the step is dropped, and your first mate hears your no with anything you typed.
 
 A step that needs an administrator, such as rebuilding a Mac's system, shows its exact command whole, with **Copy**.

@@ -11,9 +11,13 @@ import { WORK_FAILED_RESULT } from "../prompts/liveVoiceCall";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
 import { type CallFirstMate, Calls, LIVE_VOICE_CALL_PURPOSE } from "./calls";
-import { GrokVoiceStandIn } from "./grokVoiceStandIn";
 import type { LiveVoiceKeys } from "./liveVoiceKeys";
-import { LIVE_VOICE_CHECK_PURPOSE, LiveVoiceModels } from "./liveVoiceModels";
+import {
+  LIVE_VOICE_CHECK_PURPOSE,
+  LiveVoiceModels,
+  type LiveVoiceModelsOptions,
+} from "./liveVoiceModels";
+import { VoiceStandIn } from "./voiceStandIn";
 
 /**
  * INF-13678, from the captain's words: a call should "feel like a phone call
@@ -63,9 +67,20 @@ const NO_GEMINI_KEY: LiveVoiceKeys = {
   token: async () => ({ ok: false, why: "no-key" }),
 };
 
+/** Nor are the voices of the other accounts (`voiceSources.test.ts`): there are none. */
+const NO_OTHER_ACCOUNTS: Pick<LiveVoiceModelsOptions, "bedrock" | "openAi" | "openRouter"> = {
+  bedrock: {
+    accounts: () => [],
+    place: async () => undefined,
+    connect: () => () => Promise.reject(new Error("no Bedrock account")),
+  },
+  openAi: { accounts: () => [], socket: () => Promise.reject(new Error("no OpenAI key")) },
+  openRouter: { accounts: () => [], key: async () => undefined },
+};
+
 type Converse = Parameters<CallFirstMate["converse"]>[0];
 
-let standIn: GrokVoiceStandIn;
+let standIn: VoiceStandIn;
 let settings: SettingsStore;
 let models: LiveVoiceModels;
 let usage: { taskId: string; accountId?: string; model: { provider: string; id: string } }[];
@@ -98,7 +113,7 @@ const listener = {
 };
 
 beforeEach(async () => {
-  standIn = new GrokVoiceStandIn();
+  standIn = new VoiceStandIn();
   const url = await standIn.start();
   settings = new SettingsStore(openInMemoryDatabase());
   usage = [];
@@ -115,12 +130,14 @@ beforeEach(async () => {
       getAuth: async () => ({ auth: { apiKey: "grok-sign-in-token" } }),
     }),
     grokUrl: url,
+    ...NO_OTHER_ACCOUNTS,
     geminiUrl: "http://127.0.0.1:9",
     recordUsage: (input) => usage.push(input),
     testCallMs: 2_000,
   });
   let asks = 0;
   calls = new Calls({
+    offered: true,
     voices: models,
     firstMate: {
       converse: async (turn) => {
@@ -239,6 +256,7 @@ describe("a call", () => {
 
   it("answers a request at once when nothing reached the first mate", async () => {
     calls = new Calls({
+      offered: true,
       voices: models,
       firstMate: { converse: async () => {} },
       card: (id) => CARDS.get(id),
@@ -264,6 +282,7 @@ describe("a call", () => {
   it("answers only its own request when its message fails to send, leaving earlier ones open", async () => {
     let sends = 0;
     calls = new Calls({
+      offered: true,
       voices: models,
       firstMate: {
         converse: (turn) => {
@@ -367,6 +386,19 @@ describe("a call", () => {
     });
     expect(await calls.start({}, listener)).toEqual({ started: false, reason: "unavailable" });
     expect(standIn.urls).toEqual([]);
+  });
+
+  // docs/live-voice.md, "A call that ends by itself": only a sign-in or key that is gone sends the
+  // person to Settings; a call that could not start for another cause offers Try again.
+  it.each([
+    { status: 401, means: "a refused sign-in", reason: "unavailable" },
+    { status: 429, means: "a reached limit", reason: "failed" },
+    { status: 500, means: "a fault at xAI", reason: "failed" },
+  ])("says $reason when xAI answers the call with $status, $means", async ({ status, reason }) => {
+    pickGrok();
+    standIn.refuseWith = status;
+    expect(await calls.start({}, listener)).toEqual({ started: false, reason });
+    expect(heard.at(-1)).toMatchObject({ kind: "state", state: "ended", ended: reason });
   });
 });
 

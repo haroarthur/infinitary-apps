@@ -1404,13 +1404,13 @@
     <string name="cardRecordNoPlanWhy">لماذا بنى نائب القبطان دون خطة</string>
     <string name="cardRecordNoReason">لم يُسجَّل أي سبب.</string>
     <string name="cardRecordNoVerdict">لم يُبدِ نائب القبطان رأيه بعد.</string>
+    <string name="cardRecordNotLoaded">لم يُحمَّل</string>
     <string name="cardRecordPartOf">جزء من</string>
     <string name="cardRecordParts">الأجزاء</string>
     <string name="cardRecordProjectRepository">%1$s · %2$s</string>
     <string name="cardRecordRunsOn">تعمل على</string>
     <string name="cardRecordSpend">الإنفاق</string>
     <string name="cardRecordStillStarting">لا تزال قيد البدء. يمكنك متابعة العمل.</string>
-    <string name="cardRecordUnreadable">تعذّرت قراءة هذا السجل</string>
     <string name="cardRecordVerdict">نائب القبطان: %1$s</string>
     <string name="cardRecordWaitsOn">تنتظر</string>
     <string name="cardRecordWhy">السبب</string>
@@ -1663,6 +1663,10 @@
     <string name="commandBrowserControlWords">تسليم, تولّي, إعادة, متصفح</string>
     <string name="commandBrowserPage">الانتقال إلى صفحة المتصفح</string>
     <string name="commandBrowserPageWords">صفحة, متصفح, رجوع, تركيز</string>
+    <string name="commandCallMute">كتم صوتك في المكالمة أو إلغاء كتمه</string>
+    <string name="commandCallMuteWords">ميكروفون, كتم, صمت, هدوء, صوت</string>
+    <string name="commandCallToggle">الاتصال بنائب القبطان أو إنهاء المكالمة</string>
+    <string name="commandCallToggleWords">صوت, تحدث, هاتف, كلام, إنهاء المكالمة</string>
     <string name="commandCancel">إلغاء</string>
     <string name="commandCancelWords">هروب, إغلاق, رجوع</string>
     <string name="commandCardsChoice1">ضغط الخيار الموصى به</string>
@@ -1917,6 +1921,7 @@
     <string name="composerPicturesBudget">تحمل الرسالة حتى %1$s ميغابايت من الصور معًا.</string>
     <string name="composerPicturesNotSent">صور لم تُرسل بعد</string>
     <string name="composerReplacesLast">تحل محل آخر رسالة لك</string>
+    <string name="composerTextNotSent">نص لم يُرسل بعد</string>
     <string name="composerTextTooBig">هذا النص كبير جدًا، لذا لم يُضف. يمكن أن يصل حجم النص الملصق إلى %1$s ميغابايت.</string>
     <string name="composerTooLargeForHome">هذه الرسالة أطول من أن تُرسل إلى الحاسوب الآخر دفعة واحدة. أرسل معها صورًا أقل أو ملفات أقصر، أو حدّث Infinitary هناك.</string>
     <string name="composerTooLongShorten">النص أطول من أن يُرسل. اختصره أولًا.</string>
@@ -2354,6 +2359,8 @@
     <string name="devicesMoveTask">يجري أولًا نقل مهمة بدأت إلى %1$s.</string>
     <string name="devicesMoveTasks">يجري أولًا نقل المهام التي بدأت إلى %1$s: نُقل %2$s من %3$s حتى الآن.</string>
     <string name="devicesMoveWaitingInCopy">%1$s خارج النطاق، لذا ينتظره النسخ. يتابع من حيث توقّف بمجرد أن يعود %1$s.</string>
+    <string name="devicesMovedAtLogin">انتقل نائب القبطان من %2$s إلى %1$s، ويبدأ عند تسجيل الدخول إلى %1$s</string>
+    <string name="devicesMovedNotAtLogin">انتقل نائب القبطان من %2$s إلى %1$s، ولا يبدأ عند تسجيل الدخول إلى %1$s. لتغيير ذلك، شغّل «البدء عند تسجيل الدخول» في الإعدادات ← عام على %1$s</string>
     <string name="devicesNearbyPort">المنفذ</string>
     <string name="devicesNearbyPortPlaceholder">المنفذ 22</string>
     <string name="devicesNearbyRemoteLoginOn">يجب أن يكون «تسجيل الدخول عن بُعد» مفعّلًا هناك.</string>
@@ -2955,9 +2962,9 @@
     <string name="integrationsMcpOwnAppCopy">نسخ</string>
     <string name="integrationsMcpOwnAppHint">لخادم لا يسمح لأي تطبيق بتسجيل نفسه. سجّل تطبيقًا هناك بعنوان العودة هذا، ثم أدخل معرّفه، وسرّه إن كان له سر. يحفظ Infinitary السر في الأسرار.</string>
     <string name="integrationsMcpOwnAppId">معرّف التطبيق</string>
-    <string name="integrationsMcpOwnAppOtherSite">صفحة تسجيل الدخول لـ %1$s على %2$s، لكن مستنداته ترسل رمز تطبيقك وسرّه إلى %3$s، وهو موقع آخر. لا يستخدم Infinitary تطبيقًا خاصًا بك مع تسجيل دخول موزّع على أكثر من موقع.</string>
     <string name="integrationsMcpOwnAppReturn">عنوان العودة</string>
     <string name="integrationsMcpOwnAppSecret">سر التطبيق، إن كان له سر</string>
+    <string name="integrationsMcpOwnAppTokenAt">يذهب رمز تطبيقك وسرّه إلى %1$s.</string>
     <string name="integrationsMcpPolicyNone">لا تسمح سياسة مؤسستك بأي خادم MCP.</string>
     <string name="integrationsMcpPolicyOnly">لا تسمح سياسة مؤسستك إلا بخوادم MCP هذه: %1$s.</string>
     <string name="integrationsMcpPolicySetting">لا تسمح سياسة مؤسستك إلا بخوادم MCP المدرجة، لذا لا يمكن لسطر البرنامج ضبط %1$s.</string>
@@ -3458,11 +3465,24 @@
     <string name="mergeDirectionSource">وفق توجيهك %1$s: «%2$s»</string>
     <string name="mergeDirectionStale">يتطلب هذا الدمج عرضًا جديدًا لأن الإصدار أو الموافقة عليه قد تغير.</string>
     <string name="mergeDirectionUnsure">لم يتمكن نموذج القرار من تحديد ما إذا كان هناك توجيه ينطبق على هذا الدمج.</string>
+    <string name="mergeDirectionUseOff">تم إيقاف «الدمج وفق توجيهاتك»</string>
     <string name="mergeHeldCommitted">أُنشئ إيداع أحدث على فرع هذه المهمة بعد ظهور هذه البطاقة. يعود الدمج عندما تعرض البطاقة الإيداع الأحدث.</string>
     <string name="mergeHeldEarlier">عرضت نسخة سابقة من Infinitary هذه البطاقة. يعود الدمج عندما تُعرض البطاقة من جديد. التغيير نفسه لم يتغيّر.</string>
     <string name="mergeHeldOther">أصبح طلب سحب آخر هو التغيير الحالي لهذه المهمة بعد ظهور هذه البطاقة. يعود الدمج عندما تعرضه البطاقة.</string>
     <string name="mergeHeldPushed">دُفعت نسخة أحدث بعد ظهور هذه البطاقة. يعود الدمج عندما تعرض البطاقة النسخة الأحدث.</string>
     <string name="mergeHeldUnpushed">يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع. يعود الدمج عندما يدفعها فرد الطاقم ويعرض هذه البطاقة من جديد.</string>
+    <string name="mergeRecheckAsk">%1$s، وعند إعادة قراءتها لهذا الإصدار يترك توجيهك %2$s قرار هذا الدمج لك</string>
+    <string name="mergeRecheckDirectionAdded">أُضيف التوجيه %1$s</string>
+    <string name="mergeRecheckDirectionChanged">تغيّر التوجيه %1$s</string>
+    <string name="mergeRecheckDirectionGone">لم يعد التوجيه %1$s ينطبق</string>
+    <string name="mergeRecheckFacts">تغيّرت المعطيات التي قُرئت توجيهاتك على أساسها</string>
+    <string name="mergeRecheckNone">%1$s، وعند إعادة قراءتها لهذا الإصدار لم تعد توجيهاتك تشمل هذا الدمج</string>
+    <string name="mergeRecheckOther">تغيّر إعداد الدمج في المشروع أو دفعة التغيير أو ما بدأ المهمة</string>
+    <string name="mergeRecheckReview">تغيّرت المراجعة في هذا الإصدار</string>
+    <string name="mergeRecheckRigor">تغيّرت العناية بالمهمة</string>
+    <string name="mergeRecheckUnasked">%1$s، وتعذّرت إعادة قراءة توجيهاتك لهذا الإصدار</string>
+    <string name="mergeRecheckUnsure">%1$s، وعند إعادة قراءتها لهذا الإصدار لم يتمكن نموذج القرار من تحديد ما إذا كان هناك توجيه ينطبق على هذا الدمج</string>
+    <string name="mergeRecheckWords">تغيّرت كلماتك بشأن المهمة</string>
     <string name="mergeRefusedCommitted">أُنشئ إيداع أحدث على فرع هذه المهمة بعد ظهور هذه البطاقة، لذلك لم أدمج. يعود الدمج عندما تعرضه البطاقة.</string>
     <string name="mergeRefusedEarlier">عرضت نسخة سابقة من Infinitary هذه البطاقة، لذلك لم أدمج. يعود الدمج عندما تُعرض البطاقة من جديد.</string>
     <string name="mergeRefusedUnpushed">يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع، لذلك لم أدمج. على فرد الطاقم أن يدفعها ويعرض البطاقة من جديد.</string>
@@ -4661,6 +4681,7 @@
     <string name="phoneSessionRequestRefused">رفض حاسوبك هذا الطلب.</string>
     <string name="phoneSessionUpdateComputer">حدّث Infinitary على حاسوبك لإجراء التغييرات.</string>
     <string name="phoneSessionUpdatePhone">حدّث Infinitary على هذا الهاتف لإجراء التغييرات.</string>
+    <string name="phoneSettingsAbout">حول</string>
     <string name="phoneSettingsAppStore">Infinitary على App Store</string>
     <string name="phoneSettingsAppearance">المظهر</string>
     <string name="phoneSettingsApprovalCode">الرمز %1$s</string>
@@ -4681,11 +4702,9 @@
     <string name="phoneSettingsConversationStays">تبقى المحادثة على حاسوبك.</string>
     <string name="phoneSettingsCrewGrouping">تجميع رسوم الطاقم المتحركة حسب المشروع</string>
     <string name="phoneSettingsCrewGroupingScope">يدور طاقم كل مشروع معًا في رسوم الطاقم المتحركة، أيًّا كان الحاسوب الذي يشغّله. يُضبط على %1$s، فتتبعه نوافذه أيضًا.</string>
-    <string name="phoneSettingsDevices">الأجهزة</string>
     <string name="phoneSettingsFoldSplit">التقسيم عند الطيّة</string>
     <string name="phoneSettingsFoldSplitScope">عند فتح هذا الهاتف ككتاب، تظهر المهام والنشاط على جانب من الطيّة والرئيسية على الجانب الآخر. عند إيقافه، يُعرض كما يُعرض على iPad.</string>
     <string name="phoneSettingsFoldSplitScopeAndroid">عند فتح هذا الهاتف ككتاب، تظهر المهام والنشاط على جانب من الطيّة والرئيسية على الجانب الآخر. عند إيقافه، يُعرض كما يُعرض على جهاز لوحي.</string>
-    <string name="phoneSettingsGeneral">عام</string>
     <string name="phoneSettingsGoogleSignedIn">تم تسجيل الدخول</string>
     <string name="phoneSettingsGoogleSignedOut">لم يُسجَّل الدخول</string>
     <string name="phoneSettingsGoogleSummary">Google: %1$s</string>
@@ -4693,6 +4712,14 @@
     <string name="phoneSettingsLanguageFollowsAndroid">يتبع Infinitary لغة هذا الهاتف. يحتفظ %1$s بلغته الخاصة، ويكتب بها الطاقم.</string>
     <string name="phoneSettingsLanguageOpen">التغيير في الإعدادات</string>
     <string name="phoneSettingsLanguageScope">تُضبط في صفحة Infinitary ضمن إعدادات جهاز %2$s هذا. يحتفظ %1$s بلغته الخاصة، ويكتب بها الطاقم.</string>
+    <plurals name="phoneSettingsMoreComputers">
+        <item quantity="zero">%2$s · %1$s حاسوب آخر</item>
+        <item quantity="one">%2$s · حاسوب آخر واحد</item>
+        <item quantity="two">%2$s · حاسوبان آخران</item>
+        <item quantity="few">%2$s · %1$s حواسيب أخرى</item>
+        <item quantity="many">%2$s · %1$s حاسوبًا آخر</item>
+        <item quantity="other">%2$s · %1$s حاسوب آخر</item>
+    </plurals>
     <string name="phoneSettingsNotifications">الإشعارات</string>
     <string name="phoneSettingsNotificationsNeedPlay">متوقفة: تحتاج الإشعارات إلى خدمات Google Play، وجهاز %1$s هذا لا يحتوي عليها.</string>
     <string name="phoneSettingsNotificationsNotAsked">متوقفة. شغّلها لترى كل بطاقة ورد جديدين من %1$s وInfinitary مغلق.</string>
@@ -4705,6 +4732,11 @@
     <string name="phoneSettingsPrivacy">سياسة الخصوصية</string>
     <string name="phoneSettingsSecretsApprovals">موافقات الأسرار</string>
     <string name="phoneSettingsSetUpAgain">إعادة إعداد الموافقات</string>
+    <string name="phoneSettingsSideFirstMate">نائب القبطان</string>
+    <string name="phoneSettingsSides">إعدادات مَن</string>
+    <string name="phoneSettingsStateConfirm">أكّد على %1$s</string>
+    <string name="phoneSettingsStateOff">متوقف</string>
+    <string name="phoneSettingsStateOn">مفعّل</string>
     <string name="phoneSettingsStylusTop">نقل مربع الرسالة من أجل القلم</string>
     <string name="phoneSettingsStylusTopScope">عند الكتابة بقلم، ينقل هذا الجهاز مربع الرسالة إلى الأعلى مع مساحة للكتابة. يعيده الإصبع أو لوحة المفاتيح إلى مكانه. مضبوط على هذا الجهاز فقط.</string>
     <string name="phoneSettingsSwipeToDecide">السحب لاتخاذ القرار</string>
@@ -5044,6 +5076,7 @@
     <string name="projectFilesFaultsTitle">أخطاء في ملفات المشروع عند الإيداع %1$s</string>
     <string name="projectFilesHeldRule">تحتفظ القاعدة %1$s بآخر نسخة طُبّقت.</string>
     <string name="projectFilesHeldSettings">تحتفظ الإعدادات بآخر نسخة طُبّقت.</string>
+    <string name="projectFilesLearnMore">اعرف المزيد</string>
     <string name="projectFilesMergeAdd">الدمج يضيف القاعدة %1$s وهي متوقفة.</string>
     <string name="projectFilesMergeBoth">الدمج يغيّر موجّه القاعدة %1$s واسمها أو أوقاتها.</string>
     <string name="projectFilesMergeChecksOff">الدمج يوقف طلب فحوصات طلبات السحب لهذا المستودع.</string>
@@ -5520,12 +5553,11 @@
     <string name="recordValidationScenario">السيناريو</string>
     <string name="recordValidationSupplementary">%1$s (تكميلي)</string>
     <string name="recordWaitingDelivery">بانتظار التسليم: %1$s</string>
-    <string name="refuseACallIsOn">هناك مكالمة جارية بالفعل في نافذة أخرى</string>
     <string name="refuseACardCoversTheComputers">بطاقة تغطي الحواسيب</string>
     <string name="refuseACardCoversTheProjects">بطاقة تغطي المشاريع</string>
     <string name="refuseARecordingIsRunning">يجري تسجيل الآن</string>
     <string name="refuseBrowserTabCannotBeFound">تعرض علامة تبويب المتصفح صورة لصفحة، لذا لا يمكن البحث في كلماتها</string>
-    <string name="refuseCallFailed">تعذّر بدء المكالمة · حاول مرة أخرى</string>
+    <string name="refuseCallsAreNotInThisBuild">المكالمات غير موجودة في هذا الإصدار</string>
     <string name="refuseCardIsComingUp">ما زالت البطاقة تظهر</string>
     <string name="refuseCloseTheOpenDialogFirst">أغلق مربع الحوار المفتوح أولًا</string>
     <string name="refuseCommandSearchIsOpen">البحث في الأوامر مفتوح</string>
@@ -5535,12 +5567,11 @@
     <string name="refuseFirstMateCannotControl">لا يمكن لهذا الكمبيوتر التحكم فيه</string>
     <string name="refuseFirstMateShownNow">إنه معروض الآن</string>
     <string name="refuseInfinitaryCouldNotConfirmHowThisCopy">تعذّر على Infinitary التأكد من طريقة تثبيت هذه النسخة</string>
-    <string name="refuseLiveVoiceUnavailable">لم يعد تسجيل دخول نموذج الصوت المباشر أو مفتاحه موجودًا</string>
+    <string name="refuseNoCallIsOn">لا توجد مكالمة جارية</string>
     <string name="refuseNoCardIsShown">لا توجد بطاقة معروضة</string>
     <string name="refuseNoCardIsShownOrPutAside">لا توجد بطاقة معروضة أو موضوعة جانبًا</string>
     <string name="refuseNoCardThreadIsReadAboveIts">لا توجد سلسلة بطاقة مقروءة حتى ما قبل أحدث رسائلها</string>
     <string name="refuseNoCardsAreOpen">لا توجد بطاقات مفتوحة</string>
-    <string name="refuseNoLiveVoiceModel">اختر نموذج صوت مباشر في الإعدادات ← الذكاء أولًا</string>
     <string name="refuseNoMessageToRevert">لا توجد رسالة للتراجع عنها: مرّت عليها أكثر من دقيقة أو تم التراجع عنها</string>
     <string name="refuseNoOtherCardIsNew">لا توجد بطاقة جديدة أخرى</string>
     <string name="refuseNoPageToPointAt">لا توجد صفحة معروضة للإشارة إليها</string>
@@ -5660,6 +5691,7 @@
     <string name="secretsApprovalAlwaysProject">هذا التشغيل نفسه في هذا المشروع، على أي من حواسيبك، من أي مهمة، حتى تزيله من الإعدادات</string>
     <string name="secretsApprovalAskedApp">طلبه Infinitary نفسه، لا مهمة.</string>
     <string name="secretsApprovalCannotConfirm">لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لا يعرض السماح، ولا يوجد هاتف أو Mac أو حاسوب Windows يوافق على استخدام الأسرار. على Linux، تثبّت حزمة ‎.deb أو ‎.rpm هذا التأكيد، ولا تستطيع AppImage ذلك.</string>
+    <string name="secretsApprovalCannotConfirmNoPassword">لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا لا يعرض السماح، ولا يوجد هاتف أو Mac أو حاسوب Windows يوافق على استخدام الأسرار. ليس لحسابك في Windows كلمة مرور: عيّن واحدة من إعدادات Windows، الحسابات، خيارات تسجيل الدخول.</string>
     <string name="secretsApprovalChanged">تغيّر شيء سيستخدمه هذا الطلب، لذلك لم يُشغَّل أي شيء. يمكن لفرد الطاقم أن يطلب مرة أخرى.</string>
     <string name="secretsApprovalChecked">كل ما جرى فحصه</string>
     <string name="secretsApprovalComputer">على الحاسوب</string>
@@ -5821,7 +5853,7 @@
         <item quantity="other">السماح بـ %1$s استخدام للأسرار لمهامها على %2$s</item>
     </plurals>
     <string name="secretsMacHomeCannotConfirm">لا يستطيع %2$s التأكد من أنك أنت، لذا اسمح بهذا الاستخدام على %1$s.</string>
-    <string name="secretsMacSaveOnHomeTask">احفظ قرارًا على %1$s. يستطيع جهاز Mac هذا السماح لهذه المرة فقط أو لهذه المهمة.</string>
+    <string name="secretsMacSaveOnHomeTask">احفظ قرارًا على %1$s. يستطيع هذا الحاسوب السماح لهذه المرة فقط أو لهذه المهمة.</string>
     <string name="secretsMoveReasonApprovers">نقل أسرار نائب القبطان والأجهزة التي توافق إلى %1$s، مختومة بحيث لا يفتحها إلا %1$s.</string>
     <string name="secretsMoveReplaceReason">استخدام الأسرار التي أحضرها نائب القبطان من حاسوبه السابق، واستبدال القيم المخزنة على هذا الحاسوب، وإعادة ضبط كل الأذونات المحفوظة، والاحتفاظ بالأجهزة التي توافق التي أحضرها.</string>
     <string name="secretsMoveWaitingBody">وصلت أسرارك مع نائب القبطان مختومة بحيث لا يفتحها إلا هذا الحاسوب. كانت سلسلة مفاتيحه مقفلة أو مشغولة، لذا لم تُفتح بعد. افتحها على هذا الحاسوب، ثم اضغط «إعادة المحاولة».</string>
@@ -6232,7 +6264,7 @@
     <string name="settingsCommandStopTitle">يواصل نائب القبطان العمل من دون هذه النافذة</string>
     <string name="settingsCommandStopping">جارٍ الإيقاف...</string>
     <string name="settingsControllingAway">%1$s خارج المتناول، لذا يبقى هذا الحاسوب في قائمته حتى تزيله هناك.</string>
-    <string name="settingsControllingCarriedOn">يحتفظ %1$s الآن بصف واحد لهذا الـ Mac، وهو الصف الذي يشغّل عمله. تواصل هذه النافذة بذلك الصف، لذا لم يتغير شيء هنا.</string>
+    <string name="settingsControllingCarriedOn">يحتفظ %1$s الآن بصف واحد لهذا الحاسوب، وهو الصف الذي يشغّل عمله. تواصل هذه النافذة بذلك الصف، لذا لم يتغير شيء هنا.</string>
     <string name="settingsControllingJoined">انضم %2$s · %1$s</string>
     <string name="settingsControllingLabel">التحكم</string>
     <string name="settingsControllingLeave">مغادرة %1$s؟ يتوقف هذا الحاسوب عن التحكم فيه.</string>
@@ -6577,6 +6609,7 @@
     <string name="settingsDevicesMoveSecretsStayNoConfirm">تبقى أسرارك على هذا الحاسوب لأنه لا يملك طريقة لتأكيد هويتك. أضفها من جديد على %1$s بعد النقل.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">تبقى أسرارك على هذا الحاسوب: لا توجد على %1$s سلسلة مفاتيح تحفظها. أضفها من جديد على %1$s بعد النقل.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">تبقى أسرارك على هذا الحاسوب: يعمل على %1$s إصدار أقدم من Infinitary لا يستطيع استلامها. حدّثه هناك قبل النقل، أو أضفها من جديد على %1$s بعده.</string>
+    <string name="settingsDevicesMoveStartAtLogin">بدء نائب القبطان عند تسجيل الدخول إلى %1$s</string>
     <string name="settingsDevicesMoveStartHere">شغّل نائب القبطان هنا مجددًا</string>
     <string name="settingsDevicesMoveStartHereConfirm">شغّله هنا</string>
     <string name="settingsDevicesMoveStartHereSure">إذا عاد %1$s فقد يشغّل نائب القبطان أيضًا. تبقى أجهزتك مع هذا الحاسوب وترفض %1$s.</string>
@@ -6749,8 +6782,7 @@
     <string name="settingsDevicesTailscaleOnPlace">Tailscale على %1$s</string>
     <string name="settingsDevicesTailscaleOtherTailnet">على شبكة Tailscale أخرى، %3$s. من شبكة أخرى، لا يصل %1$s إلى %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">على Tailscale داخل Infinitary.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOn">شغّله في Infinitary على %1$s، ضمن الإعدادات، الأجهزة.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">شغّله في Infinitary على %1$s، ضمن الإعدادات، حاسوبك.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOn">شغّله في Infinitary على %1$s، في صفحة %2$s ضمن الإعدادات.</string>
     <string name="settingsDevicesTailscaleSignIn">تسجيل الدخول إلى Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">تسجيل الخروج</string>
     <string name="settingsDevicesTailscaleStarting">جارٍ تشغيل Tailscale…</string>
@@ -7275,8 +7307,11 @@
     <string name="settingsLiveVoiceCheckTimeout">لم يردّ %1$s على المكالمة التجريبية في الوقت المحدد · لم يتغير شيء</string>
     <string name="settingsLiveVoiceChecking">تُجرى مكالمة تجريبية قصيرة مع %1$s</string>
     <string name="settingsLiveVoiceChoice">اختر نموذجًا آخر أو أوقف المكالمات في أي وقت. لا يُرسل شيء حتى تبدأ مكالمة، باستثناء مكالمة تجريبية قصيرة واحدة الآن.</string>
+    <string name="settingsLiveVoiceCostBedrock">تحاسب Amazon حسابك في AWS على كل مكالمة طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceCostGemini">تحاسب Google حساب مفتاح Gemini على كل مكالمة طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceCostGrok">تستهلك كل مكالمة رصيد اشتراكك في Grok طوال مدة استمرارها.</string>
+    <string name="settingsLiveVoiceCostOpenai">تحاسب OpenAI حساب مفتاحك على كل مكالمة طوال مدة استمرارها.</string>
+    <string name="settingsLiveVoiceCostOpenrouter">تستهلك كل مكالمة رصيدك في OpenRouter طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceHeading">الصوت المباشر</string>
     <string name="settingsLiveVoiceKeyLabel">مفتاح Gemini للصوت المباشر</string>
     <string name="settingsLiveVoiceKeyNotKept">تعذّر على الأسرار حفظ المفتاح الآن. افتح الإعدادات ← الأسرار، ثم أضف المفتاح مرة أخرى.</string>
@@ -7288,11 +7323,12 @@
     <string name="settingsLiveVoiceKeysFrom">تأتي المفاتيح من %1$s</string>
     <string name="settingsLiveVoiceLine">%1$s · %2$s</string>
     <string name="settingsLiveVoiceModels">نماذج الصوت المباشر</string>
-    <string name="settingsLiveVoiceNoModels">لا يوجد نموذج صوت مباشر بعد · سجّل الدخول إلى اشتراك Grok أو أضف مفتاح Gemini</string>
+    <string name="settingsLiveVoiceNoModels">لا يوجد نموذج صوت مباشر بعد · سجّل الدخول إلى اشتراك Grok أو أضف مفتاح Gemini أو اربط OpenAI أو Amazon Bedrock أو OpenRouter</string>
     <string name="settingsLiveVoiceOff">المكالمات متوقفة · اختر نموذج صوت مباشر</string>
     <string name="settingsLiveVoiceRemoveKey">إزالة مفتاح Gemini</string>
     <string name="settingsLiveVoiceReplaceKey">استبدال مفتاح Gemini</string>
     <string name="settingsLiveVoiceShared">أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وردود نائب القبطان المنطوقة إلى %1$s من %2$s. لا يُحفظ الصوت أبدًا على هذا الحاسوب.</string>
+    <string name="settingsLiveVoiceSharedOpenrouter">أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وردود نائب القبطان المنطوقة إلى OpenRouter، الذي يمررها إلى %1$s من xAI. لا يُحفظ الصوت أبدًا على هذا الحاسوب.</string>
     <string name="settingsLiveVoiceSubtitle">الصوت الذي يتحدث به نائب القبطان في المكالمة</string>
     <string name="settingsLiveVoiceTalkThrough">التحدث عبر %1$s</string>
     <string name="settingsLiveVoiceTurnOff">إيقاف المكالمات</string>
@@ -7500,7 +7536,7 @@
     <string name="settingsPolicyListBlocked">محظور: %1$s.</string>
     <string name="settingsPolicyListBlockedNone">لا شيء محظور.</string>
     <string name="settingsPolicyLocalApproval">موافقة على هذا الحاسوب</string>
-    <string name="settingsPolicyLocalApprovalOn">مطلوبة. لا يتحكم جهاز آخر في أي شيء هنا حتى يوافق شخص عند هذا الحاسوب.</string>
+    <string name="settingsPolicyLocalApprovalOn">مطلوبة. لا يتحكم جهاز آخر في أي شيء على هذا الحاسوب حتى يوافق شخص عنده.</string>
     <string name="settingsPolicyLocalYesEnd">إنهاء كل موافقة</string>
     <string name="settingsPolicyLocalYesStanding">يمكن لـ %1$s التحكم في هذا الحاسوب حتى %2$s.</string>
     <string name="settingsPolicyLocalYeses">الموافقات الممنوحة على هذا الحاسوب</string>
@@ -7534,7 +7570,7 @@
     <string name="settingsPolicyRepositorySkillsOff">متوقفة. لا يحصل أفراد الطاقم على أي مهارات من مجلدات المشروع نفسه. يبقى ملف AGENTS.md أو CLAUDE.md الخاص به محمّلًا.</string>
     <string name="settingsPolicyRunbook">دليل التشغيل %1$s</string>
     <string name="settingsPolicyRunbooks">أدلة التشغيل</string>
-    <string name="settingsPolicyRunbooksMissing">غير مثبّتة هنا: %1$s.</string>
+    <string name="settingsPolicyRunbooksMissing">غير مثبّتة على هذا الحاسوب: %1$s.</string>
     <string name="settingsPolicyRunbooksOff">تبقى متوقفة: %1$s.</string>
     <string name="settingsPolicyRunbooksOn">تبقى مفعّلة: %1$s.</string>
     <string name="settingsPolicySourceProfile">ملف تعريف التهيئة</string>
@@ -8006,9 +8042,11 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora وopenSUSE) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.</string>
-    <string name="settingsSecretsCrewOffBody">لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه هنا يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.</string>
+    <string name="settingsSecretsCrewOffApprover">أو أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار: على حاسوب يتحكم في نائب القبطان، شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
+    <string name="settingsSecretsCrewOffBody">لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه في الأسرار يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.</string>
     <string name="settingsSecretsCrewOffNix">ثبّت Infinitary في إعدادات نظام NixOS بدلًا من ملف تعريف المستخدم: هذا يثبّت التأكيد.</string>
     <string name="settingsSecretsCrewOffNoDesktop">لا يوجد في هذا الحاسوب سطح مكتب على شاشته نفسها حيث يستطيع polkit أن يسألك. فبدلًا من ذلك، أعدّ هاتفًا أو Mac أو حاسوب Windows ليوافق على استخدام الأسرار: على حاسوب يتحكم في نائب القبطان، شغّل «يوافق على استخدام الأسرار» في صف ذلك الجهاز ضمن الإعدادات ← الأجهزة.</string>
+    <string name="settingsSecretsCrewOffNoPassword">ليس لحسابك في Windows كلمة مرور، لذا لا يجد Windows ما يسألك عنه. عيّن كلمة مرور من إعدادات Windows، الحسابات، خيارات تسجيل الدخول، حيث يمكنك أيضًا ضبط Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">متوقف حتى يستطيع هذا الحاسوب التأكد من أنك أنت</string>
     <string name="settingsSecretsCrewOffNoteThere">متوقف حتى يستطيع %1$s التأكد من أنك أنت</string>
     <string name="settingsSecretsCrewOffOther">شغّل Infinitary من جلسة سطح المكتب التي سجّلت الدخول إليها بنفسك، حيث يستطيع التأكد من أنك أنت.</string>
@@ -8201,11 +8239,11 @@
         <item quantity="other">%1$s رد بلا سعر</item>
     </plurals>
     <string name="settingsSpendNothing">لم يُسجَّل شيء هذا الشهر</string>
-    <string name="settingsSteppedDownKept">يضع هذا الـ Mac سجله الخاص بتلك الفترة جانبًا، ولا شيء يفتحه مرة أخرى.</string>
+    <string name="settingsSteppedDownKept">يضع هذا الحاسوب سجله الخاص بتلك الفترة جانبًا، ولا شيء يفتحه مرة أخرى.</string>
     <string name="settingsSteppedDownLabel">تخلّى عن الدور</string>
-    <string name="settingsSteppedDownNothing">لا شيء: كان لدى %1$s كل ما حفظه هذا الـ Mac.</string>
-    <string name="settingsSteppedDownSay">كان هذا الـ Mac يشغّل نائب القبطان حتى تولى %1$s من نسخته العائدة إلى %2$s. ما حفظه هذا الـ Mac بعد ذلك لم يصل إلى %1$s قط:</string>
-    <string name="settingsSteppedDownSayNone">كان هذا الـ Mac يشغّل نائب القبطان حتى تولى %1$s. ما حفظه هذا الـ Mac ولم يصل إلى %1$s قط:</string>
+    <string name="settingsSteppedDownNothing">لا شيء: كان لدى %1$s كل ما حفظه هذا الحاسوب.</string>
+    <string name="settingsSteppedDownSay">كان هذا الحاسوب يشغّل نائب القبطان حتى تولى %1$s من نسخته العائدة إلى %2$s. ما حفظه هذا الحاسوب بعد ذلك لم يصل إلى %1$s قط:</string>
+    <string name="settingsSteppedDownSayNone">كان هذا الحاسوب يشغّل نائب القبطان حتى تولى %1$s. ما حفظه هذا الحاسوب ولم يصل إلى %1$s قط:</string>
     <string name="settingsSubscriptionsAccountNotActive">%1$s ليس حساب %2$s النشط.</string>
     <string name="settingsSubscriptionsAddAccount">إضافة حساب</string>
     <string name="settingsSubscriptionsAntigravityTerminalLogin">تسجيل دخول Antigravity الذي تستخدمه الطرفية</string>
@@ -8381,7 +8419,7 @@
     <string name="settingsTakeOverTaking">جارٍ التولي...</string>
     <string name="settingsTwoHomes">يقول حاسوب آخر أيضًا إنه يشغّل نائب القبطان، بعد أن تولى بنفسه.</string>
     <string name="settingsTwoHomesNamed">يقول %1$s أيضًا إنه يشغّل نائب القبطان، بعد أن تولى بنفسه.</string>
-    <string name="settingsTwoHomesStay">يبقى هذا الـ Mac مع %1$s. أبقِ على واحد من الإعدادات ← الأجهزة على أي منهما، فيتوقف الآخر عن تشغيل نائب القبطان ويحتفظ بنسخة.</string>
+    <string name="settingsTwoHomesStay">يبقى هذا الحاسوب مع %1$s. أبقِ على واحد من الإعدادات ← الأجهزة على أي منهما، فيتوقف الآخر عن تشغيل نائب القبطان ويحتفظ بنسخة.</string>
     <string name="settingsUpdateChannelCask">تتبع هذه النسخة حزمة Homebrew %1$s.</string>
     <string name="settingsUpdateChannelCommand">لتحديث هذه النسخة، شغّل</string>
     <string name="settingsUsageAttributionRecorded">بعض السجلات أقدم من فصل النماذج بعضها عن بعض: تذكر النموذج المسجّل حينها، وقد تشمل مجاميع Claude الأقدم نماذج أخرى.</string>
@@ -8797,6 +8835,13 @@
     <string name="shellAmbientQuiet">هدوء أثناء حديثك</string>
     <string name="shellAmbientStop">إيقاف الموسيقى المحيطية</string>
     <string name="shellAmbientStyleNamed">النمط: %1$s</string>
+    <string name="shellCallAgain">الاتصال مرة أخرى</string>
+    <string name="shellCallBusy">هناك مكالمة جارية بالفعل في نافذة أخرى.</string>
+    <string name="shellCallDropped">انقطعت المكالمة.</string>
+    <string name="shellCallNotStarted">تعذّر بدء المكالمة.</string>
+    <string name="shellCallOpenSettings">فتح الإعدادات</string>
+    <string name="shellCallTryAgain">إعادة المحاولة</string>
+    <string name="shellCallUnavailable">لم يعد تسجيل دخول نموذج الصوت المباشر أو مفتاحه موجودًا.</string>
     <string name="shellCardFoldPanels">طي اللوحات</string>
     <string name="shellCardMateAnswering">نائب القبطان يجيب في هذه البطاقة</string>
     <string name="shellCardNotesFirst">أرسل الملاحظات كرد أولًا</string>
@@ -8916,6 +8961,7 @@
     <string name="shellPromptFirstTaskVoice">كلّف نائب القبطان بمهمة، أو اضغط على %1$s الأيمن أو استمر بالضغط للتحدث</string>
     <string name="shellPromptFirstTaskVoiceShort">كلّف نائب القبطان بمهمة، أو تحدث بالضغط على %1$s الأيمن</string>
     <string name="shellPromptMessageFirstMate">راسل نائب القبطان</string>
+    <string name="shellPromptOnCall">تحدث، أو اكتب</string>
     <string name="shellPromptReturnToMessage">اضغط %1$s لكتابة رسالة</string>
     <string name="shellPromptReturnToMessageShort">اضغط %1$s للكتابة</string>
     <string name="shellPromptReturnToMessageShortest">%1$s للكتابة</string>
@@ -9058,6 +9104,8 @@
     <string name="taskNextMoveReviewStopped">أوقفتها المراجعة %2$s قبل %1$s ونقلتها إلى المهام المؤجلة: %4$s. تنتظر: %3$s، ولا يعود شيء إلى المراجعة حتى تبدأ.</string>
     <string name="taskNoteReworkHeld">أبقيتُ بطاقة الدمج «%1$s» عندي حتى تنتهي فحوصات نسختها الجديدة.</string>
     <string name="taskNoteSameFiles">%1$s فيها الملفات نفسها التي في %2$s، لذا تشملها المراجعة والإثبات هناك.</string>
+    <string name="taskNoteStepPutOff">أجّلتَ هذه الخطوة بـ«ليس الآن». %1$s.</string>
+    <string name="taskNoteStepPutOffNothing">أجّلتَ هذه الخطوة بـ«ليس الآن». لم يُضبط شيء لإعادة بطاقتها؛ «عرض البطاقة» في هذه المهمة يعيدها.</string>
     <string name="taskOverrideDirectionGone">لم يعد توجيهك d:%1$s قائمًا، فتوقّف عن تجاوز %2$s في هذه المهمة.</string>
     <string name="taskOverrideDirectionRevised">صار لتوجيهك d:%1$s تعديل جديد، فتوقّف عن تجاوز %2$s في هذه المهمة.</string>
     <string name="taskOverrideDirectionTask">يتجاوز توجيهك d:%1$s %2$s طوال ما تبقّى من هذه المهمة، إلى أن يُعدَّل أو يُستبعَد: «%3$s»</string>
@@ -9095,6 +9143,11 @@
     <string name="taskStatusComputerRestarting">%1$s قيد إعادة التشغيل</string>
     <string name="taskStatusComputerUpdating">%1$s قيد التحديث</string>
     <string name="taskStatusFirstmateOnStart">يتولاها نائب القبطان عندما تضغط على بدء</string>
+    <string name="taskStatusStepBackOnAnyTag">تظهر بطاقتها عندما يتضمن وسم عملها</string>
+    <string name="taskStatusStepBackOnEvent">تظهر بطاقتها بعد %1$s</string>
+    <string name="taskStatusStepBackOnTag">تظهر بطاقتها عندما يتضمن وسم يطابق %1$s عملها</string>
+    <string name="taskStatusStepBackOnWork">تظهر بطاقتها عند انتهاء هذا العمل: %1$s</string>
+    <string name="taskStatusStepPutOff">مؤجَّلة · لم يُضبط شيء لإعادة بطاقتها</string>
     <string name="taskStatusStoppedByCrewmate">أوقفها فرد الطاقم · %1$s</string>
     <string name="taskStatusStoppedByReview">أوقفتها المراجعة %1$s · %2$s</string>
     <string name="taskStatusSwitchingModel">جارٍ تبديل النموذج</string>
@@ -9152,6 +9205,15 @@
     <string name="trayOpen">فتح Infinitary</string>
     <string name="trayQuit">إنهاء Infinitary</string>
     <string name="uiButtonPending">جارٍ العمل...</string>
+    <string name="uiCallConnecting">جارٍ الاتصال…</string>
+    <string name="uiCallControls">مكالمة مع نائب القبطان</string>
+    <string name="uiCallEnd">إنهاء المكالمة</string>
+    <string name="uiCallMute">كتم الصوت</string>
+    <string name="uiCallMuted">الصوت مكتوم</string>
+    <string name="uiCallMutedKey">الصوت مكتوم · %1$s الأيمن يفتح الميكروفون</string>
+    <string name="uiCallSpoken">قيلت في مكالمة</string>
+    <string name="uiCallStart">الاتصال بنائب القبطان</string>
+    <string name="uiCallUnmute">إلغاء كتم الصوت</string>
     <string name="uiCardFind">البحث في هذه البطاقة</string>
     <string name="uiCardFindClose">إغلاق البحث</string>
     <string name="uiCardFindCount">%1$s من %2$s</string>

@@ -9,21 +9,19 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
@@ -72,7 +70,7 @@ Voir [Génération d’images](/fr/subscriptions-and-quota/#image-generation).
 
 Un équipier travaille dans une copie de travail de votre projet sur votre ordinateur.
 Quand une tâche est proposée sous forme de demande de tirage, sa branche est envoyée là où votre projet est hébergé, comme GitHub, GitLab ou Bitbucket, et la demande de tirage y est ouverte.
-Un projet gardé uniquement sur cet ordinateur reste sur cet ordinateur.
+Un projet gardé uniquement sur l’ordinateur où vit votre second y reste.
 
 Quand un équipier prépare une copie de travail ou fait sa tâche, il peut récupérer ce dont votre projet a besoin, comme vous le feriez à la main.
 
@@ -105,14 +103,6 @@ Les conditions de Google pour une clé payante sont différentes.
 Si le modèle ne peut pas répondre, vos propres modèles répondent à sa place.
 Désactivez-le ou retirez-le au même endroit.
 
-## Un appel avec votre second {#a-call-with-your-first-mate}
-
-Un appel va au modèle de voix en direct que vous avez choisi dans Réglages → **Intelligence** → **Modèles** → **Voix en direct** : Grok Voice vers xAI grâce à votre abonnement Grok, ou un modèle en direct de Gemini vers Google avec votre clé Gemini.
-Rien ne part tant que vous ne lancez pas d’appel, sauf un court appel de test avec des mots fixes quand vous choisissez un modèle.
-Pendant un appel, votre voix, le titre, les mots et les choix de la carte devant vous, ainsi que les réponses parlées de votre second vont à ce modèle.
-Vos paroles et ses réponses sont gardées dans votre conversation sous forme de texte ; le son n’est jamais conservé sur votre ordinateur.
-La clé Gemini reste dans [Secrets](/fr/secrets/), et Infinitary ne l’envoie qu’à Google, pour lister ses modèles en direct et ouvrir chaque appel.
-
 ## Les rapports d’utilisation de votre entreprise {#your-companys-usage-reporting}
 
 Si votre fichier de réglages Claude Code ou votre shell configure des rapports d’utilisation pour votre entreprise, comme le décrit le guide de Claude Code, Infinitary envoie au même endroit l’utilisation de tout le travail fait ici.
@@ -135,7 +125,7 @@ Réglages → **Général** nomme cet endroit sous **Défini par votre organisat
 
 Une connexion de rapports que vous ajoutez dans Réglages → **Intelligence** envoie l’utilisation de votre équipage à l’outil de supervision ou de traçage que vous indiquez, comme Grafana, Datadog ou Langfuse, dès que vous l’enregistrez.
 Elle envoie les mêmes enregistrements : durées, modèles, jetons et coût estimé, si le travail vient de votre second ou d’un membre d’équipage et le type de travail, jamais les titres de tâches ou les noms de projets.
-Chaque enregistrement porte aussi l’adresse e-mail de votre connexion à Claude Code, si cet ordinateur en a une, pour que l’outil compte votre travail par personne.
+Chaque enregistrement porte aussi l’adresse e-mail de votre connexion à Claude Code, si l’ordinateur où vit votre second en a une, pour que l’outil compte votre travail par personne.
 Vos mots ne partent que si vous activez **Envoyer aussi les prompts et les réponses** : les prompts que reçoit votre équipage, ses réponses et ce qu’il donne à ses outils, les clés et mots de passe qu’Infinitary reconnaît étant d’abord masqués.
 La configuration de rapports d’une entreprise ne reçoit jamais vos mots.
 Elle envoie toutes les dix minutes, et une dernière fois quand vous quittez.
@@ -148,8 +138,8 @@ Sur un ordinateur que gère votre organisation, son administrateur peut désacti
 
 Sur un ordinateur que gère votre organisation, son administrateur peut servir la stratégie depuis une adresse à lui.
 Infinitary demande alors la stratégie à cette adresse au démarrage, puis aussi souvent que l'administrateur l'a fixé, toutes les heures sauf choix contraire.
-La requête contient la version de l'app et rien sur vous, cet ordinateur ou votre travail.
-Infinitary n'applique qu'une stratégie signée par une clé que l'administrateur a fixée sur cet ordinateur, et garde la dernière appliquée pour qu'elle reste en vigueur tant que l'adresse est injoignable.
+La requête contient la version de l'app et rien sur vous, l’ordinateur ou votre travail.
+Infinitary n'applique qu'une stratégie signée par une clé que l'administrateur a fixée sur cet ordinateur-là, et garde la dernière appliquée pour qu'elle reste en vigueur tant que l'adresse est injoignable.
 Réglages → **Général** indique l'adresse sous **Défini par votre organisation**, avec l'heure de sa dernière réponse.
 Les administrateurs la mettent en place comme le décrit [Gérer Infinitary dans votre organisation](/fr/manage-in-your-organization/#serve-the-policy-from-your-own-address).
 
