@@ -24,7 +24,7 @@ import {
   settingsPlaceState,
 } from "../plugins/point/settingsPlace";
 import { appReadExecutor, readBoardWithoutClosed } from "../plugins/reads/appExecutor";
-import { resyncReads } from "../plugins/reads/resync";
+import { resyncReads, retryFailedReads } from "../plugins/reads/resync";
 import type { AccountArrival } from "../settings/accountArrival";
 import { detectVoiceSupport } from "../voice/voiceInput";
 import { recognizerPlace } from "../voice/whisperClient";
@@ -241,6 +241,11 @@ type ShellCore = {
    */
   secretsCrewOff: boolean;
   /**
+   * Whether calls with the first mate are offered here (`inf:call:shown`,
+   * docs/live-voice.md, "Where calls are offered"). False until read.
+   */
+  callsShown: boolean;
+  /**
    * Reads the stage again from the Mac this one controls, after a gap it
    * could not replay (that Mac restarted, or this one was away too long),
    * settling once the cards, their threads, the board, the release notes,
@@ -317,6 +322,14 @@ function readSecretsShown(): void {
     .catch(() => {});
 }
 
+/** Whether calls are offered (`inf:call:shown`); unanswered, the last known stays. */
+function readCallsShown(): void {
+  void window.infinitary.voice
+    .callShown()
+    .then(({ shown }) => useShellStore.setState({ callsShown: shown }))
+    .catch(() => {});
+}
+
 /**
  * The reads the window asks once and otherwise follows by push: a read
  * refused while the link was down is asked again when it comes back
@@ -356,6 +369,7 @@ function readOnceAgain(): void {
   void readReleaseNotes();
   readDevicesShown();
   readSecretsShown();
+  readCallsShown();
   readBrowserPolicy();
 }
 
@@ -435,6 +449,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   firstMateTakeOver: null,
   firstMateRefused: null,
   secretsShown: false,
+  callsShown: false,
   secretsCrewOff: false,
   applyThisMac: (thisMac) => {
     const before = get().thisMac;
@@ -477,13 +492,15 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     )
       void get().resync();
     // The link came back, here or to the Mac this one controls: what the
-    // window asked once is asked again, as a refused read is never retried.
+    // window asked once, and each read it follows whose last run failed, is
+    // asked again, as nothing else retries a refused read.
     // A view's return within the link's grace, or one the welcome replayed,
     // keeps `contact` in reach and says itself only by `linkBack`, which
     // linkCameBack counts too.
     const linkBack = linkCameBack(before, thisMac);
     if (linkBack) {
       readOnceAgain();
+      retryFailedReads();
       set((s) => ({ linkReturns: s.linkReturns + 1 }));
     }
     if (linkBack && get().cardsReadFailed)
@@ -534,6 +551,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     readDevicesShown();
     // Asked once too: a build keeps protected storage or not for as long as it runs.
     readSecretsShown();
+    readCallsShown();
     window.infinitary.policy?.onChange(setBrowserPolicy);
     readBrowserPolicy();
     window.infinitary.cards.onCards((cards) => get().applyCards(cards));
@@ -774,6 +792,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
           you: event.text,
           reply: null,
           ...(event.through ? { through: event.through } : {}),
+          ...(event.spoken ? { spoken: true as const } : {}),
           ...(event.askId !== undefined ? { askId: event.askId } : {}),
           ...(event.sentAt !== undefined ? { sentAt: event.sentAt } : {}),
           ...(event.files && event.words !== undefined

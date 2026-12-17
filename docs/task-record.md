@@ -273,6 +273,7 @@ The change a task carries is a record of its own (INF-1868 piece 1; `src/core/st
 A task carries one change on its own branch and one for every other pull request it names on another branch, whoever opened it (INF-2490): each is projected from the facts that name its number (`projectOtherChange`).
 The task record's read lists every pull request on the task in number order (`pullRequests`, `taskPullRequestsOf`, INF-2490 round two), from every change the record keeps rather than the capped review list: its number, its page where the slot keeps it, the checks last read for it, whether it merged, and whether its merge closes the task - true only for the change the open finishing card was shown for - while `prNumber`, `prUrl` and `changeLabel` keep naming the current one.
 Each change keeps its own saved story: `delivery.presentation`, the one field older readers read, holds the current change's, and `delivery.presentations` every other change's, each naming its branch.
+Two pull requests open from one branch onto different bases each keep one, told apart by the pull request's number, and before the host gave it one by the base its opening names (`storyKeptFor`, `src/core/storage/changeProjection.ts`).
 A change's merged receipt comes from its own merge; the task's close reaches only the current change's receipt.
 The task row, the board tile, the crew summary and the iPhone show the current pull request only; the record's Info tab lists them all on a task with more than one.
 The change says where it is - the project, the branch it merges into as the host last named it (`TaskDelivery.prBase`, written when the change opens and refreshed by each reading, else its owned review's or approval's), and its head branch - its handle where the project's host keeps one (a pull request or a merge request with its number, page and label; a plain Git host keeps none), who raised it, and its receipt once merged, discarded or closed.
@@ -408,6 +409,23 @@ A historical offer opens its retained words, never the latest card body, and his
 Revised briefs, conversation observations and script choices lead with plain text; where the source carries raw data, `TimelineReading.details` keeps it in a further keyboard-reachable disclosure.
 A closing question answer or operation result takes precedence over its status source's shorter text when no report already carries that outcome.
 An unavailable source is explicit; opening history grants nothing, changes no permission and repeats no effect.
+
+## Saved work named again
+
+A closed task's unmerged work is one commit that only its saved ref names, so a project folder without that ref starts no task from the work, and git's own cleanup may later delete it.
+A move of the first mate that carried only branches and tags left a project's folder that way, with every commit and none of the saved refs.
+At each launch the home makes again every saved ref the record names and the project's folder lacks (`nameSavedWorkAgain` in `src/core/workspace/savedWorkRefs.ts`).
+The record names a save in the note the task's close wrote (`saved.ref` and `saved.sha`) and, for a copy left on a computer out of reach, in `away_copies[].kept`; of several saves on one ref, the newest is the one made again.
+A ref is made only when the folder has no ref of that name and git there holds the commit with every file and all the history under it, since a ref to a partly deleted commit fails git's cleanup and the bundle a move makes.
+Git itself refuses to make a ref whose name is taken, so a ref that is there is never moved, even one another program made while the repair ran.
+A name that holds a link to a missing branch counts as taken too, though git lists no ref there and an older one would replace it.
+A saved ref a person deletes comes back at the next launch while git still holds its commit.
+A save whose commit is gone, a project no longer here and a folder git cannot read are passed over, and each launch looks at them again.
+Git's cleanup deletes a commit no ref has named for two weeks, and a ref made midway through one may be left naming nothing, which fails every later cleanup there.
+So from before a launch's services start until the saves are named again, no git command the app runs starts one, neither the app's own after a fetch nor git's after a commit or a merge (`holdCleanups` in `src/core/workspace/git.ts`).
+The repair passes over a project where a cleanup that anything else started is under way.
+The repair runs in the background once the query indexes are built, reads the record in the record's read process (`savedWorkPage`), and does not run while a move of the first mate waits.
+`savedWorkRefs.bounded.test.ts` runs every state of a save, every pair of the main ones and every step of a cleanup under way, on real git, and `core.savedWork.test.ts` launches the core over projects moved without their saved refs, one of them due for a cleanup.
 
 ## Starting dropped work again
 

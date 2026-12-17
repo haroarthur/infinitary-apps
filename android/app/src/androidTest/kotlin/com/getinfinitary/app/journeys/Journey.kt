@@ -214,8 +214,13 @@ abstract class Journey {
             if (shown == null && CardNodes.toTop(device) && runCatching { card()?.text }.getOrNull() == title) return
             val pager = waitFor(By.res("card-pager"), 2_000) ?: return@repeat
             val before = rowPlace()
-            val chevrons = pager.children.filter { it.isClickable }
-            chevrons.lastOrNull()?.click()
+            // The pager is drawn again as the row of cards changes, and a node gone by then throws before any touch is
+            // sent (UiObject2.getAccessibilityNodeInfo), so the next turn of the loop finds the pager again.
+            try {
+                pager.children.filter { it.isClickable }.lastOrNull()?.click()
+            } catch (_: StaleObjectException) {
+                return@repeat
+            }
             // The chevron turns the row in an animation waitForIdle does not wait for. While it runs both cards' titles
             // show, and the first found is the card being left, which then slides away; read then, it names the wrong
             // card and the next press turns the row back. So the title is read once the pager names the row's new place
@@ -260,6 +265,32 @@ abstract class Journey {
 
     protected fun waitForGone(selector: BySelector, timeout: Long = WAIT_MS): Boolean = device.wait(Until.gone(selector), timeout)
 
+    /**
+     * INF-14041, the captain's picks: Settings shows one side at a time under a switch, First mate (the computer's rows)
+     * as it opens and This phone (Notifications, Appearance, Secrets approvals, About), which this shows. A late row moves
+     * the switch as it moves a row (`tapSettingsRow`), so the press goes the same way: down once the switch has stood
+     * still, lifted only with it still under the finger. The switch stays on screen after the press, so the press counts
+     * once the First mate side's computer row has gone.
+     */
+    protected fun showThisPhoneSide() {
+        val side = By.res("settings-side-phone")
+        val firstMate = By.res("settings-computer")
+        requireVisible(side, "the switch's This phone side")
+        val deadline = SystemClock.uptimeMillis() + SETTINGS_ROW_MS
+        while (SystemClock.uptimeMillis() < deadline && exists(firstMate)) {
+            val before = placeOf(side)
+            SystemClock.sleep(STILL_MS)
+            val place = placeOf(side)
+            if (place == null || place != before) continue
+            val down = SystemClock.uptimeMillis()
+            touch(MotionEvent.ACTION_DOWN, place, down)
+            val under = placeOf(side)?.contains(place.centerX(), place.centerY()) == true
+            touch(if (under) MotionEvent.ACTION_UP else MotionEvent.ACTION_CANCEL, place, down)
+            if (under) waitForGone(firstMate)
+        }
+        settingsReveal(By.res("settings-about"), "This phone's About row")
+    }
+
     /** True once something matches, without waiting longer than the app takes to draw. */
     protected fun exists(selector: BySelector): Boolean = device.hasObject(selector)
 
@@ -270,23 +301,34 @@ abstract class Journey {
     }
 
     /**
+     * What `use` reads from or does to the node `find` answers, found again whenever the app replaced that node first, as
+     * a card the computer sends again or a body that draws in does. A found node is a reference to what the screen held
+     * at the find: UiAutomator waits for the app to settle before each read of it, and a node gone by then throws
+     * StaleObjectException before anything is read or any touch is sent (`UiObject2.getAccessibilityNodeInfo`), so a
+     * second find never presses anything twice. `find` fails on its own when nothing shows; a node replaced each time it
+     * is found fails once `timeout` is spent.
+     */
+    protected fun <T> withLatest(why: String, timeout: Long = WAIT_MS, find: () -> UiObject2, use: (UiObject2) -> T): T {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (true) {
+            try {
+                return use(find())
+            } catch (gone: StaleObjectException) {
+                if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("$why left the window each time it was found\n${dump()}", gone)
+            }
+        }
+    }
+
+    /**
      * Taps a control the app may draw again between its find and the tap, such as the message area's newest round, which
-     * the conversation page read at each reach replaces with the page's own round. UiAutomator throws
-     * StaleObjectException before it sends any touch to a node gone by the tap, so finding it again taps once; a control
-     * still gone each time fails once the wait is spent.
+     * the conversation page read at each reach replaces with the page's own round.
      */
     protected fun tapRedrawn(selector: BySelector, timeout: Long = WAIT_MS) {
         val deadline = SystemClock.uptimeMillis() + timeout
-        while (true) {
-            val target = waitFor(selector, maxOf(0L, deadline - SystemClock.uptimeMillis()))
+        withLatest("$selector", timeout, find = {
+            waitFor(selector, maxOf(0L, deadline - SystemClock.uptimeMillis()))
                 ?: fail("Nothing to tap: $selector\n${dump()}").let { error("unreachable") }
-            try {
-                target.click()
-                return
-            } catch (gone: StaleObjectException) {
-                if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("$selector left the window each time it was found\n${dump()}", gone)
-            }
-        }
+        }) { it.click() }
     }
 
     /**

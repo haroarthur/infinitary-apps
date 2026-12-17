@@ -9,21 +9,19 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
@@ -72,7 +70,7 @@ Xem [Tạo hình ảnh](/vi/subscriptions-and-quota/#image-generation).
 
 Thủy thủ làm việc trong một bản sao làm việc của dự án trên máy tính của bạn.
 Khi một tác vụ được đề xuất dưới dạng pull request, nhánh của nó được đẩy lên nơi lưu trữ dự án của bạn, chẳng hạn GitHub, GitLab hoặc Bitbucket, và pull request được mở tại đó.
-Một dự án chỉ giữ trên máy tính này sẽ ở lại trên máy tính này.
+Một dự án chỉ giữ trên máy tính nơi thuyền phó của bạn sống sẽ ở lại đó.
 
 Khi thủy thủ chuẩn bị bản sao làm việc hoặc làm tác vụ, thủy thủ có thể tải về những gì dự án của bạn cần, giống như bạn tự làm.
 
@@ -105,14 +103,6 @@ Với khóa Google AI Studio gói miễn phí, Google có thể dùng nội dung
 Nếu mô hình không trả lời được, các mô hình của chính bạn sẽ trả lời thay.
 Tắt hoặc gỡ nó ngay tại cùng chỗ đó.
 
-## Cuộc gọi với thuyền phó {#a-call-with-your-first-mate}
-
-Một cuộc gọi đi tới mô hình giọng nói trực tiếp bạn đã chọn trong Cài đặt → **Trí tuệ** → **Mô hình** → **Giọng nói trực tiếp**: Grok Voice tới xAI qua gói đăng ký Grok của bạn, hoặc một mô hình trực tiếp của Gemini tới Google bằng khóa Gemini của bạn.
-Không có gì được gửi đi cho đến khi bạn bắt đầu một cuộc gọi, ngoài một cuộc gọi thử ngắn với những lời cố định khi bạn chọn một mô hình.
-Trong khi cuộc gọi diễn ra, giọng nói của bạn, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, cùng các câu trả lời bằng lời của thuyền phó được gửi tới mô hình đó.
-Lời của bạn và câu trả lời của thuyền phó được giữ trong cuộc trò chuyện dưới dạng văn bản; âm thanh không bao giờ được giữ trên máy tính của bạn.
-Khóa Gemini ở lại trong [Bí mật](/vi/secrets/), và Infinitary chỉ gửi nó tới Google, để liệt kê các mô hình trực tiếp của Google và để mở từng cuộc gọi.
-
 ## Báo cáo mức sử dụng của công ty bạn {#your-companys-usage-reporting}
 
 Nếu tệp cài đặt Claude Code hoặc shell của bạn thiết lập báo cáo mức sử dụng cho công ty bạn, như hướng dẫn của Claude Code mô tả, Infinitary gửi mức sử dụng của mọi công việc làm tại đây đến cùng nơi đó.
@@ -135,7 +125,7 @@ Cài đặt → **Chung** nêu nơi đó dưới **Do tổ chức của bạn đ
 
 Một kết nối báo cáo bạn thêm trong Cài đặt → **Trí tuệ** sẽ gửi mức sử dụng của thủy thủ đoàn đến công cụ giám sát hoặc truy vết bạn chỉ định, chẳng hạn Grafana, Datadog hoặc Langfuse, khi bạn lưu nó.
 Kết nối gửi cùng các bản ghi đó: thời gian, mô hình, token và chi phí ước tính, việc thuyền phó hay thủy thủ đã làm công việc và loại công việc, không bao giờ kèm tiêu đề tác vụ hay tên dự án.
-Mỗi bản ghi cũng mang email đăng nhập Claude Code của bạn, khi máy tính này có, để công cụ có thể đếm công việc của bạn theo từng người.
+Mỗi bản ghi cũng mang email đăng nhập Claude Code của bạn, khi máy tính nơi thuyền phó của bạn sống có, để công cụ có thể đếm công việc của bạn theo từng người.
 Lời của bạn chỉ được gửi kèm nếu bạn bật **Gửi cả yêu cầu và câu trả lời**: các yêu cầu thủy thủ đoàn nhận được, các câu trả lời của thủy thủ đoàn và những gì thủy thủ đoàn đưa cho công cụ của mình, với các khóa và mật khẩu mà Infinitary nhận ra được ẩn đi trước.
 Thiết lập báo cáo của công ty không bao giờ nhận lời của bạn.
 Kết nối gửi mười phút một lần, và thêm một lần khi bạn thoát.
@@ -148,8 +138,8 @@ Trên máy tính do tổ chức của bạn quản lý, quản trị viên có t
 
 Trên máy tính do tổ chức của bạn quản lý, quản trị viên có thể cung cấp chính sách từ một địa chỉ của riêng họ.
 Khi đó Infinitary hỏi địa chỉ ấy để lấy chính sách lúc khởi động và lặp lại theo tần suất quản trị viên đặt, mỗi giờ nếu họ không chọn khác.
-Yêu cầu chỉ mang phiên bản của ứng dụng, không có gì về bạn, máy tính này hay công việc của bạn.
-Infinitary chỉ áp dụng chính sách được ký bằng khóa mà quản trị viên đã đặt trên máy tính này, và giữ chính sách áp dụng gần nhất để nó vẫn có hiệu lực khi không kết nối được tới địa chỉ.
+Yêu cầu chỉ mang phiên bản của ứng dụng, không có gì về bạn, máy tính hay công việc của bạn.
+Infinitary chỉ áp dụng chính sách được ký bằng khóa mà quản trị viên đã đặt trên máy tính đó, và giữ chính sách áp dụng gần nhất để nó vẫn có hiệu lực khi không kết nối được tới địa chỉ.
 Cài đặt → **Chung** ghi địa chỉ trong **Do tổ chức của bạn đặt**, kèm lúc nó trả lời lần gần nhất.
 Quản trị viên thiết lập nó như [Quản lý Infinitary trong tổ chức của bạn](/vi/manage-in-your-organization/#serve-the-policy-from-your-own-address) mô tả.
 

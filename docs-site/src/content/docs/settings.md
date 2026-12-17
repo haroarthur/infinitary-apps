@@ -36,7 +36,7 @@ Words such as inbox, theme or spending find the setting even where its name lack
 | **Automation** | Prompts that run on a schedule or when something happens, and jobs kept running | [Automation](/automation/) |
 | **Integrations** | Your GitHub, GitLab and Bitbucket sign-ins, services you connect such as Google, and what each may do without asking you | [Integrations](/integrations/) |
 | **Secrets** | Values your crew uses but never sees, and the sites you signed in to in a task's browser | [Secrets](/secrets/) |
-| **Devices** | Your other computers and phones, and how they find this computer | [Your other computers](/your-other-computers/), [iPhone and iPad](/iphone-and-ipad/) |
+| **Devices** | Your other computers and phones, and how they find the computer where your first mate lives | [Your other computers](/your-other-computers/), [iPhone and iPad](/iphone-and-ipad/) |
 
 On a computer that controls your first mate from elsewhere, Appearance, Keyboard and Panels belong to that computer, and the other sections to the computer where your first mate lives.
 See [Your other computers](/your-other-computers/).
@@ -70,12 +70,12 @@ See [Your other computers](/your-other-computers/).
 - **Purge task data** removes every task, with its working copy, its notes, its cards and its kept working files, and the knowledge your crew recorded.
   Your projects, sign-ins and settings stay.
   Press **Purge**, then **Confirm purge**.
-- **Reset Infinitary** takes Infinitary on this computer back to how it was just installed.
-  It deletes everything Infinitary keeps here, including tasks, sign-ins, Secrets, settings and paired devices, while projects in your own folders keep every file and commit.
+- **Reset Infinitary** takes Infinitary on the computer you are using back to how it was just installed, and on a computer that controls your first mate, the computer where your first mate lives too.
+  It deletes everything Infinitary keeps there, including tasks, sign-ins, Secrets, settings and paired devices, while projects in your own folders keep every file and commit.
   Press **Reset**, then **Reset Infinitary**, and confirm it is you the way your computer asks.
   See [Reset Infinitary](/update-and-remove/#reset-infinitary).
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
-  **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **General** has it too.
+  **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **This phone** → **About** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Version** names the version you run, and opens each release note you were shown again.
   Under it, Infinitary says whether you are up to date, with a button such as **Check for updates**.
@@ -122,7 +122,7 @@ Each offers Infinitary's own font, **This computer's font**, or one of your **In
 
 **Language** sets the words Infinitary shows, and the language your first mate and crew write to you in.
 English is the default.
-The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, and Russian, each named in its own language.
+The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, and Polish, each named in its own language.
 Some parts of Infinitary still show English.
 
 ### Sound

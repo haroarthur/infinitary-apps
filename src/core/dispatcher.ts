@@ -35,6 +35,7 @@ import {
   askingViewActor,
   askingViewLists,
 } from "./askedFromAView";
+import { seatTool } from "./axi/appToolWords";
 import { batchesViewOf } from "./batches/viewSources";
 import { browserPolicyResult, withoutBrowserAttachment } from "./browser/browserPolicy";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
@@ -863,7 +864,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       if (!note)
         throw new Error(
           version
-            ? `No release note for ${version} was shown here. Read the versions from app_state.`
+            ? `No release note for ${version} was shown here. Read the versions from ${seatTool("app_state")}.`
             : "No release notes yet.",
         );
       const open = services.supervisor.cards.has(note.cardId);
@@ -1272,12 +1273,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // Live voice models (docs/live-voice.md): as with Decisions, the key has
     // its own write-only call and nothing here returns it.
     "inf:settings:live-voice": async () => {
-      await services.liveVoice.refreshGemini();
+      await services.liveVoice.refresh();
       return services.liveVoice.view();
     },
     "inf:settings:live-voice:set": (sent) => services.liveVoice.set(sent),
     "inf:live-voice:key:set": (key) => services.liveVoice.setKey(key),
     "inf:live-voice:key:remove": () => services.liveVoice.removeKey(),
+    "inf:call:shown": () => ({ shown: services.calls.offered }),
 
     "inf:decisions:use:set": (request) => {
       const view = services.decisions.setUse(request);

@@ -7,6 +7,7 @@ import type { RepoDelivery } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import { CLASSIFIABLE_KINDS, type WorkKind, type WorkShapeAsk } from "@shared/routingPolicy";
 import { Type } from "typebox";
+import { seatWords } from "../axi/appToolWords";
 import type { CiReadingFact } from "../orchestrator/ciFact";
 import type { LaneHold, SteerDelivery } from "../orchestrator/crewRuntime";
 import { crewHoldWays, type HoldRefusal, renderHold } from "../orchestrator/holds";
@@ -632,11 +633,11 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
     case "model":
       switch (hold.cause) {
         case "update":
-          return `Task ${taskId}'s model is on no level in Settings any more, and the computer it runs on must be updated before its conversation can leave that model, ${kept} once it is. ${softHoldWords("model-levels", "firstmate")} ${tail}`;
+          return `Task ${taskId}'s model is on no level in Settings any more, and the computer it runs on must be updated before its conversation can leave that model, ${kept} once it is. ${seatWords(softHoldWords("model-levels", "firstmate"))} ${tail}`;
         case "unread":
           return `Task ${taskId}'s subscriptions have not said yet which models they serve, ${kept} once they have. ${tail}`;
         default:
-          return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${softHoldWords("model-levels", "firstmate")} ${tail}`;
+          return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${seatWords(softHoldWords("model-levels", "firstmate"))} ${tail}`;
       }
     case "account":
       if (hold.model)
@@ -1078,14 +1079,14 @@ export function createCrewTools(delegate: CrewDelegate) {
     name: "move_task",
     label: "Move task",
     description:
-      "Moves started work to another work computer or this Mac at a safe pause: " +
+      "Moves started work to another work computer or this computer at a safe pause: " +
       "its crewmate's turn and running commands finish first, and a heavy run still waiting in its " +
       "computer's line leaves it, for its crewmate to run again there, unless the task's own review is open, which may need those runs. It keeps " +
       "its key, branch, uncommitted work, files and record, and continues in a new conversation " +
       "there on the same model. Only on the captain's ask, never to balance load. cancel stops a " +
       "move before crossing starts. Files git ignores stay behind and go with the old copy unless keep names them. " +
       "Off a computer out of reach it refuses, saying what stays behind; leave_behind, only once " +
-      "the captain heard that and said yes, continues from the commit the first mate's computer holds.",
+      "the captain heard that and said yes, continues from the commit this computer holds.",
     parameters: Type.Object({
       task_id: Type.String(),
       computer: Type.Optional(

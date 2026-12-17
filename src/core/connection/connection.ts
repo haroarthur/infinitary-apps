@@ -115,6 +115,7 @@ import * as controlOff from "./controlOff";
 import { bindConnectionListener } from "./deviceListener";
 import { readsFrameParts } from "./frameParts";
 import { grokPicturesFor } from "./grokPicturesCompatibility";
+import { beat, newHeartbeat } from "./heartbeat";
 import { heldAsks } from "./heldAsks";
 import { answerApp } from "./homeApp";
 import { answerSource } from "./homeSource";
@@ -126,9 +127,11 @@ import {
   replayBytes,
   replayOf,
 } from "./journal";
+import { liveVoiceSourcesFor } from "./liveVoiceSourcesCompatibility";
 import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
 import { FIRST_REQUEST_ID, OrderTooLongError } from "./orderFrame";
 import { answerPair } from "./pairRequest";
+import { phoneNamed, phoneNamedPush } from "./phoneNamed";
 import { reposFor } from "./projectFileCompatibility";
 import { socketRoute } from "./remoteRoute";
 import { readBody } from "./requestBody";
@@ -161,7 +164,7 @@ const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>(
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { resultText } from "./heldAnswers";
-import { type FrameAbout, Outbox } from "./outbox";
+import { type FrameAbout, Outbox, PHONE_PART_BYTES } from "./outbox";
 import { holdStaged, readRequest } from "./stagedText";
 import { actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
@@ -186,6 +189,7 @@ export type {
   WorkDeviceContact,
   WorkDeviceVersion,
 } from "./connectionTypes";
+
 export type { HomeSource } from "./homeSource";
 
 /** The push the computers' readings ride (`COMPUTER_READINGS_LIVE`). */
@@ -330,6 +334,13 @@ const WHOLE_LIST_READS: Partial<Record<string, (typeof RELOAD_READS)[number]>> =
 const asksLightBoard = (args: unknown): boolean =>
   Array.isArray(args) && (args[0] as { closed?: unknown } | null)?.closed === false;
 
+/** The heartbeat's own timer: an interval that never keeps the process running. */
+function beatOnWallClock(beat: () => void, ms: number): () => void {
+  const timer = setInterval(beat, ms);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
 /**
  * The home's side of the connection (docs/connection.md): the core's
  * requests and pushes served to paired devices over WebSocket. Like the
@@ -359,6 +370,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
   const remoteServers = new Set<NetServer>();
   let remoteEpoch = 0;
   const heartbeatMs = options.heartbeatMs ?? 30_000;
+  const beatEvery = options.beatEvery ?? beatOnWallClock;
   const removalGraceMs = options.removalGraceMs ?? 1_000;
   const maxBufferedBytes = options.maxBufferedBytes ?? 32 * 1024 * 1024;
   // Half the limit goes ahead of an answer at most, leaving the other half
@@ -657,16 +669,21 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           if (client.welcomed && client.role === "view")
             send(
               client,
-              terminalStepPush(
-                cardPushFor(
-                  entry,
-                  client.spelling,
-                  client.cardReads,
-                  client.sharedCards,
-                  client.actionReads,
-                  client.unreadLook,
+              phoneNamedPush(
+                client,
+                channel,
+                terminalStepPush(
+                  cardPushFor(
+                    entry,
+                    client.spelling,
+                    client.cardReads,
+                    client.sharedCards,
+                    client.actionReads,
+                    client.unreadLook,
+                  ),
+                  terminalReadsOf(client),
                 ),
-                terminalReadsOf(client),
+                homeName(),
               ),
               { seq: entry.seq, channel, spelling: client.spelling },
             );
@@ -844,6 +861,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.drafts = listsChange(hello.changes, CARD_DRAFTS_CHANGE) ? "live" : "none";
       // From the welcome on, a long frame goes as parts to a device that reads them.
       client.out.parts = readsFrameParts(hello.protocolVersion, hello.changes);
+      if (phone) client.out.longestPart = PHONE_PART_BYTES;
       // A view changes things across majors its floor allows; work only on this home's own.
       // A computer viewing from before the floor (its hello says none) reads closed lists
       // strictly, so like work it changes things only on this home's major (INF-1649 review
@@ -926,16 +944,21 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           client,
           replaced
             ? replacedFrame(entry.seq, channelIn(REPLACED_PUSH_CHANNEL, client.spelling))
-            : terminalStepPush(
-                cardPushFor(
-                  entry,
-                  client.spelling,
-                  client.cardReads,
-                  client.sharedCards,
-                  client.actionReads,
-                  client.unreadLook,
+            : phoneNamedPush(
+                client,
+                entry.channel,
+                terminalStepPush(
+                  cardPushFor(
+                    entry,
+                    client.spelling,
+                    client.cardReads,
+                    client.sharedCards,
+                    client.actionReads,
+                    client.unreadLook,
+                  ),
+                  terminalReadsOf(client),
                 ),
-                terminalReadsOf(client),
+                name,
               ),
           { seq: entry.seq, channel: replaced ? REPLACED_PUSH_CHANNEL : entry.channel, spelling },
         );
@@ -1071,7 +1094,11 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
                     channel,
                     webSearchServicesFor(
                       channel,
-                      secretConsumersFor(channel, answered, client.changes),
+                      liveVoiceSourcesFor(
+                        channel,
+                        secretConsumersFor(channel, answered, client.changes),
+                        client.changes,
+                      ),
                       client.changes,
                     ),
                     client.changes,
@@ -1091,8 +1118,12 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           channel === "inf:cards:list"
             ? legacyCardSnapshot(value, client.cardReads)
             : threadAnswerFor(channel, value, client.cardReads, client.sharedCards);
-        const kinds =
-          client.cardReads.fileKinds || !carriesFileKinds(channel) ? read : withoutFileKinds(read);
+        const kinds = phoneNamed(
+          client,
+          channel,
+          client.cardReads.fileKinds || !carriesFileKinds(channel) ? read : withoutFileKinds(read),
+          homeName(),
+        );
         reply({
           ok: true,
           value: client.role === "view" ? terminalStepFor(kinds, terminalReadsOf(client)) : kinds,
@@ -1120,6 +1151,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
 
     const attach = (
       ws: WebSocket,
+      wire: Client["wire"],
       device: PairedDevice,
       viaDoor: boolean,
       remote?: string,
@@ -1127,6 +1159,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     ) => {
       const client: Client = {
         ws,
+        wire,
         remote,
         reached,
         device,
@@ -1172,8 +1205,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         access: "read",
         closing: false,
         out: new Outbox(ws, pacing),
-        answeredPing: true,
-        waitedForHello: false,
+        heart: newHeartbeat(),
         takesWork: false,
         nameOnly: false,
         phone: false,
@@ -1183,9 +1215,6 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       };
       clients.add(client);
       if (!viaDoor && !devices.holds(device.id)) cut(client, CONNECTION_CLOSE.unpaired, "unpaired");
-      ws.on("pong", () => {
-        client.answeredPing = true;
-      });
       ws.on("close", () => {
         clients.delete(client);
         client.catchUp?.gone();
@@ -1327,7 +1356,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             clientPort: Number(request.socket.remotePort),
             serverPort: Number(request.socket.localPort),
           });
-          attach(ws, LOCAL_DEVICE, true);
+          attach(ws, request.socket, LOCAL_DEVICE, true);
         });
         return;
       }
@@ -1341,7 +1370,14 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         return refuse(socket, "401 Unauthorized");
       const admitted = device;
       sockets.handleUpgrade(request, socket, head, (ws) =>
-        attach(ws, admitted, false, request.socket.remoteAddress, socketRoute(request.socket)),
+        attach(
+          ws,
+          request.socket,
+          admitted,
+          false,
+          request.socket.remoteAddress,
+          socketRoute(request.socket),
+        ),
       );
     };
 
@@ -1420,21 +1456,28 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
     }
 
-    const heartbeat = setInterval(() => {
-      for (const client of clients) {
-        if (!client.answeredPing) {
-          client.closing = true;
-          client.ws.terminate();
-        } else if (!client.welcomed && client.waitedForHello) {
-          cut(client, CONNECTION_CLOSE.protocol, "hello first");
-        } else {
-          client.waitedForHello = true;
-          client.answeredPing = false;
-          client.out.mark();
+    // A beat that fell due while this process was held runs as it wakes, before the event loop has read what the
+    // devices sent meanwhile, so a device whose answer waits in its socket would read as silent. The beat judges in
+    // `setImmediate`, which runs after the event loop's next read of every socket.
+    let judging: ReturnType<typeof setImmediate> | undefined;
+    const stopBeat = beatEvery(() => {
+      judging ??= setImmediate(() => {
+        judging = undefined;
+        for (const client of clients) {
+          const heard = beat(client.heart, client.wire.bytesRead, client.welcomed);
+          if (heard === "silent") {
+            client.closing = true;
+            client.ws.terminate();
+          } else if (heard === "no-hello") cut(client, CONNECTION_CLOSE.protocol, "hello first");
+          else client.out.mark();
         }
-      }
+      });
     }, heartbeatMs);
-    heartbeat.unref();
+    const stopHeartbeat = () => {
+      stopBeat();
+      if (judging) clearImmediate(judging);
+      judging = undefined;
+    };
 
     const started: Run = {
       servers: [],
@@ -1443,7 +1486,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       local: localPart,
       clients,
       detach,
-      heartbeat,
+      stopHeartbeat,
       listen: async (want) => {
         const was = started.servers;
         started.servers = [];
@@ -1487,7 +1530,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     await started.listen(listed);
     // Without the local door, a run that could not listen for devices is none.
     if (!localPart && started.servers.length === 0) {
-      clearInterval(heartbeat);
+      stopHeartbeat();
       detach();
       sockets.close();
       return null;
@@ -1532,7 +1575,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     run = null;
     if (!ending) return;
     ending.detach();
-    clearInterval(ending.heartbeat);
+    ending.stopHeartbeat();
     // Stop accepting at once. HTTP requests do not hold quit open; upgraded
     // device sockets get their own bounded close handshake below.
     for (const server of ending.servers) server.close();

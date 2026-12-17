@@ -17,6 +17,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | a panel by <name> | панель от <имя> | |
 | A phone (the item under Devices) | «Телефон» | Quoted mid-sentence. |
 | a stronger model | более сильная модель | |
+| About (the phone's Settings row) | О программе | Under This phone; holds the app's version and the privacy policy. |
 | account | аккаунт | The everyday word, as Google and most services say it. |
 | action (an integration action) | действие | |
 | administrative template (Windows) | административный шаблон | Windows' own Russian word; the Group Policy editor's folder is «Административные шаблоны». |
@@ -92,6 +93,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | discard | отбросить | |
 | Done / Got it | Готово / Понятно | |
 | drop (a task) | снять | "Снять задачу", "задача снята"; kept apart from discard. |
+| dropdown (a card question's closed list of options) | выпадающий список | A long list of like names, such as projects, on a card. |
 | Dynamic routing | Динамическое распределение | |
 | early run (a held batch's checks run with its fix before the fix is approved) | ранний прогон | |
 | End access (on a secret's row) | Закрыть доступ | Ends what Allow for this task allowed. |
@@ -168,6 +170,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | move (a task or a project to another computer) | перенос / перенести | |
 | Not now | Не сейчас | |
 | note (a comment pointed at part of a card) | пометка | The queued comment, "Отправить 2 пометки"; a note card stays "заметка". |
+| Notifications (the phone's Settings row) | Уведомления | Under This phone. |
 | on pace / empty (allowance verdicts) | в норме / исчерпан | "исчерпан через 2 ч", "исчерпан сейчас". |
 | Only this time (secrets approval button) | Только в этот раз | Gives the secret to one run. |
 | out of reach | вне досягаемости | Replaces offline and unreachable. |
@@ -191,6 +194,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | preset (keyboard) | набор | "Набор сочетаний клавиш" where the sentence needs it. |
 | priority: urgent / high / normal / low (a task's) | Срочно / Высокий / Обычный / Низкий | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | проект | |
+| project files (a repository's .infinitary folder) | файлы проекта | The docs site page and glossary entry; the folder name stays `.infinitary`. |
 | Projects (Settings section) | Проекты | |
 | prompt (an automation's words) | сообщение | What the first mate gets; the plain word over "промпт". |
 | provider | провайдер | |
@@ -229,6 +233,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Save secret / Don't save (an ask for a secret) | Сохранить секрет / Не сохранять | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | сохранённый сброс | ChatGPT's saved resets for Codex; one is «использован» only when the person chooses it, through Codex. |
 | Secrets | Секреты | As GitHub's Russian docs name secrets. |
+| Secrets approvals (the phone's Settings row) | Одобрение секретов | Under This phone. |
 | send back (a change out of a batch) | вернуть | "Вернуть с объяснением"; the change "возвращается" to its crewmate. |
 | session (a provider's allowance window, such as Claude's five hours) | сеанс | "лимит на сеанс"; never сессия, and never for a conversation. |
 | Settings | Настройки | Plural, so "Настройки открыты". |
@@ -259,7 +264,8 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | the project's host | хостинг проекта | |
 | the record (a task's record) | журнал, журнал задачи | A record of every task. |
 | Theme: Device / Dark / Light | Тема: Как на устройстве / Тёмная / Светлая | Kept apart from "Оформление" (Appearance). |
-| this computer | этот компьютер | |
+| this computer | этот компьютер | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
+| This phone, This iPad (the phone's Settings side) | Этот телефон; Этот iPad | The side of the phone's Settings for the device's own settings; the other side is First mate. |
 | thread (a card's replies) | переписка | Kept apart from "ветка", a branch. |
 | token (a sign-in token a command prints) | токен | Only in the custom API form; "токены" also for counted model tokens. |
 | turn (a first mate's or crewmate's) | ход | "Шаг" stays for a step. |

@@ -1124,13 +1124,13 @@
     <string name="cardRecordNoPlanWhy">Lý do thuyền phó của bạn xây dựng mà không có kế hoạch</string>
     <string name="cardRecordNoReason">Không có lý do nào được ghi lại.</string>
     <string name="cardRecordNoVerdict">Thuyền phó của bạn chưa nhận xét.</string>
+    <string name="cardRecordNotLoaded">Chưa tải được</string>
     <string name="cardRecordPartOf">Thuộc về</string>
     <string name="cardRecordParts">Các phần</string>
     <string name="cardRecordProjectRepository">%1$s · %2$s</string>
     <string name="cardRecordRunsOn">Chạy trên</string>
     <string name="cardRecordSpend">Chi phí</string>
     <string name="cardRecordStillStarting">Vẫn đang khởi chạy. Bạn có thể tiếp tục làm việc.</string>
-    <string name="cardRecordUnreadable">không thể đọc hồ sơ này</string>
     <string name="cardRecordVerdict">Thuyền phó: %1$s</string>
     <string name="cardRecordWaitsOn">Đang chờ</string>
     <string name="cardRecordWhy">Lý do</string>
@@ -1328,6 +1328,10 @@
     <string name="commandBrowserControlWords">bàn giao, tiếp quản, trả lại, trình duyệt</string>
     <string name="commandBrowserPage">Đi tới trang trình duyệt</string>
     <string name="commandBrowserPageWords">trang, trình duyệt, quay lại, tiêu điểm</string>
+    <string name="commandCallMute">Tắt hoặc bật tiếng của bạn trong cuộc gọi</string>
+    <string name="commandCallMuteWords">micro, im lặng, yên lặng, tắt tiếng, giọng nói</string>
+    <string name="commandCallToggle">Gọi thuyền phó hoặc kết thúc cuộc gọi</string>
+    <string name="commandCallToggleWords">giọng nói, nói chuyện, điện thoại, nói, cúp máy</string>
     <string name="commandCancel">Hủy</string>
     <string name="commandCancelWords">escape, esc, đóng, quay lại</string>
     <string name="commandCardsChoice1">Nhấn lựa chọn được khuyên dùng</string>
@@ -1577,6 +1581,7 @@
     <string name="composerPicturesBudget">Một tin nhắn chứa tối đa tổng cộng %1$s MB ảnh.</string>
     <string name="composerPicturesNotSent">Ảnh chưa gửi</string>
     <string name="composerReplacesLast">Thay thế tin nhắn gần nhất của bạn</string>
+    <string name="composerTextNotSent">Văn bản chưa gửi</string>
     <string name="composerTextTooBig">Văn bản đó quá lớn nên chưa được thêm. Văn bản dán vào tối đa %1$s MB.</string>
     <string name="composerTooLargeForHome">Tin nhắn này quá dài để gửi cùng lúc đến máy tính kia. Hãy gửi ít ảnh hơn hoặc tệp ngắn hơn, hoặc cập nhật Infinitary trên máy tính đó.</string>
     <string name="composerTooLongShorten">Quá dài để gửi. Hãy rút ngắn trước.</string>
@@ -1964,6 +1969,8 @@
     <string name="devicesMoveTask">Đang chuyển trước một tác vụ đã khởi chạy sang %1$s.</string>
     <string name="devicesMoveTasks">Đang chuyển trước các tác vụ đã khởi chạy sang %1$s: đến giờ đã chuyển %2$s trong số %3$s.</string>
     <string name="devicesMoveWaitingInCopy">%1$s nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi %1$s quay lại.</string>
+    <string name="devicesMovedAtLogin">Thuyền phó của bạn đã chuyển từ %2$s sang %1$s và khởi chạy khi đăng nhập vào %1$s</string>
+    <string name="devicesMovedNotAtLogin">Thuyền phó của bạn đã chuyển từ %2$s sang %1$s và không khởi chạy khi đăng nhập vào %1$s. Để thay đổi, hãy bật “Khởi chạy khi đăng nhập” trong Cài đặt → Chung trên %1$s</string>
     <string name="devicesNearbyPort">Cổng</string>
     <string name="devicesNearbyPortPlaceholder">Cổng 22</string>
     <string name="devicesNearbyRemoteLoginOn">Đăng nhập từ xa phải được bật ở đó.</string>
@@ -2510,9 +2517,9 @@
     <string name="integrationsMcpOwnAppCopy">Sao chép</string>
     <string name="integrationsMcpOwnAppHint">Dành cho máy chủ không cho ứng dụng nào tự đăng ký. Hãy đăng ký một ứng dụng ở đó với địa chỉ quay lại này, rồi nhập ID của nó, và mã bí mật nếu có. Infinitary giữ mã bí mật trong Bí mật.</string>
     <string name="integrationsMcpOwnAppId">ID ứng dụng</string>
-    <string name="integrationsMcpOwnAppOtherSite">Trang đăng nhập của %1$s ở %2$s, nhưng tài liệu của nó gửi mã và bí mật của ứng dụng bạn tới %3$s, một trang khác. Infinitary không dùng ứng dụng của riêng bạn với một lần đăng nhập trải trên nhiều trang.</string>
     <string name="integrationsMcpOwnAppReturn">Địa chỉ quay lại</string>
     <string name="integrationsMcpOwnAppSecret">Mã bí mật của ứng dụng, nếu có</string>
+    <string name="integrationsMcpOwnAppTokenAt">Mã và bí mật của ứng dụng bạn được gửi tới %1$s.</string>
     <string name="integrationsMcpPolicyNone">Chính sách của tổ chức bạn không cho phép máy chủ MCP nào.</string>
     <string name="integrationsMcpPolicyOnly">Chính sách của tổ chức bạn chỉ cho phép các máy chủ MCP này: %1$s.</string>
     <string name="integrationsMcpPolicySetting">Chính sách của tổ chức bạn chỉ cho phép các máy chủ MCP có trong danh sách, nên dòng chương trình không được đặt %1$s.</string>
@@ -2928,11 +2935,24 @@
     <string name="mergeDirectionSource">Theo chỉ dẫn %1$s của bạn: “%2$s”</string>
     <string name="mergeDirectionStale">Việc hợp nhất này cần một đề xuất mới vì phiên bản hoặc quyết định phê duyệt đã thay đổi.</string>
     <string name="mergeDirectionUnsure">Mô hình quyết định không xác định được liệu có chỉ dẫn nào áp dụng cho lần hợp nhất này hay không.</string>
+    <string name="mergeDirectionUseOff">“Hợp nhất theo chỉ dẫn của bạn” đã bị tắt</string>
     <string name="mergeHeldCommitted">Một commit mới hơn đã được tạo trên nhánh của tác vụ này sau khi thẻ này xuất hiện. Nút Gộp sẽ trở lại khi thẻ này hiển thị commit mới hơn đó.</string>
     <string name="mergeHeldEarlier">Một phiên bản Infinitary cũ hơn đã hiển thị thẻ này. Nút Gộp sẽ trở lại khi thẻ này được hiển thị lại. Bản thân thay đổi không dịch chuyển.</string>
     <string name="mergeHeldOther">Một pull request khác đã trở thành thay đổi hiện tại của tác vụ này sau khi thẻ này xuất hiện. Nút Gộp sẽ trở lại khi thẻ này hiển thị pull request đó.</string>
     <string name="mergeHeldPushed">Một phiên bản mới hơn đã được đẩy lên sau khi thẻ này xuất hiện. Nút Gộp sẽ trở lại khi thẻ này hiển thị phiên bản mới hơn đó.</string>
     <string name="mergeHeldUnpushed">Nhánh của tác vụ này có các commit mới hơn chưa được đẩy lên. Nút Gộp sẽ trở lại khi thủy thủ đẩy chúng lên và hiển thị lại thẻ này.</string>
+    <string name="mergeRecheckAsk">%1$s, và khi đọc lại ở phiên bản này, theo chỉ dẫn %2$s, bạn quyết định lần hợp nhất này</string>
+    <string name="mergeRecheckDirectionAdded">chỉ dẫn %1$s đã được thêm</string>
+    <string name="mergeRecheckDirectionChanged">chỉ dẫn %1$s đã thay đổi</string>
+    <string name="mergeRecheckDirectionGone">chỉ dẫn %1$s không còn áp dụng</string>
+    <string name="mergeRecheckFacts">các thông tin dùng để đọc chỉ dẫn của bạn đã thay đổi</string>
+    <string name="mergeRecheckNone">%1$s, và khi đọc lại ở phiên bản này, chỉ dẫn của bạn không còn áp dụng cho lần hợp nhất này</string>
+    <string name="mergeRecheckOther">thiết lập hợp nhất của dự án, lô của thay đổi hoặc điều đã khởi động tác vụ đã thay đổi</string>
+    <string name="mergeRecheckReview">lần rà soát ở phiên bản này đã thay đổi</string>
+    <string name="mergeRecheckRigor">độ kỹ lưỡng của tác vụ đã thay đổi</string>
+    <string name="mergeRecheckUnasked">%1$s, và không thể đọc lại chỉ dẫn của bạn ở phiên bản này</string>
+    <string name="mergeRecheckUnsure">%1$s, và khi đọc lại ở phiên bản này, mô hình quyết định không xác định được liệu có chỉ dẫn nào áp dụng cho lần hợp nhất này hay không</string>
+    <string name="mergeRecheckWords">lời của bạn về tác vụ đã thay đổi</string>
     <string name="mergeRefusedCommitted">Một commit mới hơn đã được tạo trên nhánh của tác vụ này sau khi thẻ này xuất hiện, nên tôi chưa gộp. Nút Gộp sẽ trở lại khi thẻ hiển thị commit đó.</string>
     <string name="mergeRefusedEarlier">Một phiên bản Infinitary cũ hơn đã hiển thị thẻ này, nên tôi chưa gộp. Nút Gộp sẽ trở lại khi thẻ được hiển thị lại.</string>
     <string name="mergeRefusedUnpushed">Nhánh của tác vụ này có các commit mới hơn chưa được đẩy lên, nên tôi chưa gộp. Thủy thủ phải đẩy chúng lên và hiển thị lại thẻ.</string>
@@ -3951,6 +3971,7 @@
     <string name="phoneSessionRequestRefused">Máy tính của bạn đã từ chối yêu cầu này.</string>
     <string name="phoneSessionUpdateComputer">Cập nhật Infinitary trên máy tính của bạn để thực hiện thay đổi.</string>
     <string name="phoneSessionUpdatePhone">Cập nhật Infinitary trên điện thoại này để thực hiện thay đổi.</string>
+    <string name="phoneSettingsAbout">Giới thiệu</string>
     <string name="phoneSettingsAppStore">Infinitary trên App Store</string>
     <string name="phoneSettingsAppearance">Giao diện</string>
     <string name="phoneSettingsApprovalCode">Mã %1$s</string>
@@ -3971,11 +3992,9 @@
     <string name="phoneSettingsConversationStays">Cuộc trò chuyện vẫn nằm trên máy tính của bạn.</string>
     <string name="phoneSettingsCrewGrouping">Nhóm hoạt ảnh thủy thủ đoàn theo dự án</string>
     <string name="phoneSettingsCrewGroupingScope">Thủy thủ đoàn của từng dự án sẽ xoay quanh nhau trong hoạt ảnh, bất kể máy tính nào đang chạy. Thiết lập này lưu trên %1$s, nên các cửa sổ trên máy đó cũng áp dụng theo.</string>
-    <string name="phoneSettingsDevices">Thiết bị</string>
     <string name="phoneSettingsFoldSplit">Chia đôi tại nếp gấp</string>
     <string name="phoneSettingsFoldSplitScope">Khi mở như cuốn sách, điện thoại này hiển thị Tác vụ và Hoạt động ở một bên nếp gấp và Trang chủ ở bên kia. Tắt đi để bố trí giống như trên iPad.</string>
     <string name="phoneSettingsFoldSplitScopeAndroid">Khi mở như cuốn sách, điện thoại này hiển thị Tác vụ và Hoạt động ở một bên nếp gấp và Trang chủ ở bên kia. Tắt đi để bố trí giống như trên máy tính bảng.</string>
-    <string name="phoneSettingsGeneral">Cài đặt chung</string>
     <string name="phoneSettingsGoogleSignedIn">Đã đăng nhập</string>
     <string name="phoneSettingsGoogleSignedOut">Chưa đăng nhập</string>
     <string name="phoneSettingsGoogleSummary">Google: %1$s</string>
@@ -3983,6 +4002,9 @@
     <string name="phoneSettingsLanguageFollowsAndroid">Infinitary dùng theo ngôn ngữ của điện thoại này. %1$s giữ nguyên ngôn ngữ riêng của máy và thủy thủ đoàn viết bằng ngôn ngữ đó.</string>
     <string name="phoneSettingsLanguageOpen">Thay đổi trong Cài đặt</string>
     <string name="phoneSettingsLanguageScope">Đặt trên trang của Infinitary trong Cài đặt của %2$s này. %1$s giữ nguyên ngôn ngữ riêng của máy và thủy thủ đoàn viết bằng ngôn ngữ đó.</string>
+    <plurals name="phoneSettingsMoreComputers">
+        <item quantity="other">%2$s · thêm %1$s máy tính</item>
+    </plurals>
     <string name="phoneSettingsNotifications">Thông báo</string>
     <string name="phoneSettingsNotificationsNeedPlay">Đang tắt: thông báo cần dịch vụ Google Play, mà %1$s này không có.</string>
     <string name="phoneSettingsNotificationsNotAsked">Đang tắt. Bật lên để xem từng thẻ mới và phản hồi từ %1$s khi Infinitary đang đóng.</string>
@@ -3995,6 +4017,11 @@
     <string name="phoneSettingsPrivacy">Chính sách quyền riêng tư</string>
     <string name="phoneSettingsSecretsApprovals">Quyền duyệt Bí mật</string>
     <string name="phoneSettingsSetUpAgain">Thiết lập lại quyền duyệt</string>
+    <string name="phoneSettingsSideFirstMate">Thuyền phó</string>
+    <string name="phoneSettingsSides">Cài đặt của ai</string>
+    <string name="phoneSettingsStateConfirm">Xác nhận trên %1$s</string>
+    <string name="phoneSettingsStateOff">Tắt</string>
+    <string name="phoneSettingsStateOn">Bật</string>
     <string name="phoneSettingsStylusTop">Di chuyển ô tin nhắn lên trên cho bút cảm ứng</string>
     <string name="phoneSettingsStylusTopScope">Với bút cảm ứng, thiết bị này sẽ chuyển ô tin nhắn lên trên cùng để có không gian viết. Chạm bằng ngón tay hoặc bàn phím sẽ đưa ô về chỗ cũ. Chỉ áp dụng trên thiết bị này.</string>
     <string name="phoneSettingsSwipeToDecide">Vuốt để quyết định</string>
@@ -4299,6 +4326,7 @@
     <string name="projectFilesFaultsTitle">Sự cố trong các tệp của dự án tại %1$s</string>
     <string name="projectFilesHeldRule">Quy tắc %1$s giữ nguyên phiên bản được áp dụng gần nhất.</string>
     <string name="projectFilesHeldSettings">Cài đặt giữ nguyên phiên bản được áp dụng gần nhất.</string>
+    <string name="projectFilesLearnMore">Tìm hiểu thêm</string>
     <string name="projectFilesMergeAdd">Gộp sẽ thêm quy tắc %1$s ở trạng thái tắt.</string>
     <string name="projectFilesMergeBoth">Gộp sẽ thay đổi yêu cầu cũng như tên hoặc thời gian của quy tắc %1$s.</string>
     <string name="projectFilesMergeChecksOff">Gộp sẽ ngừng yêu cầu các kiểm tra pull request cho kho lưu trữ này.</string>
@@ -4615,12 +4643,11 @@
     <string name="recordValidationScenario">Kịch bản</string>
     <string name="recordValidationSupplementary">%1$s (bổ sung)</string>
     <string name="recordWaitingDelivery">Đang chờ bàn giao: %1$s</string>
-    <string name="refuseACallIsOn">Đã có một cuộc gọi đang diễn ra ở cửa sổ khác</string>
     <string name="refuseACardCoversTheComputers">Một thẻ đang che danh sách máy tính</string>
     <string name="refuseACardCoversTheProjects">Một thẻ đang che danh sách dự án</string>
     <string name="refuseARecordingIsRunning">Đang ghi âm</string>
     <string name="refuseBrowserTabCannotBeFound">Thẻ mục Trình duyệt hiển thị ảnh của một trang, nên không thể tìm từ trong đó</string>
-    <string name="refuseCallFailed">Không thể bắt đầu cuộc gọi · hãy thử lại</string>
+    <string name="refuseCallsAreNotInThisBuild">Cuộc gọi không có trong bản dựng này</string>
     <string name="refuseCardIsComingUp">Thẻ đang được mở lên</string>
     <string name="refuseCloseTheOpenDialogFirst">Hãy đóng hộp thoại đang mở trước</string>
     <string name="refuseCommandSearchIsOpen">Tìm kiếm lệnh đang mở</string>
@@ -4630,12 +4657,11 @@
     <string name="refuseFirstMateCannotControl">Máy tính này không thể điều khiển nó</string>
     <string name="refuseFirstMateShownNow">Thuyền phó này đang được hiện</string>
     <string name="refuseInfinitaryCouldNotConfirmHowThisCopy">Infinitary không thể xác nhận bản sao này đã được cài đặt theo cách nào</string>
-    <string name="refuseLiveVoiceUnavailable">Đăng nhập hoặc khóa của mô hình giọng nói trực tiếp không còn nữa</string>
+    <string name="refuseNoCallIsOn">Không có cuộc gọi nào</string>
     <string name="refuseNoCardIsShown">Không có thẻ nào đang hiển thị</string>
     <string name="refuseNoCardIsShownOrPutAside">Không có thẻ nào đang hiển thị hoặc được gác lại</string>
     <string name="refuseNoCardThreadIsReadAboveIts">Không có chuỗi trao đổi nào của thẻ đang được xem phía trên tin nhắn mới nhất</string>
     <string name="refuseNoCardsAreOpen">Không có thẻ nào đang mở</string>
-    <string name="refuseNoLiveVoiceModel">Hãy chọn một mô hình giọng nói trực tiếp trong Cài đặt → Trí tuệ trước</string>
     <string name="refuseNoMessageToRevert">Không có tin nhắn nào để hoàn tác: tin nhắn đã quá một phút hoặc đã được hoàn tác rồi</string>
     <string name="refuseNoOtherCardIsNew">Không có thẻ mới nào khác</string>
     <string name="refuseNoPageToPointAt">Không có trang nào đang hiển thị để chỉ vào</string>
@@ -4750,6 +4776,7 @@
     <string name="secretsApprovalAlwaysProject">Lần chạy chính xác này trong dự án này, trên bất kỳ máy tính nào của bạn, từ bất kỳ tác vụ nào, cho đến khi gỡ bỏ trong Cài đặt</string>
     <string name="secretsApprovalAskedApp">Do chính Infinitary yêu cầu, không phải từ một tác vụ.</string>
     <string name="secretsApprovalCannotConfirm">Máy tính này không thể xác nhận đó là bạn nên không hiện nút Cho phép, và cũng không có điện thoại, máy Mac hay máy tính Windows nào duyệt việc dùng bí mật. Trên Linux, gói .deb hoặc .rpm sẽ cài đặt phần xác nhận này; tệp AppImage thì không thể.</string>
+    <string name="secretsApprovalCannotConfirmNoPassword">Máy tính này không thể xác nhận đó là bạn nên không hiện nút Cho phép, và cũng không có điện thoại, máy Mac hay máy tính Windows nào duyệt việc dùng bí mật. Tài khoản Windows của bạn không có mật khẩu: hãy đặt mật khẩu trong Cài đặt Windows, Tài khoản, Tùy chọn đăng nhập.</string>
     <string name="secretsApprovalChanged">Một phần mà yêu cầu này sẽ dùng đã thay đổi, nên không có gì chạy. Thủy thủ có thể hỏi lại.</string>
     <string name="secretsApprovalChecked">Mọi thứ đã được kiểm tra</string>
     <string name="secretsApprovalComputer">Trên máy tính</string>
@@ -4876,7 +4903,7 @@
         <item quantity="other">cho phép %1$s lần dùng Bí mật trong tác vụ của từng lần trên %2$s</item>
     </plurals>
     <string name="secretsMacHomeCannotConfirm">%2$s không thể xác nhận đó là bạn, nên hãy cho phép lần dùng này trên %1$s.</string>
-    <string name="secretsMacSaveOnHomeTask">Hãy lưu quyết định trên %1$s. Máy Mac này chỉ có thể cho phép lần này hoặc trong tác vụ này.</string>
+    <string name="secretsMacSaveOnHomeTask">Hãy lưu quyết định trên %1$s. Máy tính này chỉ có thể cho phép lần này hoặc trong tác vụ này.</string>
     <string name="secretsMoveReasonApprovers">Chuyển Bí mật và các thiết bị duyệt của thuyền phó sang %1$s, được niêm phong để chỉ %1$s mới mở được.</string>
     <string name="secretsMoveReplaceReason">Dùng Bí mật mà thuyền phó mang từ máy tính trước, thay thế các giá trị đã lưu trên máy tính này, đặt lại mọi quyền đã lưu và giữ lại các thiết bị duyệt mà nó mang theo.</string>
     <string name="secretsMoveWaitingBody">Bí mật của bạn đã chuyển sang cùng thuyền phó, được niêm phong để chỉ máy tính này mới mở được. Chuỗi khóa của máy đang bị khóa hoặc bận nên chúng chưa được mở. Hãy mở khóa trên máy tính này rồi nhấn Thử lại.</string>
@@ -5242,7 +5269,7 @@
     <string name="settingsCommandStopTitle">Thuyền phó của bạn vẫn tiếp tục làm việc khi đóng cửa sổ này</string>
     <string name="settingsCommandStopping">Đang dừng…</string>
     <string name="settingsControllingAway">%1$s đang ngoài tầm với, nên máy đó vẫn liệt kê máy tính này cho đến khi bạn gỡ bỏ ở đó.</string>
-    <string name="settingsControllingCarriedOn">%1$s hiện giữ một hàng cho máy Mac này, là hàng đang chạy công việc của nó. Cửa sổ này tiếp tục dùng hàng đó, nên không có gì thay đổi ở đây.</string>
+    <string name="settingsControllingCarriedOn">%1$s hiện giữ một hàng cho máy tính này, là hàng đang chạy công việc của nó. Cửa sổ này tiếp tục dùng hàng đó, nên không có gì thay đổi ở đây.</string>
     <string name="settingsControllingJoined">đã tham gia %2$s · %1$s</string>
     <string name="settingsControllingLabel">Đang điều khiển</string>
     <string name="settingsControllingLeave">Rời khỏi %1$s? Máy tính này sẽ ngừng điều khiển máy đó.</string>
@@ -5572,6 +5599,7 @@
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Bí mật của bạn sẽ ở lại máy tính này vì máy không có cách xác nhận bạn. Hãy thêm lại chúng trên %1$s sau khi chuyển.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Bí mật của bạn sẽ ở lại máy tính này: %1$s không có chuỗi khóa để lưu chúng. Hãy thêm lại chúng trên %1$s sau khi chuyển.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Bí mật của bạn sẽ ở lại máy tính này: %1$s đang chạy phiên bản Infinitary cũ hơn nên không nhận được chúng. Hãy cập nhật ở đó trước khi chuyển, hoặc thêm lại chúng trên %1$s sau.</string>
+    <string name="settingsDevicesMoveStartAtLogin">Khởi chạy thuyền phó khi đăng nhập vào %1$s</string>
     <string name="settingsDevicesMoveStartHere">Khởi chạy lại thuyền phó của tôi ở đây</string>
     <string name="settingsDevicesMoveStartHereConfirm">Khởi chạy ở đây</string>
     <string name="settingsDevicesMoveStartHereSure">Nếu %1$s hoạt động lại, nó cũng có thể chạy thuyền phó của bạn. Các thiết bị của bạn sẽ ở lại với máy tính này và từ chối %1$s.</string>
@@ -5724,8 +5752,7 @@
     <string name="settingsDevicesTailscaleOnPlace">Tailscale trên %1$s</string>
     <string name="settingsDevicesTailscaleOtherTailnet">Đang ở mạng Tailscale khác, %3$s. Ở mạng khác, %1$s không thể kết nối tới %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">Đang dùng Tailscale trong Infinitary.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOn">Hãy bật trong Infinitary trên %1$s, ở Cài đặt, Thiết bị.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">Hãy bật trong Infinitary trên %1$s, ở Cài đặt, Máy tính của bạn.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOn">Hãy bật trong Infinitary trên %1$s, ở trang %2$s trong Cài đặt.</string>
     <string name="settingsDevicesTailscaleSignIn">Đăng nhập Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">Đăng xuất</string>
     <string name="settingsDevicesTailscaleStarting">Đang khởi động Tailscale…</string>
@@ -6200,8 +6227,11 @@
     <string name="settingsLiveVoiceCheckTimeout">%1$s không trả lời cuộc gọi thử kịp thời gian · không có gì thay đổi</string>
     <string name="settingsLiveVoiceChecking">Đang gọi thử ngắn với %1$s</string>
     <string name="settingsLiveVoiceChoice">Bạn có thể chọn mô hình khác hoặc tắt cuộc gọi bất cứ lúc nào. Không có gì được gửi cho đến khi bạn bắt đầu cuộc gọi, ngoài một cuộc gọi thử ngắn ngay bây giờ.</string>
+    <string name="settingsLiveVoiceCostBedrock">Amazon tính phí từng cuộc gọi vào tài khoản AWS của bạn trong suốt thời gian gọi.</string>
     <string name="settingsLiveVoiceCostGemini">Google tính phí từng cuộc gọi vào tài khoản của khóa Gemini của bạn trong suốt thời gian gọi.</string>
     <string name="settingsLiveVoiceCostGrok">Mỗi cuộc gọi dùng hạn mức của gói đăng ký Grok của bạn trong suốt thời gian gọi.</string>
+    <string name="settingsLiveVoiceCostOpenai">OpenAI tính phí từng cuộc gọi vào tài khoản của khóa của bạn trong suốt thời gian gọi.</string>
+    <string name="settingsLiveVoiceCostOpenrouter">Mỗi cuộc gọi dùng số dư OpenRouter của bạn trong suốt thời gian gọi.</string>
     <string name="settingsLiveVoiceHeading">Giọng nói trực tiếp</string>
     <string name="settingsLiveVoiceKeyLabel">Khóa Gemini cho giọng nói trực tiếp</string>
     <string name="settingsLiveVoiceKeyNotKept">Bí mật hiện không thể lưu khóa. Mở Cài đặt → Bí mật, rồi thêm lại khóa.</string>
@@ -6213,11 +6243,12 @@
     <string name="settingsLiveVoiceKeysFrom">Lấy khóa tại %1$s</string>
     <string name="settingsLiveVoiceLine">%1$s · %2$s</string>
     <string name="settingsLiveVoiceModels">Mô hình giọng nói trực tiếp</string>
-    <string name="settingsLiveVoiceNoModels">Chưa có mô hình giọng nói trực tiếp · đăng nhập gói đăng ký Grok hoặc thêm khóa Gemini</string>
+    <string name="settingsLiveVoiceNoModels">Chưa có mô hình giọng nói trực tiếp · đăng nhập gói đăng ký Grok, thêm khóa Gemini, hoặc kết nối OpenAI, Amazon Bedrock hay OpenRouter</string>
     <string name="settingsLiveVoiceOff">Đã tắt cuộc gọi · chọn một mô hình giọng nói trực tiếp</string>
     <string name="settingsLiveVoiceRemoveKey">Gỡ bỏ khóa Gemini</string>
     <string name="settingsLiveVoiceReplaceKey">Thay khóa Gemini</string>
     <string name="settingsLiveVoiceShared">Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến %1$s của %2$s. Âm thanh không bao giờ được giữ trên máy tính này.</string>
+    <string name="settingsLiveVoiceSharedOpenrouter">Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến OpenRouter, rồi OpenRouter chuyển tiếp đến %1$s của xAI. Âm thanh không bao giờ được giữ trên máy tính này.</string>
     <string name="settingsLiveVoiceSubtitle">Giọng nói thuyền phó của bạn dùng trong cuộc gọi</string>
     <string name="settingsLiveVoiceTalkThrough">Nói chuyện qua %1$s</string>
     <string name="settingsLiveVoiceTurnOff">Tắt cuộc gọi</string>
@@ -6400,7 +6431,7 @@
     <string name="settingsPolicyListBlocked">Đã chặn: %1$s.</string>
     <string name="settingsPolicyListBlockedNone">Không chặn gì.</string>
     <string name="settingsPolicyLocalApproval">Sự đồng ý trên máy tính này</string>
-    <string name="settingsPolicyLocalApprovalOn">Bắt buộc. Thiết bị khác không điều khiển được gì ở đây cho đến khi người ngồi trước máy tính này đồng ý.</string>
+    <string name="settingsPolicyLocalApprovalOn">Bắt buộc. Thiết bị khác không điều khiển được gì trên máy tính này cho đến khi người ngồi trước máy đồng ý.</string>
     <string name="settingsPolicyLocalYesEnd">Kết thúc mọi sự đồng ý</string>
     <string name="settingsPolicyLocalYesStanding">%1$s có thể điều khiển máy tính này đến %2$s.</string>
     <string name="settingsPolicyLocalYeses">Các sự đồng ý đã cho trên máy tính này</string>
@@ -6434,7 +6465,7 @@
     <string name="settingsPolicyRepositorySkillsOff">Tắt. Thủy thủ không nhận kỹ năng nào từ thư mục riêng của dự án. AGENTS.md hoặc CLAUDE.md của dự án vẫn được nạp.</string>
     <string name="settingsPolicyRunbook">quy trình %1$s</string>
     <string name="settingsPolicyRunbooks">Quy trình</string>
-    <string name="settingsPolicyRunbooksMissing">Chưa cài đặt ở đây: %1$s.</string>
+    <string name="settingsPolicyRunbooksMissing">Chưa cài đặt trên máy tính này: %1$s.</string>
     <string name="settingsPolicyRunbooksOff">Luôn tắt: %1$s.</string>
     <string name="settingsPolicyRunbooksOn">Luôn bật: %1$s.</string>
     <string name="settingsPolicySourceProfile">hồ sơ cấu hình</string>
@@ -6836,9 +6867,11 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Máy tính này không thể xác nhận đó là bạn, nên hãy cho phép từng lần dùng của thủy thủ từ %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.</string>
-    <string name="settingsSecretsCrewOffBody">Máy không thể xác nhận đó là bạn, điều cần thiết để cho phép sử dụng. Những lần dùng bạn đã lưu bằng Luôn cho phép vẫn chạy, những gì bạn lưu ở đây vẫn còn nguyên, và các tài khoản đăng nhập trong Tích hợp vẫn hoạt động.</string>
+    <string name="settingsSecretsCrewOffApprover">Hoặc thiết lập một điện thoại, máy Mac hoặc máy tính Windows để duyệt việc dùng bí mật: trên máy tính điều khiển thuyền phó của bạn, hãy bật Duyệt việc dùng bí mật ở hàng của thiết bị đó trong Cài đặt → Thiết bị.</string>
+    <string name="settingsSecretsCrewOffBody">Máy không thể xác nhận đó là bạn, điều cần thiết để cho phép sử dụng. Những lần dùng bạn đã lưu bằng Luôn cho phép vẫn chạy, những gì bạn lưu trong Bí mật vẫn còn nguyên, và các tài khoản đăng nhập trong Tích hợp vẫn hoạt động.</string>
     <string name="settingsSecretsCrewOffNix">Hãy cài Infinitary trong cấu hình hệ thống NixOS của bạn thay vì hồ sơ người dùng: cách đó sẽ cài tính năng xác nhận.</string>
     <string name="settingsSecretsCrewOffNoDesktop">Máy tính này không có màn hình nền trên chính màn hình của nó, nơi polkit có thể hỏi bạn. Thay vào đó, hãy thiết lập một điện thoại, máy Mac hoặc máy tính Windows để duyệt việc dùng bí mật: trên máy tính điều khiển thuyền phó của bạn, hãy bật Duyệt việc dùng bí mật ở hàng của thiết bị đó trong Cài đặt → Thiết bị.</string>
+    <string name="settingsSecretsCrewOffNoPassword">Tài khoản Windows của bạn không có mật khẩu nên Windows không có gì để hỏi bạn. Hãy đặt mật khẩu trong Cài đặt Windows, Tài khoản, Tùy chọn đăng nhập; tại đó bạn cũng có thể thiết lập Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">Tắt cho đến khi máy tính này có thể xác nhận đó là bạn</string>
     <string name="settingsSecretsCrewOffNoteThere">Tắt cho đến khi %1$s có thể xác nhận đó là bạn</string>
     <string name="settingsSecretsCrewOffOther">Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền đã đăng nhập của chính bạn, nơi máy có thể xác nhận đó là bạn.</string>
@@ -7016,11 +7049,11 @@
         <item quantity="other">%1$s câu trả lời không có giá</item>
     </plurals>
     <string name="settingsSpendNothing">Tháng này chưa ghi nhận gì</string>
-    <string name="settingsSteppedDownKept">Máy Mac này giữ riêng hồ sơ của khoảng thời gian đó ở một bên, và không có gì mở lại nữa.</string>
+    <string name="settingsSteppedDownKept">Máy tính này giữ riêng hồ sơ của khoảng thời gian đó ở một bên, và không có gì mở lại nữa.</string>
     <string name="settingsSteppedDownLabel">Đã nhường quyền</string>
-    <string name="settingsSteppedDownNothing">Không có gì: %1$s đã có mọi thứ máy Mac này lưu.</string>
-    <string name="settingsSteppedDownSay">Máy Mac này đã chạy thuyền phó cho đến khi %1$s tiếp quản từ bản sao lúc %2$s. Những gì máy Mac này lưu sau đó chưa bao giờ tới %1$s:</string>
-    <string name="settingsSteppedDownSayNone">Máy Mac này đã chạy thuyền phó cho đến khi %1$s tiếp quản. Những gì máy Mac này lưu nhưng chưa bao giờ tới %1$s:</string>
+    <string name="settingsSteppedDownNothing">Không có gì: %1$s đã có mọi thứ máy tính này lưu.</string>
+    <string name="settingsSteppedDownSay">Máy tính này đã chạy thuyền phó cho đến khi %1$s tiếp quản từ bản sao lúc %2$s. Những gì máy tính này lưu sau đó chưa bao giờ tới %1$s:</string>
+    <string name="settingsSteppedDownSayNone">Máy tính này đã chạy thuyền phó cho đến khi %1$s tiếp quản. Những gì máy tính này lưu nhưng chưa bao giờ tới %1$s:</string>
     <string name="settingsSubscriptionsAccountNotActive">%1$s không phải là tài khoản %2$s đang dùng.</string>
     <string name="settingsSubscriptionsAddAccount">Thêm tài khoản</string>
     <string name="settingsSubscriptionsAntigravityTerminalLogin">đăng nhập Antigravity mà Terminal của bạn sử dụng</string>
@@ -7186,7 +7219,7 @@
     <string name="settingsTakeOverTaking">Đang tiếp quản...</string>
     <string name="settingsTwoHomes">Một máy tính khác cũng nói rằng nó đang chạy thuyền phó của bạn sau một lần tiếp quản riêng.</string>
     <string name="settingsTwoHomesNamed">%1$s cũng nói rằng nó đang chạy thuyền phó của bạn sau một lần tiếp quản riêng.</string>
-    <string name="settingsTwoHomesStay">Máy Mac này vẫn đi theo %1$s. Hãy chọn giữ một máy trong Cài đặt → Thiết bị trên một trong hai máy; máy còn lại sẽ ngừng chạy thuyền phó và giữ một bản sao.</string>
+    <string name="settingsTwoHomesStay">Máy tính này vẫn đi theo %1$s. Hãy chọn giữ một máy trong Cài đặt → Thiết bị trên một trong hai máy; máy còn lại sẽ ngừng chạy thuyền phó và giữ một bản sao.</string>
     <string name="settingsUpdateChannelCask">Bản này theo cask Homebrew %1$s.</string>
     <string name="settingsUpdateChannelCommand">Để cập nhật bản này, hãy chạy</string>
     <string name="settingsUsageAttributionRecorded">Một số mục ghi đến từ thời điểm các mô hình chưa được tách riêng: chúng ghi tên mô hình tại thời điểm đó, và tổng số cũ của Claude có thể bao gồm các mô hình khác.</string>
@@ -7562,6 +7595,13 @@
     <string name="shellAmbientQuiet">Giảm tiếng khi bạn nói</string>
     <string name="shellAmbientStop">Dừng nhạc nền</string>
     <string name="shellAmbientStyleNamed">Phong cách: %1$s</string>
+    <string name="shellCallAgain">Gọi lại</string>
+    <string name="shellCallBusy">Đã có một cuộc gọi đang diễn ra ở cửa sổ khác.</string>
+    <string name="shellCallDropped">Cuộc gọi bị ngắt.</string>
+    <string name="shellCallNotStarted">Không thể bắt đầu cuộc gọi.</string>
+    <string name="shellCallOpenSettings">Mở cài đặt</string>
+    <string name="shellCallTryAgain">Thử lại</string>
+    <string name="shellCallUnavailable">Đăng nhập hoặc khóa của mô hình giọng nói trực tiếp không còn nữa.</string>
     <string name="shellCardFoldPanels">Thu gọn các bảng</string>
     <string name="shellCardMateAnswering">Thuyền phó của bạn đang trả lời trên thẻ này</string>
     <string name="shellCardNotesFirst">Hãy gửi các ghi chú dưới dạng phản hồi trước</string>
@@ -7671,6 +7711,7 @@
     <string name="shellPromptFirstTaskVoice">giao tác vụ cho thuyền phó của bạn, hoặc nhấn/giữ phím %1$s phải để nói</string>
     <string name="shellPromptFirstTaskVoiceShort">giao tác vụ, hoặc giữ phím %1$s phải để nói</string>
     <string name="shellPromptMessageFirstMate">nhắn tin cho thuyền phó</string>
+    <string name="shellPromptOnCall">nói, hoặc nhập chữ</string>
     <string name="shellPromptReturnToMessage">nhấn %1$s để viết tin nhắn</string>
     <string name="shellPromptReturnToMessageShort">nhấn %1$s để viết</string>
     <string name="shellPromptReturnToMessageShortest">%1$s để viết</string>
@@ -7803,6 +7844,8 @@
     <string name="taskNextMoveReviewStopped">Lượt rà soát %2$s đã dừng nó %1$s trước và chuyển về Kho chờ: %4$s. Đang chờ: %3$s, và không có gì quay lại rà soát cho đến khi nó bắt đầu.</string>
     <string name="taskNoteReworkHeld">Đã giữ thẻ gộp “%1$s” chưa gửi cho bạn cho đến khi các kiểm tra của phiên bản mới kết thúc.</string>
     <string name="taskNoteSameFiles">%1$s có cùng các tệp với %2$s, nên lượt rà soát và bằng chứng ở đó vẫn áp dụng cho nó.</string>
+    <string name="taskNoteStepPutOff">Bạn đã hoãn bước này bằng “Để sau”. %1$s.</string>
+    <string name="taskNoteStepPutOffNothing">Bạn đã hoãn bước này bằng “Để sau”. Chưa đặt gì để đưa thẻ trở lại; “Hiện thẻ” trong nhiệm vụ này sẽ hiện lại thẻ.</string>
     <string name="taskOverrideDirectionGone">Chỉ dẫn d:%1$s của bạn không còn hiệu lực, nên nó ngừng vượt qua %2$s trên tác vụ này.</string>
     <string name="taskOverrideDirectionRevised">Chỉ dẫn d:%1$s của bạn có phiên bản mới, nên nó ngừng vượt qua %2$s trên tác vụ này.</string>
     <string name="taskOverrideDirectionTask">Chỉ dẫn d:%1$s của bạn vượt qua %2$s trong phần còn lại của tác vụ này, cho đến khi được sửa đổi hoặc ngừng dùng: “%3$s”</string>
@@ -7840,6 +7883,11 @@
     <string name="taskStatusComputerRestarting">Đang khởi động lại: %1$s</string>
     <string name="taskStatusComputerUpdating">Đang cập nhật: %1$s</string>
     <string name="taskStatusFirstmateOnStart">Thuyền phó của bạn sẽ thực hiện khi bạn nhấn Bắt đầu</string>
+    <string name="taskStatusStepBackOnAnyTag">Thẻ hiện ra khi một tag chứa công việc của nó</string>
+    <string name="taskStatusStepBackOnEvent">Thẻ hiện ra sau %1$s</string>
+    <string name="taskStatusStepBackOnTag">Thẻ hiện ra khi một tag khớp %1$s chứa công việc của nó</string>
+    <string name="taskStatusStepBackOnWork">Thẻ hiện ra khi công việc này xong: %1$s</string>
+    <string name="taskStatusStepPutOff">Đã hoãn · chưa đặt gì để đưa thẻ trở lại</string>
     <string name="taskStatusStoppedByCrewmate">Thủy thủ của tác vụ đã dừng · %1$s</string>
     <string name="taskStatusStoppedByReview">Lượt rà soát %1$s đã dừng · %2$s</string>
     <string name="taskStatusSwitchingModel">Đang chuyển mô hình</string>
@@ -7897,6 +7945,15 @@
     <string name="trayOpen">Mở Infinitary</string>
     <string name="trayQuit">Thoát Infinitary</string>
     <string name="uiButtonPending">Đang xử lý…</string>
+    <string name="uiCallConnecting">Đang kết nối…</string>
+    <string name="uiCallControls">Cuộc gọi với thuyền phó</string>
+    <string name="uiCallEnd">Kết thúc cuộc gọi</string>
+    <string name="uiCallMute">Tắt tiếng</string>
+    <string name="uiCallMuted">Đã tắt tiếng</string>
+    <string name="uiCallMutedKey">Đã tắt tiếng · phím %1$s phải mở micro</string>
+    <string name="uiCallSpoken">Nói trong cuộc gọi</string>
+    <string name="uiCallStart">Gọi thuyền phó</string>
+    <string name="uiCallUnmute">Bật tiếng</string>
     <string name="uiCardFind">Tìm trong thẻ này</string>
     <string name="uiCardFindClose">Đóng tìm kiếm</string>
     <string name="uiCardFindCount">%1$s / %2$s</string>

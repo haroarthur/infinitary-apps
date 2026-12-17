@@ -1124,13 +1124,13 @@
     <string name="cardRecordNoPlanWhy">一等航海士が計画なしで作成した理由</string>
     <string name="cardRecordNoReason">理由は記録されていません。</string>
     <string name="cardRecordNoVerdict">一等航海士はまだ判断を述べていません。</string>
+    <string name="cardRecordNotLoaded">未読み込み</string>
     <string name="cardRecordPartOf">所属</string>
     <string name="cardRecordParts">パート</string>
     <string name="cardRecordProjectRepository">%1$s · %2$s</string>
     <string name="cardRecordRunsOn">実行先</string>
     <string name="cardRecordSpend">費用</string>
     <string name="cardRecordStillStarting">まだ開始中です。作業を続けられます。</string>
-    <string name="cardRecordUnreadable">この記録を読み取れませんでした</string>
     <string name="cardRecordVerdict">一等航海士：%1$s</string>
     <string name="cardRecordWaitsOn">待機対象</string>
     <string name="cardRecordWhy">理由</string>
@@ -1328,6 +1328,10 @@
     <string name="commandBrowserControlWords">引き渡し, 引き継ぐ, 戻す, ブラウザ</string>
     <string name="commandBrowserPage">ブラウザのページへ移動</string>
     <string name="commandBrowserPageWords">ページ, ブラウザ, 戻る, フォーカス</string>
+    <string name="commandCallMute">通話中に自分をミュート、またはミュートを解除</string>
+    <string name="commandCallMuteWords">マイク, 消音, 静か, 無音, 音声</string>
+    <string name="commandCallToggle">一等航海士に電話をかける、または通話を終了</string>
+    <string name="commandCallToggleWords">音声, 話す, 電話, しゃべる, 切る</string>
     <string name="commandCancel">キャンセル</string>
     <string name="commandCancelWords">エスケープ, 閉じる, 戻る</string>
     <string name="commandCardsChoice1">推奨の選択肢を押す</string>
@@ -1577,6 +1581,7 @@
     <string name="composerPicturesBudget">1 件のメッセージに付けられる画像は合計 %1$s MB までです。</string>
     <string name="composerPicturesNotSent">まだ送信していない画像</string>
     <string name="composerReplacesLast">最後のメッセージを置き換えます</string>
+    <string name="composerTextNotSent">まだ送信していないテキスト</string>
     <string name="composerTextTooBig">このテキストは大きすぎるため、追加されませんでした。貼り付けるテキストは %1$s MB までです。</string>
     <string name="composerTooLargeForHome">このメッセージは長すぎて、別のコンピューターに一度に送れません。添える画像を減らすかファイルを短くするか、そちらの Infinitary を更新してください。</string>
     <string name="composerTooLongShorten">長すぎて送信できません。先に短くしてください。</string>
@@ -1964,6 +1969,8 @@
     <string name="devicesMoveTask">開始済みのタスク 1 件を先に %1$s へ移しています。</string>
     <string name="devicesMoveTasks">開始済みのタスクを先に %1$s へ移しています。%3$s 件中 %2$s 件が移動済みです。</string>
     <string name="devicesMoveWaitingInCopy">%1$s に接続できないため、コピーは待機しています。%1$s が戻ると、止まったところから続けます。</string>
+    <string name="devicesMovedAtLogin">一等航海士が %2$s から %1$s へ移りました。%1$s へのサインイン時に起動します</string>
+    <string name="devicesMovedNotAtLogin">一等航海士が %2$s から %1$s へ移りました。%1$s へのサインイン時には起動しません。変更するには、%1$s の 設定 → 一般 で「サインイン時に起動」をオンにしてください</string>
     <string name="devicesNearbyPort">ポート</string>
     <string name="devicesNearbyPortPlaceholder">ポート 22</string>
     <string name="devicesNearbyRemoteLoginOn">そのコンピューターで「リモートログイン」をオンにする必要があります。</string>
@@ -2510,9 +2517,9 @@
     <string name="integrationsMcpOwnAppCopy">コピー</string>
     <string name="integrationsMcpOwnAppHint">アプリの自己登録を受け付けないサーバー向けです。そこでこの戻り先アドレスを指定してアプリを登録し、その ID と、あればシークレットを入力します。Infinitary はシークレットをシークレットに保管します。</string>
     <string name="integrationsMcpOwnAppId">アプリ ID</string>
-    <string name="integrationsMcpOwnAppOtherSite">%1$s のサインインページは %2$s にありますが、そのドキュメントはアプリのコードとシークレットを別のサイトの %3$s に送ります。Infinitary は、複数のサイトにまたがるサインインでは自分のアプリを使いません。</string>
     <string name="integrationsMcpOwnAppReturn">戻り先アドレス</string>
     <string name="integrationsMcpOwnAppSecret">アプリのシークレット（ある場合）</string>
+    <string name="integrationsMcpOwnAppTokenAt">アプリのコードとシークレットは %1$s に送られます。</string>
     <string name="integrationsMcpPolicyNone">組織のポリシーはどの MCP サーバーも許可していません。</string>
     <string name="integrationsMcpPolicyOnly">組織のポリシーが許可している MCP サーバーは次のものだけです: %1$s。</string>
     <string name="integrationsMcpPolicySetting">組織のポリシーは一覧にある MCP サーバーだけを許可しているため、プログラムの行で %1$s は設定できません。</string>
@@ -2928,11 +2935,24 @@
     <string name="mergeDirectionSource">あなたの指示 %1$s に基づくマージ：「%2$s」</string>
     <string name="mergeDirectionStale">バージョンまたは承認状況が変わったため、マージをもう一度提案する必要があります。</string>
     <string name="mergeDirectionUnsure">判断モデルは、このマージに該当する指示があるか判断できませんでした。</string>
+    <string name="mergeDirectionUseOff">「指示に従ってマージ」がオフになりました</string>
     <string name="mergeHeldCommitted">このカードの表示後に、このタスクのブランチで新しいコミットが作られました。カードが新しいコミットを表示すると、マージが戻ります。</string>
     <string name="mergeHeldEarlier">以前のバージョンの Infinitary がこのカードを表示しました。カードがもう一度表示されると、マージが戻ります。変更そのものは動いていません。</string>
     <string name="mergeHeldOther">このカードの表示後に、別のプルリクエストがこのタスクの現在の変更になりました。カードがそれを表示すると、マージが戻ります。</string>
     <string name="mergeHeldPushed">このカードの表示後に新しいバージョンがプッシュされました。カードが新しいバージョンを表示すると、マージが戻ります。</string>
     <string name="mergeHeldUnpushed">このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。</string>
+    <string name="mergeRecheckAsk">%1$s。このバージョンで読み直したところ、指示 %2$s により、このマージはあなたが判断します</string>
+    <string name="mergeRecheckDirectionAdded">指示 %1$s が追加されました</string>
+    <string name="mergeRecheckDirectionChanged">指示 %1$s が変更されました</string>
+    <string name="mergeRecheckDirectionGone">指示 %1$s が適用されなくなりました</string>
+    <string name="mergeRecheckFacts">指示と照らし合わせた情報が変わりました</string>
+    <string name="mergeRecheckNone">%1$s。このバージョンで読み直したところ、このマージに該当する指示はなくなりました</string>
+    <string name="mergeRecheckOther">プロジェクトのマージ設定、変更の一括プルリクエスト、またはタスクを始めたものが変わりました</string>
+    <string name="mergeRecheckReview">このバージョンのレビューが変わりました</string>
+    <string name="mergeRecheckRigor">タスクの慎重さが変わりました</string>
+    <string name="mergeRecheckUnasked">%1$s。このバージョンで指示を読み直せませんでした</string>
+    <string name="mergeRecheckUnsure">%1$s。このバージョンで読み直したところ、判断モデルは、このマージに該当する指示があるか判断できませんでした</string>
+    <string name="mergeRecheckWords">タスクに対するあなたの言葉が変わりました</string>
     <string name="mergeRefusedCommitted">このカードの表示後に、このタスクのブランチで新しいコミットが作られたため、マージしませんでした。カードがそのコミットを表示すると、マージが戻ります。</string>
     <string name="mergeRefusedEarlier">以前のバージョンの Infinitary がこのカードを表示したため、マージしませんでした。カードがもう一度表示されると、マージが戻ります。</string>
     <string name="mergeRefusedUnpushed">このタスクのブランチに、プッシュされていない新しいコミットがあるため、マージしませんでした。乗組員がそれをプッシュして、カードをもう一度表示する必要があります。</string>
@@ -3951,6 +3971,7 @@
     <string name="phoneSessionRequestRefused">コンピューターはこのリクエストを拒否しました。</string>
     <string name="phoneSessionUpdateComputer">変更を行うには、コンピューターの Infinitary をアップデートしてください。</string>
     <string name="phoneSessionUpdatePhone">変更を行うには、このスマートフォンの Infinitary をアップデートしてください。</string>
+    <string name="phoneSettingsAbout">情報</string>
     <string name="phoneSettingsAppStore">App Store の Infinitary</string>
     <string name="phoneSettingsAppearance">外観</string>
     <string name="phoneSettingsApprovalCode">コード %1$s</string>
@@ -3971,11 +3992,9 @@
     <string name="phoneSettingsConversationStays">会話はコンピューターに残ります。</string>
     <string name="phoneSettingsCrewGrouping">乗組員のアニメーションをプロジェクトごとにまとめる</string>
     <string name="phoneSettingsCrewGroupingScope">乗組員のアニメーションで、どのコンピューターで動いていても、プロジェクトごとの乗組員が一緒に周回します。%1$s で設定されるため、そのウインドウも同じになります。</string>
-    <string name="phoneSettingsDevices">デバイス</string>
     <string name="phoneSettingsFoldSplit">折り目で分ける</string>
     <string name="phoneSettingsFoldSplitScope">本のように開くと、このスマートフォンは折り目の片側に「タスク」と「アクティビティ」、もう片側に「ホーム」を表示します。オフにすると iPad と同じ配置になります。</string>
     <string name="phoneSettingsFoldSplitScopeAndroid">本のように開くと、このスマートフォンは折り目の片側に「タスク」と「アクティビティ」、もう片側に「ホーム」を表示します。オフにするとタブレットと同じ配置になります。</string>
-    <string name="phoneSettingsGeneral">一般</string>
     <string name="phoneSettingsGoogleSignedIn">サインイン済み</string>
     <string name="phoneSettingsGoogleSignedOut">サインインしていません</string>
     <string name="phoneSettingsGoogleSummary">Google：%1$s</string>
@@ -3983,6 +4002,9 @@
     <string name="phoneSettingsLanguageFollowsAndroid">Infinitary はこの電話の言語に従います。%1$s は独自の言語を保ち、乗組員はその言語で書きます。</string>
     <string name="phoneSettingsLanguageOpen">設定で変更</string>
     <string name="phoneSettingsLanguageScope">この %2$s の設定にある Infinitary のページで設定します。%1$s は独自の言語を保ち、乗組員はその言語で書きます。</string>
+    <plurals name="phoneSettingsMoreComputers">
+        <item quantity="other">%2$s · ほかに %1$s 台のコンピューター</item>
+    </plurals>
     <string name="phoneSettingsNotifications">通知</string>
     <string name="phoneSettingsNotificationsNeedPlay">オフ：通知には Google Play 開発者サービスが必要ですが、この %1$s にはありません。</string>
     <string name="phoneSettingsNotificationsNotAsked">オフです。オンにすると、Infinitary を閉じている間も %1$s からの新しいカードと返信が表示されます。</string>
@@ -3995,6 +4017,11 @@
     <string name="phoneSettingsPrivacy">プライバシーポリシー</string>
     <string name="phoneSettingsSecretsApprovals">シークレットの承認</string>
     <string name="phoneSettingsSetUpAgain">承認をもう一度設定</string>
+    <string name="phoneSettingsSideFirstMate">一等航海士</string>
+    <string name="phoneSettingsSides">どちらの設定か</string>
+    <string name="phoneSettingsStateConfirm">%1$s で確認</string>
+    <string name="phoneSettingsStateOff">オフ</string>
+    <string name="phoneSettingsStateOn">オン</string>
     <string name="phoneSettingsStylusTop">スタイラス用にメッセージ欄を移動</string>
     <string name="phoneSettingsStylusTopScope">スタイラスで書くと、このデバイスはメッセージ欄を上部に移動し、書くための余白を空けます。指やキーボードを使うと元に戻ります。このデバイスでのみ設定されます。</string>
     <string name="phoneSettingsSwipeToDecide">スワイプで決定</string>
@@ -4299,6 +4326,7 @@
     <string name="projectFilesFaultsTitle">コミット %1$s のプロジェクトファイルの問題</string>
     <string name="projectFilesHeldRule">ルール「%1$s」は最後に適用したバージョンのままです。</string>
     <string name="projectFilesHeldSettings">設定は最後に適用したバージョンのままです。</string>
+    <string name="projectFilesLearnMore">詳しく見る</string>
     <string name="projectFilesMergeAdd">マージするとルール「%1$s」がオフの状態で追加されます。</string>
     <string name="projectFilesMergeBoth">マージするとルール「%1$s」のプロンプトと、名前または時刻が変わります。</string>
     <string name="projectFilesMergeChecksOff">マージすると、このリポジトリでプルリクエストのチェックを必須にしなくなります。</string>
@@ -4615,12 +4643,11 @@
     <string name="recordValidationScenario">シナリオ</string>
     <string name="recordValidationSupplementary">%1$s（補足）</string>
     <string name="recordWaitingDelivery">届くのを待っています：%1$s</string>
-    <string name="refuseACallIsOn">別のウインドウですでに通話中です</string>
     <string name="refuseACardCoversTheComputers">カードがコンピューターの表示を覆っています</string>
     <string name="refuseACardCoversTheProjects">カードがプロジェクトの表示を覆っています</string>
     <string name="refuseARecordingIsRunning">録音中です</string>
     <string name="refuseBrowserTabCannotBeFound">ブラウザタブはページの画像なので、その言葉は検索できません</string>
-    <string name="refuseCallFailed">通話を開始できませんでした · もう一度お試しください</string>
+    <string name="refuseCallsAreNotInThisBuild">このビルドには通話がありません</string>
     <string name="refuseCardIsComingUp">カードはまだ表示中です</string>
     <string name="refuseCloseTheOpenDialogFirst">開いているダイアログを先に閉じてください</string>
     <string name="refuseCommandSearchIsOpen">コマンド検索が開いています</string>
@@ -4630,12 +4657,11 @@
     <string name="refuseFirstMateCannotControl">このコンピュータからは操作できません</string>
     <string name="refuseFirstMateShownNow">すでに表示中です</string>
     <string name="refuseInfinitaryCouldNotConfirmHowThisCopy">Infinitary はこのコピーのインストール方法を確認できませんでした</string>
-    <string name="refuseLiveVoiceUnavailable">ライブ音声モデルのサインインまたはキーがなくなりました</string>
+    <string name="refuseNoCallIsOn">通話中ではありません</string>
     <string name="refuseNoCardIsShown">カードが表示されていません</string>
     <string name="refuseNoCardIsShownOrPutAside">表示中のカードも脇に置いたカードもありません</string>
     <string name="refuseNoCardThreadIsReadAboveIts">最新メッセージより上を読んでいるカードのスレッドはありません</string>
     <string name="refuseNoCardsAreOpen">開いているカードはありません</string>
-    <string name="refuseNoLiveVoiceModel">先に 設定 → インテリジェンス でライブ音声モデルを選んでください</string>
     <string name="refuseNoMessageToRevert">取り消せるメッセージがありません。送信から 1 分を過ぎたか、すでに取り消しています</string>
     <string name="refuseNoOtherCardIsNew">ほかに新着カードはありません</string>
     <string name="refuseNoPageToPointAt">指し示せるページが表示されていません</string>
@@ -4750,6 +4776,7 @@
     <string name="secretsApprovalAlwaysProject">このプロジェクトでのこの実行そのもの。あなたのどのコンピューターでも、どのタスクからでも、設定で削除するまで</string>
     <string name="secretsApprovalAskedApp">タスクではなく、Infinitary 自身が頼んでいます。</string>
     <string name="secretsApprovalCannotConfirm">このコンピュータではご本人の確認ができないため、許可は表示されません。また、シークレットの使用を承認する電話、Mac、Windows PC もありません。Linuxでは、.debまたは.rpmパッケージがこの確認を入れます。AppImageでは入れられません。</string>
+    <string name="secretsApprovalCannotConfirmNoPassword">このコンピューターではご本人の確認ができないため、許可は表示されません。また、シークレットの使用を承認するスマートフォン、Mac、Windows PCもありません。お使いの Windows アカウントにはパスワードがありません。Windows の設定、アカウント、サインイン オプションで設定してください。</string>
     <string name="secretsApprovalChanged">このリクエストが使うものが変わったため、何も実行されませんでした。乗組員はもう一度依頼できます。</string>
     <string name="secretsApprovalChecked">確認したことすべて</string>
     <string name="secretsApprovalComputer">コンピューター</string>
@@ -4876,7 +4903,7 @@
         <item quantity="other">%2$s でシークレットの使用 %1$s 件をそれぞれのタスクで許可する</item>
     </plurals>
     <string name="secretsMacHomeCannotConfirm">%2$s ではご本人の確認ができません。%1$s でこの使用を許可してください。</string>
-    <string name="secretsMacSaveOnHomeTask">%1$sで決定を保存してください。この Mac で許可できるのは今回のみか、このタスクでの許可です。</string>
+    <string name="secretsMacSaveOnHomeTask">%1$sで決定を保存してください。このコンピューターで許可できるのは今回のみか、このタスクでの許可です。</string>
     <string name="secretsMoveReasonApprovers">一等航海士のシークレットと承認するデバイスを %1$s へ移し、%1$s だけが開けるように封をします。</string>
     <string name="secretsMoveReplaceReason">一等航海士が以前のコンピューターから持ってきたシークレットを使い、このコンピューターに保存された値を置き換え、保存されたすべての許可をリセットし、持ってきた承認するデバイスを残します。</string>
     <string name="secretsMoveWaitingBody">シークレットは、このコンピューターだけが開けるように封をして一等航海士と一緒に届きました。キーチェーンがロック中か使用中だったため、まだ開いていません。このコンピューターでロックを解除してから「もう一度試す」を押してください。</string>
@@ -5242,7 +5269,7 @@
     <string name="settingsCommandStopTitle">一等航海士はこのウインドウがなくても作業を続けます</string>
     <string name="settingsCommandStopping">停止中...</string>
     <string name="settingsControllingAway">%1$s と連絡がつかないため、そちらで削除するまで、このコンピューターはそちらの一覧に残ります。</string>
-    <string name="settingsControllingCarriedOn">%1$s はこの Mac を 1 行にまとめました。作業を実行している行です。このウインドウはその行で続けるので、ここでは何も変わりません。</string>
+    <string name="settingsControllingCarriedOn">%1$s はこのコンピューターを 1 行にまとめました。作業を実行している行です。このウインドウはその行で続けるので、ここでは何も変わりません。</string>
     <string name="settingsControllingJoined">%2$s に参加 · %1$s</string>
     <string name="settingsControllingLabel">操作中</string>
     <string name="settingsControllingLeave">%1$s から離脱しますか？このコンピューターはそれを操作しなくなります。</string>
@@ -5572,6 +5599,7 @@
     <string name="settingsDevicesMoveSecretsStayNoConfirm">このコンピューターには本人確認の手段がないため、シークレットはここに残ります。移した後に %1$s でもう一度追加してください。</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">シークレットはこのコンピューターに残ります。%1$s には保管できるキーチェーンがありません。移した後に %1$s でもう一度追加してください。</string>
     <string name="settingsDevicesMoveSecretsStayOlder">シークレットはこのコンピューターに残ります。%1$s の Infinitary は古く、受け取れません。移す前にそちらで更新するか、移した後に %1$s でもう一度追加してください。</string>
+    <string name="settingsDevicesMoveStartAtLogin">%1$s へのサインイン時に一等航海士を起動する</string>
     <string name="settingsDevicesMoveStartHere">一等航海士をここでもう一度起動</string>
     <string name="settingsDevicesMoveStartHereConfirm">ここで起動</string>
     <string name="settingsDevicesMoveStartHereSure">%1$s が戻ってくると、そちらでも一等航海士が動くかもしれません。デバイスはこのコンピューターに留まり、%1$s を拒否します。</string>
@@ -5724,8 +5752,7 @@
     <string name="settingsDevicesTailscaleOnPlace">%1$sのTailscale</string>
     <string name="settingsDevicesTailscaleOtherTailnet">別のTailscaleネットワーク（%3$s）に参加しています。別のネットワークからは、%1$sは%2$sに接続できません。</string>
     <string name="settingsDevicesTailscalePhoneInApp">InfinitaryでTailscaleに参加しています。</string>
-    <string name="settingsDevicesTailscalePhoneTurnOn">%1$sのInfinitaryで、設定のデバイスからオンにしてください。</string>
-    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">%1$sのInfinitaryで、設定のコンピューターからオンにしてください。</string>
+    <string name="settingsDevicesTailscalePhoneTurnOn">%1$sのInfinitaryで、設定の%2$sのページからオンにしてください。</string>
     <string name="settingsDevicesTailscaleSignIn">Tailscale にサインイン</string>
     <string name="settingsDevicesTailscaleSignOut">サインアウト</string>
     <string name="settingsDevicesTailscaleStarting">Tailscale を起動中…</string>
@@ -6200,8 +6227,11 @@
     <string name="settingsLiveVoiceCheckTimeout">%1$s がテスト通話に時間内に応答しませんでした · 変更なし</string>
     <string name="settingsLiveVoiceChecking">%1$s と短いテスト通話中</string>
     <string name="settingsLiveVoiceChoice">いつでも別のモデルを選ぶか、通話をオフにできます。今の短いテスト通話1回を除き、通話を始めるまで何も送信されません。</string>
+    <string name="settingsLiveVoiceCostBedrock">通話中はずっと、Amazon が AWS アカウントに各通話の料金を請求します。</string>
     <string name="settingsLiveVoiceCostGemini">通話中はずっと、Google が Gemini キーのアカウントに各通話の料金を請求します。</string>
     <string name="settingsLiveVoiceCostGrok">通話中はずっと、各通話が Grok サブスクリプションの利用枠を使います。</string>
+    <string name="settingsLiveVoiceCostOpenai">通話中はずっと、OpenAI がキーのアカウントに各通話の料金を請求します。</string>
+    <string name="settingsLiveVoiceCostOpenrouter">通話中はずっと、各通話が OpenRouter の残高を使います。</string>
     <string name="settingsLiveVoiceHeading">ライブ音声</string>
     <string name="settingsLiveVoiceKeyLabel">ライブ音声用の Gemini キー</string>
     <string name="settingsLiveVoiceKeyNotKept">シークレットが今キーを保管できませんでした。設定 → シークレットを開いてから、もう一度キーを追加してください。</string>
@@ -6213,11 +6243,12 @@
     <string name="settingsLiveVoiceKeysFrom">キーは %1$s で取得できます</string>
     <string name="settingsLiveVoiceLine">%1$s · %2$s</string>
     <string name="settingsLiveVoiceModels">ライブ音声モデル</string>
-    <string name="settingsLiveVoiceNoModels">ライブ音声モデルはまだありません · Grok サブスクリプションにサインインするか、Gemini キーを追加してください</string>
+    <string name="settingsLiveVoiceNoModels">ライブ音声モデルはまだありません · Grok サブスクリプションにサインインするか、Gemini キーを追加するか、OpenAI、Amazon Bedrock、OpenRouter のいずれかを接続してください</string>
     <string name="settingsLiveVoiceOff">通話オフ · ライブ音声モデルを選んでください</string>
     <string name="settingsLiveVoiceRemoveKey">Gemini キーを削除</string>
     <string name="settingsLiveVoiceReplaceKey">Gemini キーを置き換える</string>
     <string name="settingsLiveVoiceShared">通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、一等航海士の音声での返答が %2$s の %1$s に送られます。音声がこのコンピューターに保存されることはありません。</string>
+    <string name="settingsLiveVoiceSharedOpenrouter">通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、一等航海士の音声での返答が OpenRouter に送られ、OpenRouter から xAI の %1$s に渡されます。音声がこのコンピューターに保存されることはありません。</string>
     <string name="settingsLiveVoiceSubtitle">通話で一等航海士が話す声</string>
     <string name="settingsLiveVoiceTalkThrough">%1$s で話す</string>
     <string name="settingsLiveVoiceTurnOff">通話をオフにする</string>
@@ -6400,7 +6431,7 @@
     <string name="settingsPolicyListBlocked">ブロック中: %1$s。</string>
     <string name="settingsPolicyListBlockedNone">何もブロックされていません。</string>
     <string name="settingsPolicyLocalApproval">このコンピューターでの許可</string>
-    <string name="settingsPolicyLocalApprovalOn">必須。このコンピューターの前にいる人が許可するまで、ほかのデバイスはここで何も操作しません。</string>
+    <string name="settingsPolicyLocalApprovalOn">必須。このコンピューターの前にいる人が許可するまで、ほかのデバイスはこのコンピューターで何も操作しません。</string>
     <string name="settingsPolicyLocalYesEnd">すべての許可を終了</string>
     <string name="settingsPolicyLocalYesStanding">%1$s は %2$s までこのコンピューターを操作できます。</string>
     <string name="settingsPolicyLocalYeses">このコンピューターで出した許可</string>
@@ -6434,7 +6465,7 @@
     <string name="settingsPolicyRepositorySkillsOff">オフ。乗組員はプロジェクト自身のフォルダーにあるスキルを受け取りません。AGENTS.md または CLAUDE.md は引き続き読み込まれます。</string>
     <string name="settingsPolicyRunbook">ランブック「%1$s」</string>
     <string name="settingsPolicyRunbooks">ランブック</string>
-    <string name="settingsPolicyRunbooksMissing">ここにはインストールされていません: %1$s。</string>
+    <string name="settingsPolicyRunbooksMissing">このコンピューターにはインストールされていません: %1$s。</string>
     <string name="settingsPolicyRunbooksOff">常にオフ: %1$s。</string>
     <string name="settingsPolicyRunbooksOn">常にオン: %1$s。</string>
     <string name="settingsPolicySourceProfile">構成プロファイル</string>
@@ -6836,9 +6867,11 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ%1$sから1回ずつ許可してください。</string>
     <string name="settingsSecretsCrewOffAppImage">AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。</string>
-    <string name="settingsSecretsCrewOffBody">このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。</string>
+    <string name="settingsSecretsCrewOffApprover">または、シークレットの使用を承認するスマートフォン、Mac、Windows PCを設定してください。一等航海士の操作を行うコンピューターで「設定 → デバイス」を開き、そのデバイスの行にある「シークレットの使用を承認」をオンにします。</string>
+    <string name="settingsSecretsCrewOffBody">このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、シークレットに保管したものは残り、連携のサインインも引き続き使えます。</string>
     <string name="settingsSecretsCrewOffNix">ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。</string>
     <string name="settingsSecretsCrewOffNoDesktop">このコンピューター自体の画面には、polkitが確認を求められるデスクトップがありません。代わりに、シークレットの使用を承認するスマートフォン、Mac、Windows PCを設定してください。一等航海士の操作を行うコンピューターで「設定 → デバイス」を開き、そのデバイスの行にある「シークレットの使用を承認」をオンにします。</string>
+    <string name="settingsSecretsCrewOffNoPassword">お使いの Windows アカウントにはパスワードがないため、Windows が確認を求められるものがありません。Windows の設定、アカウント、サインイン オプションでパスワードを設定してください。Windows Hello もそこで設定できます。</string>
     <string name="settingsSecretsCrewOffNote">このコンピュータでご本人の確認ができるまでオフです</string>
     <string name="settingsSecretsCrewOffNoteThere">%1$s でご本人の確認ができるまでオフです</string>
     <string name="settingsSecretsCrewOffOther">ご本人の確認ができるよう、サインイン済みのご自身のデスクトップセッションからInfinitaryを起動してください。</string>
@@ -7016,11 +7049,11 @@
         <item quantity="other">%1$s件の返答に価格がありませんでした</item>
     </plurals>
     <string name="settingsSpendNothing">今月の記録はありません</string>
-    <string name="settingsSteppedDownKept">この Mac はその間の自分の記録を別に取っておき、二度と開きません。</string>
+    <string name="settingsSteppedDownKept">このコンピューターはその間の自分の記録を別に取っておき、二度と開きません。</string>
     <string name="settingsSteppedDownLabel">引き渡し済み</string>
-    <string name="settingsSteppedDownNothing">ありません。%1$s はこの Mac が保存した内容をすべて持っていました。</string>
-    <string name="settingsSteppedDownSay">この Mac は、%1$s が %2$s 時点のコピーから引き継ぐまで一等航海士を実行していました。その後この Mac が保存した内容は %1$s に届いていません:</string>
-    <string name="settingsSteppedDownSayNone">この Mac は、%1$s が引き継ぐまで一等航海士を実行していました。この Mac が保存して %1$s に届いていない内容:</string>
+    <string name="settingsSteppedDownNothing">ありません。%1$s はこのコンピューターが保存した内容をすべて持っていました。</string>
+    <string name="settingsSteppedDownSay">このコンピューターは、%1$s が %2$s 時点のコピーから引き継ぐまで一等航海士を実行していました。その後このコンピューターが保存した内容は %1$s に届いていません:</string>
+    <string name="settingsSteppedDownSayNone">このコンピューターは、%1$s が引き継ぐまで一等航海士を実行していました。このコンピューターが保存して %1$s に届いていない内容:</string>
     <string name="settingsSubscriptionsAccountNotActive">%1$s はアクティブな %2$s アカウントではありません。</string>
     <string name="settingsSubscriptionsAddAccount">アカウントを追加</string>
     <string name="settingsSubscriptionsAntigravityTerminalLogin">ターミナルで使っている Antigravity サインイン</string>
@@ -7186,7 +7219,7 @@
     <string name="settingsTakeOverTaking">引き継いでいます...</string>
     <string name="settingsTwoHomes">別のコンピューターも、自分で引き継いだあと一等航海士を実行していると言っています。</string>
     <string name="settingsTwoHomesNamed">%1$s も、自分で引き継いだあと一等航海士を実行していると言っています。</string>
-    <string name="settingsTwoHomesStay">この Mac は %1$s のままです。どちらかの 設定 → デバイス で一方を残してください。もう一方は一等航海士の実行をやめ、コピーを置きます。</string>
+    <string name="settingsTwoHomesStay">このコンピューターは %1$s のままです。どちらかの 設定 → デバイス で一方を残してください。もう一方は一等航海士の実行をやめ、コピーを置きます。</string>
     <string name="settingsUpdateChannelCask">このコピーは Homebrew の cask %1$s に従います。</string>
     <string name="settingsUpdateChannelCommand">このコピーをアップデートするには、次を実行します:</string>
     <string name="settingsUsageAttributionRecorded">一部の記録はモデルを分けて記録する前のものです。当時記録されたモデル名を示しており、古い Claude の合計には他のモデルが含まれることがあります。</string>
@@ -7562,6 +7595,13 @@
     <string name="shellAmbientQuiet">話している間は消音</string>
     <string name="shellAmbientStop">環境音楽を停止</string>
     <string name="shellAmbientStyleNamed">スタイル: %1$s</string>
+    <string name="shellCallAgain">もう一度かける</string>
+    <string name="shellCallBusy">別のウインドウですでに通話中です。</string>
+    <string name="shellCallDropped">通話が切れました。</string>
+    <string name="shellCallNotStarted">通話を開始できませんでした。</string>
+    <string name="shellCallOpenSettings">設定を開く</string>
+    <string name="shellCallTryAgain">もう一度試す</string>
+    <string name="shellCallUnavailable">ライブ音声モデルのサインインまたはキーがなくなりました。</string>
     <string name="shellCardFoldPanels">パネルをたたむ</string>
     <string name="shellCardMateAnswering">一等航海士がこのカードで回答中です</string>
     <string name="shellCardNotesFirst">先にメモを返信として送ってください</string>
@@ -7671,6 +7711,7 @@
     <string name="shellPromptFirstTaskVoice">一等航海士にタスクを依頼するか、右 %1$s を押す/長押しして話す</string>
     <string name="shellPromptFirstTaskVoiceShort">タスクを依頼するか、右 %1$s を長押しして話す</string>
     <string name="shellPromptMessageFirstMate">一等航海士にメッセージ</string>
+    <string name="shellPromptOnCall">話すか、入力する</string>
     <string name="shellPromptReturnToMessage">%1$s を押してメッセージを書く</string>
     <string name="shellPromptReturnToMessageShort">%1$s を押して書く</string>
     <string name="shellPromptReturnToMessageShortest">%1$s で書く</string>
@@ -7803,6 +7844,8 @@
     <string name="taskNextMoveReviewStopped">レビュー %2$s が %1$s 前に停止し、バックログに移動しました: %4$s。待っているもの: %3$s。開始されるまで、何もレビューに戻りません。</string>
     <string name="taskNoteReworkHeld">新しいバージョンのチェックが終わるまで、マージカード「%1$s」をあなたに戻さずにおきました。</string>
     <string name="taskNoteSameFiles">%1$s は %2$s と同じファイルなので、そこでのレビューと証明がこのバージョンにも適用されます。</string>
+    <string name="taskNoteStepPutOff">「今はしない」でこのステップを後回しにしました。%1$s。</string>
+    <string name="taskNoteStepPutOffNothing">「今はしない」でこのステップを後回しにしました。カードを戻す設定はありません。このタスクの「カードを表示」で再表示できます。</string>
     <string name="taskOverrideDirectionGone">あなたの方針 d:%1$s は有効でなくなったため、このタスクで%2$sの保留を越えられなくなりました。</string>
     <string name="taskOverrideDirectionRevised">あなたの方針 d:%1$s が改訂されたため、このタスクで%2$sの保留を越えられなくなりました。</string>
     <string name="taskOverrideDirectionTask">あなたの方針 d:%1$s により、このタスクは残りの期間、%2$sの保留を越えて進めます。改訂または廃止されるまで有効です：「%3$s」</string>
@@ -7840,6 +7883,11 @@
     <string name="taskStatusComputerRestarting">再起動中：%1$s</string>
     <string name="taskStatusComputerUpdating">更新中：%1$s</string>
     <string name="taskStatusFirstmateOnStart">開始を押すと一等航海士が担当します</string>
+    <string name="taskStatusStepBackOnAnyTag">タグに作業が含まれるとカードが表示されます</string>
+    <string name="taskStatusStepBackOnEvent">%1$s の後にカードが表示されます</string>
+    <string name="taskStatusStepBackOnTag">%1$s に一致するタグに作業が含まれるとカードが表示されます</string>
+    <string name="taskStatusStepBackOnWork">この作業が終わるとカードが表示されます: %1$s</string>
+    <string name="taskStatusStepPutOff">後回し · カードを戻す設定はありません</string>
     <string name="taskStatusStoppedByCrewmate">担当の乗組員が停止 · %1$s</string>
     <string name="taskStatusStoppedByReview">レビュー %1$s が停止 · %2$s</string>
     <string name="taskStatusSwitchingModel">モデルを切り替え中</string>
@@ -7897,6 +7945,15 @@
     <string name="trayOpen">Infinitary を開く</string>
     <string name="trayQuit">Infinitary を終了</string>
     <string name="uiButtonPending">処理中...</string>
+    <string name="uiCallConnecting">接続中…</string>
+    <string name="uiCallControls">一等航海士との通話</string>
+    <string name="uiCallEnd">通話を終了</string>
+    <string name="uiCallMute">ミュート</string>
+    <string name="uiCallMuted">ミュート中</string>
+    <string name="uiCallMutedKey">ミュート中 · 右 %1$s でマイクが入ります</string>
+    <string name="uiCallSpoken">通話で話した言葉</string>
+    <string name="uiCallStart">一等航海士に電話をかける</string>
+    <string name="uiCallUnmute">ミュートを解除</string>
     <string name="uiCardFind">このカード内を検索</string>
     <string name="uiCardFindClose">検索を閉じる</string>
     <string name="uiCardFindCount">%1$s / %2$s</string>

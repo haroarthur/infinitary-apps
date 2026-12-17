@@ -645,11 +645,16 @@ export type FirstmateApi = {
       /** The Ready list: each gap on that computer before the move. */
       ready: (deviceId: string, leave?: MoveLeave, address?: string) => Promise<HomeMoveReady>;
       /** The captain's click: answers at once, and progress pushes say the rest. */
-      /** `leave` is what this computer keeps on once the first mate left (`MoveLeave`); both when absent. */
+      /**
+       * `leave` is what this computer keeps on once the first mate left (`MoveLeave`); both when
+       * absent. `startAtLogin` is whether the first mate starts when that computer signs in,
+       * asked only where its Ready list offers it (`canStartAtLogin`).
+       */
       start: (
         deviceId: string,
         leave?: MoveLeave,
         address?: string,
+        startAtLogin?: boolean,
       ) => Promise<{ ok: boolean; text: string }>;
       /** Where the running move stands, as its last push said; null with no move running. */
       now: () => Promise<HomeMoveProgress | null>;
@@ -1260,6 +1265,8 @@ export type FirstmateApi = {
     warmUp: () => Promise<{ ok: true }>;
     transcribe: (audio: Float32Array) => Promise<{ text: string }>;
     onProgress: (listener: (progress: VoiceDownloadProgress) => void) => () => void;
+    /** Whether calls are offered here (docs/live-voice.md, "Where calls are offered"). */
+    callShown: () => Promise<{ shown: boolean }>;
     /**
      * A call with the first mate (docs/live-voice.md): it starts on the
      * picked live voice model with the card in front, hears this window's

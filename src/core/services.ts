@@ -74,6 +74,7 @@ import { PersonalStore } from "./personal/personalStore";
 import { appPiAccountBackend } from "./pi/appPiAccountBackend";
 import { standInCatalog } from "./pi/modelRuntime";
 import { PiAuthService } from "./pi/piAuth";
+import { standInProviders } from "./pi/providerAddress";
 import { attachComputerNotices } from "./placed/computerNotices";
 import { startHomeAutomaticPlacement } from "./placed/homeAutomaticPlacement";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
@@ -194,8 +195,10 @@ export async function createServices(
     ? resolvePlacedClaudePolicyFixture(standIns.claudePolicy)
     : undefined;
   const devicePolicy = policyOnComputer(policy, saidPolicies);
-  // Before the first Pi runtime below, so none of them asks the real pi.dev.
+  // Before the first Pi runtime below, so none of them asks the real pi.dev
+  // or, on a made-up sign-in, the provider's real address.
   if (standIns.piCatalogUrl) standInCatalog(standIns.piCatalogUrl);
+  standInProviders(standIns.providerOrigin);
   // The person's shell's search path, asked once (a run asked as its code
   // loaded, main/runCommand.ts): every child the core starts runs on it
   // (hostEnv.ts). Awaited below, before anything that can dispatch work.
@@ -546,8 +549,10 @@ export async function createServices(
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);
   const starter = starterDir ? readStarterSession(starterDir.trim()) : null;
   startTimings.mark("stores-quota");
+  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   // The home's devices, each named where they are taken apart below (docs/devices.md).
   const homeDevices = await startHomeDevices({
+    ownName: sourceComputer,
     host,
     paths,
     standIns,
@@ -646,6 +651,7 @@ export async function createServices(
       records: recordReader,
     });
   taskFacts.cost = usage.taskCostOf;
+  const homeName = (): string => devices.names.own() ?? sourceComputer;
   const { notifier, someoneHere } = startHomeNotifier({
     host,
     settings,
@@ -656,9 +662,8 @@ export async function createServices(
     repos,
     cardStore,
     board: () => taskProtocol.board(),
+    homeName,
   });
-  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
-  const homeName = (): string => devices.names.own() ?? sourceComputer;
   const sourceLocation = {
     isPackaged: host.app.packaged,
     resourcesPath: host.app.resourcesDir,
@@ -900,6 +905,11 @@ export async function createServices(
     catalog: () => quota.latestModels()?.models ?? [],
     recordUsage,
   });
+  // The crew's restore draws each open merge card's project-files line, which
+  // names rules the scheduler keeps, but startHomeAutomation makes the
+  // scheduler only once the supervisor exists: until then the line names each
+  // rule by its file, and reading the scheduler itself would fail the start.
+  let automationScheduler: ReturnType<typeof startHomeAutomation>["scheduler"] | undefined;
   const supervisor: CrewSupervisor = startHomeCrew({
     actionGate: actionGateAtHome(tasks, crewApproval, crewRecords, decisions),
     webSearch,
@@ -978,7 +988,7 @@ export async function createServices(
       projectContributions: () => projectContributions,
       secrets: () => secrets,
       secretBrings: () => secretBrings,
-      fileRules: (repoId) => scheduler.fileRules(repoId),
+      fileRules: (repoId) => automationScheduler?.fileRules(repoId) ?? [],
       port: () => computerPort,
       firstmate: () => firstmate,
     },
@@ -1175,6 +1185,9 @@ export async function createServices(
     defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
+  automationScheduler = scheduler;
+  // Restored cards drew their project-files lines before the rules had names.
+  supervisor.cards.refreshSettleFacts();
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,
@@ -1243,6 +1256,7 @@ export async function createServices(
   homePersonal.attachFirstmate((wake) => firstmate.notifyOp(wake, "agent"));
   // A call with the first mate (docs/live-voice.md): its voice, its key and its bridge to the turn.
   const { liveVoice, calls } = openHomeCalls({
+    build: host.app,
     settings,
     keys: integrationKeys,
     vault,
@@ -1253,6 +1267,8 @@ export async function createServices(
     recordUsage,
     ...(standIns.liveVoiceGrokUrl ? { grokUrl: standIns.liveVoiceGrokUrl } : {}),
     ...(standIns.liveVoiceGeminiUrl ? { geminiUrl: standIns.liveVoiceGeminiUrl } : {}),
+    ...(standIns.liveVoiceOpenRouterUrl ? { openRouterUrl: standIns.liveVoiceOpenRouterUrl } : {}),
+    ...(standIns.bedrockUrl ? { bedrockUrl: standIns.bedrockUrl } : {}),
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
   const terminalStepsUse = { homeName, tasks, supervisor, devices, workDevices, standIns };

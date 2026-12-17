@@ -1236,13 +1236,13 @@
     <string name="cardRecordNoPlanWhy">Pourquoi votre second a construit sans plan</string>
     <string name="cardRecordNoReason">Aucune raison n’a été enregistrée.</string>
     <string name="cardRecordNoVerdict">Votre second ne s’est pas encore prononcé.</string>
+    <string name="cardRecordNotLoaded">Non chargée</string>
     <string name="cardRecordPartOf">Fait partie de</string>
     <string name="cardRecordParts">Parties</string>
     <string name="cardRecordProjectRepository">%1$s · %2$s</string>
     <string name="cardRecordRunsOn">S’exécute sur</string>
     <string name="cardRecordSpend">Dépense</string>
     <string name="cardRecordStillStarting">Démarrage en cours. Vous pouvez continuer à travailler.</string>
-    <string name="cardRecordUnreadable">cette fiche n’a pas pu être lue</string>
     <string name="cardRecordVerdict">Second : %1$s</string>
     <string name="cardRecordWaitsOn">Attend</string>
     <string name="cardRecordWhy">Pourquoi</string>
@@ -1462,6 +1462,10 @@
     <string name="commandBrowserControlWords">rendre, prendre, contrôle, navigateur</string>
     <string name="commandBrowserPage">Aller à la page du navigateur</string>
     <string name="commandBrowserPageWords">page, navigateur, retour, focus</string>
+    <string name="commandCallMute">Couper ou rétablir votre micro pendant un appel</string>
+    <string name="commandCallMuteWords">microphone, micro, silence, muet, voix</string>
+    <string name="commandCallToggle">Appeler votre second ou terminer l’appel</string>
+    <string name="commandCallToggleWords">voix, parler, téléphone, dire, raccrocher</string>
     <string name="commandCancel">Annuler</string>
     <string name="commandCancelWords">échap, fermer, retour</string>
     <string name="commandCardsChoice1">Appuyer sur le choix recommandé</string>
@@ -1713,6 +1717,7 @@
     <string name="composerPicturesBudget">Un message porte jusqu’à %1$s Mo d’images au total.</string>
     <string name="composerPicturesNotSent">Images pas encore envoyées</string>
     <string name="composerReplacesLast">Remplace votre dernier message</string>
+    <string name="composerTextNotSent">Texte pas encore envoyé</string>
     <string name="composerTextTooBig">Ce texte est trop volumineux, il n’a donc pas été ajouté. Un texte collé peut faire jusqu’à %1$s Mo.</string>
     <string name="composerTooLargeForHome">Ce message est trop long pour partir d’un coup vers l’autre ordinateur. Joignez-y moins d’images ou des fichiers plus courts, ou mettez à jour Infinitary là-bas.</string>
     <string name="composerTooLongShorten">Trop long pour être envoyé. Raccourcissez-le d’abord.</string>
@@ -2120,6 +2125,8 @@
     <string name="devicesMoveTask">Une tâche démarrée passe d’abord sur %1$s.</string>
     <string name="devicesMoveTasks">Les tâches démarrées passent d’abord sur %1$s : %2$s sur %3$s déplacées pour l’instant.</string>
     <string name="devicesMoveWaitingInCopy">%1$s est hors de portée, la copie l’attend donc. Elle reprend là où elle s’est arrêtée dès que %1$s est de retour.</string>
+    <string name="devicesMovedAtLogin">Votre second est passé de %2$s à %1$s et démarre à la connexion sur %1$s</string>
+    <string name="devicesMovedNotAtLogin">Votre second est passé de %2$s à %1$s et ne démarre pas à la connexion sur %1$s. Pour changer cela, activez « Ouvrir à la connexion » dans Réglages → Général sur %1$s</string>
     <string name="devicesNearbyPort">Port</string>
     <string name="devicesNearbyPortPlaceholder">Port 22</string>
     <string name="devicesNearbyRemoteLoginOn">La Session à distance doit y être activée.</string>
@@ -2688,9 +2695,9 @@
     <string name="integrationsMcpOwnAppCopy">Copier</string>
     <string name="integrationsMcpOwnAppHint">Pour un serveur qui ne laisse aucune app s’enregistrer elle-même. Enregistrez-y une app avec cette adresse de retour, puis saisissez son ID, et son secret si elle en a un. Infinitary garde le secret dans Secrets.</string>
     <string name="integrationsMcpOwnAppId">ID de l’app</string>
-    <string name="integrationsMcpOwnAppOtherSite">La page de connexion de %1$s est sur %2$s, mais ses documents envoient le code et le secret de votre app à %3$s, un autre site. Infinitary n’utilise pas votre propre app avec une connexion répartie sur plusieurs sites.</string>
     <string name="integrationsMcpOwnAppReturn">Adresse de retour</string>
     <string name="integrationsMcpOwnAppSecret">Secret de l’app, s’il y en a un</string>
+    <string name="integrationsMcpOwnAppTokenAt">Le code et le secret de votre app vont à %1$s.</string>
     <string name="integrationsMcpPolicyNone">La politique de votre organisation n’autorise aucun serveur MCP.</string>
     <string name="integrationsMcpPolicyOnly">La politique de votre organisation n’autorise que ces serveurs MCP : %1$s.</string>
     <string name="integrationsMcpPolicySetting">La politique de votre organisation n’autorise que les serveurs MCP listés, la ligne du programme ne peut donc pas définir %1$s.</string>
@@ -3140,11 +3147,24 @@
     <string name="mergeDirectionSource">Selon votre directive %1$s : « %2$s »</string>
     <string name="mergeDirectionStale">Cette fusion nécessite une nouvelle proposition, car la version ou son approbation a changé.</string>
     <string name="mergeDirectionUnsure">Le modèle de décision n’a pas pu déterminer si une directive couvre cette fusion.</string>
+    <string name="mergeDirectionUseOff">« Fusionner selon vos directives » a été désactivé</string>
     <string name="mergeHeldCommitted">Un commit plus récent a été fait sur la branche de cette tâche après l’apparition de cette carte. Fusionner revient quand la carte affiche le commit plus récent.</string>
     <string name="mergeHeldEarlier">Une version antérieure d’Infinitary a affiché cette carte. Fusionner revient quand la carte est affichée à nouveau. Le changement lui-même n’a pas bougé.</string>
     <string name="mergeHeldOther">Une autre demande de tirage est devenue le changement actuel de cette tâche après l’apparition de cette carte. Fusionner revient quand la carte l’affiche.</string>
     <string name="mergeHeldPushed">Une version plus récente a été poussée après l’apparition de cette carte. Fusionner revient quand la carte affiche la version plus récente.</string>
     <string name="mergeHeldUnpushed">La branche de cette tâche a des commits plus récents qui n’ont pas été poussés. Fusionner revient quand l’équipier les pousse et affiche à nouveau cette carte.</string>
+    <string name="mergeRecheckAsk">%1$s, et à la relecture de cette version, votre directive %2$s vous réserve cette fusion</string>
+    <string name="mergeRecheckDirectionAdded">la directive %1$s a été ajoutée</string>
+    <string name="mergeRecheckDirectionChanged">la directive %1$s a changé</string>
+    <string name="mergeRecheckDirectionGone">la directive %1$s ne s’applique plus</string>
+    <string name="mergeRecheckFacts">les éléments au regard desquels vos directives ont été lues ont changé</string>
+    <string name="mergeRecheckNone">%1$s, et à la relecture de cette version, vos directives ne couvrent plus cette fusion</string>
+    <string name="mergeRecheckOther">le réglage de fusion du projet, le lot de la modification ou ce qui a lancé la tâche a changé</string>
+    <string name="mergeRecheckReview">la revue de cette version a changé</string>
+    <string name="mergeRecheckRigor">le soin de la tâche a changé</string>
+    <string name="mergeRecheckUnasked">%1$s, et vos directives n’ont pas pu être relues pour cette version</string>
+    <string name="mergeRecheckUnsure">%1$s, et à la relecture de cette version, le modèle de décision n’a pas pu déterminer si une directive couvre cette fusion</string>
+    <string name="mergeRecheckWords">vos mots sur la tâche ont changé</string>
     <string name="mergeRefusedCommitted">Un commit plus récent a été fait sur la branche de cette tâche après l’apparition de cette carte, donc je n’ai pas fusionné. Fusionner revient quand la carte l’affiche.</string>
     <string name="mergeRefusedEarlier">Une version antérieure d’Infinitary a affiché cette carte, donc je n’ai pas fusionné. Fusionner revient quand la carte est affichée à nouveau.</string>
     <string name="mergeRefusedUnpushed">La branche de cette tâche a des commits plus récents qui n’ont pas été poussés, donc je n’ai pas fusionné. L’équipier doit les pousser et afficher à nouveau la carte.</string>
@@ -4235,6 +4255,7 @@
     <string name="phoneSessionRequestRefused">Votre ordinateur a refusé cette demande.</string>
     <string name="phoneSessionUpdateComputer">Mettez à jour Infinitary sur votre ordinateur pour faire des modifications.</string>
     <string name="phoneSessionUpdatePhone">Mettez à jour Infinitary sur ce téléphone pour faire des modifications.</string>
+    <string name="phoneSettingsAbout">À propos</string>
     <string name="phoneSettingsAppStore">Infinitary dans l’App Store</string>
     <string name="phoneSettingsAppearance">Apparence</string>
     <string name="phoneSettingsApprovalCode">Code %1$s</string>
@@ -4255,11 +4276,9 @@
     <string name="phoneSettingsConversationStays">La conversation reste sur votre ordinateur.</string>
     <string name="phoneSettingsCrewGrouping">Grouper l’animation de l’équipage par projet</string>
     <string name="phoneSettingsCrewGroupingScope">Dans l’animation de l’équipage, les équipiers de chaque projet gravitent ensemble, quel que soit l’ordinateur qui les exécute. Réglé sur %1$s, donc ses fenêtres le suivent aussi.</string>
-    <string name="phoneSettingsDevices">Appareils</string>
     <string name="phoneSettingsFoldSplit">Séparer au pli</string>
     <string name="phoneSettingsFoldSplitScope">Ouvert comme un livre, ce téléphone affiche Tâches et Activité d’un côté du pli et Accueil de l’autre. Désactivez-le pour une disposition comme sur un iPad.</string>
     <string name="phoneSettingsFoldSplitScopeAndroid">Ouvert comme un livre, ce téléphone affiche Tâches et Activité d’un côté du pli et Accueil de l’autre. Désactivez-le pour une disposition comme sur une tablette.</string>
-    <string name="phoneSettingsGeneral">Général</string>
     <string name="phoneSettingsGoogleSignedIn">Connecté</string>
     <string name="phoneSettingsGoogleSignedOut">Non connecté</string>
     <string name="phoneSettingsGoogleSummary">Google : %1$s</string>
@@ -4267,6 +4286,11 @@
     <string name="phoneSettingsLanguageFollowsAndroid">Infinitary suit la langue de ce téléphone. %1$s garde sa propre langue, dans laquelle l’équipage écrit.</string>
     <string name="phoneSettingsLanguageOpen">Modifier dans Réglages</string>
     <string name="phoneSettingsLanguageScope">Se règle sur la page d’Infinitary dans les Réglages de cet %2$s. %1$s garde sa propre langue, dans laquelle l’équipage écrit.</string>
+    <plurals name="phoneSettingsMoreComputers">
+        <item quantity="one">%2$s · %1$s autre ordinateur</item>
+        <item quantity="many">%2$s · %1$s autres ordinateurs</item>
+        <item quantity="other">%2$s · %1$s autres ordinateurs</item>
+    </plurals>
     <string name="phoneSettingsNotifications">Notifications</string>
     <string name="phoneSettingsNotificationsNeedPlay">Désactivées : les notifications nécessitent les services Google Play, absents de cet %1$s.</string>
     <string name="phoneSettingsNotificationsNotAsked">Désactivées. Activez-les pour voir chaque nouvelle carte et réponse de %1$s quand Infinitary est fermé.</string>
@@ -4279,6 +4303,11 @@
     <string name="phoneSettingsPrivacy">Politique de confidentialité</string>
     <string name="phoneSettingsSecretsApprovals">Approbations des secrets</string>
     <string name="phoneSettingsSetUpAgain">Reconfigurer les approbations</string>
+    <string name="phoneSettingsSideFirstMate">Second</string>
+    <string name="phoneSettingsSides">Réglages de qui</string>
+    <string name="phoneSettingsStateConfirm">Confirmez sur %1$s</string>
+    <string name="phoneSettingsStateOff">Désactivé</string>
+    <string name="phoneSettingsStateOn">Activé</string>
     <string name="phoneSettingsStylusTop">Déplacer la zone de message pour un stylet</string>
     <string name="phoneSettingsStylusTopScope">Avec un stylet, cet appareil place la zone de message en haut, avec de la place pour écrire. Un doigt ou le clavier la remet en place. Réglé sur cet appareil uniquement.</string>
     <string name="phoneSettingsSwipeToDecide">Balayer pour décider</string>
@@ -4597,6 +4626,7 @@
     <string name="projectFilesFaultsTitle">Problèmes dans les fichiers du projet au commit %1$s</string>
     <string name="projectFilesHeldRule">La règle %1$s garde sa dernière version appliquée.</string>
     <string name="projectFilesHeldSettings">Les réglages gardent leur dernière version appliquée.</string>
+    <string name="projectFilesLearnMore">En savoir plus</string>
     <string name="projectFilesMergeAdd">La fusion ajoute la règle %1$s, désactivée.</string>
     <string name="projectFilesMergeBoth">La fusion modifie la consigne de la règle %1$s ainsi que son nom ou ses horaires.</string>
     <string name="projectFilesMergeChecksOff">La fusion cesse d’exiger les vérifications des demandes de tirage pour ce dépôt.</string>
@@ -4977,12 +5007,11 @@
     <string name="recordValidationScenario">Scénario</string>
     <string name="recordValidationSupplementary">%1$s (complémentaire)</string>
     <string name="recordWaitingDelivery">En attente de remise : %1$s</string>
-    <string name="refuseACallIsOn">Un appel est déjà en cours dans une autre fenêtre</string>
     <string name="refuseACardCoversTheComputers">Une carte recouvre les ordinateurs</string>
     <string name="refuseACardCoversTheProjects">Une carte recouvre les projets</string>
     <string name="refuseARecordingIsRunning">Un enregistrement est en cours</string>
     <string name="refuseBrowserTabCannotBeFound">L’onglet Navigateur montre une image d’une page, ses mots ne peuvent donc pas être recherchés</string>
-    <string name="refuseCallFailed">L’appel n’a pas pu démarrer · réessayez</string>
+    <string name="refuseCallsAreNotInThisBuild">Les appels ne sont pas inclus dans cette version</string>
     <string name="refuseCardIsComingUp">La carte est en train de s’afficher</string>
     <string name="refuseCloseTheOpenDialogFirst">Fermez d’abord la boîte de dialogue ouverte</string>
     <string name="refuseCommandSearchIsOpen">La recherche de commandes est ouverte</string>
@@ -4992,12 +5021,11 @@
     <string name="refuseFirstMateCannotControl">Cet ordinateur ne peut pas le contrôler</string>
     <string name="refuseFirstMateShownNow">Il est déjà affiché</string>
     <string name="refuseInfinitaryCouldNotConfirmHowThisCopy">Infinitary n’a pas pu confirmer comment cette copie a été installée</string>
-    <string name="refuseLiveVoiceUnavailable">La connexion ou la clé du modèle de voix en direct a disparu</string>
+    <string name="refuseNoCallIsOn">Aucun appel n’est en cours</string>
     <string name="refuseNoCardIsShown">Aucune carte n’est affichée</string>
     <string name="refuseNoCardIsShownOrPutAside">Aucune carte n’est affichée ni mise de côté</string>
     <string name="refuseNoCardThreadIsReadAboveIts">Aucun fil de carte n’est lu au-dessus de son dernier message</string>
     <string name="refuseNoCardsAreOpen">Aucune carte ouverte</string>
-    <string name="refuseNoLiveVoiceModel">Choisissez d’abord un modèle de voix en direct dans Réglages → Intelligence</string>
     <string name="refuseNoMessageToRevert">Aucun message à annuler : il date de plus d’une minute ou a déjà été annulé</string>
     <string name="refuseNoOtherCardIsNew">Aucune autre carte n’est nouvelle</string>
     <string name="refuseNoPageToPointAt">Aucune page n’est affichée à désigner</string>
@@ -5114,6 +5142,7 @@
     <string name="secretsApprovalAlwaysProject">Cette exécution exacte dans ce projet, sur n’importe lequel de vos ordinateurs, depuis n’importe quelle tâche, jusqu’à ce que vous la retiriez dans les Réglages</string>
     <string name="secretsApprovalAskedApp">Demandé par Infinitary lui-même, pas par une tâche.</string>
     <string name="secretsApprovalCannotConfirm">Cet ordinateur ne peut pas confirmer que c’est vous : il ne propose donc aucune autorisation, et aucun téléphone, Mac ni PC Windows n’approuve l’utilisation des secrets. Sous Linux, le paquet .deb ou .rpm installe cette confirmation ; une AppImage ne le peut pas.</string>
+    <string name="secretsApprovalCannotConfirmNoPassword">Cet ordinateur ne peut pas confirmer que c’est vous : il ne propose donc aucune autorisation, et aucun téléphone, Mac ni PC Windows n’approuve l’utilisation des secrets. Votre compte Windows n’a pas de mot de passe : définissez-en un dans Paramètres Windows, Comptes, Options de connexion.</string>
     <string name="secretsApprovalChanged">Quelque chose que cette demande utiliserait a changé, donc rien n’a été exécuté. L’équipier peut redemander.</string>
     <string name="secretsApprovalChecked">Tout ce qui a été vérifié</string>
     <string name="secretsApprovalComputer">Sur l’ordinateur</string>
@@ -5254,7 +5283,7 @@
         <item quantity="other">autoriser %1$s utilisations des Secrets pour leurs tâches sur %2$s</item>
     </plurals>
     <string name="secretsMacHomeCannotConfirm">%2$s ne peut pas confirmer que c’est vous : autorisez donc cette utilisation sur %1$s.</string>
-    <string name="secretsMacSaveOnHomeTask">Enregistrez une décision sur %1$s. Ce Mac ne peut autoriser que cette fois ou pour cette tâche.</string>
+    <string name="secretsMacSaveOnHomeTask">Enregistrez une décision sur %1$s. Cet ordinateur ne peut autoriser que cette fois ou pour cette tâche.</string>
     <string name="secretsMoveReasonApprovers">Déplacer les Secrets et les appareils d’approbation de votre second vers %1$s, scellés pour que seul %1$s puisse les ouvrir.</string>
     <string name="secretsMoveReplaceReason">Utiliser les Secrets que votre second a apportés de son ancien ordinateur, remplacer les valeurs stockées sur cet ordinateur, réinitialiser toutes les autorisations enregistrées et garder les appareils d’approbation qu’il a apportés.</string>
     <string name="secretsMoveWaitingBody">Vos Secrets sont arrivés avec votre second, scellés pour que seul cet ordinateur puisse les ouvrir. Son trousseau était verrouillé ou occupé, ils ne sont donc pas encore ouverts. Déverrouillez-le sur cet ordinateur, puis appuyez sur Réessayer.</string>
@@ -5638,7 +5667,7 @@
     <string name="settingsCommandStopTitle">Votre second continue de travailler sans cette fenêtre</string>
     <string name="settingsCommandStopping">Arrêt en cours...</string>
     <string name="settingsControllingAway">%1$s est hors de portée, il liste donc cet ordinateur jusqu’à ce que vous le retiriez là-bas.</string>
-    <string name="settingsControllingCarriedOn">%1$s garde désormais une seule ligne pour ce Mac, celle qui fait son travail. Cette fenêtre continue avec cette ligne, donc rien n\'a changé ici.</string>
+    <string name="settingsControllingCarriedOn">%1$s garde désormais une seule ligne pour cet ordinateur, celle qui fait son travail. Cette fenêtre continue avec cette ligne, donc rien n\'a changé ici.</string>
     <string name="settingsControllingJoined">a rejoint %2$s · %1$s</string>
     <string name="settingsControllingLabel">Contrôle</string>
     <string name="settingsControllingLeave">Quitter %1$s ? Cet ordinateur cesse de le contrôler.</string>
@@ -5974,6 +6003,7 @@
     <string name="settingsDevicesMoveSecretsStayNoConfirm">Vos Secrets restent sur cet ordinateur, car il n’a aucun moyen de vous confirmer. Ajoutez-les à nouveau sur %1$s après le déplacement.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">Vos Secrets restent sur cet ordinateur : %1$s n’a pas de trousseau pour les garder. Ajoutez-les à nouveau sur %1$s après le déplacement.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">Vos Secrets restent sur cet ordinateur : %1$s exécute une version plus ancienne d’Infinitary qui ne peut pas les recevoir. Mettez-la à jour là-bas avant le déplacement, ou ajoutez-les à nouveau sur %1$s ensuite.</string>
+    <string name="settingsDevicesMoveStartAtLogin">Démarrer le second à la connexion sur %1$s</string>
     <string name="settingsDevicesMoveStartHere">Relancer mon second ici</string>
     <string name="settingsDevicesMoveStartHereConfirm">Le lancer ici</string>
     <string name="settingsDevicesMoveStartHereSure">Si %1$s revient, il pourrait aussi faire tourner votre second. Vos appareils restent avec cet ordinateur et refusent %1$s.</string>
@@ -6134,8 +6164,7 @@
     <string name="settingsDevicesTailscaleOnPlace">Tailscale sur %1$s</string>
     <string name="settingsDevicesTailscaleOtherTailnet">Sur un autre réseau Tailscale, %3$s. Depuis un autre réseau, %1$s ne peut pas joindre %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">Sur Tailscale dans Infinitary.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOn">Activez-le dans Infinitary sur %1$s, dans Réglages, Appareils.</string>
-    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">Activez-le dans Infinitary sur %1$s, dans Réglages, Votre ordinateur.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOn">Activez-le dans Infinitary sur %1$s, sur la page de %2$s dans Réglages.</string>
     <string name="settingsDevicesTailscaleSignIn">Se connecter à Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">Se déconnecter</string>
     <string name="settingsDevicesTailscaleStarting">Démarrage de Tailscale…</string>
@@ -6630,8 +6659,11 @@
     <string name="settingsLiveVoiceCheckTimeout">%1$s n’a pas répondu à temps à l’appel de test · rien n’a changé</string>
     <string name="settingsLiveVoiceChecking">Court appel de test avec %1$s</string>
     <string name="settingsLiveVoiceChoice">Choisissez un autre modèle ou désactivez les appels à tout moment. Rien n’est envoyé avant que vous lanciez un appel, hormis un court appel de test maintenant.</string>
+    <string name="settingsLiveVoiceCostBedrock">Amazon facture chaque appel à votre compte AWS tant qu’il dure.</string>
     <string name="settingsLiveVoiceCostGemini">Google facture chaque appel au compte de votre clé Gemini tant qu’il dure.</string>
     <string name="settingsLiveVoiceCostGrok">Chaque appel est décompté de l’allocation de votre abonnement Grok tant qu’il dure.</string>
+    <string name="settingsLiveVoiceCostOpenai">OpenAI facture chaque appel au compte de votre clé tant qu’il dure.</string>
+    <string name="settingsLiveVoiceCostOpenrouter">Chaque appel est débité de votre solde OpenRouter tant qu’il dure.</string>
     <string name="settingsLiveVoiceHeading">Voix en direct</string>
     <string name="settingsLiveVoiceKeyLabel">Clé Gemini pour la voix en direct</string>
     <string name="settingsLiveVoiceKeyNotKept">Secrets n’a pas pu garder la clé pour l’instant. Ouvrez Réglages → Secrets, puis ajoutez de nouveau la clé.</string>
@@ -6643,11 +6675,12 @@
     <string name="settingsLiveVoiceKeysFrom">Les clés s’obtiennent sur %1$s</string>
     <string name="settingsLiveVoiceLine">%1$s · %2$s</string>
     <string name="settingsLiveVoiceModels">Modèles de voix en direct</string>
-    <string name="settingsLiveVoiceNoModels">Aucun modèle de voix en direct pour l’instant · connectez un abonnement Grok ou ajoutez une clé Gemini</string>
+    <string name="settingsLiveVoiceNoModels">Aucun modèle de voix en direct pour l’instant · connectez un abonnement Grok, ajoutez une clé Gemini, ou connectez OpenAI, Amazon Bedrock ou OpenRouter</string>
     <string name="settingsLiveVoiceOff">Appels désactivés · choisissez un modèle de voix en direct</string>
     <string name="settingsLiveVoiceRemoveKey">Retirer la clé Gemini</string>
     <string name="settingsLiveVoiceReplaceKey">Remplacer la clé Gemini</string>
     <string name="settingsLiveVoiceShared">Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, ainsi que les réponses parlées de votre second, vont à %1$s de %2$s. L’audio n’est jamais gardé sur cet ordinateur.</string>
+    <string name="settingsLiveVoiceSharedOpenrouter">Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, ainsi que les réponses parlées de votre second, vont à OpenRouter, qui les transmet à %1$s de xAI. L’audio n’est jamais gardé sur cet ordinateur.</string>
     <string name="settingsLiveVoiceSubtitle">La voix de votre second pendant un appel</string>
     <string name="settingsLiveVoiceTalkThrough">Parler via %1$s</string>
     <string name="settingsLiveVoiceTurnOff">Désactiver les appels</string>
@@ -6840,7 +6873,7 @@
     <string name="settingsPolicyListBlocked">Bloqué : %1$s.</string>
     <string name="settingsPolicyListBlockedNone">Rien n’est bloqué.</string>
     <string name="settingsPolicyLocalApproval">Accord sur cet ordinateur</string>
-    <string name="settingsPolicyLocalApprovalOn">Obligatoire. Un autre appareil ne pilote rien ici tant que quelqu’un devant cet ordinateur n’a pas donné son accord.</string>
+    <string name="settingsPolicyLocalApprovalOn">Obligatoire. Un autre appareil ne pilote rien sur cet ordinateur tant que quelqu’un devant lui n’a pas donné son accord.</string>
     <string name="settingsPolicyLocalYesEnd">Retirer tous les accords</string>
     <string name="settingsPolicyLocalYesStanding">%1$s peut piloter cet ordinateur jusqu’à %2$s.</string>
     <string name="settingsPolicyLocalYeses">Accords donnés sur cet ordinateur</string>
@@ -6874,7 +6907,7 @@
     <string name="settingsPolicyRepositorySkillsOff">Désactivées. Les équipiers ne reçoivent aucune compétence des dossiers propres à un projet. Son AGENTS.md ou CLAUDE.md est toujours chargé.</string>
     <string name="settingsPolicyRunbook">la procédure %1$s</string>
     <string name="settingsPolicyRunbooks">Procédures</string>
-    <string name="settingsPolicyRunbooksMissing">Non installées ici : %1$s.</string>
+    <string name="settingsPolicyRunbooksMissing">Non installées sur cet ordinateur : %1$s.</string>
     <string name="settingsPolicyRunbooksOff">Toujours désactivées : %1$s.</string>
     <string name="settingsPolicyRunbooksOn">Toujours activées : %1$s.</string>
     <string name="settingsPolicySourceProfile">le profil de configuration</string>
@@ -7304,9 +7337,11 @@
     </plurals>
     <string name="settingsSecretsCrewElsewhere">Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis %1$s.</string>
     <string name="settingsSecretsCrewOffAppImage">Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.</string>
-    <string name="settingsSecretsCrewOffBody">Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez ici reste, et vos connexions dans Intégrations continuent de fonctionner.</string>
+    <string name="settingsSecretsCrewOffApprover">Ou configurez un téléphone, un Mac ou un PC Windows pour approuver l’utilisation des secrets : sur un ordinateur qui contrôle votre second, activez Approuve l’utilisation des secrets sur la ligne de cet appareil dans Réglages → Appareils.</string>
+    <string name="settingsSecretsCrewOffBody">Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez dans Secrets reste, et vos connexions dans Intégrations continuent de fonctionner.</string>
     <string name="settingsSecretsCrewOffNix">Installez Infinitary dans la configuration système de NixOS plutôt que dans un profil utilisateur : cela installe la confirmation.</string>
     <string name="settingsSecretsCrewOffNoDesktop">Cet ordinateur n’a pas de bureau sur son propre écran, où polkit pourrait vous le demander. Configurez plutôt un téléphone, un Mac ou un PC Windows pour approuver l’utilisation des secrets : sur un ordinateur qui contrôle votre second, activez Approuve l’utilisation des secrets sur la ligne de cet appareil dans Réglages → Appareils.</string>
+    <string name="settingsSecretsCrewOffNoPassword">Votre compte Windows n’a pas de mot de passe : Windows n’a donc rien à vous demander. Définissez un mot de passe dans Paramètres Windows, Comptes, Options de connexion, où vous pouvez aussi configurer Windows Hello.</string>
     <string name="settingsSecretsCrewOffNote">Désactivé tant que cet ordinateur ne peut pas confirmer que c’est vous</string>
     <string name="settingsSecretsCrewOffNoteThere">Désactivé tant que %1$s ne peut pas confirmer que c’est vous</string>
     <string name="settingsSecretsCrewOffOther">Lancez Infinitary depuis votre propre session de bureau ouverte, où il peut confirmer que c’est vous.</string>
@@ -7490,11 +7525,11 @@
         <item quantity="other">%1$s réponses n’avaient pas de prix</item>
     </plurals>
     <string name="settingsSpendNothing">Rien d’enregistré ce mois-ci</string>
-    <string name="settingsSteppedDownKept">Ce Mac met de côté sa propre fiche de cette période, et rien ne la rouvre.</string>
+    <string name="settingsSteppedDownKept">Cet ordinateur met de côté sa propre fiche de cette période, et rien ne la rouvre.</string>
     <string name="settingsSteppedDownLabel">Relayé</string>
-    <string name="settingsSteppedDownNothing">Rien : %1$s avait tout ce que ce Mac a enregistré.</string>
-    <string name="settingsSteppedDownSay">Ce Mac a fait tourner votre second jusqu’à ce que %1$s prenne le relais depuis sa copie de %2$s. Ce que ce Mac a enregistré ensuite n’a jamais atteint %1$s :</string>
-    <string name="settingsSteppedDownSayNone">Ce Mac a fait tourner votre second jusqu’à ce que %1$s prenne le relais. Ce que ce Mac a enregistré sans que cela atteigne %1$s :</string>
+    <string name="settingsSteppedDownNothing">Rien : %1$s avait tout ce que cet ordinateur a enregistré.</string>
+    <string name="settingsSteppedDownSay">Cet ordinateur a fait tourner votre second jusqu’à ce que %1$s prenne le relais depuis sa copie de %2$s. Ce que cet ordinateur a enregistré ensuite n’a jamais atteint %1$s :</string>
+    <string name="settingsSteppedDownSayNone">Cet ordinateur a fait tourner votre second jusqu’à ce que %1$s prenne le relais. Ce que cet ordinateur a enregistré sans que cela atteigne %1$s :</string>
     <string name="settingsSubscriptionsAccountNotActive">%1$s n\'est pas le compte %2$s actif.</string>
     <string name="settingsSubscriptionsAddAccount">Ajouter un compte</string>
     <string name="settingsSubscriptionsAntigravityTerminalLogin">la connexion Antigravity de votre terminal</string>
@@ -7664,7 +7699,7 @@
     <string name="settingsTakeOverTaking">Prise du relais...</string>
     <string name="settingsTwoHomes">Un autre ordinateur dit aussi faire tourner votre second, après avoir pris le relais lui-même.</string>
     <string name="settingsTwoHomesNamed">%1$s dit aussi faire tourner votre second, après avoir pris le relais lui-même.</string>
-    <string name="settingsTwoHomesStay">Ce Mac reste avec %1$s. Gardez-en un dans Réglages → Appareils sur l’un ou l’autre ; l’autre cesse alors de faire tourner votre second et garde une copie.</string>
+    <string name="settingsTwoHomesStay">Cet ordinateur reste avec %1$s. Gardez-en un dans Réglages → Appareils sur l’un ou l’autre ; l’autre cesse alors de faire tourner votre second et garde une copie.</string>
     <string name="settingsUpdateChannelCask">Cette copie suit le cask Homebrew %1$s.</string>
     <string name="settingsUpdateChannelCommand">Pour mettre à jour cette copie, exécute</string>
     <string name="settingsUsageAttributionRecorded">Certaines entrées datent d’avant la séparation des modèles : elles nomment le modèle enregistré à l’époque, et les anciens totaux Claude peuvent inclure d’autres modèles.</string>
@@ -8056,6 +8091,13 @@
     <string name="shellAmbientQuiet">En silence pendant que vous parlez</string>
     <string name="shellAmbientStop">Arrêter la musique d’ambiance</string>
     <string name="shellAmbientStyleNamed">Style : %1$s</string>
+    <string name="shellCallAgain">Rappeler</string>
+    <string name="shellCallBusy">Un appel est déjà en cours dans une autre fenêtre.</string>
+    <string name="shellCallDropped">L’appel a été coupé.</string>
+    <string name="shellCallNotStarted">L’appel n’a pas pu démarrer.</string>
+    <string name="shellCallOpenSettings">Ouvrir les réglages</string>
+    <string name="shellCallTryAgain">Réessayer</string>
+    <string name="shellCallUnavailable">La connexion ou la clé du modèle de voix en direct a disparu.</string>
     <string name="shellCardFoldPanels">Replier les panneaux</string>
     <string name="shellCardMateAnswering">Votre second répond sur cette carte</string>
     <string name="shellCardNotesFirst">Envoyez d’abord les notes en réponse</string>
@@ -8169,6 +8211,7 @@
     <string name="shellPromptFirstTaskVoice">confiez une tâche à votre second, ou appuyez/maintenez %1$s droite pour parler</string>
     <string name="shellPromptFirstTaskVoiceShort">confiez une tâche, ou tenez %1$s droite pour parler</string>
     <string name="shellPromptMessageFirstMate">écrivez à votre second</string>
+    <string name="shellPromptOnCall">parlez, ou tapez</string>
     <string name="shellPromptReturnToMessage">appuyez sur %1$s pour écrire un message</string>
     <string name="shellPromptReturnToMessageShort">appuyez sur %1$s pour écrire</string>
     <string name="shellPromptReturnToMessageShortest">%1$s pour écrire</string>
@@ -8305,6 +8348,8 @@
     <string name="taskNextMoveReviewStopped">Sa revue %2$s l’a arrêtée il y a %1$s et l’a déplacée dans Réserve : %4$s. Elle attend : %3$s, et rien ne retourne en revue avant qu’elle démarre.</string>
     <string name="taskNoteReworkHeld">Carte de fusion « %1$s » gardée de côté jusqu’à la fin des vérifications de sa nouvelle version.</string>
     <string name="taskNoteSameFiles">%1$s a les mêmes fichiers que %2$s : la revue et la preuve de cette version le couvrent.</string>
+    <string name="taskNoteStepPutOff">Vous avez reporté cette étape avec « Pas maintenant ». %1$s.</string>
+    <string name="taskNoteStepPutOffNothing">Vous avez reporté cette étape avec « Pas maintenant ». Rien n\'est prévu pour ramener sa carte ; « Afficher la carte » dans cette tâche la réaffiche.</string>
     <string name="taskOverrideDirectionGone">Votre consigne d:%1$s n’est plus en vigueur : elle ne lève plus %2$s sur cette tâche.</string>
     <string name="taskOverrideDirectionRevised">Votre consigne d:%1$s a une nouvelle révision : elle ne lève plus %2$s sur cette tâche.</string>
     <string name="taskOverrideDirectionTask">Votre consigne d:%1$s lève %2$s pour le reste de cette tâche, jusqu’à ce qu’elle soit révisée ou retirée : « %3$s »</string>
@@ -8342,6 +8387,11 @@
     <string name="taskStatusComputerRestarting">Redémarrage en cours : %1$s</string>
     <string name="taskStatusComputerUpdating">Mise à jour en cours : %1$s</string>
     <string name="taskStatusFirstmateOnStart">Votre second s’en charge quand vous appuyez sur Démarrer</string>
+    <string name="taskStatusStepBackOnAnyTag">Sa carte apparaît quand un tag contient son travail</string>
+    <string name="taskStatusStepBackOnEvent">Sa carte apparaît après %1$s</string>
+    <string name="taskStatusStepBackOnTag">Sa carte apparaît quand un tag correspondant à %1$s contient son travail</string>
+    <string name="taskStatusStepBackOnWork">Sa carte apparaît une fois ce travail terminé : %1$s</string>
+    <string name="taskStatusStepPutOff">Reportée · rien n\'est prévu pour ramener sa carte</string>
     <string name="taskStatusStoppedByCrewmate">Arrêtée par son équipier · %1$s</string>
     <string name="taskStatusStoppedByReview">Arrêtée par sa revue %1$s · %2$s</string>
     <string name="taskStatusSwitchingModel">Changement de modèle</string>
@@ -8399,6 +8449,15 @@
     <string name="trayOpen">Ouvrir Infinitary</string>
     <string name="trayQuit">Quitter Infinitary</string>
     <string name="uiButtonPending">En cours...</string>
+    <string name="uiCallConnecting">Connexion…</string>
+    <string name="uiCallControls">Appel avec votre second</string>
+    <string name="uiCallEnd">Raccrocher</string>
+    <string name="uiCallMute">Couper le micro</string>
+    <string name="uiCallMuted">Micro coupé</string>
+    <string name="uiCallMutedKey">Micro coupé · %1$s droite ouvre le micro</string>
+    <string name="uiCallSpoken">Dit pendant un appel</string>
+    <string name="uiCallStart">Appeler votre second</string>
+    <string name="uiCallUnmute">Rétablir le micro</string>
     <string name="uiCardFind">Rechercher dans cette carte</string>
     <string name="uiCardFindClose">Fermer la recherche</string>
     <string name="uiCardFindCount">%1$s sur %2$s</string>

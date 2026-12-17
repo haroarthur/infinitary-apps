@@ -297,7 +297,8 @@ It reads the door's address, pin and key from the door's folder at each dial, as
   On one computer a drop is only a restart of the connection, so it dials again every tenth of a second for the ten seconds a window waits for a welcome, then once a second, holding reads and refusing changes meanwhile, as every view does ("Reaching the other Mac" below).
   A first mate that starts, or starts again, so welcomes the window within a tenth of a second of opening its door (`DOOR_RETRY_MS`, `src/main/view/localWindow.ts`).
   A welcome that could not replay what the window missed makes the window read everything again, as a view's does; with nothing paired the connection keeps no pushes to replay, so a window that missed any reads everything again (`docs/connection.md`, "The handshake and the numbering").
-  Every welcome after the first, replayed or not, counts in `thisMac`'s `linkBack`, and the window asks again what it asks only once and otherwise follows by push: the release notes and whether Devices and Secrets are offered, since a read the drop refused is never retried (`readOnceAgain`, `src/renderer/src/app/store.ts`).
+  Every welcome after the first, replayed or not, counts in `thisMac`'s `linkBack`, and the window asks again what it asks only once and otherwise follows by push: the release notes and whether Devices and Secrets are offered (`readOnceAgain`, `src/renderer/src/app/store.ts`).
+  It also runs again every read it follows whose last run failed, such as a record's that the drop refused, and no other (`retryFailedReads`, `src/renderer/src/plugins/reads/resync.ts`), since nothing else retries a refused read until something it declares changes.
   It also mounts again each panel it could not mount, such as one refused while the first mate beside it was briefly on another version around an update (`linkReturns`, `src/renderer/src/plugins/frames/FrameMount.tsx`).
   A view does the same on each welcome after a drop, counted in its own `linkBack` even when the drop was short enough to keep the other computer in reach throughout, and when the other computer comes back in reach (`linkCameBack`, `src/renderer/src/devices/viewWords.ts`); either asks its panel gates again too ("Panels in every window" below).
 - **Beside a command.**
@@ -321,6 +322,9 @@ It reads the door's address, pin and key from the door's folder at each dial, as
   The top bar shows the same update notice, with this Mac's version, channel and upgrade command, and the version in its line opens that version's release page here.
   The other Mac is never asked: its own notice is about its own app.
 - A press of Only this time, or of Allow for this task when the home lists the task kind, on a Secrets use card is this Mac's own signed answer (`MacApprover`, `src/main/view/macApprover.ts`): set up as an approver, it asks this Mac's Touch ID or password and signs; otherwise it refuses with where to set it up, or, while the home cannot confirm the person, with the devices that can allow, and never sends the press (`docs/secrets.md`, "Remote decisions").
+  The window draws each use card with only the answers this Mac gives, Not now and, while it approves, Only this time and Allow for this task where the home lists it, and a line saying where the rest is answered (`MacApprover.shown`).
+  It shapes every card so, the setup card's code and Confirm here and a key bring card's line included, in each `inf:cards` push and in the list it reads at its start or after a reload (`inf:cards:list`).
+  When this Mac's standing changes it shapes the newest cards it heard again: a list read counts as of when it went out, so a push that came while it was out wins (`HeardCards`, `src/main/view/heardCards.ts`).
   Bring into Secrets on a bring that hands kept keys to its program goes the same way (`MacApprover.bring`): it carries this Mac's signed decision in `inf:secrets:bring`, or is refused here with where to set it up, and that bring's card says where while this Mac does not approve; while the home cannot confirm the person, both name the devices that can allow instead, and the card adds nothing when there are none.
 - Reset Infinitary in Settings → General is the window's own `inf:app:reset`, a host channel: once the person confirms here, this Mac's program asks the other Mac `inf:home-reset:start`, a program-only channel the window's page never sends, and resets itself only after the other Mac answered (`docs/reset.md`, "From a computer that controls the first mate").
 - Anything else is refused here, without being sent: "answered only on the computer where your first mate lives".
@@ -390,11 +394,16 @@ The first mate's core writes its own computer as this computer (`HERE`, `src/sha
   The brief and a turn's decision are kept exactly as served and stay as written.
   The record's newest problem (`plainProblem`) is named too.
 - A card the first mate's computer writes itself (`author: "host"`): its title and body, in `inf:cards:list`, `inf:cards:show`, the past card reads and the `inf:cards` push, before the view's notifications read it.
-  The body is markup, so the name goes in escaped, and the change bars' marks move with the words before them.
+  The body is markup, so the name goes in escaped, and the change bars' marks move with the words before them (`namedCard`, `src/shared/namedCards.ts`).
+  A phone gets the same cards named by the first mate's computer itself, which names them before it answers or pushes them on the phone's connection (`phoneNamed`, `src/core/connection/phoneNamed.ts`), and the push that tells a phone of a new card names it before sealing it (`cardNotifiers`' `homeName`, `docs/phone-push.md`).
+
+`hereAs` names this computer in every catalog language, not only English: `HERE_IN` lists each language's forms, a case that needs a preposition included, such as German's "dieses Computers" or Portuguese's "neste computador" (`docs/i18n.md`, "This computer by its name").
+The computers readings (`computers.resources`) label the first mate's computer by its own name, with `computerId` still null, since every window draws the same readings, and Activity's resource lines name it the same way.
 
 The window on the first mate's own computer asks over the local door, never through `ViewBackend`, so it shows each sentence as written.
 A first mate too old to mark its lines (the `feed-said-here` and `activity-said-here` contract changes) has those lines shown as written, and its refusals and cards still named.
-A here outside a saved place (in a refusal, a card or a line saved as English alone), the brief and the phone stay as written.
+A here outside a saved place (in a refusal, a card or a line saved as English alone) stays as written, and so does the brief.
+The host's own words avoid here where they reach other screens, saying this computer instead (`HOME_MOVE_WORDS`, `signInAgainCard`), and a card the first mate writes speaks of its own computer instead (`requiredActionCard`).
 
 ## Panels in every window
 
@@ -599,7 +608,7 @@ On macOS it dials through macOS's own nc, as every device does (`docs/devices.md
 
 - **Contact** is `reaching` until it has heard the other Mac since it started, `in-reach` once welcomed, `lost` when contact goes, and `closed` when the other Mac said it was quitting (`1001`).
   A dropped connection is dialed again at once, and only when that attempt fails does contact change; then it dials every 1, 2, 3 and then 5 seconds.
-  The device pings every 10 seconds and drops a connection whose ping went unanswered.
+  The device pings every 10 seconds and drops a connection that brought nothing, not one byte, by the next ping (`docs/connection.md`, "Pacing and liveness").
   `heardAt` is the last moment it heard anything, recorded at each change of contact.
 - **Requests** ride only a welcomed connection.
   A change asked while the other Mac is out of reach is refused at once, and a request in flight when the connection drops is refused and never asked again, whether or not the other Mac had done it.
@@ -789,6 +798,7 @@ The first-launch gate stays derived (`docs/first-launch.md`); the line only says
 - `src/main/view/namedHere.test.ts`: what naming changes - a line's fact and its places, a record's own lines with the pull request they link, its timeline readings and problem, a host card's title, body and change bar, and the brief and a crewmate's words left as written.
   `src/core/tasks/taskFeed.test.ts`, "the first mate's own words on the feed", and `src/core/tasks/recordActivity.test.ts`, "marks the lines in the first mate's computer's own words": which lines the core marks.
   `src/core/dispatcher.placement.test.ts`, `src/core/placed/placedReach.test.ts` and `src/core/placed/placedRunsOn.test.ts`: the lines that save here as a place.
+  `src/core/connection/phoneNamedCards.test.ts`: a phone gets the first mate's own cards naming its computer, and a computer's window gets them as written; `src/shared/deviceNames.test.ts`: every catalog language's forms of this computer, named in whole messages; `src/core/core.computersReadingsName.test.ts`: the computers readings label the first mate's computer by its name.
 - `src/main/view/viewLook.test.ts`: this Mac's own look refuses an appearance or layout save it cannot write and keeps the saved look, while the beside window's copy of its first mate's look stays quiet; and a bounded check that, over every state two kept first mates' lists, this computer's copies of them, the shown one and its pick can reach, with every step from each, what it wears and plays changes only on the person's pick or when a first mate whose copy held it is heard without it.
 - `src/core/connection/localDoor.test.ts`, "the local door": the door the window dials (`docs/connection.md`, "Tests").
   Every journey drives the window through it.

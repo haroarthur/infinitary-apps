@@ -9,21 +9,19 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
@@ -72,7 +70,7 @@ Codex나 Claude로 하는 검색은 내 요금제를 통해 OpenAI나 Anthropic�
 
 선원은 컴퓨터에 있는 프로젝트의 작업 사본에서 일해요.
 작업을 끌어오기 요청으로 올릴 때는 그 분기를 GitHub, GitLab, Bitbucket 같은 프로젝트가 있는 곳에 푸시하고, 그곳에서 끌어오기 요청을 열어요.
-이 컴퓨터에만 있는 프로젝트는 이 컴퓨터에만 남아요.
+일등항해사가 있는 컴퓨터에만 둔 프로젝트는 그곳에만 남아요.
 
 선원은 작업 사본을 준비하거나 작업을 할 때, 선장님이 직접 하듯이 프로젝트에 필요한 것을 가져올 수 있어요.
 
@@ -105,14 +103,6 @@ Google AI Studio 무료 등급 키라면 Google이 보낸 내용을 제품 개�
 모델이 답하지 못하면 대신 직접 쓰는 모델이 답해요.
 끄거나 삭제하는 것도 같은 곳에서 해요.
 
-## 일등항해사와의 통화 {#a-call-with-your-first-mate}
-
-통화는 설정 → **지능** → **모델** → **실시간 음성**에서 고른 실시간 음성 모델로 가요. Grok Voice는 Grok 구독을 통해 xAI로, Gemini 실시간 모델은 Gemini 키와 함께 Google로 가요.
-통화를 시작하기 전에는 아무것도 가지 않아요. 예외는 모델을 고를 때 정해진 말로 하는 짧은 테스트 통화 한 번뿐이에요.
-통화 중에는 선장님의 목소리, 앞에 있는 카드의 제목·내용·선택지, 일등항해사가 말로 한 답이 그 모델로 가요.
-선장님의 말과 일등항해사의 답은 텍스트로 대화에 남고, 소리는 컴퓨터에 절대 남지 않아요.
-Gemini 키는 [비밀 정보](/ko/secrets/)에 남고, Infinitary는 이 키를 Google에만 보내요. 실시간 모델 목록을 받을 때와 통화를 열 때마다예요.
-
 ## 회사의 사용량 보고 {#your-companys-usage-reporting}
 
 Claude Code 설정 파일이나 셸에서 Claude Code 안내서대로 회사용 사용량 보고를 설정해 두었다면, Infinitary는 여기서 한 모든 작업의 사용량을 같은 곳으로 보내요.
@@ -140,7 +130,7 @@ Infinitary는 일등항해사와 크루의 작업에서 실패한 각 단계, �
 
 설정 → **지능**에서 추가한 보고 연결은 저장하는 즉시 Grafana, Datadog, Langfuse 같은 지정한 모니터링·추적 도구로 크루의 사용량을 보내요.
 보내는 기록은 같아요. 시간, 모델, 토큰, 예상 비용, 일등 항해사와 크루원 중 누가 했는지, 작업 종류이고, 작업 제목이나 프로젝트 이름은 보내지 않아요.
-이 컴퓨터에 Claude Code 로그인이 있으면 각 기록에 그 이메일도 담겨, 도구가 사람별로 작업을 집계할 수 있어요.
+일등항해사가 있는 컴퓨터에 Claude Code 로그인이 있으면 각 기록에 그 이메일도 담겨, 도구가 사람별로 작업을 집계할 수 있어요.
 내 말은 **프롬프트와 답변도 보내기**를 켰을 때만 함께 가요.
 크루가 받는 프롬프트, 그 답변, 도구에 건네는 내용이며, Infinitary가 알아본 키와 비밀번호는 먼저 가려요.
 회사의 보고 설정에는 내 말이 절대 가지 않아요.
@@ -154,8 +144,8 @@ OTLP/HTTP로 보내고, **프로토콜**에서 고르면 OTLP/gRPC로 보내요.
 
 조직이 관리하는 컴퓨터에서는 관리자가 자신의 주소에서 정책을 제공할 수 있습니다.
 그러면 Infinitary는 시작할 때 그 주소에 정책을 요청하고, 이후 관리자가 정한 간격마다 다시 요청합니다. 따로 정하지 않았으면 한 시간마다입니다.
-요청에는 앱 버전만 담기고, 당신이나 이 컴퓨터, 당신의 작업에 관한 내용은 담기지 않습니다.
-Infinitary는 관리자가 이 컴퓨터에 설정한 키로 서명된 정책만 적용하며, 마지막으로 적용한 정책을 보관해 주소에 연결할 수 없는 동안에도 유지합니다.
+요청에는 앱 버전만 담기고, 당신이나 컴퓨터, 당신의 작업에 관한 내용은 담기지 않습니다.
+Infinitary는 관리자가 그 컴퓨터에 설정한 키로 서명된 정책만 적용하며, 마지막으로 적용한 정책을 보관해 주소에 연결할 수 없는 동안에도 유지합니다.
 설정 → **일반**의 **조직에서 설정함** 아래에 주소와 마지막으로 응답한 시각이 표시됩니다.
 관리자는 [조직에서 Infinitary 관리하기](/ko/manage-in-your-organization/#serve-the-policy-from-your-own-address)에 설명된 대로 설정해요.
 

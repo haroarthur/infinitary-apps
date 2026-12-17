@@ -1,6 +1,7 @@
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion } from "@shared/semver";
-import { type JsonSchema, verbCallTemplate } from "./appToolCommands";
+import { estimateTokens } from "../routing/capability";
+import { firstSentence, type JsonSchema, verbCallTemplate } from "./appToolCommands";
 import {
   APP_TOOL_COMMANDS,
   type AppToolVerbDef,
@@ -10,8 +11,8 @@ import {
 import type { AppToolWordsMode } from "./appToolWords";
 
 /**
- * Whether a crewmate's bridged app tools reach it as task commands instead of
- * tools (INF-9584 part 6, `switch`; docs/axi-commands.md, "The switch"). Each
+ * Whether a crewmate's bridged app tools, and the first mate's tools, reach it
+ * as commands instead of tools (docs/axi-commands.md, "The switch"). Each
  * runtime has its own switch with an alpha setting and a release setting: an
  * alpha build is one whose version `isAlphaVersion` reads as an alpha, the
  * test the freeze recorder uses, and every other build reads the release
@@ -21,7 +22,7 @@ import type { AppToolWordsMode } from "./appToolWords";
  * them (part 10).
  */
 
-/** The runtimes a crewmate runs on, each with its own switch. */
+/** The runtimes a crewmate or the first mate runs on, each with its own switch. */
 export type AppToolRuntime = "claude" | "pi" | "antigravity";
 
 export type AppToolSwitch = Readonly<
@@ -47,7 +48,7 @@ function runtimeOf(backend: string): AppToolRuntime | undefined {
     : undefined;
 }
 
-/** Whether `backend`'s crewmates are served commands on a build of `version`. */
+/** Whether `backend` serves its crewmates and the first mate commands on a build of `version`. */
 export function appToolCommandsOn(
   backend: string,
   build: { version: string; env: Readonly<Record<string, string | undefined>> },
@@ -136,11 +137,30 @@ export function appCommandLines(held: readonly HeldAppTool[]): string[] {
     );
     const templates = verbs.map(({ entry, tool }) => {
       const template = `  - \`${verbCallTemplate(def.command, entry.verb, tool.parameters as JsonSchema, entry.shows, entry.showsWhenNeeded)}\``;
-      return entry.describedWhole ? `${template}\n    ${tool.description}` : template;
+      const under = [
+        ...(entry.describedWhole ? [tool.description] : []),
+        ...(entry.rulesUnder ?? []).flatMap((rule) => ruleSentence(tool, rule) ?? []),
+      ];
+      return [template, ...under.map((line) => `    ${line}`)].join("\n");
     });
     // i18n-exempt: served to the crew in English
     return [[`- \`${def.command}\`: ${description}`, ...templates].join("\n")];
   });
+}
+
+/**
+ * The sentence of a held tool's own text that opens with `rule.opens`, in its description or in
+ * the named field's: the rule's one home stays the tool, so both modes read the same words.
+ */
+export function ruleSentence(
+  tool: HeldAppTool,
+  rule: NonNullable<AppToolVerbDef["rulesUnder"]>[number],
+): string | undefined {
+  const parameters = tool.parameters as { properties?: Record<string, { description?: unknown }> };
+  const text = rule.field ? parameters.properties?.[rule.field]?.description : tool.description;
+  if (typeof text !== "string") return undefined;
+  const at = text.indexOf(rule.opens);
+  return at < 0 ? undefined : firstSentence(text.slice(at));
 }
 
 /** The prompt's block for a session served commands, led by what they are. */
@@ -154,4 +174,28 @@ export function appCommandsNote(held: readonly HeldAppTool[]): string | undefine
     APP_COMMANDS_HELP_LINE,
     "Several of these commands may share one shell line joined by `;`, and each answers in turn.",
   ].join("\n");
+}
+
+/**
+ * The tokens a session served commands carries fewer than one served the same
+ * tools as tools: each bridged tool's name, description and schema as a
+ * provider is sent them, less the command lines served in their place. Counted
+ * at the app's own four characters a token (`estimateTokens`), which counts a
+ * schema's dense JSON as fewer tokens than a provider does, so the summary
+ * point this lowers never falls below where a tools session would summarize.
+ */
+export function unservedToolTokens(held: readonly HeldAppTool[], note: string | undefined): number {
+  const tools = held.reduce(
+    (sum, tool) =>
+      sum +
+      estimateTokens(
+        JSON.stringify({
+          name: tool.name,
+          description: tool.description,
+          input_schema: tool.parameters,
+        }),
+      ),
+    0,
+  );
+  return Math.max(0, tools - (note ? estimateTokens(note) : 0));
 }

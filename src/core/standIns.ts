@@ -66,6 +66,12 @@ export type StandIns = {
   startersUrl?: string;
   /** The pi.dev catalog every Pi runtime asks instead of pi.dev (docs/model-lists.md). */
   piCatalogUrl?: string;
+  /**
+   * The origin that every Pi model provider but Amazon Bedrock, and Grok's
+   * pictures, ask instead of the provider's own, each request with its own
+   * path (`providerAddress.ts`).
+   */
+  providerOrigin?: string;
   /** The connection kept to loopback at a port of its own (`tests/e2e/launch.ts`). */
   loopbackPort?: number;
   /** The addresses a development picture shows as this Mac's own. */
@@ -108,6 +114,10 @@ export type StandIns = {
   liveVoiceGrokUrl?: string;
   /** Google's API host for live voice, as `http://…`, for a stand-in voice. */
   liveVoiceGeminiUrl?: string;
+  /** OpenAI's live voice address, as `ws://…/v1`, for a stand-in voice. */
+  liveVoiceOpenAiUrl?: string;
+  /** OpenRouter's realtime address, for a stand-in voice. */
+  liveVoiceOpenRouterUrl?: string;
   openRouterDecisionsBaseUrl?: string;
   /** OpenCode Go's decision address (docs/decision-models.md). */
   openCodeGoDecisionsBaseUrl?: string;
@@ -174,6 +184,7 @@ export function readStandIns(
       : {}),
     startersUrl: text(env, "STARTERS_URL"),
     piCatalogUrl: text(env, "PI_CATALOG_URL"),
+    providerOrigin: text(env, "PROVIDER_ORIGIN"),
     ...(loopbackPort > 0 && loopbackPort < 65_536 ? { loopbackPort } : {}),
     ...(addresses.length > 0 ? { addresses } : {}),
     joinsFromAnotherMac: settingFrom(env, "JOINS_FROM_ANOTHER_MAC") === "1",
@@ -195,6 +206,8 @@ export function readStandIns(
     geminiUrl: text(env, "GEMINI_DECISIONS_URL"),
     liveVoiceGrokUrl: text(env, "LIVE_VOICE_GROK_URL"),
     liveVoiceGeminiUrl: text(env, "LIVE_VOICE_GEMINI_URL"),
+    liveVoiceOpenAiUrl: text(env, "LIVE_VOICE_OPENAI_URL"),
+    liveVoiceOpenRouterUrl: text(env, "LIVE_VOICE_OPENROUTER_URL"),
     openRouterDecisionsBaseUrl: text(env, "OPENROUTER_DECISIONS_BASE_URL"),
     openCodeGoDecisionsBaseUrl: text(env, "OPENCODE_GO_DECISIONS_BASE_URL"),
     releaseNotesDir: text(env, "RELEASE_NOTES_DIR"),

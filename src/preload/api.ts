@@ -350,12 +350,20 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
             : leave
               ? invoke("inf:home-move:ready", deviceId, leave)
               : invoke("inf:home-move:ready", deviceId),
-        start: (deviceId, leave, address) =>
-          address
-            ? invoke("inf:home-move:start", deviceId, leave ?? KEEP_BOTH, address)
-            : leave
-              ? invoke("inf:home-move:start", deviceId, leave)
-              : invoke("inf:home-move:start", deviceId),
+        start: (deviceId, leave, address, startAtLogin) =>
+          startAtLogin !== undefined
+            ? invoke(
+                "inf:home-move:start",
+                deviceId,
+                leave ?? KEEP_BOTH,
+                address ?? null,
+                startAtLogin,
+              )
+            : address
+              ? invoke("inf:home-move:start", deviceId, leave ?? KEEP_BOTH, address)
+              : leave
+                ? invoke("inf:home-move:start", deviceId, leave)
+                : invoke("inf:home-move:start", deviceId),
         now: () => invoke("inf:home-move:now"),
         cancel: () => invoke("inf:home-move:cancel"),
         startHere: () => invoke("inf:home-move:start-here"),
@@ -806,6 +814,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       // The window's clips are never backed by shared memory, which IPC cannot carry.
       transcribe: (audio) => invoke("inf:voice:transcribe", audio as Float32Array<ArrayBuffer>),
       onProgress: (listener) => subscribe("inf:voice:progress", listener),
+      callShown: () => invoke("inf:call:shown"),
       callStart: (input) => invoke("inf:call:start", input),
       callAudio: (callId, pcm) => invoke("inf:call:audio", callId, pcm),
       callCard: (callId, cardId) => invoke("inf:call:card", callId, cardId),
@@ -838,9 +847,11 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
                 : invoke("inf:accounts:custom:review", baseUrl, mode),
           ),
         address: (baseUrl, deviceId) =>
-          deviceId
-            ? invoke("inf:accounts:custom:address", baseUrl, deviceId)
-            : invoke("inf:accounts:custom:address", baseUrl),
+          readableRequest("inf:accounts:custom:address", () =>
+            deviceId
+              ? invoke("inf:accounts:custom:address", baseUrl, deviceId)
+              : invoke("inf:accounts:custom:address", baseUrl),
+          ),
         connect: (input, deviceId) =>
           readableRequest("inf:accounts:custom:connect", () =>
             deviceId
