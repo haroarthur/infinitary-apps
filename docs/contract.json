@@ -176833,6 +176833,10 @@
                   "record": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
