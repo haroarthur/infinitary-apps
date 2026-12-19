@@ -111,6 +111,11 @@ describe("the review record at the end of a published story", () => {
             },
           }),
           [`GET ${projectPath}/branches/main`]: () => ({ json: { commit: { sha: base } } }),
+          [`GET ${projectPath}/commits/${first}/check-runs`]: () => ({ json: { check_runs: [] } }),
+          [`GET ${projectPath}/commits/${first}/status`]: () => ({ json: { statuses: [] } }),
+          [`GET ${projectPath}/actions/runs`]: () => ({
+            json: { total_count: 0, workflow_runs: [] },
+          }),
           [`GET ${projectPath}/contents/.github/workflows`]: () => ({
             json: [{ type: "file", path: workflow }],
           }),
@@ -217,6 +222,7 @@ describe("the review record at the end of a published story", () => {
       const own = at.tasks.changeFor(id);
       expect(own?.handle?.number).toBe(pullNumber);
       let selectionReading: string;
+      const earlierChecks: { head: string; at: number; name: string }[] = [];
       if (selection === "numbered read") {
         const absent = await service.checkTool.checkForCrew(id, {
           pull: pullNumber,
@@ -255,6 +261,24 @@ describe("the review record at the end of a published story", () => {
           checkTarget: target,
           mergeReviews: [target],
         });
+        for (const [text, name] of [
+          ["Check the meter against a litre measure.", "Example uses litres"],
+          ["Check the meter against a calibrated litre measure.", "Meter example builds"],
+        ] as const) {
+          const head = commit(text, "docs: refine the meter example");
+          push();
+          expect((await forge.pull(pullNumber)).headSha).toBe(head);
+          const atRead = target.at + earlierChecks.length + 1;
+          const checks = {
+            headSha: head,
+            prNumber: pullNumber,
+            items: [{ name, state: "success" as const }],
+            complete: true,
+            absenceDeclared: false,
+          };
+          seedDelivery(at.tasks, id, { headSha: head, ci: "green", ciAt: atRead, checks });
+          earlierChecks.push({ head, at: atRead, name });
+        }
         expect(contributionRows()).toHaveLength(2);
         seedDelivery(at.tasks, id, { contribution });
         signedIn = false;
@@ -294,6 +318,17 @@ describe("the review record at the end of a published story", () => {
           live_validation: { verdict: "no-surface", live: 0, total: 0 },
         },
       ]);
+      const versions = at.tasks.changeFor(id)?.versions ?? [];
+      expect(versions.map((entry) => entry.head)).toEqual([
+        first,
+        ...earlierChecks.map((entry) => entry.head),
+        moved,
+      ]);
+      for (const { head, at: readAt, name } of earlierChecks)
+        expect(versions.find((entry) => entry.head === head)).toMatchObject({
+          at: readAt,
+          checks: { at: readAt, state: "green", snapshot: { items: [{ name, state: "success" }] } },
+        });
       const other = await service.checkTool.checkForCrew(id, { pull: otherNumber });
       expect(other).toContain("This change comes from a contributor's fork");
       const writes = seen
@@ -311,6 +346,11 @@ describe("the review record at the end of a published story", () => {
             pushedHead: moved,
             selectionReading,
             contributionRows: contributionRows().map(({ handle }) => handle?.number),
+            retainedVersions: versions.map(({ head, at, checks }) => ({
+              head,
+              at,
+              checks: checks?.snapshot?.items,
+            })),
             stale,
             unreviewedRecords,
             result,
