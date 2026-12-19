@@ -1370,6 +1370,8 @@ cardThreadSettingChanged
 cardThreadSettingsCount	count	count
 cardThreadSettingsNote		
 cardThreadSettingsSent	time	
+cardThreadWaitCostAnswer		
+cardThreadWaitCostStart		
 cardThreadWaitModelCredits	provider,who	
 cardThreadWaitReworkAuthor	who	
 cardThreadWaitReworkChecks		
