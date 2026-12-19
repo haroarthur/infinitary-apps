@@ -19,7 +19,7 @@ source:
   "#the-reply-field-and-the-thread":
     "8861058583725f9d"
   "#pointing-at-part-of-a-card":
-    "59a116f170d01d5d"
+    "17ae29046cff3be6"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -29,15 +29,15 @@ source:
   "#when-a-card-no-longer-fits":
     "7933ab3dbe226270"
   "#finding-words-in-a-card":
-    "b8d71a7e044ef381"
+    "e60b2c150ee7b36d"
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "2d88f0eeb6edcf79"
+    "59de266b96e346e0"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "c858039fcef57c31"
+    "ad10259ea803e191"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Tarjetas y decisiones
@@ -166,7 +166,7 @@ Tus palabras quedan como la respuesta de la tarjeta, así que no se vuelve a hac
 
 Para decir de qué parte de una tarjeta hablan tus palabras, señálala.
 
-1. Presiona **Señalar**, el puntero arriba a la derecha de la tarjeta, antes de la lupa, o ⇧⌘A (Ctrl+Shift+A en Linux y Windows).
+1. Presiona **Señalar**, el puntero arriba a la derecha de la tarjeta, antes del menú **⋯** de la tarjeta, o ⇧⌘A (Ctrl+Shift+A en Linux y Windows).
 2. Haz clic en una parte de la tarjeta, o ve hasta ella con las teclas de flecha y presiona Enter.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
 
@@ -236,7 +236,7 @@ Cada motivo por el que quieres quitar una tarjeta tiene una forma:
 
 ## Buscar palabras en una tarjeta {#finding-words-in-a-card}
 
-Presiona ⌘F (Ctrl+F en Linux y Windows), o la lupa de la parte superior de la tarjeta, para buscar palabras en la tarjeta en pantalla.
+Presiona ⌘F (Ctrl+F en Linux y Windows), o elige **Buscar en esta tarjeta** en el menú **⋯** de la parte superior de la tarjeta, para buscar palabras en la tarjeta en pantalla.
 Escribe en el campo que se abre, y las coincidencias se iluminan mientras escribes.
 Las mayúsculas y los acentos no importan.
 Un contador como «2 de 7» dice en qué coincidencia estás.
@@ -277,6 +277,7 @@ En la esquina superior derecha de la tarjeta, un pequeño dibujo evalúa el camb
 Cada uno es bajo, medio o alto, y la forma crece hacia los más altos.
 Deja el puntero sobre un punto para leer el motivo del tripulante.
 No hay una puntuación global.
+Tus directrices permanentes pueden nombrar estas calificaciones para fijar el [Cuidado](/es/tasks-and-crewmates/#rigor) de una tarea o [quién fusiona](/es/projects/).
 
 **Archivos para guardar.**
 Un cambio puede traerte archivos para conservar, como un documento que edita o una imagen hecha a partir de él.
@@ -287,9 +288,14 @@ Un archivo del cambio sale de la versión que se ofrece, y la fila indica cuánd
 
 **Los botones.**
 **Fusionar la solicitud de incorporación de cambios** la fusiona, **Revisar con cuidado** pide primero una revisión independiente, y **Descartar** abandona el trabajo.
+**Revisar con cuidado** también aparece en un proyecto que fusiona por su cuenta cuando el tripulante, siguiendo una de tus directrices, te deja esta fusión a ti.
 Cuando el servidor del proyecto todavía necesita la revisión de una persona, el botón dice **Fusionar cuando se apruebe**: tu clic se guarda, la tarea espera a los revisores que nombra, y el cambio se fusiona en cuanto lo aprueban. Si GitHub permite a tu sesión fusionar sin la revisión, el botón sigue diciendo **Fusionar la solicitud de incorporación de cambios**, la línea **Aprobación** dice que tu sesión puede fusionar sin ella, y tu clic fusiona en el acto.
 Cuando las fusiones de un proyecto necesitan revisión, su solicitud de incorporación de cambios se abre como un borrador, y el botón dice **Enviar a revisión**: tu clic la marca como lista para las personas que nombra la tarjeta, o la tarjeta dice quién puede aprobarla cuando el servicio no pide revisión a nadie, y el cambio se fusiona cuando se aprueba.
 Consulta [Tu primera tarea](/es/your-first-task/) para saber qué hace cada botón mientras las comprobaciones están en curso o después de que fallan.
+
+Si la solicitud de incorporación de cambios de la tarea ya existe como borrador, **Enviar solo para revisión** la marca como lista sin aprobar la fusión, incluso si las comprobaciones omiten los borradores.
+Aunque se envíen más cambios, la solicitud espera a que hagas clic para fusionar su versión actual.
+Nombrar a alguien en una respuesta le pide una revisión; no marca el borrador como listo.
 
 ## Criticar un plan {#critique-a-plan}
 
@@ -312,6 +318,8 @@ Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, 
 Una leyenda bajo el gráfico nombra cada marca que dibuja, y una parte que entrega un cambio tiene su casilla de revisión cuidadosa en su fila; una parte que solo encuentra una respuesta dice que no cambia nada y no tiene casilla.
 Cuando cada parte y cada paso empiezan en cuanto apruebas el plan, la tarjeta los enumera sin el gráfico, cada uno con su inicio, su condición y su casilla de revisión cuidadosa.
 La tarjeta de un paso llega solo cuando la tripulación termina el trabajo que el paso necesita.
+Cada paso que espera el trabajo de la tripulación dice cuándo se puede hacer: en cuanto ese trabajo se fusiona, en cuanto uno de los tags de tu proyecto lo contiene, o en cuanto llega un evento externo, como un despliegue.
+La tarjeta de fusión nombra esa espera bajo el paso, y si le dices a tu primer oficial cuál quieres, como la primera versión estable, sigue tu palabra.
 Un paso también puede esperar a una versión publicada: su tarjeta vuelve en cuanto uno de los tags de tu proyecto contiene ese trabajo, y nombra el tag.
 Un plan puede indicarlo en su tarjeta, para un paso o para una parte que solo debe empezar cuando una versión publicada contenga el trabajo que necesita, y el diagrama nombra esa espera en su fila.
 
@@ -322,6 +330,7 @@ Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve
 Haz lo que dice y luego presiona su botón para confirmarlo.
 Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer oficial organiza una corrección.
 Un paso que se hace en un sitio web también puede ofrecer **Hacerlo en el navegador de la tripulación**: tu primer oficial inicia una tarea que hace el paso en el navegador de la tripulación, y tú allí solo inicias sesión, escribes un código, pagas o eliges.
+En un paso así es el botón principal, y el botón propio del paso sigue a su lado por si ya hiciste el paso tú mismo.
 **Ahora no** la deja en Esperándote, en Tareas, donde su fila dice qué trae su tarjeta de vuelta, o que nada está configurado para hacerlo; **Mostrar la tarjeta** en su tarea la vuelve a mostrar.
 Cuando pospones un paso hasta que pase algo, como una versión, tu primer oficial registra esa espera, y la misma tarjeta vuelve entonces.
 **Rechazar** dice que no lo harás: la tarjeta se cierra, el paso se descarta y tu primer oficial recibe tu negativa con lo que hayas escrito.
@@ -331,6 +340,7 @@ En la ventana de Infinitary en un ordenador que nombra el paso, **Ejecutar en Te
 Tu terminal vuelve a mostrar el comando y solo lo ejecuta cuando pulsas Return; cerrar la ventana no ejecuta nada.
 Cómo terminó vuelve al hilo de la tarjeta con el final de su salida, y un paso que se completa cuando su comando tiene éxito se completa solo.
 En una ventana en otro ordenador, o en tu teléfono, la tarjeta dice dónde pulsar **Ejecutar en Terminal**.
+Si ejecutaste el comando por tu cuenta, elige **Lo ejecuté por mi cuenta** en la tarjeta, en cualquier ventana o en tu teléfono, y el paso se completa con tu palabra.
 Cuando un tripulante necesita un paso así antes de que se apruebe nada, como un informe del disco que solo un administrador puede ejecutar, la propia tarjeta del paso aparece enseguida, y la tarjeta del tripulante dice que ya está a la vista.
 
 ## Tarjetas anteriores {#past-cards}

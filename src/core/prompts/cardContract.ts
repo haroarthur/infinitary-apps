@@ -314,7 +314,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["answer"],
-    "A plan card names each step only the captain alone can give, such as a purchase or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files, with the kind of what it delivers, and what each needs at the earliest moment that suffices; a part that finds something out and ships nothing takes an answer kind, never only a goal that says not to commit. Each need: approved, the default, when the part needs the other work's code, files or generated output, which its approved version holds, since on batched pull requests the part starts on that version and merges behind it; merged only when something outside the part's working copy must see it merged or released, such as a release, a deploy or a workflow that runs only from the default branch, saying what in why. A step's prerequisites name the parts it needs done first, a part or step filed only for some answers carries when, and a part or step that also waits for an outside event, such as another project's release, names it in waits_for, and one that waits until a tag holds its work, such as telling someone a fix shipped, takes moment tag.",
+    "A plan card names each step only the captain alone can give, such as a purchase or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files, with the kind of what it delivers, and what each needs at the earliest moment that suffices; a part that finds something out and ships nothing takes an answer kind, never only a goal that says not to commit. Each need: approved, the default, when the part needs the other work's code, files or generated output, which its approved version holds, since on batched pull requests the part starts on that version and merges behind it; merged only when something outside the part's working copy must see it merged or released, such as a release, a deploy or a workflow that runs only from the default branch, saying what in why. A step's prerequisites name the parts it needs done first, a part or step filed only for some answers carries when, and a part or step that also waits for an outside event, such as another project's release, names it in waits_for, and one that waits until a tag holds its work, such as telling someone a fix shipped, takes moment tag; a step waiting on a part's merge alone says at_merge true.",
   ),
   readBy(
     ["answer"],
@@ -354,7 +354,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["outside-actions"],
-    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, else merge; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged. A read giving first_tag_unread instead could not read the project's tags: say so and why, never that the work has not shipped.`,
+    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, waits_for when it follows an outside event such as a deploy run, else merge, following a standing direction that says which; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged. A read giving first_tag_unread instead could not read the project's tags: say so and why, never that the work has not shipped.`,
   ),
   plansOnly(
     "An explicit hold remains a hold: resolve its concrete prerequisite, record link_tasks blocks from it to the successor in this turn, and keep the successor on request. Record waits, never invent one.",
@@ -488,7 +488,7 @@ export const CLAUDE_TOOL_DESCRIPTION_CAP = 2_048;
 const RISK_PARAM = [
   `Required on your own change's merge card, allowed on one naming a reviewed pull request, nowhere else: your assessment of the change's risk, drawn as a radar on the card and kept on the task.`,
   `Key each of the seven dimensions to {level, why}: a level - low, medium or high, rating the change itself, never how careful you were - and why: one plain line of at most ${RISK_WHY_MAX} characters naming the concrete reason.`,
-  "The app adds no measurements; the body never repeats the assessment.",
+  "The app adds no measurements; the body never repeats the assessment. Read your standing directions against it first, as your care guidance says.",
   ...RISK_DIMENSIONS.map((dimension) => {
     const { label, ask, levels } = RISK_WORDS[dimension];
     return `${dimension} (${label}, ${ask}): low ${levels.low}; medium ${levels.medium}; high ${levels.high}.`;
@@ -533,7 +533,7 @@ const ACTIONS_UNTIL =
   " until on an action with no effect offers Not until: kind close with task (a task key; back when that task closes, merged or not), date with at (an ISO time), event with integration, event and filter (any event an automation rule can wait for) or word (back when the captain asks). A rule raises the same card then; set no reminder.";
 
 export function crewCardActionsDescription(mode?: AppToolWordsMode): string {
-  return `${actionsEffects(mode)} or kind request_write with ask naming the id ${appTool("github_write", mode)} returned;${ACTIONS_OPEN_READER}${ACTIONS_UNTIL}`;
+  return `${actionsEffects(mode)} or kind request_write with ask naming the id a ${appTool("github_write", mode)} answer said it kept;${ACTIONS_OPEN_READER}${ACTIONS_UNTIL}`;
 }
 
 export const CARD_PARAMS = {
@@ -551,6 +551,17 @@ export const CARD_PARAMS = {
     "With reply alone and answers_message on your own card: ends it as read, as Done does, so the message it answers counts it. close_card withdraws it and answers nothing.",
   firstmateSettles:
     "With reply alone and answers_message on your own decision whose choices the captain's words settled: what they decided, in a few words. Its choices go, and their message is its answer.",
+  /**
+   * Served to the first mate before any call, with the rule its refusal
+   * carries (`ANSWERS_MESSAGE_REFUSAL_HINT`): a message's id written here
+   * unquoted makes the whole call unreadable, and every runtime's model client
+   * refuses that before the app's tool or its refusal runs, so only words
+   * served before the call reach it; the no-card answer retry
+   * (`renderAnswerMissing`) says it again. Only the first mate is served
+   * message ids (`open_asks`, `ask_id`) to put here.
+   */
+  firstmateAnswersMessage:
+    "The captain's line number it answers, as a wake or the card's thread gives it, such as 5897; a message's id goes in ask_id. A message typed outside any card has none: leave this out.",
   id: "Stable kebab-case id",
   asks_again:
     "Only after a refusal for a question the captain already answered: card names the card it cited, why says what changed.",

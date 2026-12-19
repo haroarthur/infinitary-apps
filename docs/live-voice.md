@@ -2,20 +2,22 @@
 
 A call is a spoken conversation with the first mate, like a phone call.
 A hosted live voice model the person picked hears them and speaks, and the first mate's own turn does anything the app or the crew must do.
-To the person the voice is the first mate: it speaks in the first person and never names a hand-off.
+To the person the voice is the first mate, and there is one of it: it speaks in the first person and never names a hand-off, not even to itself.
 Dictation (`docs/architecture.md` §8) is unchanged and stays on this computer; a call is the one place speech leaves it, and only on the person's own provider account.
 
 The window keeps a call in `useCallStore` (`src/renderer/src/call/callController.ts`), which starts it, ends it and is the one thing every control reads, so a call never runs without something on screen saying so.
 
 ## Where calls are offered
 
-Calls are in alpha and development builds only, until the captain makes them public.
-`callsOffered` (`src/core/call/gate.ts`) reads the running build's own version, never the update channel it follows, and a version that is not exactly `X.Y.Z-alpha.N` counts as stable.
+Every build offers calls: stable, alpha and development alike.
 
-- The first mate's computer decides, since the call runs there: `Calls.start` refuses in a build that offers none, whoever asks, and `inf:call:shown` tells each window (`callsShown`, `src/renderer/src/app/store.ts`).
-- Where calls are not offered, the message box has no phone, command search and Keyboard settings list neither call command, its key is refused, the first mate's read of the keys leaves both out, and Settings shows no Live voice group.
-  A Gemini key kept on an alpha stays removable: the group then shows with Remove the Gemini key alone.
-- Until calls are public, the hand-written docs site pages say nothing of calls or Live voice, and each release note about them opens its title with Alpha only.
+- The first mate's computer decides, since the call runs there, and `inf:call:shown` tells each window (`callsShown`, `src/renderer/src/app/store.ts`, false until answered) and each phone (`homeOffersCalls` in `ReadOnlySession.swift` and `PhoneSession.kt`).
+  A phone asks each time it reaches that computer, so one that updates to another build is asked again; a computer whose welcome lacks `calls-offered` is never asked and offers none.
+  The build of a phone app, or of a computer that only shows the first mate, decides nothing.
+  A first mate's computer on a stable build from before calls left alpha offers none: one that knows calls answers that it offers none and its `Calls.start` refuses, and an older one leaves the question unanswered.
+- Where the first mate's computer offers no calls, the message box has no phone, command search and Keyboard settings list neither call command, its key is refused, and Settings shows no Live voice group.
+  A Gemini key kept from an alpha stays removable: the group then shows with Remove the Gemini key alone.
+- The docs site describes calls on The first mate and What leaves your computer, and its Keyboard page lists both call commands.
 
 ## Settings
 
@@ -50,8 +52,13 @@ A pick is kept only after two things:
 ### The Gemini key
 
 The key is a Secrets entry of its own (consumer `live-voice`, `docs/secrets.md`), added through a write-only dialog; nothing reads it back.
-Secrets applies it to two requests to Google alone: the live model list, and a one-session token (`auth_tokens`) for each call and test call, which opens within two minutes and holds for at most thirty.
+Secrets applies it to two requests to Google alone: the live model list, and a one-session token (`auth_tokens`) for each session of a call or test call, which opens within two minutes and holds for at most thirty; a quiet call takes a fresh one each time it opens a session ("A quiet call").
 The session itself carries only that token, so the key never reaches the call or its address.
+
+### How long a Gemini call lasts
+
+Google ends an audio session opened without context window compression at fifteen minutes, so each session opens with compression's sliding window (`openGeminiVoice`, `src/core/call/voiceSession.ts`): as its context fills, Google drops the oldest turns and the session goes on.
+A session still ends when its connection does, after about ten minutes on earlier Live models and about sixty on the newest, or when its token's thirty minutes run out, after which Google refuses what the call sends; the call moves to a new session at Google's `goAway` notice and before the token runs out ("A quiet call").
 
 ### OpenAI
 
@@ -71,7 +78,7 @@ Words it still let pass by then become a request of their own, so the first mate
 The session's clock moves only with the audio it is sent, so the app sends silence until the microphone starts and whenever it sends nothing, as during a mute; GPT-Live sends audio without a pause too, and the app drops the pieces that hold only silence.
 The test call's typed words go in as the session opens, since GPT-Live reads a later typed note without starting work.
 
-OpenAI takes speech at 24 kHz, so `upsampler` raises the window's 16 kHz on the way.
+OpenAI takes speech at 24 kHz, so `upsampler` raises the window's or phone's 16 kHz on the way.
 
 ### Nova Sonic
 
@@ -93,11 +100,18 @@ Its approval screen says the call goes to OpenRouter, which passes it on to xAI.
 
 ## A call
 
-`inf:call:start` opens a call for the window that asks (`Calls`, `src/core/call/calls.ts`); one call at a time.
-Its pushes, `inf:call:live`, go to that window alone: state (`connecting`, `live`, `ended` with why), the voice's audio, a cut when the person talks over it, words heard and said, and how many requests are still working.
-It ends when the person hangs up (`endCall`), the window goes, the provider closes it, or it fails; while a call is on the dictation key is the call's ("Mute") and the ambient music hushes.
+`inf:call:start` opens a call for the window or phone that asks (`Calls`, `src/core/call/calls.ts`); one call at a time, whichever computer or phone started it.
+Its pushes, `inf:call:live`, go to that window or phone alone: state (`connecting`, `live`, `ended` with why), the voice's audio, a cut when the person talks over it, words heard and said, and how many requests are still working.
+It ends when the person hangs up (`endCall`), the window goes, the connection to the first mate's computer closes, the provider closes it, or it fails; while a call is on the dictation key is the call's ("Mute") and the ambient music hushes.
+A window ends its own call when its connection to the first mate closes, on another computer or its own, since the first mate's word of that end has no connection left to come by: it hears the call end, says The call dropped and no longer has the microphone (`CallsOverLink`, `src/main/callsHere.ts`); every live voice model ends the same way, since the window's side reads only the call's own pushes.
 A window that hangs up while the call still opens gives the microphone back as soon as the system hands it over, and ends the call as soon as it learns its name.
 `src/renderer/src/call/callController.bounded.test.ts` checks that over every order of starting, hanging up, muting and the answers a start waits for, up to eight events.
+
+A window reaches the first mate over a connection that outlives it, through the local door on the first mate's own computer and over the paired link from another (`docs/view.md`), so the first mate hears that connection, never the window, as the call's listener.
+So the window's own program ends the call at the first mate (`inf:call:end`) when the window that started it closes, loads another page, as a reload does, or its page dies, whether or not the app loads that page again (`CallsOverLink.start`, `src/main/callsHere.ts`).
+It does so at once when the call has its name, and otherwise as soon as the first mate names it: in the start's answer, or in the call's first push while that start is the only one on the connection still waiting for an answer.
+The voice's session closes, the microphone is no longer allowed, and the next Call from any window starts rather than finding a call already on.
+`src/main/callsHere.test.ts` checks over every order of up to nine events from two windows on one connection - each window's start, the voice opening, the first mate's next push or answer arriving, a window going, the voice ending the call and the connection closing - that the first mate is asked to end a call only after the window that started it went, and once at most, that no call stays on after its window went, and that the microphone is allowed exactly while a call is on.
 
 ### The look
 
@@ -150,16 +164,18 @@ A microphone the system refuses shows its own line instead (`docs/composer.md`, 
 The voice opens with the served call instructions and one tool, `work` (`src/core/prompts/liveVoiceCall.ts`): it is the first mate, answers small talk and what the card in front says straight away, and calls `work` with the person's own words for anything to do, change or look up.
 GPT-Live, which calls no tool, opens with `MARKING_INSTRUCTIONS` instead: the same rules, worded for marking when it needs work.
 While work runs it says a short first-person acknowledgement, and it says a result as its own.
+Calling `work` is its own doing, so it never says it hands, passes or notes anything for anyone, itself included, never waits aloud to see what comes back, and never speaks of itself in the third person or of a copy of itself.
 
 ### The card in front
 
-The window names the card in front at the start and whenever it changes (`inf:call:card`, `follow` in `callController.ts`); the voice gets its title, words and choices (`cardNote`).
+The window or phone names the card in front at the start and whenever it changes (`inf:call:card`, in a window `follow` in `callController.ts`); the voice gets its title, words and choices (`cardNote`, `src/core/call/cardNote.ts`).
+The note holds at most 1,200 characters, and only the card's words give way: the title and every choice always go whole, and a longer card's words end at the last whole sentence, heading or list item that fits, or at a word end when not even the first one fits, followed by a line saying the card goes on past there (`cutAtSentenceOrWord`, `src/shared/textCut.ts`).
 Grok reads no conversation item as context, so on the realtime protocol the card rides the session's instructions; Gemini, GPT-Live and Nova Sonic get it as a note in the conversation that asks no reply.
 
 ### The bridge
 
 Each `work` call goes to the first mate's real turn loop (`FirstmateAgent.converse`) as a message marked spoken, with the card in front as its visible card.
-A spoken message is saved like a typed one, with `captain_asks.spoken = 1`, and the first mate's wake carries a note that it was spoken: it answers every spoken message since its last reply in one or two short sentences for the ear, puts anything longer and any choice on a card, and asks on a card for an action that needs the person's own typed words (`SPOKEN_ON_A_CALL_NOTE`, `src/core/orchestrator/wakes.ts`).
+A spoken message is saved like a typed one, with `captain_asks.spoken = 1`, and the first mate's wake carries a note that it was spoken: it answers spoken words before any other work in its turn, answers every spoken message since its last reply in one or two short sentences for the ear, puts anything longer and any choice on a card, and asks on a card for an action that needs the person's own typed words (`spokenOnACallNote`, `src/core/orchestrator/wakes.ts`).
 A spoken message keeps no captain text (`captainAskText`), so the correction detector and a retry never read it as typed input, and its authority is marked spoken (`ActionAuthority.spoken`), so a direction cannot cite it as heard from `turn` (docs/knowledge.md, "Heard from the captain").
 It still passes the holds an ask passes, such as the card-question hold, and the actions that need the person's own typed words and every merge stay on cards.
 
@@ -167,16 +183,123 @@ It still passes the holds an ask passes, such as the card-question hold, and the
 
 - A reply answers every open request whose message opened no later than the message it answers; the newest of them is spoken, and the rest are added without a reply of their own, so the voice speaks once.
 - A request whose message never opened is answered at once with the failed result.
-- A request still open after `WORK_WAIT_MS` is answered with the slow result, which says the answer will come in the conversation, where the first mate's later reply lands.
+- A request still open after `WORK_WAIT_MS` is answered with the slow result, in which the voice says it will put the answer in the conversation, where the first mate's later reply lands.
 - A failed first mate turn answers every open request with the failed result.
 
+A reply handed to the live session is the answer to each spoken message it answered (`FirstmateAgent.spokenOnCall`, `docs/task-capture.md` "Answer delivery"), saved before the turn that wrote it is judged, so no output-only retry runs after words the person already heard.
+A reply that reaches no live session saves nothing, so its message keeps its retry and notice.
+
 `src/core/call/callBridge.test.ts` checks this over every order of two requests and their replies, failures and waits up to five events.
+
+### Speaking before the turn ends
+
+A spoken message gets no turn of its own: it is served with whatever else waits for the first mate, such as a crewmate's report, and the reply line comes only once the whole turn ends.
+So the first mate answers spoken words first and says its answer with `say_on_call` (`src/core/pi/callTool.ts`) as soon as it has it, then goes on with the rest of the turn.
+The words take the reply line's own path into the call (`Calls.say`): they stand beside the newest message the turn read, answer the same open requests and count the same way, so every live voice model speaks them alike.
+The reply line at the turn's end then finds those requests answered and is not spoken again; a spoken message the turn reads later is still open, so a later say or the closing line answers it.
+With no call on, or no open request for a message the turn read, nothing is said and the tool answers so.
 
 ### Audio
 
 The window captures with Chromium's echo cancellation, noise suppression and gain control on, at 16 kHz mono, in pieces of about 100 ms (`CallCapture`, `src/renderer/src/call/callAudio.ts`), and plays the voice at 24 kHz in the same window, so the echo canceller hears what it plays.
+From the moment the call is live until it ends, the window also plays a 30 Hz sine 40 dB below full scale straight to the speakers, past the voice's level meter (`CallPlayback`; `WAKE_HUM_HZ` and `WAKE_HUM_GAIN` in `src/shared/liveVoice.ts`).
+Many USB speakers, sound adapters and headsets switch their amplifier off in quiet stretches and take a quarter to half a second to switch it on again, which cut the first word of each reply; the hum keeps them on, and sits under what small speakers reproduce.
 Audio is only ever in memory: nothing writes it to disk (D-13).
 The main process allows the window's microphone during a call even with dictation off (`src/main/callsHere.ts`).
+
+### A quiet call
+
+Providers bill a session for the time it is open or the audio it is sent, silence included, so a call closes its session while nobody speaks and opens a new one when someone does (`openQuietVoice`, `src/core/call/quietSession.ts`).
+The call itself stays on: the person sees no change, and only the provider's session comes and goes.
+
+- **The detector.**
+  Silero VAD (`resources/silero-vad/`, MIT, shipped beside the app as `silero-vad/`) runs on ONNX Runtime on the first mate's computer and reads each piece of the person's audio (`SpeechDetector`, `src/core/call/speechDetector.ts`).
+  Speech starts at two windows of 32 ms in a row at 0.5 or more, since a fresh detector can read room noise that high once, and goes on while windows stay at 0.35 or more.
+  A computer that cannot load the model keeps every call's session open, as before: an Intel Mac, whose package carries only the Apple silicon build of ONNX Runtime (`docs/architecture.md` §8), is one.
+- **Closing.**
+  After `QUIET_MS` (30 s) with neither the person nor the voice speaking, the session closes, even while work runs.
+  Each provider keeps its own turn detection while a session is open.
+- **Reopening.**
+  While closed, the last `HOLD_MS` (0.5 s) of audio is held, which includes the start of the first word.
+  On speech a new session opens with the conversation carried over; the held audio, then everything said while it opens, goes to it in order through `OneStream`.
+  A first mate result or a typed message that arrives while closed opens the session first and is then spoken.
+  A session that cannot reopen ends the call with the failed line.
+- **The card in front** rides each new session's instructions, and mute works as before: muted audio is silence, which opens nothing.
+
+How each voice carries the conversation over, and when a long call moves to a new session (`voiceLimits`, `src/core/call/liveVoiceModels.ts`):
+
+| Voice | Carried over by | Moves before |
+| --- | --- | --- |
+| Grok Voice at xAI | `conversation_id` on the new address, with `resumption` on; past `resumeMs` (25 minutes closed, since xAI drops a conversation after 30 quiet ones) the recent turns are retold | 120 minutes |
+| Grok Voice through OpenRouter | Recent turns retold in the instructions; OpenRouter passes no resumption on | 30 minutes |
+| Gemini | The newest resumable `sessionResumption` handle, with a fresh one-session token; a refused or expired handle (past 50 minutes) is retold instead | the token's 30 minutes (`TOKEN_LIFE_MS`), and at each `goAway` |
+| GPT-Realtime | Recent turns as conversation items | 60 minutes |
+| GPT-Live | Recent turns as the `session.start` input, ending on the voice's turn | no limit named |
+| Nova Sonic | Recent turns after the system prompt | its own eight-minute move (above) |
+
+Retold turns are the newest 8 KB (`RETOLD_BYTES`), told as what was said so far, never as a reconnect.
+They keep the order the turns were spoken: a realtime transcript of the person can come after the voice's reply, so the turn takes its place when `input_audio_buffer.committed` names its `item_id`, and the transcript with that id fills it.
+A voice moves in a quiet moment once `MOVE_LOOK_MS` (5 minutes) or less is left, and at `MOVE_BY_MS` (1 minute) whatever is being said, so a call that never goes quiet still moves in time.
+A provider keeps a turn only once it takes it: a realtime voice says so with `input_audio_buffer.committed`, and a turn followed by `TAKE_MS` (5 seconds) of quiet or by the voice's answer counts as taken for any voice.
+A quiet moment moves only once the turn was taken and the voice answered it, or `TAKE_MS` passed, so only an answer slower than that or a forced move can be cut off.
+A move before the turn is taken, at `MOVE_BY_MS` or a provider's notice that it will end the session, sends the new session the whole turn so far, from half a second before its first word, up to a minute of it.
+The old session closes before the new one opens, since Gemini refuses a handle a live session still holds.
+A result for a request the old session made is told to the new one in words (`tellEarlier`).
+`src/core/call/quietSession.test.ts` checks over every order of up to five events from speech, sound, a quiet moment, quiet, the provider taking the turn, the voice answering, openings, a provider's notice that it will end the session and results, with a time limit that forces moves, that the session taking a turn was sent every piece of it once and in order, that no later session gets a piece an earlier one took, that a session that took a turn stays open until its voice answers unless the take stretch passes or its limit, its end notice or a quiet stretch closes it (the check sets the take stretch out of reach), that each result reaches one session, and that nothing reaches a closed session.
+
+What it saves differs by voice: Grok Voice, Gemini, OpenRouter and GPT-Live bill an open session's time or its silent audio, so a quiet call stops costing; GPT-Realtime already bills no silence, so it saves little there, and Amazon does not say how Nova Sonic bills silence.
+
+## From another computer
+
+A window that works as a view of another computer (`docs/view.md`) starts the same call: the first mate's computer holds it, with the live voice model picked there, and the provider's sign-in or key never leaves that computer.
+The window's speech, the voice's speech and the card in front travel over the paired connection, encrypted end to end, as the rest of the window's work does (`docs/connection.md`).
+Straight to the provider would save the hop, but it would hand each device a session secret, reach a server the devices otherwise never meet, and build every provider's protocol again on each phone.
+
+The microphone and the loudspeaker are the window's own, and the window's own program allows the microphone only while a call is on there.
+A call ends when its connection ends, and the first mate's word of that end has no connection left to come by, so the window's side ends it there too with the reason `listener-gone` and the microphone closes (`CallsOverLink`, `src/main/callsHere.ts`).
+A window that goes while the connection stays ends its call there as on the first mate's own computer ("A call").
+The window offers a call only where that computer's build does ("Where calls are offered"), and a first mate from before calls refuses the start as any call it does not know.
+
+## From a phone
+
+The iPhone, iPad and Android apps hold the same call over the same connection; what they send and hear is the same 16 kHz and 24 kHz speech.
+`PhoneCall` is the phone's side, one port in each kit (`PhoneCall.swift`, `PhoneCall.kt`), and `PhoneCallSound` in each app is its microphone and loudspeaker.
+A phone offers Call only while the first mate's computer offers calls ("Where calls are offered") and lets the phone act; otherwise the message box has no Call and its key does nothing.
+
+A press of Call goes in this order, so a person is asked for the microphone only when a call can open:
+
+1. The phone asks the home whether a live voice model is picked and its sign-in or key holds (`inf:settings:live-voice`).
+   Its hello lists `live-voice-sources`, so a pick from any provider counts.
+2. The phone asks for the microphone, the first time only.
+3. The home opens the call, and then the phone opens its sound.
+
+A hang-up at any step ends the call there, and a call started right after waits until the one before has its answer and its sound has closed.
+
+**Sound.**
+Both apps use the phone's own voice processing, which keeps the voice on the loudspeaker out of the microphone: voice processing on the audio engine on iOS, and the voice-call source with the echo canceller on Android.
+A phone that will not open it opens no call.
+The audio engine on iOS stops whenever its route's channels or rate change, turning voice processing on and headphones coming or going included, and iOS says so only afterwards (`AVAudioEngineConfigurationChange`).
+So `PhoneCallSoundKeeper` (`PhoneCallSoundKeeper.swift`) watches for that notice before it makes the engine and starts the same engine again at the new route's rate; it turns voice processing on once, since a new engine's would set off another notice.
+`PhoneCallSoundKeeperTests` checks that an engine stopped while the sound opens listens again, and that later changes make no new engine.
+On Android the recorder and player keep running when the route changes and the app only picks the device (`route`, `PhoneCallSound.kt`), so its sound needs no such step.
+Speech leaves in pieces of 100 ms; past two seconds of pieces the home has not answered, new speech is dropped rather than heard late.
+
+**Mute.**
+While muted the phone sends one second of silence, so the voice answers what was said just before, and then nothing.
+Nothing said while muted leaves the phone.
+
+**What ends it.**
+End, a lost connection, another app or a phone call taking the sound, and leaving the app each end the call and close the microphone.
+Neither app holds a call in the background or behind the lock screen; while a call is on, the screen stays awake.
+Showing another computer ends the call too.
+A call that ended without End, or could not start, leaves one line under the message box with what to do: Call again, Try again or Open Settings.
+
+**The look** is the window's own in the message box ("The look" above): Call stands where Send does while the box is empty, the box takes the accent's edge and grows by a row with End, who speaks, the time and Mute, and the words of the call stand in the last round's place.
+While the message box is out of sight a small chip stands for the row.
+A message said on a call wears a voice mark before its bubble.
+
+`PhoneCallTests` (iOS) and `PhoneCallTest` (Android) also try every order of up to three computers a phone reaches, one that offers calls, one that answers it offers none and one from before calls, and check that a call is offered only while the one in reach offers calls.
+`PhoneCallTests` (iOS, orders of up to three events from eight starting points) and `PhoneCallTest` (Android, up to four from seven) try every order of a call's nine events, and check that speech leaves only while the call is live and not muted, and that the microphone is shut after every end.
 
 ## The record and usage
 
@@ -185,18 +308,37 @@ The provider's transcript of the call stays in the window's memory for captions 
 A call's tokens land in usage with the task id `live-voice-call`, and a test call's with `live-voice-check`, on the account the call used or as Google's model, so both count as other work (`docs/usage.md`).
 Usage holds only what the provider reports: a call's minutes are not recorded, and a provider that reports no tokens, as Grok Voice does, leaves nothing in usage.
 
+### The call-start trace
+
+On an alpha build, for the first 20 seconds of each call, and of each session a quiet call opens again, the first mate's computer writes one JSON line per event to `logs/call-traces/call-<start>-<call>.jsonl` (`src/core/call/callTrace.ts`).
+Each line has `ms` since the call or the reopened session started:
+
+- `call`, `voice` (provider and model), `card` (the voice note's length, what was sent and whether `CARD_NOTE_CHARS` cut it) and `live`, when the window was told the call is live and starts opening its microphone;
+- `piece` for each 0.1 s of the person's audio, with its place in the call's audio (`audioMs`) and loudness in dB against full scale (null for digital silence); the first piece starts as the microphone opens and the wake hum starts;
+- `score`, the speech detector's highest chance of speech in the next piece it read, when a quiet call runs;
+- `provider` for each provider event by type, with the audio times it names (`audioStartMs`, `audioEndMs`); audio, transcript and argument deltas are left out;
+- `heard` and `said`, how many words one side's transcript held, timed by its first piece, never the words;
+- `session` when a quiet call reopens, saying why (`speech`, `work` or `move`) and where in the call's audio the new session starts;
+- `end` with why the call ended.
+
+These tell apart why a call's first words go missing: speech already loud in the first pieces was under way before the microphone opened; speech that stops and starts again within about a second, with the words heard split into two turns, is a turn the provider ended at a pause; loudness rising while the detector's score stays low is the microphone's own processing settling.
+A trace never holds words or audio and is never sent anywhere; traces older than 7 days are deleted when a call starts and when the app starts, on every build, so a computer moved off alpha keeps none past its week.
+A stable build writes no trace (`buildCallTraces`).
+
 ## Stand-ins
 
 `VoiceStandIn` (`src/core/call/voiceStandIn.ts`) answers the realtime protocol and OpenAI's Live one for tests and journeys: it accepts the session, answers typed words by asking for work and speaking, and speaks each work result it is asked to reply to; a test makes it hear (`hears`) or say words of its own.
 On the Live protocol it speaks only once audio reaches it, and answers that audio with silence, as OpenAI does.
 `NovaVoiceStandIn` (`src/core/call/novaVoiceStandIn.ts`) answers Nova's stream in AWS's own wire format, so the shipped AWS client signs and reads it.
+`GeminiVoiceStandIn` (`src/core/call/geminiVoiceStandIn.ts`) accepts a Gemini Live session and ends one opened without compression at Google's session length, which a test shortens.
 `INFINITARY_LIVE_VOICE_GROK_URL`, `INFINITARY_LIVE_VOICE_GEMINI_URL`, `INFINITARY_LIVE_VOICE_OPENAI_URL` and `INFINITARY_LIVE_VOICE_OPENROUTER_URL` (`src/core/standIns.ts`) point a development run or a journey at a stand-in, and `INFINITARY_BEDROCK_TEST_URL` points Nova's stream at one; the hermetic launcher points the first four at a closed port, so no call in a journey reaches a provider.
+`INFINITARY_LIVE_VOICE_QUIET_MS` sets how long a call stays quiet before its session closes, which the launcher pins to an hour so no quiet close lands between a journey's steps; the stand-in says a note of an earlier request's result without asking for work.
 The turns of the Grok sign-in a call journey seeds stay on this computer too (`INFINITARY_PROVIDER_ORIGIN`, `docs/e2e-contracts.md`).
 A stand-in proves what the app sends and does, never what a real voice model says.
 
 ## The call replay
 
-`scripts/live-voice-replay.ts` holds thirty spoken requests (`scripts/live-voice/calls.ts`) with real voices through the app's own list, test call, sessions and call service; only the first mate's turn is written down in advance.
-It scores whether each request that needs work asked for it and each that does not was answered straight away (precision, recall, F1 and accuracy), and counts requests asked twice, results never spoken, long silences, and words that tell the person someone else does the work.
+`scripts/live-voice-replay.ts` holds thirty-four spoken requests (`scripts/live-voice/calls.ts`), wishes such as "I really hope we can consolidate these" among them, with real voices through the app's own list, test call, sessions and call service; only the first mate's turn is written down in advance.
+It scores whether each request that needs work asked for it and each that does not was answered straight away (precision, recall, F1 and accuracy), and counts requests asked twice, results never spoken, long silences, and words that tell the person someone else does the work, a second self included, such as "Letting me note your consolidation hope" (`tests/live-voice-score.test.ts`).
 `--muted` mutes the caller between requests, as Mute does.
 Run it by hand when a voice, its adapter or the call instructions change: it spends money on the key in its environment, so nothing runs it in CI.

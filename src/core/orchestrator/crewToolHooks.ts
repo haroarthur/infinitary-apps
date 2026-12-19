@@ -23,7 +23,7 @@ import type {
   ReadWorkflowInput,
 } from "../forge";
 import { unstepped } from "../freeze/passSteps";
-import { hostEnv } from "../hostEnv";
+import { hostEnv, withTaskGitKey } from "../hostEnv";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
   crewmateCardBodiesDir,
@@ -35,7 +35,12 @@ import {
 } from "../paths";
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
-import { forOlderComputer, withoutRunFiles } from "../secrets/elsewhere";
+import {
+  forOlderComputer,
+  withoutFailure,
+  withoutFirstInPlace,
+  withoutRunFiles,
+} from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import {
   type LimitedRequest,
@@ -71,15 +76,24 @@ const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
 const SECRET_TASK_YES_ELSEWHERE = contractChange("secret-task-yes-elsewhere");
 /** A receipt's count of removed files, and an in-place pre-check (`secret-run-files.md`). */
 const SECRET_RUN_FILES = contractChange("secret-run-files");
+/** Allow for this task's first run starts in place there too (`secret-first-run-in-place.md`). */
+const SECRET_FIRST_RUN_IN_PLACE = contractChange("secret-first-run-in-place");
+/** A failed run's typed reason (`secret-use-failure.md`). */
+const SECRET_USE_FAILURE = contractChange("secret-use-failure");
 
 /**
  * A task's uses as `machine` reads them: the typed confirmation refusal only
  * where that computer listed `secret-use-confirmation`, `forOlderComputer`'s
  * answer otherwise; and the computer marked `inPlace`, so its runs can be
  * allowed for their task, only where it listed `secret-task-yes-elsewhere`;
- * and where a run's files go only where it listed `secret-run-files`.
+ * and where a run's files go only where it listed `secret-run-files`; and
+ * that a card's Allow for this task starts its run in place, in the check's
+ * answer and a taken use, only where it listed `secret-first-run-in-place`;
+ * and a failed run's typed reason only where it listed `secret-use-failure`.
  */
-export function usesForComputer<T extends Pick<SecretUsesElsewhere, "use">>(
+export function usesForComputer<
+  T extends Pick<SecretUsesElsewhere, "use"> & Partial<Pick<SecretUsesElsewhere, "take">>,
+>(
   uses: T,
   machine: string,
   machines?: { listsChange?(machine: string, change: ContractChangeName): boolean },
@@ -87,14 +101,34 @@ export function usesForComputer<T extends Pick<SecretUsesElsewhere, "use">>(
   const inPlace = machines?.listsChange?.(machine, SECRET_TASK_YES_ELSEWHERE) === true;
   const confirmation = machines?.listsChange?.(machine, SECRET_USE_CONFIRMATION) === true;
   const runFiles = machines?.listsChange?.(machine, SECRET_RUN_FILES) === true;
-  if (!inPlace && confirmation && runFiles) return uses;
+  const firstInPlace = machines?.listsChange?.(machine, SECRET_FIRST_RUN_IN_PLACE) === true;
+  const failure = machines?.listsChange?.(machine, SECRET_USE_FAILURE) === true;
+  if (!inPlace && confirmation && runFiles && firstInPlace && failure) return uses;
+  const take = uses.take;
   return {
     ...uses,
     use: async (computer, input) => {
       const answer = await uses.use(inPlace ? { ...computer, inPlace: true } : computer, input);
       const read = confirmation ? answer : forOlderComputer(answer);
-      return runFiles ? read : withoutRunFiles(read);
+      const shaped = runFiles ? read : withoutRunFiles(read);
+      const started = firstInPlace ? shaped : withoutFirstInPlace(shaped);
+      return failure ? started : withoutFailure(started);
     },
+    // An older computer's strict schema refuses the field: it starts the run as bound.
+    ...(take && !firstInPlace
+      ? {
+          take: async (
+            computer: Parameters<SecretUsesElsewhere["take"]>[0],
+            request: string,
+            call: string,
+          ) => {
+            const answer = await take(computer, request, call);
+            if (!("values" in answer)) return answer;
+            const { inPlace: _inPlace, ...values } = answer;
+            return values;
+          },
+        }
+      : {}),
   };
 }
 
@@ -444,6 +478,9 @@ export class CrewToolHooks {
           this.appCommandHome(taskId, command),
         );
     }
+    // Its git reaches a code host only through the app's endpoint, with this
+    // task's own key (docs/forge.md, "Crew git through the app").
+    shell = withTaskGitKey(shell, taskId);
     return commitName ? withCommitName(shell, await commitName(spec.cwd, taskId)) : shell;
   }
 
@@ -601,6 +638,8 @@ export class CrewToolHooks {
         task.heldAssignment = heardDirections(task.heldAssignment, event);
         task.heldReview = heardDirections(task.heldReview, event);
         task.heldPending = heardDirections(task.heldPending, event);
+        task.heldComputers = heardDirections(task.heldComputers, event);
+        task.heldTimeZone = heardDirections(task.heldTimeZone, event);
         // A fold is told on the next input, until its session reads it.
         this.core.sessions.hearFold(task, event);
         if (event.type === "background_work_changed") {

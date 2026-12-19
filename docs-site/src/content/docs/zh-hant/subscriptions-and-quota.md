@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "038426480d37ea99"
   "#your-google-ai-plan-through-antigravity":
-    "477c93a7179ac950"
+    "a07c13bd659ada50"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -19,7 +19,7 @@ source:
   "#choose-which-account-does-what":
     "1a1ef5874691e74d"
   "#new-models":
-    "b1f2cf4c64080fe7"
+    "90a694ffbd954c35"
   "#crew-speed":
     "5ecb43eed8fed359"
   "#when-an-allowance-runs-out":
@@ -120,7 +120,7 @@ Infinitary 依 Google 發布的原樣執行 Antigravity CLI，並把一整項任
 它的按鈕和標示 **僅限船員** 的訂閱方案放在一起，你的大副在另一個訂閱方案上執行。
 如果你的大副用的是 Antigravity 模型，Infinitary 會在它下次啟動時把它換到你其他訂閱方案中的自動選擇，並用一張卡片說明新模型；如果沒有連接其他訂閱方案，首頁畫面會請你連接一個。
 
-如果你的電腦上安裝了 Google 的 Antigravity CLI（`agy`），**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
+如果你的電腦上安裝了 Google 的 Antigravity CLI（`agy`），**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的模型工作，包括 Claude 模型。
 Infinitary 執行的是 Antigravity CLI，Google 將它與 Antigravity 應用程式和 IDE 分開安裝。
 沒有它時，**Antigravity** 按鈕會顯示為灰色並標示 **請先安裝 Antigravity CLI**，旁邊的 **安裝 Antigravity CLI** 連結會開啟 [Google 的安裝頁面](https://antigravity.google/docs/getting-started/?tab=cli)。
 在裝有 Antigravity 應用程式或 IDE 但沒有 Antigravity CLI 的 Mac 上，將指標停在按鈕上即可看到這項說明。
@@ -135,9 +135,13 @@ Infinitary 在每台電腦上使用 Antigravity CLI 已登入的 Google 帳號�
 要使用其他 Google 帳號，請在這台電腦上用該帳號登入 Antigravity CLI；Infinitary 會跟隨它。
 請先停止那台電腦上的所有 Antigravity 工作，因為正在執行的 Antigravity CLI 可能會把先前的帳號寫回去。
 如果你在一台電腦上連接過多個 Antigravity 帳號，Infinitary 會保留目前使用的那個，移除其他帳號，刪除它先前儲存的 Antigravity 登入，並用一張卡片告訴你。
-Infinitary 會在你登入後、啟動時、每隔幾小時以及你在設定中開啟 **智慧** 時詢問 Antigravity 你的方案提供哪些 Gemini 模型，不傳送任何訊息，因此 Google 新增到你方案中的模型會自動出現。
-Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。
+Infinitary 會在你登入後、啟動時、每隔幾小時以及你在設定中開啟 **智慧** 時詢問 Antigravity 你的方案提供哪些模型，不傳送任何訊息，因此 Google 新增到你方案中的模型會自動出現。
+Antigravity 的 Orchestrator 模型不包含在內，因為它們的規劃模型、執行模型和推理強度由 Antigravity 自己的設定選擇，Infinitary 既不能選擇，也無法顯示。
+你的方案提供的 Claude 模型一開始在 **模型** 的 **未使用** 中，因此只有在你自己把其中一個放到某個等級後，船員才會花用方案裡的 Claude 額度。
+在 **模型** 看板上，每個 Antigravity 模型的推理選單列出 Antigravity 為該模型提供的級別，包括 **極高** 和 **最大**；不提供任何級別的模型顯示 **模型預設**。
 它的額度在你的船員使用它時每五分鐘讀取一次，你開啟 **智慧** 或按 **重新整理** 時也會讀取。
+Google 為每組模型分別設定每週額度，因此該列會為 Gemini 模型顯示一個量表，為 Claude 和 GPT 模型顯示另一個。
+當一組額度用完時，只有使用該組模型的船員會暫停，直到它重設，另一組則繼續工作。
 
 ## 查看方案額度 {#read-your-plans-allowance}
 
@@ -225,6 +229,8 @@ Infinitary 會在啟動時、大約每四小時、你的方案變更後不久，
 Amazon Bedrock 與自訂 API 連線不會這樣檢查。
 要立即檢查某個帳號，打開它的 **⋯** 選單並選擇 **檢查新模型**。
 這不佔用額度，之後該列會顯示 **剛剛已檢查**，或說明無法檢查的原因。
+對於 Codex 或 Grok 帳號，該列還會顯示 Infinitary 可執行的模型列表的日期。
+對於 Codex 帳號，它會顯示 Infinitary 詢問時使用的 Codex 版本，列出你的帳號提供但 Infinitary 暫時無法執行的模型，以及使用 ChatGPT 帳號時始終無法執行的模型，例如 GPT-5.5。
 
 ## 船員速度 {#crew-speed}
 

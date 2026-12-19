@@ -14,6 +14,7 @@ import {
   RECORD_KNOWLEDGE_TOOL,
 } from "../knowledge/knowledgeTools";
 import { createAppTools } from "../pi/appTools";
+import { createSayOnCallTool } from "../pi/callTool";
 import { lintFirstmateCard, steerNotAnswerRefusal } from "../pi/cardLint";
 import {
   createCloseCardTool,
@@ -66,8 +67,10 @@ import { ownCardLineWords } from "./cardMutationText";
 import { escapeCardText } from "./cardText";
 import type { DecisionCapture } from "./decisionCapture";
 import { refuseStepDone } from "./doneClose";
+import { withoutEmoteMarks } from "./emoteMarks";
 import { premiumCanServe } from "./firstmateModelPick";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
+import { keepInLine, type LineKeepDirection } from "./lineKeep";
 import { readOpenWork } from "./openWork";
 import { servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
@@ -137,6 +140,27 @@ export function buildFirstmateTools(
         if (input.action === "publish" || input.action === "revise") host.replyEmote("tuck");
       },
     ),
+  };
+  // A direction move_task's stay_from may cite: one that applies to the
+  // task's project, First mate only ones included, as the computer question
+  // reads them (`computerChoice.ts`); a keep asks nothing of the captain,
+  // whatever its origin. The feed line quotes its words only when the task's
+  // crew reads it, since crew read task timelines (docs/knowledge.md).
+  const standingDirection: LineKeepDirection = (taskId, cited) => {
+    const directions = host.options.knowledge?.directions;
+    // i18n-exempt: tool answers served to the first mate
+    if (!directions) return { ok: false, text: "The standing directions cannot be read here." };
+    const named = directions.resolveId(cited);
+    if (!named.ok) return { ok: false, text: named.text };
+    const repoId = host.options.tasks.get(taskId)?.repoId ?? "";
+    const row = directions.applying(repoId).find((entry) => entry.id === named.id);
+    if (!row)
+      // i18n-exempt: a tool answer served to the first mate
+      return { ok: false, text: `d:${named.id} does not apply to this task's project.` };
+    const crewReads = directions
+      .standing({ kind: "crewmate", taskId, repoId })
+      .some((entry) => entry.id === row.id);
+    return { ok: true, id: row.id, ...(crewReads ? { words: row.text } : {}) };
   };
   // A close the first mate asked for (INF-547): it carries the first mate's
   // sentence, keyed by the record whichever reference named it, and a
@@ -359,6 +383,20 @@ export function buildFirstmateTools(
       }
       return done;
     },
+    keepInLine: (taskId, from) => {
+      const done = keepInLine(
+        supervisor.cards,
+        host.options.tasks,
+        standingDirection,
+        taskId,
+        from,
+      );
+      if (done.ok) {
+        host.turn.delivered = true;
+        host.noteDelivery({ outcome: "action", kind: "work", tool: "move_task", ref: taskId });
+      }
+      return done;
+    },
     // The escalation gate (S4): the same wake stamp memory and the miss
     // label read, so `escalate_from` is reachable only from a turn that
     // carries the captain's own words.
@@ -450,7 +488,9 @@ export function buildFirstmateTools(
   // took no effect and a refusal changed nothing. A line alone in an open
   // card's thread is the first mate's words in its replies, which answer
   // the messages it read; a revision shows the card again. A closed card's
-  // dated clarification keeps the card's kind.
+  // dated clarification keeps the card's kind, except one that names the
+  // captain's newest message: that line is the reply, because the card
+  // often closes on their own click seconds after they write it.
   // A line alone on someone else's card that ends no captain question is a
   // comment: it neither brings the card forward nor notifies anyone, so it
   // answers only the messages typed under that card, whose thread the
@@ -459,18 +499,45 @@ export function buildFirstmateTools(
   // A line that ends a captain question also answers the message typed as
   // that line, even before the session tells its read: Antigravity tells a
   // steer's read only when the turn ends (INF-11151). The agent keeps only
-  // the ones the running turn holds the words of.
-  const answeredAsks = (cardId: string, line: number | undefined): string[] =>
-    line === undefined
-      ? []
-      : host.options.tasks.capture
-          .listOpenAsks()
+  // the ones the running turn holds the words of. The one retry carries back
+  // a message whose own turn has closed, so the messages the drained batch
+  // carried back are read too.
+  const answeredAsks = (cardId: string, line: number | undefined): string[] => {
+    if (line === undefined) return [];
+    const capture = host.options.tasks.capture;
+    const carried = host.delivery.adoptedAsks().flatMap((id) => capture.getAsk(id) ?? []);
+    return [
+      ...new Set(
+        [...capture.listOpenAsks(), ...carried]
           .filter((ask) => ask.typedUnder?.cardId === cardId && ask.typedUnder.line === line)
-          .map((ask) => ask.id);
+          .map((ask) => ask.id),
+      ),
+    ];
+  };
   const noteTyped = (mutation: CardMutation, others: boolean): void => {
     if (mutation.effect === "refused") {
       host.noteDelivery({ outcome: "refused", tool: "emit_card", reason: "card-refused" });
     } else if (mutation.effect !== "unchanged") {
+      const namedOnClosed =
+        mutation.effect === "reply-only" &&
+        mutation.clarification === true &&
+        mutation.answered !== undefined;
+      // The line landed because it named the newest message. It is that
+      // message's reply alone, not a reply to every message this turn read.
+      if (namedOnClosed) {
+        host.noteDelivery(
+          {
+            outcome: "action",
+            kind: "reply",
+            tool: "emit_card",
+            ref: mutation.cardId,
+          },
+          undefined,
+          answeredAsks(mutation.cardId, mutation.answered),
+          "named",
+        );
+        return;
+      }
       const inThread = mutation.effect === "reply-only" && !mutation.clarification;
       const comment = inThread && others && mutation.answered === undefined;
       host.noteDelivery(
@@ -879,6 +946,14 @@ export function buildFirstmateTools(
           }),
         )
       : []),
+    // The newest message the turn read stands for every spoken one before it,
+    // as the reply line's message does (docs/live-voice.md, "The bridge").
+    createSayOnCallTool((words) => {
+      const askId = [...host.turn.read].at(-1);
+      return askId && host.options.sayOnCall?.(askId, withoutEmoteMarks(words))
+        ? "said"
+        : "no-call";
+    }),
     createCorrectionTool(async (request) =>
       host.options.correctionCase
         ? host.options.correctionCase(request)

@@ -115,6 +115,13 @@ Your computer and your other devices keep their own theme.
 Themes you made with your first mate on your computer show under **Yours**, and change there when you change them on your computer.
 With several computers, **Yours** lists the themes from each of them, and the one you picked stays picked when you switch computers.
 
+## Group the crew animation
+
+Settings → Appearance → **Group crew animation** on your iPhone or iPad is its own.
+Choose **By computer**, **By project** or **No grouping**, which seats every crewmate around your first mate.
+Your computer and your other devices keep their own choice, and a crewmate on a computer out of reach stays with that computer.
+It starts with your computer's choice.
+
 ## Read a card on an open foldable iPhone
 
 With **Split at the fold** on under Settings → Appearance, Infinitary folds the side panel while you read a card, leaving more room for the card.
@@ -135,7 +142,14 @@ The message box sits at the foot of **Home**.
 Type, or use your keyboard's own dictation, and attach photos from your library.
 A message takes photos up to 25 MB together; from a computer with an older version of Infinitary, it takes four.
 In a task's record, the box at the foot of its **Crewmate** tab takes photos too, and sends them even with nothing typed.
+Tap a photo waiting to be sent to see it full screen and go through the others there.
+**Remove from message**, or the cross on the photo's corner, takes a photo out.
+With a keyboard, press Tab in the box to reach the photos, Return to open one and Esc to close it.
 Your last messages and your first mate's replies show above the box.
+
+Press the phone beside the empty message box to call your first mate and talk out loud, in the live voice model picked on your computer ([Call your first mate](/the-first-mate/#call-your-first-mate)).
+The sound travels through your computer, and **Mute** and **End call** stay in reach on every tab.
+Leaving the app, or showing another computer, ends the call.
 
 ## Infinitary on your Home Screen
 
@@ -173,6 +187,7 @@ The phone's Settings has two sides, chosen at its top.
 **First mate** holds your computer's settings: its row, then **Projects**, **Intelligence**, **Runbooks**, **Usage**, **Automation** and **Integrations**, in your computer's own words.
 Your computer's page also says what this phone can do there, shows Infinitary on that computer and holds **Tailscale in this app**.
 **This phone** (**This iPad** on an iPad) holds the device's own: **Notifications**, **Appearance**, **Secrets approvals** and **About**, with the app's version and our privacy policy.
+Once your phone has joined a computer, the phone's own words name that computer, as in "Studio Mac mini is out of reach", instead of saying "your computer".
 When your computer has an update ready, the phone can start it, after it asks you first.
 See [Update and remove Infinitary](/update-and-remove/#your-other-computers-and-your-phone).
 

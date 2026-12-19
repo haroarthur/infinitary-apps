@@ -28,6 +28,7 @@ import { sshMustBeOn } from "../devices/NearbyList";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
 import { TailscaleWayRow } from "./DevicesLinks";
+import { DirectedLine } from "./DirectedLine";
 import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import {
   addingWords,
@@ -46,6 +47,7 @@ import {
 } from "./devicesWords";
 import { tailnetStanding } from "./deviceTailnet";
 import { LocalTailscaleRow } from "./LocalTailscaleRow";
+import { awakeWords } from "./ownComputerNames";
 import { PhoneApprovals } from "./PhoneApprovals";
 import { PhoneTailscaleRow } from "./PhoneTailscaleRow";
 import { StandbyLine } from "./Standby";
@@ -105,6 +107,7 @@ export function DeviceRow({
   homePlace,
   askAbility,
   onAbilityAsked,
+  directions,
 }: DevicesTabViewProps & {
   device: DeviceView;
   /** A card's button arrived to turn this switch off: its question opens on the row. */
@@ -327,11 +330,17 @@ export function DeviceRow({
             {here(workLine)}
           </span>
         )}
+        {device.awake && (
+          <span className="fm-devices-summary" data-device-awake="" title={device.awake.direction}>
+            {awakeWords(device.awake)}
+          </span>
+        )}
         {versions && !behind && !updatingHere && (
           <span className="fm-devices-version" data-device-copy-versions="">
             {here(versions)}
           </span>
         )}
+        {works && <DirectedLine directions={directions} computerId={device.id} />}
         {standby && !firstMate && <StandbyLine view={standby} now={now} />}
         {approvesSecretUses(device) && <PhoneApprovals paired={device.id} name={label} />}
       </div>

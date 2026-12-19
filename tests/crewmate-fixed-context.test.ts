@@ -26,6 +26,8 @@ import {
   type CrewmateComputers,
   type CrewmateLanguage,
   type CrewmateProcedureFacts,
+  crewmateComputersNote,
+  crewmateTimeZoneNote,
 } from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import { CLAUDE_TOOL_DESCRIPTION_CAP } from "../src/core/prompts/cardContract";
@@ -116,6 +118,7 @@ const TASK_SOURCE: SelfSourceFacts = {
   availability: "available",
 };
 
+/** Its prompt, then what its first turn carries beside the brief: the computers paragraph and the time zone. */
 function promptFor(
   runtime: CrewmateBackend | undefined,
   kind: CrewmateProcedureFacts | undefined,
@@ -124,7 +127,6 @@ function promptFor(
     runtime,
     TASK_EVIDENCE_DIR,
     TASK_CARD_BODIES_DIR,
-    TASK_TIME_ZONE,
     true,
     kind,
     TASK_TEMP_DIR,
@@ -135,7 +137,7 @@ function promptFor(
     "use",
     true,
     TASK_LANGUAGE,
-  )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}`;
+  )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}\n\n${crewmateComputersNote(TASK_COMPUTERS)}\n\n${crewmateTimeZoneNote(TASK_TIME_ZONE)}`;
 }
 
 type Schema = { description?: string; properties?: Record<string, Schema> };
@@ -291,6 +293,14 @@ async function textOf(
  * served words it names, waits for the captain's approval.
  */
 const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: string }[] = [
+  // INF-14952 part C: "moving a task should not break continuity of anything. it should be
+  // almost not perceivable by the user".
+  {
+    intent: "what reaches the captain",
+    rule: "a move to another computer never reaches the captain from a crewmate",
+    home: "prompt",
+    says: "A move of this task to another computer is the app's own step: never mention it on a card, in a thread, or in a report's text or summary, which the captain reads as your outcome, and never ask anyone to clear or cancel it.",
+  },
   {
     intent: "consent",
     rule: "a check uses a named sign-in only through what holds it",

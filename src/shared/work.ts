@@ -201,7 +201,21 @@ export const placedStateSchema = z.object({
    * then, here or again after a restart, has yet to tell the crewmate why.
    */
   renewal: z
-    .object({ from: z.string(), changed: z.array(z.enum(["prompt", "instructions"])) })
+    .object({
+      from: z.string(),
+      changed: z.array(z.enum(["prompt", "instructions"])),
+      /**
+       * What moved inside `prompt`, when its record could tell
+       * (`renewal-parts.md`); a home reads a renewal without it as before.
+       */
+      parts: z
+        .object({
+          update: z.boolean().optional(),
+          tools: z.literal(true).optional(),
+          words: z.literal(true).optional(),
+        })
+        .optional(),
+    })
     .optional(),
   /**
    * The computer's own account the conversation is bound to there, which its
@@ -1267,6 +1281,11 @@ export const workOrders = {
         task: placedTaskIdSchema,
         /** Refresh the app-owned record from a live client before reading (8.15 or later). */
         refresh: z.boolean().optional(),
+        /**
+         * Leave the sessions' staged skills out of the answer, sent only to a
+         * computer that lists `record-copy-leaves-staged` (#1997).
+         */
+        withoutStaged: z.literal(true).optional(),
         from: z
           .array(
             z.object({

@@ -17,7 +17,9 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "2c794a85692c30a0"
+    "c918b32c4789e214"
+  "#keep-a-computer-awake-while-it-works":
+    "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -182,6 +184,15 @@ Confiez-lui ensuite un projet.
 Dans Réglages → **Projets**, ouvrez un projet et réglez **S’exécute sur** : **Automatiquement**, **Cet ordinateur**, c’est-à-dire l’ordinateur où vit votre second, ou l’un de **Vos ordinateurs**.
 Tant que cet ordinateur est hors de portée, les tâches du projet attendent, et ne s’exécutent jamais sur l’ordinateur où vit votre second à la place.
 
+Avec **Automatiquement**, vos consignes permanentes peuvent dire quel ordinateur prend le travail, et quand, comme « utilise le MacBook seulement de 2 h à 8 h du matin » ou « pas pendant que je l’utilise ».
+Ce réglage les confronte à votre heure locale et au fait que quelqu’un utilise ou non chaque ordinateur, et une tâche attend les heures d’un ordinateur quand une consigne en écarte le nouveau travail pour l’instant.
+Un ordinateur Linux ne peut pas savoir si quelqu’un l’utilise.
+Une tâche que vous lancez avec **Démarrer maintenant** démarre quand même.
+Réglages → **Appareils** cite la consigne sur la ligne de chaque ordinateur, et l’**Activité** de la tâche indique quelle consigne elle a suivie.
+Le travail déjà en cours les suit aussi : quand les heures d’un ordinateur se terminent, une tâche qu’Automatiquement y a démarrée passe, à la fin de son tour, sur un ordinateur que vos consignes autorisent, ou se met en pause sur place jusqu’à ce qu’un ordinateur puisse la prendre, et son **Activité** dit pourquoi, en citant la consigne.
+Une consigne peut dire à la place que ce travail se termine sur place, se déplace ou se met en pause, et une tâche que vous avez placée sur un ordinateur, que vous y avez gardée ou dont vous avez annulé le déplacement, reste.
+Quand une consigne demande, au sujet de vos ordinateurs, quelque chose que rien ne peut suivre, comme le nombre de tâches que l’un d’eux prend, votre second vous le dit.
+
 Un ordinateur peut aussi exécuter le travail sous un autre utilisateur de l’ordinateur où vit votre second.
 Appuyez sur **+ Sous un autre utilisateur** pour créer sa commande.
 
@@ -201,6 +212,16 @@ Un ordinateur Linux associé qui exécute Infinitary depuis un paquet peut se me
 Appareils indique alors qu’il exécute sa propre copie d’Infinitary.
 Le paquet et la commande `infinitary` restent à la version installée. Retirer l’ordinateur supprime la copie, mais conserve le paquet.
 Si l’ordinateur ne peut pas garder sa propre copie, la mise à jour du paquet Ubuntu exige toujours un clic et le mot de passe du compte.
+
+## Garder un ordinateur éveillé pendant qu’il travaille {#keep-a-computer-awake-while-it-works}
+
+Pendant que votre équipage travaille sur un ordinateur, Infinitary empêche cet ordinateur de se mettre en veille quand il est inactif, tant qu’il est branché.
+Cela vaut aussi pour une commande que votre équipage a laissée tourner en arrière-plan, jusqu’à ce qu’elle se termine.
+Sur batterie, il se met en veille comme d’habitude.
+L’écran peut quand même s’éteindre, et fermer le capot d’un portable le met toujours en veille.
+La ligne de chaque ordinateur dans Réglages → **Appareils** dit ce qu’il fait, par exemple **Reste éveillé pendant qu’il travaille** ou **Se met en veille comme d’habitude : sur batterie**, et cite la consigne qui l’a décidé, s’il y en a une.
+Pour le changer, dites-le à votre second, par exemple « Laisse mon MacBook se mettre en veille après 22 h » ou « Garde le Mac mini éveillé même sur batterie », et gardez-le comme consigne.
+Un ordinateur Linux dont le bureau n’offre aucun moyen d’empêcher la veille, et qui n’a pas `systemd-inhibit`, ne peut pas être gardé éveillé, et sa ligne le dit.
 
 ## Espace disque sur un ordinateur qui exécute des tâches {#disk-space-on-a-computer-that-runs-work}
 

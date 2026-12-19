@@ -37,8 +37,9 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/zh-Hant.lproj/",
     "ios/Infinitary/InfinitaryApp/InfinitaryApp.swift",
     "ios/Infinitary/InfinitaryApp/MessageComposer.swift",
-    // What every part's message box, card field and steer box takes from the photo picker, and its chips.
+    // What every part's message box, card field and steer box takes from the photo picker, and the photos waiting in it.
     "ios/Infinitary/InfinitaryApp/PhonePhotoPicking.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneWaitingPhotos.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePictureBudget.swift",
     "ios/Infinitary/InfinitaryApp/PhoneConversationSheet.swift",
     // The rows under the captain's words in the conversation every part's strip opens, and on its cards.
@@ -78,6 +79,10 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/PhoneCardDeck.swift",
     // The Maximize card control in every card head beside a side panel (PhoneCards.swift).
     "ios/Infinitary/InfinitaryApp/PhoneCardSize.swift",
+    // Report in every card head and on every part's strip reply, its sheet, and what it asks the computer through the
+    // session (PhoneCards.swift, MessageComposer.swift).
+    "ios/Infinitary/InfinitaryApp/PhoneReportSheet.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneReport.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardWords.generated.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCards.swift",
     "ios/Infinitary/InfinitaryApp/PhoneStageGreeting.swift",
@@ -129,6 +134,7 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneIntents.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneLook.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSwipeToDecide.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCrewGrouping.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCardDeckOrder.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneMessages.generated.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneRecordRules.swift",
@@ -243,6 +249,14 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   // card on Home.
   { parts: [...family("cards"), ...family("panels"), "body-field"], files: ["ios/Infinitary/InfinitaryApp/PhoneTypingWebView.swift"] },
   { parts: ["cards-reads"], files: ["tests/helpers/phoneCardReads.ts"] },
+  // INF-14427's share-phones part: the test home's card to share and the person who votes on its link.
+  { parts: ["cards-share"], files: [
+    "tests/helpers/phoneShareCard.ts", "tests/helpers/shareViewer.ts",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCardLinks.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneShareSheet.swift", "ios/Infinitary/InfinitaryApp/PhoneLinkInputSheet.swift",
+  ] },
+  // The card menu and a shared card's count sit in every card's top bar.
+  { parts: ["cards-share", "cards-top-bar"], files: ["ios/Infinitary/InfinitaryApp/PhoneCardShare.swift"] },
   // A card's sound strip: the cards-media part plays, pauses and leaves a clip, and task-files plays one from a record.
   { parts: ["cards-media", "task-files"], files: ["ios/Infinitary/InfinitaryApp/CardSoundStrip.swift"] },
   // INF-7850 part 2: a card's file rows and their Open, read, checks and copy, which the cards-files part opens and a
@@ -405,6 +419,16 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   { parts: [...family("cards"), ...family("panels"), "join-read"], files: [
     "ios/Infinitary/CardRuntime/textSize.ts",
     "ios/Infinitary/InfinitaryApp/PhoneTextSize.swift",
+  ] },
+  // A call with the first mate: its sound, its controls and the stand-in voice the test home opens for it.
+  { parts: ["call"], files: [
+    "ios/Infinitary/InfinitaryApp/PhoneCallSound.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneCallViews.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCall.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCallSoundKeeper.swift",
+    "tests/helpers/phoneCall.ts",
+    "tests/helpers/liveVoiceHome.ts",
+    "src/core/call/voiceStandIn.ts",
   ] },
   { parts: family("settings"), files: ["scripts/generate-phone-settings.ts"] },
   // The test home's appearance commands sit with its settings seeds: the panels part turns the music on, and the

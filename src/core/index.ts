@@ -374,6 +374,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       services.deviceSignIns.dispose();
       services.automaticPlacement.dispose();
       services.loadLine.dispose();
+      services.stopCrewWatch();
       services.computerLoads.dispose();
       services.computerResourceFeed.dispose();
       services.computerResources.dispose();
@@ -390,8 +391,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       customApiFile.close();
       // A custom connection's catalog fetch stops, so no late write puts its store back.
       const catalog = services.vault.closeCustomCatalog();
-      return Promise.all([firstmate, crew, placedCopies, records, catalog, usageSent]).then(
-        () => undefined,
+      return Promise.all([firstmate, crew, placedCopies, records, catalog, usageSent]).then(() =>
+        services.stopGitRoute(),
       );
     },
   };

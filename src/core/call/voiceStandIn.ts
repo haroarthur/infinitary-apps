@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { type WebSocket, WebSocketServer } from "ws";
+import { earlierResultNote } from "../prompts/liveVoiceCall";
 
 /**
  * A stand-in for the providers' realtime addresses (docs/live-voice.md,
@@ -12,6 +13,8 @@ import { type WebSocket, WebSocketServer } from "ws";
 
 /** The stand-in's fixed speech: a short tone, as 24 kHz 16-bit PCM. */
 const SPEECH = Buffer.alloc(4_800, 1).toString("base64");
+/** How a note of an earlier request's result opens, whatever the request. */
+const EARLIER_RESULT = earlierResultNote("\u0000", "").split("\u0000")[0] ?? "";
 const SILENCE = Buffer.alloc(4_800).toString("base64");
 
 export type StandInMessage = Record<string, unknown> & { type: string };
@@ -43,6 +46,8 @@ export class VoiceStandIn {
   silentOpenings = 0;
   /** Reports each reply's tokens; Grok reports every one as zero. */
   countsTokens = true;
+  /** Names each session's conversation as it opens, as xAI does for session resumption. */
+  conversationId: string | undefined;
 
   async start(): Promise<string> {
     const server = new WebSocketServer({
@@ -63,6 +68,13 @@ export class VoiceStandIn {
       socket.on("close", () => {
         this.closes += 1;
       });
+      if (this.conversationId)
+        socket.send(
+          JSON.stringify({
+            type: "conversation.created",
+            conversation: { id: this.conversationId, object: "realtime.conversation" },
+          }),
+        );
     });
     this.port = (server.address() as AddressInfo).port;
     return `ws://127.0.0.1:${this.port}/v1/realtime`;
@@ -110,11 +122,20 @@ export class VoiceStandIn {
     return callId;
   }
 
-  /** The provider wrote out what the captain said. */
-  hears(words: string): void {
+  /** The provider wrote out what the captain said, in the turn `item` names when given. */
+  hears(words: string, item?: string): void {
     this.speak([
-      { type: "conversation.item.input_audio_transcription.completed", transcript: words },
+      {
+        type: "conversation.item.input_audio_transcription.completed",
+        transcript: words,
+        ...(item ? { item_id: item } : {}),
+      },
     ]);
+  }
+
+  /** The provider took the captain's turn into the conversation, naming it `item` when given. */
+  takesTurn(item?: string): void {
+    this.speak([{ type: "input_audio_buffer.committed", ...(item ? { item_id: item } : {}) }]);
   }
 
   /** The voice speaks these words, as audio with its transcript. */
@@ -212,7 +233,9 @@ export class VoiceStandIn {
       | { type: string; content?: { text?: string }[]; output?: string }
       | undefined;
     if (last?.type === "message") {
-      if (!this.speaksWithoutWork) this.askForWork(last.content?.[0]?.text ?? "");
+      const text = last.content?.[0]?.text ?? "";
+      // An earlier request's result, told to a quiet call's next session, is the voice's to say.
+      if (!this.speaksWithoutWork && !text.startsWith(EARLIER_RESULT)) this.askForWork(text);
       this.speak([
         { type: "response.created" },
         { type: "response.output_audio.delta", delta: SPEECH },

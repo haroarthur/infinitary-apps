@@ -66,6 +66,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | conversation | 会話 | Replaces session and transcript. |
 | could not start (the Tasks count) | 開始できず | 「1件が開始できず」: short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
 | credits (a provider's, paid past the allowance) | クレジット | ChatGPT's Codex credits; Claude's are called extra usage. |
+| credits (X's pay-per-use credits, bought on its developer console) | クレジット | The same word as a provider's credits; 従量課金クレジット where the pay-per-use sense matters. |
 | crew | 乗組員 | The native ship word reads warmer than クルー and works for one or many. |
 | Crew actions | 乗組員の操作 | Settings → General's setting |
 | crewmate | 乗組員 | Same word as crew; 担当の乗組員 when it means the crewmate assigned to a task. |
@@ -77,9 +78,11 @@ A number placeholder sits directly against its counter with no space (「{count}
 | default (a card question's option a skip sends) | 既定 | The option a skipped card question sends; 標準 stays the rigor level. |
 | Delivery | 届け方 | Record label; 配信 or デプロイ would mislead. |
 | demo | デモ | Plain loanword. |
+| developer console (X's, where a person makes an X app) | 開発者コンソール | 「X の開発者コンソール」; X's own labels on it stay English, since its console is English-only. |
 | Devices | デバイス | Settings section name. |
 | Diagnostics (Settings → Sharing) | 診断 | |
 | Dictation | 音声入力 | macOS Japanese names the feature 音声入力. |
+| dictation key | 音声入力のキー | The key pressed or held to talk; on a call a tap mutes or unmutes. |
 | direction (a standing direction) | 方針 | Kept apart from 指示, which is the Instruction kind. |
 | discard | 破棄 | Standard for dropping unsaved work. |
 | Done / Got it | 完了 / 了解 | Note card buttons, quoted as 「完了」 and 「了解」 in sentences. |
@@ -105,9 +108,11 @@ A number placeholder sits directly against its counter with no space (「{count}
 | font (Settings → Appearance) | フォント | |
 | forget (a computer, on the phone) | 登録を解除 | Kept apart from 削除 (Remove) and 離脱 (Leave). |
 | frame (a frame inside a web page) | フレーム | In the administrator guide's section on the crew's browser. |
+| From your projects (Settings → Runbooks group) | プロジェクトから | The group of runbooks a repository keeps in its .infinitary/runbooks folder; 「プロジェクトから：{project}」 for one project. |
 | Full access | フルアクセス | a Crew actions mode |
 | gate | 関門 | The checks work passes before it merges; ゲート would read as a physical gate. |
 | Group Policy (Windows) | グループ ポリシー | Windows's own Japanese name. |
+| guest (an anonymous viewer of a shared card) | ゲスト | 「ゲスト 3」. |
 | harness (what the first mate and crew run in) | ハーネス | The administrator guide's word, as Claude Code and Codex docs say it in Japanese. |
 | header (an extra request header) | ヘッダー | Long-vowel mark. |
 | heartbeat (a computer's periodic report) | ハートビート | Plain loanword, as monitoring tools say. |
@@ -153,7 +158,9 @@ A number placeholder sits directly against its counter with no space (「{count}
 | message box | メッセージ欄 | 欄 is the standard word for a field. |
 | middle half (Usage, Cost per task) | 中間の半分 | The band between the quarter and three-quarter marks of a week's tasks. |
 | model | モデル | Standard. |
+| Motion (macOS's Accessibility page, macOS 26 and later) | 視差効果 | macOS's own Japanese name for the page, used only in the path to Reduce motion; never モーション. |
 | mount (a FUSE file system's, on Linux) | マウント | |
+| Mute / Unmute (on a call) | ミュート / ミュートを解除 | The call controls; 「ミュート中」 while muted. |
 | Not now | 今はしない | Consent button. |
 | note (a comment pointed at part of a card) | メモ | The queued comment, 「2件のメモを送信」; a note card stays お知らせ. |
 | note (card kind) | お知らせ | A note card carries a fact for the person; メモ is kept for a crewmate's own notes and first mate's noted lines. |
@@ -167,6 +174,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | phone | スマートフォン | 電話 would read as a call. |
 | pin (a task) | 固定 | 「タスクの先頭に固定」, as for a pinned model. |
 | plan | プラン | Standard billing word. |
+| planner / executor (the two models an Antigravity Orchestrator model pairs) | プランナー / エグゼキューター | Katakana, as Antigravity's own parts; never 計画. |
 | plugin / extension (avoided) | パネル | Vocabulary rule. |
 | Point at | 指し示す | The button, in dictionary form. |
 | policy (an organization's, set by an administrator) | ポリシー |  |
@@ -200,6 +208,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Remove (a device) | 削除 | At the computer where the first mate lives. |
 | repair (the task repairing a held batch) | 修復 | 「{key} が修復しています」 for the task at work; the change it makes stays 修正. |
 | report | 報告 | 「報告：{summary}」. |
+| report (flag a model's words, the phone's Report) | 報告 | 「このカードを報告」「報告を送信」. |
 | repository (one of a project's) | リポジトリ | 「リポジトリを追加」「2 個のリポジトリ」. Names one of a project's repositories, or GitHub's own; what work belongs to stays プロジェクト. |
 | reset (Infinitary on this computer) | リセット | Settings → General's row that deletes everything the app keeps on this computer; distinct from 消去, which clears tasks only. |
 | review (the reviewer's pass) | レビュー | 「慎重なレビュー」 for a careful review; the rigor level stays 慎重. |
@@ -226,6 +235,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | stop | 停止 | Standard. |
 | story (a change's) | ストーリー | |
 | subscription | サブスクリプション | The name on the bill. |
+| System Preferences (macOS 12) | システム環境設定 | macOS 12's own name for what later versions call System Settings. |
 | System Settings (macOS) | システム設定 | macOS's own name. |
 | tablet | タブレット | An iPad or an Android tablet. |
 | tag (a name a project gives one commit, such as v1.2.0) | タグ | Git's word, as Japanese developer tools say it; the sentence names commits or patterns, which keeps it apart from a task's tag. |
@@ -234,6 +244,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | task board | タスクボード | The Tasks panel's board; 列 for its columns. |
 | task key | タスクキー | The letters tasks are numbered with, such as {key}-1, as Japanese project tools say. |
 | tenant (a Microsoft Entra tenant) | テナント | Microsoft's own Japanese word; in the administrator guide's section on the crew's browser. |
+| test call (when a live voice model is picked) | テスト通話 | One short call that sends fixed words, not the person's voice. |
 | Text size; Text Size, Control Center (iOS's own names) | テキストサイズ; テキストサイズ, コントロールセンター | iOS's own Japanese names for the control. |
 | the checks are running | チェック実行中 | Short state label. |
 | the checks failed | チェックに失敗しました | GitHub's Japanese status wording. |
@@ -246,6 +257,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | time zone | タイムゾーン | The common software word; Apple's 時間帯 also means a time of day and would blur beside a schedule. |
 | token (a custom API's token command and model sizes) | トークン | Only where the person chose a command that prints one, and for context and output sizes. |
 | token (what Usage counts) | トークン | The same unit as the model sizes in the custom API row above; a sign-in or a key is never a トークン. |
+| top bar | 上部のバー | The bar across the top of the window. |
 | turn (one answer a model serves) | ターン | 「このターンを担当」. |
 | unsafe data reader | 安全でないデータの読み手 | A crewmate that reads words anyone can write. |
 | Usage | 使用量 | Settings section name. |
@@ -253,6 +265,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |
+| vote (on a shared card's options) | 投票、票 | A count takes 票 with no space: 「{count}票」. |
 | waiting on others (sub-line under Working) | 他の人待ち | |
 | web search (Settings > Intelligence list) | ウェブ検索 | Exa Free keeps its own name. |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |

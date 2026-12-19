@@ -3,13 +3,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { CODE_FILE, VITEST_FILE } from "./unit-files.ts";
 
+export const PNPM_LOCKFILE = "pnpm-lock.yaml";
+
 /**
  * Explicit indirect contracts that capped two-hop reach does not cover:
  * hub middle modules (> TWO_HOP_IMPORTER_CAP test importers), chains of
  * three or more hops, and non-import readers such as globs or literal paths.
  */
 export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
-  owns: (path: string, root: string) => boolean;
+  owns: (path: string, root: string, lockfilePatch: string) => boolean;
   readers: readonly string[];
   includeTests?: true;
 }> = [
@@ -24,12 +26,102 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
     ],
   },
+  // These Settings owners sit an extra import behind the built-in panel registration.
+  {
+    owns: (path) =>
+      path === "src/renderer/src/settings/IntegrationActions.tsx" ||
+      path === "src/renderer/src/settings/IntegrationInbox.tsx" ||
+      path === "src/renderer/src/settings/IntegrationKeys.tsx" ||
+      path === "src/renderer/src/settings/IntegrationSignInAsides.tsx",
+    readers: [
+      "src/renderer/src/personal/personalPlugins.test.ts",
+      "src/renderer/src/plugins/builtin/index.test.ts",
+      "src/renderer/src/plugins/panelMounts.test.ts",
+      "src/renderer/src/settings/SettingsScreen.test.tsx",
+      "src/renderer/src/settings/placeWords.test.ts",
+      "tests/browser/record-activity-ages.test.ts",
+      "tests/browser/record-card-kinds.test.ts",
+      "tests/settings-place-coverage.test.ts",
+    ],
+  },
+  // The moves to another computer split out of `TaskMoves`, which only taskMoves.ts
+  // imports: the tests an edit to that code selected while it lived there.
+  {
+    owns: (path) => path === "src/core/orchestrator/computerMoves.ts",
+    readers: [
+      "src/core/claude/claudeFirstmateSession.test.ts",
+      "src/core/claude/claudeSession.integration.test.ts",
+      "src/core/claude/claudeTimedWait.live.test.ts",
+      "src/core/core.capture.test.ts",
+      "src/core/orchestrator/cardActions.merge.test.ts",
+      "src/core/orchestrator/crewAppCommands.test.ts",
+      "src/core/orchestrator/crewCounts.reads.test.ts",
+      "src/core/orchestrator/crewPrograms.test.ts",
+      "src/core/orchestrator/crewSessions.appCommands.test.ts",
+      "src/core/orchestrator/crewSessions.comingSoon.test.ts",
+      "src/core/orchestrator/crewStarted.automation.test.ts",
+      "src/core/orchestrator/crewTurns.contextSpent.test.ts",
+      "src/core/orchestrator/crewTurns.crashHeld.test.ts",
+      "src/core/orchestrator/crewTurns.localYesHold.bounded.test.ts",
+      "src/core/orchestrator/crewTurns.whoseTurn.test.ts",
+      "src/core/orchestrator/crewWatch.git.test.ts",
+      "src/core/orchestrator/crewWatch.quiet.test.ts",
+      "src/core/orchestrator/crewmateCards.reworkHold.test.ts",
+      "src/core/orchestrator/externalMerge.test.ts",
+      "src/core/orchestrator/firstmateAgent.lane.test.ts",
+      "src/core/orchestrator/firstmateSpentAttempt.test.ts",
+      "src/core/orchestrator/handedResult.test.ts",
+      "src/core/orchestrator/holdRules.test.ts",
+      "src/core/orchestrator/idleLadder.served.test.ts",
+      "src/core/orchestrator/idleLadder.test.ts",
+      "src/core/orchestrator/idleLadder.waits.test.ts",
+      "src/core/orchestrator/intake.taskGraph.test.ts",
+      "src/core/orchestrator/modelSwitch.test.ts",
+      "src/core/orchestrator/repairConversations.test.ts",
+      "src/core/orchestrator/reportIntake.answers.test.ts",
+      "src/core/orchestrator/restingBuilder.lane.test.ts",
+      "src/core/orchestrator/restingBuilder.test.ts",
+      "src/core/orchestrator/reviewHandoff.test.ts",
+      "src/core/orchestrator/reviews.crewStop.test.ts",
+      "src/core/orchestrator/settleOwners.autonomy.test.ts",
+      "src/core/orchestrator/spentStarts.rule.test.ts",
+      "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerCarryOn.test.ts",
+      "src/core/orchestrator/taskMoves.computerMoveEnded.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
+      "src/core/orchestrator/taskMoves.test.ts",
+      "src/core/orchestrator/taskPlacement.test.ts",
+      "src/core/orchestrator/updateSaveLimit.test.ts",
+      "src/core/orchestrator/useOnHold.approval.test.ts",
+      "src/core/orchestrator/workPosture.test.ts",
+      "src/core/pi/crewTools.test.ts",
+      "src/core/placed/computerNotices.integration.test.ts",
+      "src/core/placed/crewMemoryNotices.integration.test.ts",
+      "src/core/placed/olderComputerWaits.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedReach.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+      "tests/replay-claude-session.test.ts",
+      "tests/replay-synthetic-recordings.test.ts",
+      "tests/scale-check.test.ts",
+    ],
+  },
   {
     owns: (path) => path === "src/core/workspace/reviewRevision.ts",
     readers: [
       "src/core/helper/workingCopies.test.ts",
       "src/core/orchestrator/reviews.version.test.ts",
       "src/core/workspace/workspaceService.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "src/core/workspace/managedCheckout.ts",
+    readers: [
+      "src/core/orchestrator/inPlaceWork.folders.test.ts",
+      "src/core/workspace/managedCheckoutRefresh.test.ts",
     ],
   },
   // The tests that route a task again off a model that left every level reach
@@ -99,9 +191,45 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/placed/placedOutside.test.ts",
     ],
   },
+  // Timing refreshes broke the repeats tests, which read both ledgers at run time (INF-11291, INF-12322).
   {
-    owns: (path) => path.startsWith("src/shared/channels/"),
+    owns: (path) =>
+      path === "tests/helpers/reachTimings.json" || path === "tests/helpers/shardTimings.json",
+    readers: ["tests/unit-repeats.test.ts"],
+  },
+  // Tool-surface moves broke the first mate tests whose stand-ins answer these channels (INF-10458, INF-11301).
+  {
+    owns: (path) => path === "src/core/pi/appTools.ts" || path === "src/shared/crewActionsActions.ts",
+    readers: [
+      "src/core/orchestrator/firstmateAgent.handoffs.test.ts",
+      "src/core/orchestrator/firstmateAgent.addressWay.test.ts",
+    ],
+  },
+  // The work split broke the aggregate action and IPC inventories without touching channels/ (INF-11372).
+  {
+    owns: (path) =>
+      path.startsWith("src/shared/channels/") ||
+      path === "src/shared/work.ts" ||
+      path === "src/shared/workTools.ts",
     readers: ["src/shared/actions.test.ts", "src/shared/ipc.test.ts"],
+  },
+  // Thread and reply changes broke tests that reach these owners three hops through the card service harness
+  // (INF-12238, INF-10421).
+  {
+    owns: (path) =>
+      path === "src/core/orchestrator/cardThreads.ts" ||
+      path === "src/core/orchestrator/cardMutationText.ts",
+    readers: [
+      "src/core/orchestrator/cardThreads.test.ts",
+      "src/core/orchestrator/cardService.threads.test.ts",
+    ],
+  },
+  // Moving asar from 3 to 4 broke how the installed-update fixture reads the package (INF-12522).
+  {
+    owns: (path, _root, lockfilePatch) =>
+      path === PNPM_LOCKFILE &&
+      /^[+-][ \t]+(?:[^:\r\n]*>)?['"]?@electron\/asar(?:@[^:'"\s]+)?['"]?:/m.test(lockfilePatch),
+    readers: ["tests/installed-update-fixtures.test.ts"],
   },
   {
     owns: (path) =>
@@ -255,6 +383,73 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/devices/packageConnectionUpdate.test.ts",
       "src/core/devices/packageKeptCopy.test.ts",
       "src/core/tailscale/admissionEquivalence.test.ts",
+    ],
+  },
+  // A device's request is answered behind startConnection's run, a hub over
+  // TWO_HOP_IMPORTER_CAP, so the tests that ask the home something over a
+  // connection reach that answer only through it.
+  {
+    owns: (path) => path === "src/core/connection/deviceRequest.ts",
+    readers: [
+      "src/core/antigravity/antigravityPlaced.integration.test.ts",
+      "src/core/connection/connection.pacing.test.ts",
+      "src/core/connection/connection.reach.test.ts",
+      "src/core/connection/connection.test.ts",
+      "src/core/connection/connection.work.test.ts",
+      "src/core/connection/localDoor.test.ts",
+      "src/core/connection/windowAsks.test.ts",
+      "src/core/core.connection.phonePush.test.ts",
+      "src/core/core.connection.test.ts",
+      "src/core/core.contract.test.ts",
+      "src/core/core.feedback.test.ts",
+      "src/core/devices/computerRestart.test.ts",
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateDownload.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/computerUpdateTrial.test.ts",
+      "src/core/devices/dialTarget.test.ts",
+      "src/core/devices/homeLink.reach.test.ts",
+      "src/core/devices/homeLink.test.ts",
+      "src/core/devices/packageConnectionUpdate.test.ts",
+      "src/core/devices/packageKeptCopy.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+      "src/core/devices/relay.test.ts",
+      "src/core/devices/windowsWorkCopy.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
+      "src/core/helper/policyReport.test.ts",
+      "src/core/helper/sessionHost.idleLetGo.test.ts",
+      "src/core/helper/sessionHost.test.ts",
+      "src/core/helper/sessionHostAppCommands.test.ts",
+      "src/core/helper/sessionHostCardFiles.test.ts",
+      "src/core/helper/sessionHostDeadlines.test.ts",
+      "src/core/helper/sessionHostImages.test.ts",
+      "src/core/helper/sessionHostJobs.test.ts",
+      "src/core/helper/sessionHostPersonal.test.ts",
+      "src/core/helper/sessionHostPolicy.test.ts",
+      "src/core/helper/sessionHostRestarts.test.ts",
+      "src/core/helper/sessionHostUpdateSave.test.ts",
+      "src/core/helper/sessionHostWebSearch.test.ts",
+      "src/core/helper/signIns.forges.test.ts",
+      "src/core/helper/signIns.test.ts",
+      "src/core/helper/stoppingLink.test.ts",
+      "src/core/helper/workRecordHeld.test.ts",
+      "src/core/placed/managedBrowserOpen.integration.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedActionReview.integration.test.ts",
+      "src/core/placed/placedClaude.contract.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedLostStarts.test.ts",
+      "src/core/placed/placedModelLabel.test.ts",
+      "src/core/placed/placedPi.contract.test.ts",
+      "src/core/placed/placedReach.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+      "src/core/placed/placedRunsOn.test.ts",
+      "src/core/placed/placedSignIns.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+      "src/main/shell.signIn.test.ts",
     ],
   },
   // The MCP binding's key and sign-in cases build the binding through
@@ -1156,18 +1351,24 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path) => path.startsWith("src/core/"),
     readers: ["src/core/core.capture.test.ts"],
   },
-  // The owners split out of services.ts (INF-10972) are imported by it alone,
-  // so the tests that boot the core through src/core/index.ts lie three hops
-  // away: these are the tests a change to services.ts itself reaches, less
+  // The tests that boot the core through src/core/index.ts, less
   // core.capture.test.ts, which the row above already gives every core file.
+  // index.ts is a hub over TWO_HOP_IMPORTER_CAP, so what it imports reaches
+  // them only through this row; the owners split out of services.ts
+  // are imported by services.ts alone, three hops away.
   {
-    owns: (path) =>
+    owns: (path, root) =>
+      moduleImports(root, CORE_INDEX).has(path) ||
       [
+        "src/core/services.ts",
         "src/core/accounts/homeAccountCards.ts",
         "src/core/accounts/homeAccountUpkeep.ts",
         "src/core/browser/homeBrowsers.ts",
         "src/core/computers/homeComputerPort.ts",
         "src/core/decisions/homeQuestions.ts",
+        "src/core/homeAccountStartup.ts",
+        "src/core/homeProjectGit.ts",
+        "src/core/integrations/homeIntegrations.ts",
         "src/core/observe/homeObserve.ts",
         "src/core/personal/homeLaunchWatch.ts",
         "src/core/placed/homeAutomaticPlacement.ts",
@@ -1184,6 +1385,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/core.boot.projectFiles.test.ts",
       "src/core/core.boot.test.ts",
       "src/core/core.computersReadingsName.test.ts",
+      "src/core/core.connection.outputReport.test.ts",
       "src/core/core.connection.phonePush.test.ts",
       "src/core/core.connection.test.ts",
       "src/core/core.contract.test.ts",
@@ -1197,14 +1399,17 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
       "src/core/core.settings.test.ts",
       "src/core/core.settings.trail.test.ts",
       "src/core/core.settingsParity.test.ts",
+      "src/core/core.taskDetailEvidence.test.ts",
       "src/core/core.wiring.test.ts",
       "src/core/dispatcher.media.test.ts",
       "src/core/dispatcher.panelReads.test.ts",
       "src/core/dispatcher.placement.test.ts",
       "src/core/forge/signInResume.test.ts",
+      "src/core/integrations/sameWorkYes.test.ts",
       "src/main/homeConnection.remoteAccess.test.ts",
       "tests/e2e-provider-addresses.bounded.test.ts",
       "tests/main-thread-waits.test.ts",
+      "tests/window-loads-no-core.test.ts",
     ],
   },
   // The work-mode self-update owner split out of src/core/helper/run.ts is
@@ -1442,6 +1647,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
 
 const MCP_BINDING = "src/core/integrations/providers/mcp/mcpIntegration.ts";
 const ACTION_CATALOG = "src/shared/actions.ts";
+const CORE_INDEX = "src/core/index.ts";
 const moduleImportsCache = new Map<string, ReadonlySet<string>>();
 
 /**

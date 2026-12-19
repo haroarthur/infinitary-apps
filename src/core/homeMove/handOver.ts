@@ -193,7 +193,7 @@ export async function handOverWork(
             at: (input.now ?? Date.now)(),
             phase: "retiring",
             // Its conversation reopens here from its carried file
-            // (`TaskMoves.reopenMovedTask`), which holds the lane meanwhile.
+            // (`ComputerMoves.reopenMovedTask`), which holds the lane meanwhile.
             preparing: true,
             joined: true,
           }
@@ -337,6 +337,14 @@ function setWorkAside(
 
 /** Kept in the move's folder once the work was handed over, until its last step is done (`finishHandOver`). */
 export const HANDED_OVER_FILE = "handed-over.json";
+
+/**
+ * Kept beside `HANDED_OVER_FILE` from a move's arrival until its old home
+ * heard it (`IncomingHomeMove.oldHomeHeard`): `{ homeNumber }`, the move's
+ * own number. Until then the hand-over's last step waits, so the service
+ * stays to answer the old home's arrive again.
+ */
+export const UNHEARD_FILE = "unheard.json";
 
 /**
  * The hand-over's last step, once the first mate started: the service's

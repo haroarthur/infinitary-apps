@@ -83,9 +83,10 @@ export type KeyboardCommand = {
   /**
    * The part of the app it acts in, which this build may not offer, such as
    * Devices behind the multi-machine gate (docs/devices.md), Secrets in a
-   * build without protected storage (docs/secrets.md) or calls outside an
-   * alpha (docs/live-voice.md): command search and Keyboard settings list it
-   * only where that part shows, and it is refused anywhere else.
+   * build without protected storage (docs/secrets.md) or calls where the
+   * first mate's computer runs a stable build from before calls left alpha
+   * (docs/live-voice.md): command search and Keyboard settings list it only
+   * where that part shows, and it is refused anywhere else.
    */
   section?: CommandSection;
 } & (
@@ -656,6 +657,36 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandCardsMaximizeWords());
+    },
+  },
+  // Share in the card's menu (docs/card-links.md, "The Share panel"): opens the shown card's Share panel. INF-15064
+  // gives it ⇧⌘S once Share moved into the ⋯ menu, a key no other command, preset or system key holds.
+  "cards.share": {
+    get label() {
+      return m.commandCardsShare();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "s", meta: true, shift: true }],
+    get searchWords() {
+      return searchWords(m.commandCardsShareWords());
+    },
+  },
+  // What came in from the link (docs/card-links.md, "What came in from the link"): opens the shown card's From the
+  // link view; chosen by name.
+  "cards.link-input": {
+    get label() {
+      return m.commandCardsLinkInput();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsLinkInputWords());
     },
   },
   // INF-5167's plan: ⌘F finds words in the shown card, as ⌘F finds in a
@@ -1463,11 +1494,11 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAmbientStyleWords());
     },
   },
-  // Settings → Appearance's Group crew animation by project switch
-  // (docs/crew-orbits.md, "Grouping by project"), flipped. No default key.
-  "crew-grouping.toggle": {
+  // Settings → Appearance's Group crew animation, one command for each of its
+  // three choices (docs/crew-orbits.md, "Grouping the crew"). No default keys.
+  "crew-grouping.computer": {
     get label() {
-      return m.commandCrewGroupingToggle();
+      return m.commandCrewGroupingComputer();
     },
     scope: "window",
     runs: "shell",
@@ -1475,7 +1506,33 @@ export const KEYBOARD_COMMANDS = {
     risk: "view",
     keys: [],
     get searchWords() {
-      return searchWords(m.commandCrewGroupingToggleWords());
+      return searchWords(m.commandCrewGroupingComputerWords());
+    },
+  },
+  "crew-grouping.project": {
+    get label() {
+      return m.commandCrewGroupingProject();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCrewGroupingProjectWords());
+    },
+  },
+  "crew-grouping.none": {
+    get label() {
+      return m.commandCrewGroupingNone();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCrewGroupingNoneWords());
     },
   },
   // Tokens or estimated dollars, everywhere in Usage at once; it opens

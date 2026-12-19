@@ -76,6 +76,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | conversation | rozmowa | Replaces session and transcript. |
 | could not start (the Tasks count) | błąd uruchomienia | "1 błąd uruchomienia": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps "Nie udało się uruchomić". |
 | credits (a provider's, paid past the allowance) | kredyty | ChatGPT's Codex credits; Claude's are called extra usage. |
+| credits (X's pay-per-use credits, bought on its developer console) | kredyty | The same word as a provider's credits; „kredyty pay-per-use” where the pay-per-use sense matters, since X's console names the package in English. |
 | crew | załoga | A ship's crew; kept apart from "zespół", a team of people. |
 | Crew actions | Działania załogi | Settings → General's setting |
 | crew labels (the words under each crewmate in the crew animation) | podpisy załogi | Kept apart from "etykieta", a tag; "Co pokazuje podpis każdego członka załogi". |
@@ -88,6 +89,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | default (a card question's option a skip sends) | opcja domyślna | The option a skipped card question sends; "Standardowo" stays the rigor level. |
 | Delivery | Dostarczanie | |
 | demo / its recording | demo / nagranie | |
+| developer console (X's, where a person makes an X app) | konsola deweloperska | Feminine, „konsola deweloperska X”; X's own labels on it stay English, since its console is English-only. |
 | Devices | Urządzenia | |
 | Diagnostics / Contribution (Sharing) | Diagnostyka / Wkład | The two Sharing switches; what Diagnostics sends is "dane diagnostyczne". |
 | direction (a standing knowledge entry) | wytyczna | Kept apart from its kinds: instruction "polecenie", advice "rada". |
@@ -114,10 +116,12 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | folder picker (the computer's own) | okno wyboru folderu | What Work in a folder on my computer opens. |
 | font (Settings → Appearance) | czcionka | |
 | forget (a computer, on the phone) | zapomnieć | "Zapomnij" on the button; pairs with "Opuść" for Leave. |
+| From your projects (Settings → Runbooks group) | Z twoich projektów | The group of runbooks a repository keeps in its .infinitary/runbooks folder; "Z twoich projektów: {project}" for one project. |
 | Full access | Pełny dostęp | a Crew actions mode |
 | gate (what work passes before it merges) | bramka | Kept apart from "kontrole" and "recenzja". |
 | General (Settings section) | Ogólne | As macOS Polish names its General settings. |
 | Group Policy (Windows) | zasady grupy | Windows' own Polish word. |
+| guest (an anonymous viewer of a shared card) | gość | "Gość 3". |
 | harness (the program the crew runs in, which enforces its rules) | środowisko uruchomieniowe | "Infinitary to własne środowisko uruchomieniowe". |
 | header (a request header) | nagłówek | In the custom API form, the usage reporting form and Settings → General's organization rows for the crew's browser. |
 | heartbeat (a computer's regular report to the collector) | puls | As Azure Monitor's Polish names it. |
@@ -145,6 +149,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Leave (a device) | Opuść | A line says what happened without a past-tense gender: "{name} nie ma już wśród twoich urządzeń". |
 | let go (an update given up) | przerwano | "Aktualizację przerwano", "aktualizacja zostanie przerwana". |
 | level (premium / high / medium / low) | poziom | Settings → Models places; "model slots" is "poziomy modeli", never "sloty". |
+| link (a shared card's web link) | link | |
 | live validation | sprawdzenie na żywo | Trying the change for real; kept apart from "kontrole". |
 | live voice / live voice model | głos na żywo / model głosu na żywo | Settings → Intelligence's section for speech-to-speech models such as Grok Voice and Gemini Live. |
 | log (a check's kept output) | log | "Dziennik" already names the task's record. |
@@ -185,6 +190,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | pin / unpin (a task) | przypiąć / odpiąć | |
 | plan (a task's steps) | plan | |
 | plan (subscription) | plan subskrypcji | "Plan" alone where no task's plan is near; "pakiet" already names a batch. |
+| planner / executor (the two models an Antigravity Orchestrator model pairs) | planista / wykonawca | Masculine. |
 | Point at | Wskaż | The button; in a sentence "wskaż go". |
 | policy (an organization's) | zasady | Plural: "zasady twojej organizacji"; the Settings block is **Ustawione przez twoją organizację**. |
 | policy address | adres zasad | The HTTPS address an administrator serves a signed policy from. |
@@ -218,6 +224,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Remove (a device) | Usuń | |
 | repair (the task repairing a held batch) | naprawa | Feminine; "{key} go naprawia" for the task at work; the change it makes stays "poprawka". |
 | report | raport, zgłosić | |
+| report (flag a model's words, the phone's Report) | zgłosić, zgłoszenie | „Zgłoś tę kartę”, „Wyślij zgłoszenie”. Not a crewmate's report (raport). |
 | repository (one of a project's) | repozytorium | Neuter, plural "repozytoria"; "Dodaj repozytorium", "2 repozytoria". Names one of a project's repositories; what work belongs to stays "projekt". |
 | reset (Infinitary on this computer) | zresetować | Settings → General's row that deletes everything the app keeps on this computer; apart from "usunąć trwale", which clears tasks only. |
 | retire / Retired (a knowledge entry) | wycofać / Wycofane | |
@@ -278,6 +285,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | „Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | użytkownik | "jako {user}"; "Działa jako {user}" for running as that user. |
 | version (replaces SHA, hash) | wersja | |
+| vote (on a shared card's options) | głos, głosowanie | "głosy", "głosów"; to vote is "zagłosować". |
 | waiting on others (sub-line under Working) | czeka na innych | |
 | Waiting on you (board lane) | Czeka na ciebie | |
 | web search (Settings > Intelligence list) | wyszukiwanie w sieci | Exa Free keeps its own name. |

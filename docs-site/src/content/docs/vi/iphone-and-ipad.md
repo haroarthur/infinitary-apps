@@ -22,16 +22,18 @@ source:
     "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "844d7e3186ea912d"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
     "1d0d31fff0d1c4de"
   "#tailscale-in-this-app":
@@ -154,6 +156,13 @@ Máy tính và các thiết bị khác của bạn giữ chủ đề riêng củ
 Các chủ đề bạn tạo cùng thuyền phó trên máy tính hiển thị dưới **Của bạn**, và thay đổi ở đó khi bạn thay đổi chúng trên máy tính.
 Khi có nhiều máy tính, **Của bạn** liệt kê chủ đề từ từng máy, và chủ đề bạn đã chọn vẫn được giữ khi bạn chuyển máy tính.
 
+## Nhóm hoạt ảnh thủy thủ đoàn {#group-the-crew-animation}
+
+Cài đặt → Giao diện → **Nhóm hình động thủy thủ đoàn** trên iPhone hoặc iPad của bạn là của riêng thiết bị đó.
+Chọn **Theo máy tính**, **Theo dự án** hoặc **Không nhóm**, xếp mọi thành viên ngồi quanh thuyền phó.
+Máy tính và các thiết bị khác của bạn giữ lựa chọn riêng, và thành viên trên một máy tính ngoài tầm với vẫn ở cùng máy tính đó.
+Ban đầu nó theo lựa chọn của máy tính của bạn.
+
 ## Đọc thẻ trên iPhone gập đang mở {#read-a-card-on-an-open-foldable-iphone}
 
 Khi **Chia đôi tại nếp gấp** được bật trong Cài đặt → Giao diện, Infinitary thu gọn bảng bên trong khi bạn đọc thẻ, để thẻ có thêm chỗ.
@@ -174,7 +183,14 @@ Thanh bên cũng quay lại khi cửa sổ đủ rộng.
 Hãy nhập, hoặc dùng tính năng đọc chính tả của bàn phím, và đính kèm ảnh từ thư viện của bạn.
 Một tin nhắn nhận ảnh với tổng dung lượng tối đa 25 MB; từ máy tính chạy phiên bản Infinitary cũ hơn, tin nhắn nhận bốn ảnh.
 Trong hồ sơ của một tác vụ, ô ở cuối thẻ mục **Thủy thủ** cũng nhận ảnh, và gửi chúng đi ngay cả khi chưa nhập gì.
+Chạm vào một ảnh đang chờ gửi để xem ảnh toàn màn hình và lướt qua các ảnh khác tại đó.
+**Gỡ khỏi tin nhắn**, hoặc dấu X ở góc ảnh, sẽ bỏ ảnh ra.
+Với bàn phím, nhấn Tab trong ô để đến các ảnh, Return để mở một ảnh và Esc để đóng ảnh.
 Các tin nhắn gần nhất của bạn và câu trả lời của thuyền phó hiển thị phía trên ô.
+
+Nhấn biểu tượng điện thoại bên cạnh ô tin nhắn trống để gọi thuyền phó của bạn và nói chuyện thành tiếng, bằng mô hình giọng nói trực tiếp đã chọn trên máy tính của bạn ([Gọi thuyền phó của bạn](/vi/the-first-mate/#call-your-first-mate)).
+Âm thanh đi qua máy tính của bạn, và **Tắt tiếng** cùng **Kết thúc cuộc gọi** luôn trong tầm tay ở mọi thẻ mục.
+Rời khỏi ứng dụng, hoặc hiển thị một máy tính khác, sẽ kết thúc cuộc gọi.
 
 ## Infinitary trên Màn hình chính {#infinitary-on-your-home-screen}
 
@@ -212,6 +228,7 @@ Cài đặt của điện thoại có hai phía, chọn ở trên cùng.
 **Thuyền phó** chứa cài đặt của máy tính bạn: hàng của máy, rồi **Dự án**, **Trí tuệ**, **Quy trình**, **Sử dụng**, **Tự động hóa** và **Tích hợp**, bằng chính ngôn từ của máy tính.
 Trang của máy tính bạn còn cho biết điện thoại này làm được gì ở đó, hiển thị Infinitary trên máy tính đó và chứa **Tailscale trong ứng dụng này**.
 **Điện thoại này** (**iPad này** trên iPad) chứa cài đặt của chính thiết bị: **Thông báo**, **Giao diện**, **Quyền duyệt Bí mật** và **Giới thiệu**, kèm phiên bản của ứng dụng và chính sách quyền riêng tư của chúng tôi.
+Khi điện thoại đã tham gia một máy tính, chính lời của điện thoại gọi máy tính đó bằng tên, như "Không kết nối được Studio Mac mini", thay vì nói "máy tính của bạn".
 Khi máy tính của bạn có bản cập nhật sẵn sàng, điện thoại có thể bắt đầu cập nhật, sau khi hỏi bạn trước.
 Xem [Cập nhật và gỡ bỏ Infinitary](/vi/update-and-remove/#your-other-computers-and-your-phone).
 

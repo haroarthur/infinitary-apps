@@ -19,7 +19,7 @@ source:
   "#the-reply-field-and-the-thread":
     "8861058583725f9d"
   "#pointing-at-part-of-a-card":
-    "59a116f170d01d5d"
+    "17ae29046cff3be6"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -29,15 +29,15 @@ source:
   "#when-a-card-no-longer-fits":
     "7933ab3dbe226270"
   "#finding-words-in-a-card":
-    "b8d71a7e044ef381"
+    "e60b2c150ee7b36d"
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "2d88f0eeb6edcf79"
+    "59de266b96e346e0"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "c858039fcef57c31"
+    "ad10259ea803e191"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Cartões e decisões
@@ -166,7 +166,7 @@ Suas palavras ficam como a resposta do cartão, então a mesma pergunta não é 
 
 Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.
 
-1. Pressione **Apontar para**, o ponteiro no canto superior direito do cartão, antes da lupa, ou ⇧⌘A (Ctrl+Shift+A no Linux e no Windows).
+1. Pressione **Apontar para**, o ponteiro no canto superior direito do cartão, antes do menu **⋯** do cartão, ou ⇧⌘A (Ctrl+Shift+A no Linux e no Windows).
 2. Clique em uma parte do cartão, ou vá até ela com as setas do teclado e pressione Enter.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
 
@@ -236,7 +236,7 @@ Cada motivo pelo qual você quer encerrar ou tirar um cartão da frente tem um c
 
 ## Buscar palavras em um cartão {#finding-words-in-a-card}
 
-Pressione ⌘F (Ctrl+F no Linux e no Windows), ou a lupa no alto do cartão, para buscar palavras no cartão que está na tela.
+Pressione ⌘F (Ctrl+F no Linux e no Windows), ou escolha **Buscar neste cartão** no menu **⋯** no alto do cartão, para buscar palavras no cartão que está na tela.
 Digite no campo que se abre, e os resultados se acendem enquanto você digita.
 Maiúsculas e acentos não fazem diferença.
 Um contador como “2 de 7” diz em qual resultado você está.
@@ -277,6 +277,7 @@ No canto superior direito do cartão, um pequeno desenho avalia a mudança em se
 Cada um é baixo, médio ou alto, e a forma cresce na direção dos mais altos.
 Pare o ponteiro sobre um ponto para ler o motivo do tripulante.
 Não há uma nota geral.
+Suas diretrizes permanentes podem citar essas avaliações para definir o [Cuidado](/pt-br/tasks-and-crewmates/#rigor) de uma tarefa ou [quem mescla](/pt-br/projects/).
 
 **Arquivos para salvar.**
 Uma mudança pode trazer arquivos para você guardar, como um documento que ela edita ou uma imagem feita a partir dela.
@@ -287,9 +288,14 @@ Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo
 
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.
+**Revisar com cuidado** também aparece em um projeto que mescla sozinho quando o tripulante, seguindo uma das suas diretrizes, deixa essa mesclagem com você.
 Quando o servidor do projeto ainda precisa da revisão de uma pessoa, o botão diz **Mesclar quando for aprovada**: seu clique fica guardado, a tarefa espera pelos revisores indicados, e a mudança é mesclada assim que eles aprovam. Se o GitHub deixa sua conta conectada mesclar sem a revisão, o botão continua **Mesclar a solicitação de pull**, a linha **Aprovação** diz que sua conta pode mesclar sem ela, e seu clique mescla na hora.
 Quando as mesclagens de um projeto precisam de revisão, a solicitação de pull abre como um rascunho, e o botão diz **Enviar para revisão**: seu clique a marca como pronta para quem o cartão nomeia, ou o cartão diz quem pode aprovar quando o serviço não chama ninguém, e a mudança é mesclada quando aprovada.
 Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão faz enquanto as verificações rodam ou depois que elas falham.
+
+Se a solicitação de pull da tarefa já existe como rascunho, **Enviar apenas para revisão** a marca como pronta sem aprovar a mesclagem, mesmo quando as verificações ignoram rascunhos.
+Mesmo após outro push, essa solicitação de pull espera que você clique para mesclar a versão atual.
+Indicar alguém em uma resposta solicita a revisão dessa pessoa, mas não marca o rascunho como pronto.
 
 ## Pedir uma crítica de um plano {#critique-a-plan}
 
@@ -312,6 +318,8 @@ Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começ
 Uma legenda abaixo do gráfico nomeia cada marca que ele desenha, e uma parte que entrega uma mudança tem sua caixa de revisão cuidadosa na linha dela; uma parte que só encontra uma resposta diz que não altera nada e não tem caixa.
 Quando cada parte e etapa começa assim que você aprova o plano, o cartão as lista sem o gráfico, cada uma com seu início, sua condição e sua caixa de revisão cuidadosa.
 O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
+Toda etapa que espera o trabalho da tripulação diz quando pode ser feita: assim que esse trabalho é mesclado, assim que uma das tags do seu projeto o contém, ou assim que chega um evento externo, como um deploy.
+O cartão de mesclagem mostra essa espera abaixo da etapa, e se você disser ao seu imediato qual prefere, como a primeira versão estável, ele segue a sua palavra.
 Uma etapa também pode esperar uma versão publicada: o cartão dela volta assim que uma das tags do seu projeto contém esse trabalho, e diz o nome da tag.
 Um plano pode dizer isso no próprio cartão, para uma etapa ou para uma parte que só deve começar quando uma versão publicada contiver o trabalho de que precisa, e o gráfico mostra essa espera na linha dela.
 
@@ -322,6 +330,7 @@ Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta
 Faça o que ele diz e depois pressione o botão dele para confirmar.
 Se não deu certo, cole o que você viu no campo dele e escolha **Falhou**, e o seu imediato providencia uma correção.
 Uma etapa feita num site também pode oferecer **Fazer no navegador da tripulação**: o seu imediato inicia uma tarefa que faz a etapa no navegador da tripulação, e lá você só entra na conta, digita um código, paga ou escolhe.
+Numa etapa assim, ele é o botão principal, e o botão da própria etapa fica ao lado para quando você já fez a etapa por conta própria.
 **Agora não** deixa o cartão em Aguardando você, em Tarefas, onde a linha dele diz o que traz o cartão de volta, ou que nada está configurado para isso; **Mostrar o cartão** na tarefa o mostra de novo.
 Quando você adia um passo até que algo aconteça, como uma versão, seu imediato registra essa espera, e o mesmo cartão volta nesse momento.
 **Recusar** diz que você não vai fazer: o cartão fecha, a etapa é descartada e o seu imediato recebe a sua recusa com o que você escreveu.
@@ -331,6 +340,7 @@ Na janela do Infinitary em um computador que a etapa indica, **Executar no Termi
 Seu terminal mostra o comando de novo e só o executa quando você pressiona Return; fechar a janela não executa nada.
 Como terminou volta para a conversa do cartão com o final da saída, e uma etapa concluída pelo sucesso do comando se conclui sozinha.
 Em uma janela em outro computador, ou no seu celular, o cartão diz onde tocar em **Executar no Terminal**.
+Se você executou o comando por conta própria, escolha **Executei por conta própria** no cartão, em qualquer janela ou no seu celular, e a etapa é concluída pela sua palavra.
 Quando um tripulante precisa de uma etapa assim antes de qualquer aprovação, como um relatório do disco que só um administrador pode executar, o cartão próprio da etapa aparece na hora, e o cartão do tripulante diz que ele já está à vista.
 
 ## Cartões anteriores {#past-cards}

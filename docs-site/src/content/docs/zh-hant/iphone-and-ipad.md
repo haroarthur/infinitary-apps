@@ -22,16 +22,18 @@ source:
     "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "844d7e3186ea912d"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
     "1d0d31fff0d1c4de"
   "#tailscale-in-this-app":
@@ -154,6 +156,13 @@ iPhone 或 iPad 上的設定 → 外觀 → **主題** 只屬於這台裝置。
 你在電腦上和大副一起做的主題會顯示在 **你的** 下，在電腦上改動後這裡也會跟著變。
 如果你有多台電腦，**你的** 會列出每台電腦上的主題，切換電腦後你選的主題仍然選著。
 
+## 分組船員動畫 {#group-the-crew-animation}
+
+iPhone 或 iPad 上的設定 → 外觀 → **分組船員動畫** 只屬於這台裝置。
+可選 **按電腦**、**按專案** 或 **不分組**，後者讓所有船員都在大副周圍。
+你的電腦和其他裝置各自保留自己的選擇，無法連線的電腦上的船員留在那台電腦旁邊。
+它一開始沿用你電腦的選擇。
+
 ## 在打開的摺疊 iPhone 上讀卡片 {#read-a-card-on-an-open-foldable-iphone}
 
 在設定 → 外觀底下開啟 **在摺痕處分開** 後，你讀卡片時 Infinitary 會把側邊面板收起來，讓卡片有更多空間。
@@ -174,7 +183,14 @@ iPhone 或 iPad 上的設定 → 外觀 → **主題** 只屬於這台裝置。
 可以打字，或用鍵盤本身的聽寫功能，也可以從相片圖庫附加照片。
 一則訊息可以附加合計最多 25 MB 的照片；電腦上的 Infinitary 版本較舊時，最多附加四張。
 在任務的紀錄裡，它 **船員** 分頁底部的方塊也能附加照片，不輸入文字也能傳送。
+點一下等待傳送的照片，即可全螢幕檢視，並在其中翻看其他照片。
+**從訊息中移除** 或照片角落的叉號可以移除照片。
+使用鍵盤時，在方塊中按 Tab 移到照片，按 Return 開啟，按 Esc 關閉。
 你最近的訊息和大副的回覆會顯示在訊息框上方。
+
+按一下空白訊息框旁的電話按鈕，就能呼叫你的大副並出聲說話，使用的是你在電腦上選擇的即時語音模型（[呼叫你的大副](/zh-hant/the-first-mate/#call-your-first-mate)）。
+聲音會經由你的電腦傳送，**靜音** 和 **結束通話** 在每個分頁上都隨手可按。
+離開 App，或顯示另一台電腦，都會結束通話。
 
 ## 主畫面上的 Infinitary {#infinitary-on-your-home-screen}
 
@@ -212,6 +228,7 @@ Infinitary 會在「捷徑」App 中加入三個動作，你也可以透過 Siri
 **大副** 放著你電腦的設定：它的那一列，接著是 **專案**、**智慧等級**、**作業手冊**、**用量**、**自動化** 和 **整合**，用的是你電腦上的同樣字詞。
 你電腦的頁面還會說明這支手機在那裡能做什麼，顯示那台電腦上的 Infinitary，並放著 **App 內建 Tailscale**。
 **這支手機**（在 iPad 上是 **這台 iPad**）放著裝置自己的設定：**通知**、**外觀**、**機密核准** 和 **關於**，其中有 App 的版本和我們的隱私權政策。
+手機加入一台電腦後，手機本身的文字會用名稱稱呼那台電腦，例如「無法連線到 Studio Mac mini」，而不是說「你的電腦」。
 當你的電腦有更新可以安裝時，手機可以開始安裝，它會先問過你。
 請看 [更新與移除 Infinitary](/zh-hant/update-and-remove/#your-other-computers-and-your-phone)。
 

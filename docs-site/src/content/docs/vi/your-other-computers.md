@@ -17,7 +17,9 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "2c794a85692c30a0"
+    "c918b32c4789e214"
+  "#keep-a-computer-awake-while-it-works":
+    "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -182,6 +184,15 @@ Sau đó giao cho nó một dự án.
 Trong Cài đặt → **Dự án**, mở một dự án và đặt **Chạy trên**: **Tự động**, **Máy tính này**, tức là máy tính nơi thuyền phó của bạn sống, hoặc một trong **Máy tính của bạn**.
 Khi máy tính đó ở ngoài tầm với, các tác vụ của dự án sẽ chờ, và không bao giờ chạy trên máy tính nơi thuyền phó của bạn sống thay thế.
 
+Với **Tự động**, các chỉ dẫn cố định của bạn có thể nói máy tính nào nhận công việc, và khi nào, chẳng hạn “chỉ dùng MacBook từ 2 đến 8 giờ sáng” hoặc “đừng dùng khi tôi đang dùng nó”.
+Tự động đối chiếu chúng với giờ địa phương của bạn và việc có ai đang dùng từng máy tính hay không, và một tác vụ sẽ chờ đến khung giờ của một máy tính khi một chỉ dẫn tạm thời không cho công việc mới chạy trên máy đó.
+Máy tính Linux không biết được có ai đang dùng nó hay không.
+Một tác vụ bạn bắt đầu bằng **Bắt đầu ngay** vẫn bắt đầu.
+Cài đặt → **Thiết bị** trích dẫn chỉ dẫn trên hàng của từng máy tính, và **Hoạt động** của tác vụ cho biết nó đã theo chỉ dẫn nào.
+Công việc đang chạy cũng theo các chỉ dẫn đó: khi khung giờ của một máy tính kết thúc, một tác vụ mà Tự động đã bắt đầu trên máy đó sẽ chuyển sang một máy tính mà chỉ dẫn của bạn cho phép khi lượt của nó kết thúc, hoặc tạm dừng tại chỗ cho đến khi có máy được nhận nó, và **Hoạt động** của tác vụ cho biết lý do, trích dẫn chỉ dẫn.
+Một chỉ dẫn có thể nói thay vào đó rằng công việc như vậy chạy xong tại chỗ, chuyển đi hoặc tạm dừng, còn một tác vụ bạn đã đặt lên một máy tính, giữ lại trên máy đó, hoặc đã hủy việc chuyển đi, sẽ ở yên.
+Khi một chỉ dẫn yêu cầu điều gì đó về các máy tính của bạn mà không gì có thể làm theo, chẳng hạn một máy nhận bao nhiêu tác vụ, thuyền phó của bạn sẽ cho bạn biết.
+
 Một máy tính cũng có thể chạy công việc dưới tên một người dùng khác trên máy tính nơi thuyền phó của bạn sống.
 Nhấn **+ Chạy dưới tên người dùng khác** để tạo lệnh của nó.
 
@@ -201,6 +212,16 @@ Thuyền phó biết những máy tính nào của bạn nó liên lạc đượ
 Một máy tính mà Infinitary phải tự cho khóa của mình vào bằng mật khẩu thì không nằm trong số đó.
 Trên một trong các máy đó, thuyền phó dùng trước các thao tác trong Cài đặt như cập nhật hoặc khởi động lại.
 Với một bước không có thao tác nào đảm nhận, chẳng hạn đọc một nhật ký ở đó, thuyền phó bắt đầu một tác vụ trên máy tính nơi nó sống, tác vụ này làm đúng bước đó qua SSH của bạn và không động đến mọi thứ khác ở đó.
+
+## Giữ máy tính thức khi đang làm việc {#keep-a-computer-awake-while-it-works}
+
+Khi đội của bạn làm việc trên một máy tính, Infinitary giữ máy tính đó không ngủ khi rảnh, miễn là nó đang cắm sạc.
+Điều này gồm cả một lệnh mà đội của bạn để chạy nền, cho đến khi lệnh đó kết thúc.
+Khi chạy pin, nó ngủ như thường lệ.
+Màn hình vẫn có thể tắt, và gập nắp máy xách tay vẫn khiến nó ngủ.
+Hàng của mỗi máy tính trong Cài đặt → **Thiết bị** cho biết nó làm gì, như **Luôn thức khi đang làm việc** hoặc **Ngủ như thường lệ: đang chạy pin**, và trích chỉ dẫn cố định đã quyết định, nếu có.
+Để thay đổi, hãy nói với thuyền phó của bạn, ví dụ "Cho MacBook của tôi ngủ sau 10 giờ tối" hoặc "Giữ Mac mini thức kể cả khi chạy pin", và giữ điều đó làm chỉ dẫn cố định.
+Một máy tính Linux có màn hình nền không cho cách nào để ngăn ngủ và cũng không có `systemd-inhibit` thì không thể được giữ thức, và hàng của nó nói vậy.
 
 ## Dung lượng đĩa trên một máy tính chạy công việc {#disk-space-on-a-computer-that-runs-work}
 

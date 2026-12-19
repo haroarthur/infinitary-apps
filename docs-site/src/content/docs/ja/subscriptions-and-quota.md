@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "038426480d37ea99"
   "#your-google-ai-plan-through-antigravity":
-    "477c93a7179ac950"
+    "a07c13bd659ada50"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
@@ -19,7 +19,7 @@ source:
   "#choose-which-account-does-what":
     "1a1ef5874691e74d"
   "#new-models":
-    "b1f2cf4c64080fe7"
+    "90a694ffbd954c35"
   "#crew-speed":
     "5ecb43eed8fed359"
   "#when-an-allowance-runs-out":
@@ -120,7 +120,7 @@ Infinitary は Antigravity CLI を Google が配布するとおりに動かし�
 そのチップは **乗組員のみ** のサブスクリプションと並び、一等航海士は別のサブスクリプションで動きます。
 一等航海士が Antigravity のモデルを使っていた場合、Infinitary は次に起動したときにほかのサブスクリプションの中から自動で選んだモデルに移し、カードで新しいモデルを伝えます。ほかのサブスクリプションが接続されていなければ、最初の画面で接続を求めます。
 
-コンピューターに Google の Antigravity CLI（`agy`）がインストールされていると、**アカウントを追加** に **Antigravity** も表示され、乗組員が Google AI プランの Gemini モデルで作業できます。
+コンピューターに Google の Antigravity CLI（`agy`）がインストールされていると、**アカウントを追加** に **Antigravity** も表示され、乗組員が Google AI プランのモデル（Claude モデルを含む）で作業できます。
 Infinitary が実行するのは Antigravity CLI で、Google は Antigravity アプリや IDE とは別にインストールします。
 これがないと **Antigravity** のチップは **先に Antigravity CLI をインストールしてください** と表示されて灰色になり、横のリンク **Antigravity CLI をインストール** で [Google のインストールページ](https://antigravity.google/docs/getting-started/?tab=cli) が開きます。
 Antigravity アプリや IDE はあるのに Antigravity CLI がない Mac では、チップにポインターを置くとそのことが表示されます。
@@ -135,9 +135,13 @@ Antigravity CLI がまだサインインしていない場合は、**Google で�
 別の Google アカウントを使うには、そのコンピュータで Antigravity CLI をそのアカウントでサインインしてください。Infinitary はそれに従います。
 先にそのコンピュータの Antigravity の作業をすべて止めてください。動作中の Antigravity CLI が前のアカウントを書き戻すことがあります。
 1 台のコンピュータで複数の Antigravity アカウントをつないでいた場合、Infinitary はアクティブなアカウントを残してほかを削除し、保存していた Antigravity のサインインを削除して、カードでそのことを知らせます。
-Infinitary はサインインした直後、起動時、数時間ごと、設定の **インテリジェンス** を開いたときに、メッセージを送らずにプランで使える Gemini モデルを Antigravity に尋ねるため、Google がプランに追加したモデルは自動で表示されます。
-Antigravity の Orchestrator モデルは Antigravity 内でのみ動作するため、対象外です。
+Infinitary はサインインした直後、起動時、数時間ごと、設定の **インテリジェンス** を開いたときに、メッセージを送らずにプランで使えるモデルを Antigravity に尋ねるため、Google がプランに追加したモデルは自動で表示されます。
+Antigravity の Orchestrator モデルは、プランナー、エグゼキューター、推論のレベルを Antigravity 自身の設定が選び、Infinitary はそれを選ぶことも表示することもできないため、対象外です。
+プランで使える Claude のモデルは **モデル** の **未使用** から始まるため、自分でいずれかをレベルに配置するまで、乗組員がプランの Claude の利用枠を使うことはありません。
+**モデル** ボードでは、Antigravity の各モデルの推論メニューに、Antigravity がそのモデルに提供するレベルが **最高** と **最大** も含めて並びます。レベルを提供しないモデルは **モデルの既定値** と表示されます。
 利用枠は、クルーが使っている間は 5 分ごとに、また **インテリジェンス** を開いたときや **更新** を押したときに読み取られます。
+Google はモデルのグループごとに週ごとの利用枠を設けているため、行には Gemini モデル用と、Claude と GPT モデル用の 2 つのメーターが表示されます。
+一方のグループの利用枠を使い切ると、そのグループのモデルで作業している乗組員だけがリセットまで一時停止し、もう一方のグループは作業を続けます。
 
 ## プランの利用枠を確認する {#read-your-plans-allowance}
 
@@ -226,6 +230,8 @@ Infinitary は各アカウントのモデルを、起動時、約 4 時間ごと
 Amazon Bedrock とカスタム API の接続は、この方法では確認しません。
 1 つのアカウントをすぐに確認するには、その **⋯** メニューを開いて **新しいモデルを確認** を選びます。
 利用枠は使わず、行には **たった今確認しました** か、確認できなかった理由が表示されます。
+Codex または Grok のアカウントでは、Infinitary が実行できるモデルの一覧の日付も行に表示されます。
+Codex のアカウントでは、Infinitary が問い合わせた Codex のバージョン、アカウントが提供していても Infinitary がまだ実行できないモデル、ChatGPT アカウントでは実行できないモデル（GPT-5.5 など）も表示されます。
 
 ## 乗組員の速度 {#crew-speed}
 

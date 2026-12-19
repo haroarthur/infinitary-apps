@@ -6,8 +6,10 @@ import { resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
 import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
-import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
+import { operationRefs } from "../forge/gitEndpoint/appOperation";
+import { bundledGit, gitOperationKey, gitRouteParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
+import { fetchFailureKind } from "./fetchFailure";
 import { GitCleanups } from "./gitCleanup";
 import { removeLeftOverLocks } from "./gitLeftOverLocks";
 import { runGitProcess } from "./gitProcess";
@@ -84,7 +86,10 @@ export async function git(
   if (commandOf(args) !== "fetch") return runGit(repoDir, args, options);
   const fetch = () => runGit(repoDir, args, { ...options, noCleanup: true });
   const said = await fetch().catch(async (caught: unknown) => {
-    if (!refNotWritten(caught)) throw caught;
+    // An empty lock a stopped git left beside a ref fails every fetch that
+    // writes or prunes it (`gitLeftOverLocks.ts`), and no lock makes git
+    // fetch nothing at all, so only a ref left unwritten is worth a look.
+    if (fetchFailureKind(caught) !== "ref-update") throw caught;
     const removed = await gitFolderOf(repoDir)
       .then((gitFolder) => removeLeftOverLocks(gitFolder))
       .catch((): string[] => []);
@@ -96,17 +101,6 @@ export async function git(
   });
   if (!args.includes("--no-auto-maintenance")) void cleanAfterFetch(repoDir);
   return said;
-}
-
-/**
- * Whether a fetch failed to write or prune a ref, which an empty lock a
- * stopped git left beside it does at every fetch (`gitLeftOverLocks.ts`).
- * Git exits 1 then, and 128 when it could not fetch at all, as when it
- * reaches no host or the host lacks the branch, which no lock causes; only
- * the first is worth a look through the git folder.
- */
-function refNotWritten(caught: unknown): boolean {
-  return (caught as { code?: unknown } | undefined)?.code === 1;
 }
 
 /** The git command `args` runs, past the `-c` settings before it. */
@@ -174,8 +168,13 @@ async function gitFolderOf(
   );
 }
 
-/** Canonical-common-directory queue for worktree operations and task remote writes. */
-async function withWorktreeFiles<T>(
+/**
+ * Canonical-common-directory queue for worktree operations, task remote
+ * writes and task branch marks: git locks `.git/config` for each write and
+ * fails a second writer at once instead of waiting. Never call it from inside
+ * a queued `run`, which would wait on itself.
+ */
+export async function withWorktreeFiles<T>(
   repoDir: string,
   run: () => Promise<T>,
   options: NonNullable<Parameters<typeof git>[2]> = {},
@@ -432,6 +431,8 @@ async function runGit(
   const app = bundledGit();
   // Checkouts and removals can touch tens of thousands of files: below the UI.
   const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, ...args]);
+  // A push carries a key for itself alone; any other command fetches with the key every child carries.
+  const key = gitOperationKey(operationRefs(args), args.join(" ").slice(0, 120));
   const stdout = await runGitProcess(command.file, command.args, {
     maxBuffer: 16 * 1024 * 1024,
     ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
@@ -448,15 +449,16 @@ async function runGit(
       // meanwhile fails. What has to write the index still locks it.
       GIT_OPTIONAL_LOCKS: "0",
       // Worktree/commit plumbing must not stall on user hooks or signing,
-      // and GitHub answers only to the app's own sign-in (`hostEnv.ts`).
+      // and a host the app signs in to answers only through its git endpoint (`hostEnv.ts`).
       GIT_CONFIG_PARAMETERS: [
         "'commit.gpgsign=false'",
         "'core.hooksPath=/dev/null'",
         ...(options.noCleanup || cleanups.held ? ["'maintenance.auto=false'"] : []),
-        ...gitHelperResetParameters(),
+        ...gitRouteParameters(),
       ].join(" "),
+      ...key?.env,
     },
-  });
+  }).finally(() => key?.done());
   return options.trim === false ? stdout : stdout.trim();
 }
 

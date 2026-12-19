@@ -79,6 +79,7 @@ See [Your other computers](/your-other-computers/).
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Version** names the version you run, and opens each release note you were shown again.
   Under it, Infinitary says whether you are up to date, with a button such as **Check for updates**.
+  On a computer that controls your first mate, the update area opens with the computer where your first mate lives instead, then each computer that follows its version.
   See [Update and remove Infinitary](/update-and-remove/).
 
 On a computer your organization manages, General also shows **Set by your organization**: what its policy turns off, and where each setting comes from.
@@ -94,11 +95,11 @@ On the computer where your first mate lives, they are under **Signed-in sites** 
   You can still resize each card.
 - **Keep cards maximized** keeps every card maximized after you maximize one, until you restore one.
 - **Show views side by side on wide windows** is on by default and shows the card list, the card and the conversation as columns on a wide window.
-- **Crew labels** chooses what each crewmate's label in the crew animation shows: **Model**, the default, **Task key**, **Short title**, a few words naming its task, or **Off**.
+- **Crew labels** chooses what each crewmate's label in the crew animation shows: **Model**, **Task key**, **Short title**, the default, which names its task in a few words, or **Off**.
   Labels show while one orbit holds 12 crew or fewer, and pointing at a crewmate still opens its summary.
-- **Group crew animation by project** seats each project's crew together in the crew animation, whichever computer runs them.
-  It is off by default, and shows while you have two projects or more.
-  Command search and your first mate can switch it too.
+- **Group crew animation** seats the crew in the crew animation **By computer**, the default, **By project**, each project's crew together whichever computer runs them, or with **No grouping**, every crewmate around your first mate.
+  It is set on this computer only, so your other computers and phones keep their own choice.
+  It shows once you have two projects or more or a second computer that runs work, and command search and your first mate can change it too.
 - **Window wash**, on a Mac, sets how much of the theme color covers the blurred background.
   40% is the default, which keeps words readable over a bright desktop.
 - **Theme** is **Dark**, **Light**, or one of thirteen themes under their makers' names, such as **Dracula**, **Catppuccin Mocha** or **Rosé Pine Dawn**.

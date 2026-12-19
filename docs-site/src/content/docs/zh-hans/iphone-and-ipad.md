@@ -22,16 +22,18 @@ source:
     "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "844d7e3186ea912d"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
     "1d0d31fff0d1c4de"
   "#tailscale-in-this-app":
@@ -154,6 +156,13 @@ iPhone 或 iPad 上的设置 → 外观 → “**主题**”只属于这台设�
 你在电脑上和大副一起做的主题会显示在“**你的**”下，在电脑上改动后这里也会跟着变。
 如果你有多台电脑，“**你的**”会列出每台电脑上的主题，切换电脑后你选的主题依然选中。
 
+## 分组船员动画 {#group-the-crew-animation}
+
+iPhone 或 iPad 上的设置 → 外观 → “**分组船员动画**”只属于这台设备。
+可选“**按电脑**”、“**按项目**”或“**不分组**”，后者让所有船员都在大副周围。
+你的电脑和其他设备各自保留自己的选择，无法连接的电脑上的船员留在那台电脑旁边。
+它一开始沿用你电脑的选择。
+
 ## 在展开的可折叠 iPhone 上阅读卡片 {#read-a-card-on-an-open-foldable-iphone}
 
 在设置 → 外观 下打开 **在折痕处分开** 后，你阅读卡片时 Infinitary 会折叠侧边面板，给卡片留出更多空间。
@@ -174,7 +183,14 @@ iPhone 或 iPad 上的设置 → 外观 → “**主题**”只属于这台设�
 你可以输入文字，或使用键盘自带的听写，并从你的照片库添加照片。
 一条消息可以附带总计不超过 25 MB 的照片；电脑上的 Infinitary 版本较旧时，最多附带四张。
 在任务的记录里，它的 **船员** 标签页底部的输入框也能添加照片，不输入文字也能发送。
+轻点等待发送的照片，即可全屏查看，并在其中翻看其他照片。
+**从消息中移除** 或照片角上的叉号可以移除照片。
+使用键盘时，在输入框中按 Tab 移到照片，按 Return 打开，按 Esc 关闭。
 你最近的消息和大副的回复显示在消息框上方。
+
+点击空消息框旁的电话按钮，即可呼叫你的大副并出声交谈，使用的是你在电脑上选择的实时语音模型（[呼叫你的大副](/zh-hans/the-first-mate/#call-your-first-mate)）。
+声音经由你的电脑传输，**静音** 和 **结束通话** 在每个标签页上都触手可及。
+离开应用，或显示另一台电脑，都会结束通话。
 
 ## 主屏幕上的 Infinitary {#infinitary-on-your-home-screen}
 
@@ -212,6 +228,7 @@ Infinitary 会在“快捷指令” App 中添加三个操作，你也可以通�
 **大副** 放着你电脑的设置：它的那一行，然后是 **项目**、**智能**、**操作手册**、**用量**、**自动化** 和 **集成**，用的是你电脑上的原话。
 你电脑的页面还会说明这台手机在那里能做什么，显示那台电脑上的 Infinitary，并放着 **应用内 Tailscale**。
 **这台手机**（在 iPad 上是 **这台 iPad**）放着设备自己的设置：**通知**、**外观**、**机密批准** 和 **关于**，其中有应用的版本和我们的隐私政策。
+手机加入一台电脑后，手机自己的文字会用名字称呼那台电脑，例如“无法连接 Studio Mac mini”，而不是说“你的电脑”。
 当你的电脑有更新可用时，手机可以启动更新，但会先询问你。
 请参阅[更新和移除 Infinitary](/zh-hans/update-and-remove/#your-other-computers-and-your-phone)。
 

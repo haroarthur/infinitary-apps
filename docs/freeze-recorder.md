@@ -32,9 +32,12 @@ A debugger pause, which the watchdog once used, read every frame's scopes on the
 
 ## At startup
 
-The app's main entry (`src/main/index.ts`) arms the watchdog before it loads the app's own code (`armWatchdog`) and waits until the watchdog has started and connected to the main thread.
-Reading a call path reads no script, so the code the app loads after that costs the watchdog nothing.
-The recorder takes that watchdog when the core starts it (`takeWatchdog`), so a stall from its first heartbeat is named.
+Only a program that starts a core arms the watchdog (`armFreezeRecorder`, `src/main/freezeArming.ts`), and waits until it has started and connected to the main thread (`armWatchdog`).
+A run arms it at its entry (`src/main/index.ts`), before it loads the app's own code; a window arms it as it starts its own core (`src/main/app.ts`), before the core's code loads.
+A window beside a run, or viewing another computer's first mate, starts no core and runs no recorder, so it arms none.
+Reading a call path reads no script, so the code the app loads after arming costs the watchdog nothing.
+An armed watchdog sets no timer and watches nothing until a recorder hands it its record, so one that no recorder takes never wakes its program (INF-15562: an untaken one looking every 20 ms woke an alpha's window about 90 times a second at rest).
+The recorder takes the armed watchdog when the core starts it (`takeWatchdog`), so a stall from its first heartbeat is named.
 A core started with nothing armed, such as one in plain Node, starts a watchdog without waiting, which connects while the recorder already watches.
 
 Electron's creation of the app's first window is one long native call on a slow processor, which the app cannot divide.
@@ -215,6 +218,8 @@ A wake saved before the tally (one stall, or one run's stalls with its longest) 
 Explicit captain questions are independent of this automatic allowance.
 The captain's answer on INF-2061 asked for exactly this: "offer a fix task only if the canonical infinitary github repo is a project in the project list".
 The wake gives the facts and leaves the judgment to the first mate: whether investigation is worthwhile, and if so a decision card offering a fix task whose first work is diagnosis.
+It first asks the first mate to judge whether a standing direction already says what to do with the app's stalls: when one says to start diagnosis, the first mate starts that fix task with no card and cites the direction, and when an open task already investigates them, it hands that task the wake instead.
+The host reads no direction's words; the first mate judges whether one covers the stalls.
 A cause remains a hypothesis until measured in the affected context; a targeted repair requires causal before/after evidence with comparable workload and instrumentation.
 A later fast lookup in a different process or snapshot neither identifies nor excludes the original cause.
 The brief preserves incident/build identity, interval measurements and request/capture timing, explicitly naming missing evidence instead of inventing it.
