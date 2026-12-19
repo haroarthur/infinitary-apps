@@ -10,9 +10,11 @@ import type {
   ChangeVersion,
 } from "@shared/change";
 import type { ChangePresentationRecord } from "@shared/changePresentation";
+import { contributionOriginMatches } from "@shared/contributions";
 import { type ForgeKind, forgeOf, hasChangeRequests, sameRequestLink } from "@shared/forge";
 import { changeHostOf, changePageUrl } from "@shared/forgeKinds";
 import { isForkReview, type MergeReview } from "@shared/mergeReview";
+import { hostedPresentation } from "@shared/presentationDestination";
 import type { RepoKind } from "@shared/repos";
 import type { TaskPullRequest } from "@shared/tasks";
 import type { MergeAuthorization, TaskDelivery, TaskRecord } from "./taskRecords";
@@ -197,15 +199,52 @@ function reviewsOf(delivery: TaskDelivery): MergeReview[] {
   ];
 }
 
-/**
- * The pull requests the slot records that are not on the task's own branch,
- * by number: each is a change of its own (INF-2490). A review saved before
- * then also names whose it was; its branch says the same.
- */
-function referencedNumbers(delivery: TaskDelivery, branch: string): Set<number> {
+/** A numbered read does not turn the task's confirmed upstream publication into someone else's fork. */
+export function ownContributionRequest(
+  { delivery, branch, repoId }: TaskRecord,
+  request: Pick<
+    MergeReview,
+    "kind" | "host" | "owner" | "name" | "number" | "branch" | "headRepoId" | "repoId"
+  >,
+): boolean {
+  const route = delivery?.contribution;
+  if (
+    route?.destination !== "upstream" ||
+    !route.fork ||
+    request.branch !== branch ||
+    (request.repoId !== undefined && request.repoId !== repoId) ||
+    request.headRepoId !== route.fork.id ||
+    !contributionOriginMatches(
+      route.upstream,
+      `https://${request.host}/${request.owner}/${request.name}`,
+      request.kind,
+    )
+  )
+    return false;
+  const ledger = storyKeptFor(branchStories(delivery, branch, branch), request);
+  const published = ledger?.published;
+  const destination = ledger?.revisions.find(
+    (story) => story.revision === published?.revision,
+  )?.destination;
+  return Boolean(
+    published?.number === request.number &&
+      destination &&
+      hostedPresentation(destination) &&
+      destination.host === request.host &&
+      destination.projectId === route.upstream.id,
+  );
+}
+
+/** The pull requests a task reviews separately from its own change. */
+function referencedNumbers(record: TaskRecord): Set<number> {
   const numbers = new Set<number>();
-  for (const review of reviewsOf(delivery))
-    if (review.branch !== branch || isForkReview(review)) numbers.add(review.number);
+  if (!record.delivery) return numbers;
+  for (const review of reviewsOf(record.delivery))
+    if (
+      (review.branch !== record.branch || isForkReview(review)) &&
+      !ownContributionRequest(record, review)
+    )
+      numbers.add(review.number);
   return numbers;
 }
 
@@ -235,8 +274,10 @@ type SlotOverride = ChangeOverride & { prNumber?: number; prUrl?: string };
  * that does, the host cannot tell whose it was, so it is nobody's and the
  * record leaves it out.
  */
-function ownFacts(delivery: TaskDelivery, branch: string): TaskDelivery {
-  const referenced = referencedNumbers(delivery, branch);
+function ownFacts(record: TaskRecord): TaskDelivery | null {
+  const { delivery, branch } = record;
+  if (!delivery) return null;
+  const referenced = referencedNumbers(record);
   const own: TaskDelivery = { ...delivery };
   const numberReferenced = delivery.prNumber !== undefined && referenced.has(delivery.prNumber);
   // A completion offer names the change that was current when it went up,
@@ -677,7 +718,7 @@ function receiptOf(
  * with a project or without one.
  */
 export function currentReceipt(record: TaskRecord): ChangeReceipt | null {
-  const delivery = record.delivery ? ownFacts(record.delivery, record.branch) : null;
+  const delivery = ownFacts(record);
   return receiptOf(record, delivery, record.branch, {
     own: true,
     current:
@@ -696,7 +737,7 @@ export function projectChange(
   repo: ChangeRepo,
   recorded: readonly string[] = [],
 ): ProjectedChange {
-  const delivery = record.delivery ? ownFacts(record.delivery, record.branch) : null;
+  const delivery = ownFacts(record);
   return projected(record, repo, delivery, record.branch, recorded, {
     own: true,
     current:
@@ -742,7 +783,7 @@ function projected(
  * (INF-2490). Each is a change of its own.
  */
 export function otherChangeNumbers(record: TaskRecord): number[] {
-  return record.delivery ? [...referencedNumbers(record.delivery, record.branch)] : [];
+  return [...referencedNumbers(record)];
 }
 
 /**

@@ -166,6 +166,8 @@ GitLab opens the merge request in the source fork with the upstream target proje
 Bitbucket opens the pull request on the original repository with the fork as its source repository (`source.repository.full_name`), and reads a fork's commits in the fork.
 GitHub and Bitbucket compare a fork's owner and name without case (`contributionOriginMatches`, the kind's `foldsNames`).
 Branch-head and open-change reads retain that source identity rather than confusing an identically named upstream branch.
+A numbered check read keeps an already published contribution on its own delivery route when the request matches the saved upstream project, fork and task branch.
+Preparing the story repairs an older selection of that same request, so a later reviewed and validated push updates its existing upstream description rather than publishing a review comment.
 
 The contributor's published story is a note without merge actions, not a merge offer.
 Card bindings explicitly advertise support for contribution notes; the home still checks each task's saved route.
