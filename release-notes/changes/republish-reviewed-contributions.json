@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "republish-reviewed-contributions",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Updated contributions keep their Careful review record current",
+      "body": "After review and validation pass on a new version of your contribution, Infinitary updates the existing pull request with the Careful record for that version.",
+      "noPicture": "The pull request layout is unchanged, and the Careful record is hidden in the description.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

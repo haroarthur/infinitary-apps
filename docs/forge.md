@@ -183,6 +183,8 @@ GitHub can limit how many open pull requests an account without write access may
 `open_change` then names the count and the ways out (one closed or merged, one made a draft where drafts do not count, or a maintainer's exemption), or else a blocker, ahead of the write-access words a 403 otherwise gets; it tells the crewmate to push only when GitHub does not have the branch, or did not say, and says a branch already pushed is there (`orchestrator/openRefusalWords.ts`).
 A reading that does not answer leaves the facts unknown and the words as before; GitLab and Bitbucket read none.
 Evidence: `src/core/orchestrator/openRefusal.test.ts`.
+A numbered check read keeps an already published contribution on its own delivery route when the request matches the saved upstream project, fork and task branch.
+Preparing the story repairs an older selection of that same request, so a later reviewed and validated push updates its existing upstream description rather than publishing a review comment.
 
 The contributor's published story is a note without merge actions, not a merge offer.
 Card bindings explicitly advertise support for contribution notes; the home still checks each task's saved route.

@@ -7,6 +7,7 @@ import type {
 import { contributesUpstream } from "@shared/contributions";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
 import { overridePasses, softHoldWords } from "@shared/holds";
+import type { MergeReview } from "@shared/mergeReview";
 import {
   hostedPresentation,
   type LocalPresentationDestination,
@@ -36,7 +37,7 @@ import {
   whichIs,
 } from "../forge";
 import { noteStep } from "../session/requestLimit";
-import { currentChange, storyNeverSent } from "../storage/changeProjection";
+import { currentChange, ownContributionRequest, storyNeverSent } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { earlyPublication, unresolvedPublication } from "../tasks/liveValidation";
 import { reviewDiffBase } from "../workspace/changeReading";
@@ -216,7 +217,12 @@ export class ChangePublication {
         if (this.takesFullStory(taskId)) return said(CAREFUL_STORY_WORDS());
         staged = await this.fromItsStart(taskId, given);
       }
-      const fork = this.options.tasks.get(taskId)?.delivery?.checkTarget;
+      const record = this.options.tasks.get(taskId);
+      let fork = record?.delivery?.checkTarget;
+      if (record && fork && ownContributionRequest(record, fork)) {
+        await this.restoreContribution(record.id, fork);
+        fork = undefined;
+      }
       if (!fork || !isForkReview(fork)) {
         const contribution = await this.options.prepareContribution?.(taskId);
         if (contribution) return said(contribution);
@@ -394,6 +400,27 @@ export class ChangePublication {
     const change = { taskId: record.id, head: story.head, ...batchSquash(story) };
     const earlier = batches && replacedWords(batches, change);
     return earlier && BATCH_OPEN_WORDS.willRestartChecks(commitSubject(earlier));
+  }
+
+  private async restoreContribution(taskId: string, target: MergeReview): Promise<void> {
+    const located = this.context.locate(taskId, "open");
+    if ("said" in located) throw new Error(located.said);
+    const pull = await this.context.pullOf(located.forge, target.number);
+    if (
+      pull.number !== target.number ||
+      pull.branch !== target.branch ||
+      pull.base !== target.base ||
+      pull.headRepoId !== target.headRepoId ||
+      pull.merged ||
+      pull.state !== "open" ||
+      this.options.tasks.get(taskId)?.delivery?.checkTarget?.id !== target.id
+    )
+      // i18n-exempt: a tool refusal served only to the crewmate
+      throw new Error(
+        "The selected contribution changed. Read it again before preparing its story.",
+      );
+    // Its description ledger holds the original publication; a fork review ledger holds a comment.
+    this.options.tasks.delivery.selectOwnChange(taskId, pull);
   }
 
   /**
@@ -700,13 +727,16 @@ export class ChangePublication {
    * `pr_opened` on the timeline, the label and link on the delivery facts.
    */
   async open(taskId: string, input: OpenChangeInput, selectedRequest?: number): Promise<string> {
-    const selected = this.options.tasks.get(taskId)?.delivery?.checkTarget;
+    const task = this.options.tasks.get(taskId);
+    const selected = task?.delivery?.checkTarget;
     if (
       selected &&
       isForkReview(selected) &&
       input.repository === undefined &&
       (input.branch === undefined || input.branch === selected.branch)
     ) {
+      if (task && ownContributionRequest(task, selected))
+        return `Prepare the contribution story again with ${appTool("prepare_change")} before publishing its description. A revision from a review comment cannot replace it.`;
       const located = this.context.locate(taskId, "open");
       if ("said" in located) return located.said;
       noteStep(OPEN_STEPS.publishing);

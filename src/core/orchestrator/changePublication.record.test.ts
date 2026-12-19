@@ -1,13 +1,16 @@
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { MergeReview } from "@shared/mergeReview";
 import { describe, expect, it, vi } from "vitest";
+import { stub } from "../../../tests/helpers/githubForgeStub";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
-import { original, saved } from "../../../tests/helpers/savedStory";
+import { insertTask, setup } from "../../../tests/helpers/prCiHarness";
+import { original, saved, storyFixture } from "../../../tests/helpers/savedStory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { NO_MISTAKES_ATTESTATION_PREFIX, NO_MISTAKES_SIGNATURE } from "../forge";
-
-// Integration cohort (docs/test-cohorts.md): real git at the run's own
-// priority, the slowest test (the first, which loads the file's modules)
-// 1.44 s at its fastest of five Mac runs, so five times fits vitest's 5 s
-// default and the file sets no budget.
+import { stageChangePresentation } from "../pi/changePresentation";
+import { createChangeDelivery } from "./changeDelivery";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -17,6 +20,266 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 // The review record at the end of a published story (docs/forge.md, "No-mistakes' attestation").
 describe("the review record at the end of a published story", () => {
+  // PR #1791's failure: a numbered check of a contribution must not divert
+  // its later, reviewed publication to a maintainer's review comment.
+  it.for(["numbered read", "saved selection"] as const)(
+    "republishes a reviewed fork push on the existing request after a %s",
+    async (selection, { annotate }) => {
+      const id = "ab12cd34";
+      const branch = "fix-meter-example";
+      const at = setup();
+      const { repo } = await at.repos.setup({ kind: "init", name: "meter" });
+      const dir = repo.path;
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-C", dir, ...args], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        }).trim();
+      const commit = (text: string, title: string) => {
+        writeFileSync(join(dir, "README.md"), `${text}\n`);
+        git("add", "README.md");
+        git(
+          "-c",
+          "user.name=Sample Contributor",
+          "-c",
+          "user.email=contributor@example.test",
+          "-c",
+          "core.hooksPath=/dev/null",
+          "commit",
+          "--no-gpg-sign",
+          "-qm",
+          title,
+        );
+        return git("rev-parse", "HEAD");
+      };
+      const base = commit("Meter readings are saved.", "docs: describe the meter");
+      git("switch", "-qc", branch);
+      const title = "docs: clarify the meter example";
+      const first = commit("Meter readings are saved in litres.", title);
+      const bare = join(at.paths, "fork.git");
+      git("init", "--bare", "-q", bare);
+      const push = () => git("push", "-q", bare, branch);
+      const pushed = () => git("--git-dir", bare, "rev-parse", `refs/heads/${branch}`);
+      push();
+      const source = {
+        id: 912,
+        fullName: "sample-contributor/meter",
+        origin: "https://github.com/sample-contributor/meter.git",
+      };
+      const upstream = {
+        id: 723,
+        fullName: "meter-studio/meter",
+        origin: "https://github.com/meter-studio/meter.git",
+      };
+      at.repos.configure(repo.id, { origin: upstream.origin, delivery: "direct-pr" });
+      insertTask(at.tasks, { id, branch, repoId: repo.id, repoDir: dir, worktreeDir: dir });
+      seedDelivery(at.tasks, id, {
+        contribution: { fork: source, upstream, destination: "upstream" },
+      });
+      at.readHead.mockImplementation(async () => git("rev-parse", "HEAD"));
+      const pullNumber = 151;
+      const otherNumber = 152;
+      const projectPath = `/repos/${upstream.fullName}`;
+      const pullPath = `${projectPath}/pulls/${pullNumber}`;
+      const workflow = ".github/workflows/careful-review-check.yml";
+      let description: string | undefined;
+      const request = () => ({
+        number: pullNumber,
+        title,
+        body: description,
+        state: "open",
+        merged: false,
+        mergeable: true,
+        mergeable_state: "clean",
+        html_url: `https://github.com/${upstream.fullName}/pull/${pullNumber}`,
+        base: { ref: "main" },
+        head: { ref: branch, sha: pushed(), repo: { id: source.id, full_name: source.fullName } },
+      });
+      const { forge, seen } = await stub(
+        {
+          [`GET ${projectPath}`]: () => ({
+            json: {
+              id: upstream.id,
+              full_name: upstream.fullName,
+              private: false,
+              visibility: "public",
+              permissions: { push: false },
+              default_branch: "main",
+            },
+          }),
+          [`GET ${projectPath}/branches/main`]: () => ({ json: { commit: { sha: base } } }),
+          [`GET ${projectPath}/contents/.github/workflows`]: () => ({
+            json: [{ type: "file", path: workflow }],
+          }),
+          [`GET ${projectPath}/contents/${workflow}`]: () => ({
+            json: {
+              encoding: "base64",
+              content: Buffer.from(
+                "# Reads the no-mistakes-pipeline-attestation\nname: Careful review\n",
+              ).toString("base64"),
+            },
+          }),
+          [`GET /repos/${source.fullName}/git/ref/heads/${branch}`]: () => ({
+            json: { object: { type: "commit", sha: pushed() } },
+          }),
+          [`GET ${projectPath}/pulls`]: () => ({
+            json: description === undefined ? [] : [request()],
+          }),
+          [`POST ${projectPath}/pulls`]: ({ body }) => {
+            description = (body as { body: string }).body;
+            return { status: 201, json: request() };
+          },
+          [`GET ${pullPath}`]: () => ({ json: request() }),
+          [`GET ${projectPath}/pulls/${otherNumber}`]: () => ({
+            json: {
+              ...request(),
+              number: otherNumber,
+              html_url: `https://github.com/${upstream.fullName}/pull/${otherNumber}`,
+              body: "The example needs the unit used by the meter.",
+              head: {
+                ref: branch,
+                sha: pushed(),
+                repo: { id: 913, full_name: "sample-reviewer/meter" },
+              },
+            },
+          }),
+          [`PATCH ${pullPath}`]: ({ body }) => {
+            description = (body as { body: string }).body;
+            return { json: request() };
+          },
+          [`GET ${projectPath}/issues/${pullNumber}/comments`]: () => ({ json: [] }),
+        },
+        undefined,
+        { owner: "meter-studio", name: "meter", source },
+      );
+      const service = createChangeDelivery({
+        ...at,
+        forgeFor: () => forge,
+        validateRange: async () => {},
+      });
+      const stage = async (head: string) => {
+        const { risk } = storyFixture();
+        return stageChangePresentation(
+          {
+            title,
+            base,
+            head,
+            publishable: true,
+            why: ["The example does not give the unit."],
+            whatChanged: ["The example names the unit used for meter readings."],
+            before: ["The example omits the unit."],
+            after: ["The example names litres."],
+            noPicture: "This changes the text of a meter example.",
+            views: [],
+            checked: [{ check: "Example wording", result: "The example names the unit." }],
+            verification: [],
+            risk,
+            requiredActions: [],
+            unfinished: [],
+            validationRows: [],
+          },
+          { worktree: dir, dir: at.paths },
+        );
+      };
+      const reviewed = (head: string) =>
+        seedDelivery(at.tasks, id, {
+          reviewVerdict: "pass",
+          reviewSha: head,
+          liveValidation: noSurfaceProof(
+            head,
+            "example-reviewer",
+            "The documentation-only contribution has no running surface.",
+          ),
+        });
+      const open = async (head: string) => {
+        const prepared = await service.publication.prepareStory(id, await stage(head));
+        expect(prepared.revision, prepared.said).toBeDefined();
+        return service.publication.open(id, { title, presentation: prepared.revision });
+      };
+      const records = (description: string | undefined) =>
+        (description ?? "")
+          .split(NO_MISTAKES_ATTESTATION_PREFIX)
+          .slice(1)
+          .map((record) => JSON.parse(record.split(" -->")[0] ?? ""));
+      reviewed(first);
+      expect(await open(first)).toContain(`Opened pull request #${pullNumber}`);
+      const initialRecords = records(
+        (await forge.pull(pullNumber, { description: true })).description,
+      );
+      expect(initialRecords).toEqual([
+        expect.objectContaining({ head_sha: first, producer: "infinitary" }),
+      ]);
+      if (selection === "numbered read") {
+        await service.checkTool.checkForCrew(id, { pull: pullNumber });
+      } else {
+        const target: MergeReview = {
+          id: "mr58e81453ccc4",
+          kind: "github",
+          host: "github.com",
+          owner: "meter-studio",
+          name: "meter",
+          number: pullNumber,
+          branch,
+          base: "main",
+          headSha: first,
+          headRepo: source.fullName,
+          headRepoId: source.id,
+          title,
+          method: "squash",
+          at: Date.now(),
+        };
+        seedDelivery(at.tasks, id, { checkTarget: target, mergeReviews: [target] });
+      }
+      const moved = commit(
+        "Meter readings are recorded in litres.",
+        "docs: specify the recorded unit",
+      );
+      push();
+      const stale = await service.publication.open(id, { title, presentation: 1 });
+      expect(records((await forge.pull(pullNumber, { description: true })).description)).toEqual(
+        initialRecords,
+      );
+      reviewed(moved);
+      const result = await open(moved);
+      expect(result, result).toContain("waits for the original project's maintainers");
+      const read = await forge.pull(pullNumber, { description: true });
+      expect(read).toMatchObject({ number: pullNumber, headSha: moved, state: "open" });
+      const republishedRecords = records(read.description);
+      expect(republishedRecords).toEqual([
+        {
+          head_sha: moved,
+          producer: "infinitary",
+          steps: ["review", "test", "document"].map((step) => ({ step, status: "completed" })),
+          live_validation: { verdict: "no-surface", live: 0, total: 0 },
+        },
+      ]);
+      expect(at.tasks.changeFor(id)?.handle?.number).toBe(pullNumber);
+      const other = await service.checkTool.checkForCrew(id, { pull: otherNumber });
+      expect(other).toContain("This change comes from a contributor's fork");
+      const writes = seen
+        .filter(({ method }) => method !== "GET")
+        .map(({ method, url }) => `${method} ${url}`);
+      expect(writes).toEqual([`POST ${projectPath}/pulls`, `PATCH ${pullPath}`]);
+      await annotate(
+        JSON.stringify(
+          {
+            initialRecords,
+            pushedHead: moved,
+            stale,
+            result,
+            upstream: { number: read.number, head: read.headSha, state: read.state },
+            republishedRecords,
+            otherForkReading: other.split("\n").find((line) => line.includes("contributor's fork")),
+            writes,
+          },
+          null,
+          2,
+        ),
+        "forge-readback",
+      );
+    },
+  );
+
   // INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted
   // as no-mistakes in those PR enforcements". Since INF-1876 the records decide, not the care's
   // name: a passed review and accepted live proof at the version write the lines at any care.

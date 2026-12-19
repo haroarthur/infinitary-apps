@@ -14,6 +14,7 @@ import { resolvedWorkBranch } from "@shared/workingBranch";
 import { NEVER_SENT_AGAIN } from "@shared/writeAsk";
 import { appTool } from "../axi/appToolWords";
 import {
+  CONTRIBUTION_DELIVERY_WORDS,
   type Forge,
   ForgeBaseMoved,
   type ForgeChange,
@@ -27,6 +28,7 @@ import {
 import { wayToSend } from "../forge/mergeWays";
 import { readPipelineAttestation } from "../forge/pipelineAttestation";
 import { type MergeSend, sendMerge } from "../forge/sendMerge";
+import { ownContributionRequest } from "../storage/changeProjection";
 import { mergeResult } from "../storage/mergeReceipt";
 import type { ChangeChecks } from "./changeChecks";
 import {
@@ -185,6 +187,11 @@ export class MergeReviews {
         ...(story ? { authorStory: story.ref } : {}),
       },
     );
+    if (!absentChecks && ownContributionRequest(record, review)) {
+      this.options.tasks.delivery.selectOwnChange(taskId, { ...pull, url: pull.url ?? null });
+      const checks = await this.checks.run(taskId, "crewmate");
+      return `${checks.text}\n${CONTRIBUTION_DELIVERY_WORDS}`;
+    }
     this.context.select(record, review, pull.url ?? null);
     const checks = await this.checks.run(taskId, "crewmate");
     const where = forge.place ?? "where the project lives";
