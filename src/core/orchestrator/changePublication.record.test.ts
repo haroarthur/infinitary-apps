@@ -178,7 +178,7 @@ describe("the review record at the end of a published story", () => {
             unfinished: [],
             validationRows: [],
           },
-          { worktree: dir, dir: at.paths },
+          { taskId: id, worktree: dir, dir: at.paths },
         );
       };
       const reviewed = (head: string) =>

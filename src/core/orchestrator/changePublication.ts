@@ -576,6 +576,7 @@ export class ChangePublication {
       (input.branch === undefined || input.branch === selected.branch)
     ) {
       if (task && ownContributionRequest(task, selected))
+        // i18n-exempt: a tool refusal served only to the crewmate
         return `Prepare the contribution story again with ${appTool("prepare_change")} before publishing its description. A revision from a review comment cannot replace it.`;
       const located = this.context.locate(taskId, "open");
       if ("said" in located) return located.said;
