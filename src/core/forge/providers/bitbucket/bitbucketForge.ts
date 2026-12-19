@@ -770,6 +770,7 @@ export class BitbucketForge implements Forge {
       ? await this.fullCommit(request.merge_commit?.hash).catch(() => undefined)
       : undefined;
     const headRepo = request.source?.repository?.full_name;
+    const headRepoId = bitbucketRepositoryNumber(request.source?.repository?.uuid);
     const held = open ? await this.readiness(request) : undefined;
     const readiness = held?.readiness ?? "computing";
     // Only a pull request its merge checks block may be held by a review.
@@ -802,6 +803,7 @@ export class BitbucketForge implements Forge {
       ...withAuthor(
         pullAuthor(request.author?.uuid, request.author?.nickname ?? request.author?.username),
       ),
+      ...(headRepoId !== undefined ? { headRepoId } : {}),
       readiness,
       ...(review ? { review } : {}),
       mergeable: null,

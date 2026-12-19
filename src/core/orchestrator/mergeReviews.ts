@@ -148,6 +148,21 @@ export class MergeReviews {
       recorded && pull.description !== undefined
         ? readPipelineAttestation(pull.description)
         : undefined;
+    const contributionReview = reviewOf(
+      forge,
+      { host: origin.host, owner: origin.owner, name: origin.name },
+      { ...pull, branch },
+      this.context.now(),
+      { ...(located.elsewhere && located.repo ? { repoId: located.repo.id } : {}) },
+    );
+    if (ownContributionRequest(record, contributionReview)) {
+      if (absent)
+        // i18n-exempt: the next tool call is served only to the crewmate
+        return `This request is the task's own contribution. Read it with ${appTool("check_change")} pull: ${number} alone, then send absentChecks without pull.`;
+      this.options.tasks.delivery.selectOwnChange(taskId, { ...pull, url: pull.url ?? null });
+      const checks = await this.checks.run(taskId, "crewmate");
+      return `${checks.text}\n${CONTRIBUTION_DELIVERY_WORDS}`;
+    }
     let absentChecks: AbsentChecksDeclaration | undefined;
     if (absent) {
       const evidence = absent.evidence.trim();
@@ -187,11 +202,6 @@ export class MergeReviews {
         ...(story ? { authorStory: story.ref } : {}),
       },
     );
-    if (!absentChecks && ownContributionRequest(record, review)) {
-      this.options.tasks.delivery.selectOwnChange(taskId, { ...pull, url: pull.url ?? null });
-      const checks = await this.checks.run(taskId, "crewmate");
-      return `${checks.text}\n${CONTRIBUTION_DELIVERY_WORDS}`;
-    }
     this.context.select(record, review, pull.url ?? null);
     const checks = await this.checks.run(taskId, "crewmate");
     const where = forge.place ?? "where the project lives";
