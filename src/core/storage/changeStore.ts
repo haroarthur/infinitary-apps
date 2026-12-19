@@ -342,9 +342,9 @@ export class ChangeStore {
     let next = 0;
     for (const version of own) {
       const at = version.at;
-      while (next < missing.length) {
+      while (true) {
         const copy = missing[next];
-        if (at === null || copy.at === null || copy.at >= at) break;
+        if (!copy || at === null || copy.at === null || copy.at >= at) break;
         versions.push(copy);
         next++;
       }
@@ -357,10 +357,10 @@ export class ChangeStore {
       "UPDATE change_versions SET change_id = ?, seq = ? WHERE change_id = ? AND seq = ?",
     );
     // Move later sequence numbers first to leave space under the primary key.
-    for (let index = versions.length - 1; index >= 0; index--) {
-      const row = versions[index];
-      if (row.change_id !== ownId || row.seq !== index + 1)
-        move.run(ownId, index + 1, row.change_id, row.seq);
+    let seq = versions.length;
+    for (const row of versions.reverse()) {
+      if (row.change_id !== ownId || row.seq !== seq) move.run(ownId, seq, row.change_id, row.seq);
+      seq--;
     }
   }
 
