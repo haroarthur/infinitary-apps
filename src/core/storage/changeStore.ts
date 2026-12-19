@@ -315,6 +315,7 @@ export class ChangeStore {
     if (!own?.handle_number || !own.handle_url) return;
     const rows = prepared(
       this.db,
+      // i18n-exempt: SQL, never shown to a person
       `SELECT id, handle_url FROM changes
        WHERE task_id = ? AND repo_id = ? AND head_branch = ? AND handle_number = ? AND id != ?`,
     ).all(taskId, own.repo_id, own.head_branch, own.handle_number, own.id) as Pick<
@@ -324,6 +325,7 @@ export class ChangeStore {
     // The saved reviews still hold the original reads. A duplicate projection can mask the own row.
     for (const row of rows)
       if (sameRequestLink(row.handle_url, own.handle_url))
+        // i18n-exempt: SQL, never shown to a person
         prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
   }
 
