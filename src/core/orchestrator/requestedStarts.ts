@@ -93,6 +93,12 @@ export class RequestedStarts {
         audience === "captain" ? undefined : options.basis,
       );
     }
+    if (this.core.costLimits.reask(record.id)) {
+      this.core.hostOps.pendingStarts.delete(record.id);
+      if (audience === "captain") return "";
+      // i18n-exempt: this response is only read by the first mate's start tools
+      return `${handle} stays queued under its cost limit. The cost card is open for a spending decision.`;
+    }
     if (this.core.hostOps.startsUnsaved(record))
       return this.core.hostOps.startUnsaved(record, handle);
     // A task assigned to the first mate is handed to it at once: its Start
