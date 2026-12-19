@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "772884be728eb1ea"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -23,11 +23,11 @@ source:
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
-    "027ef3c0cb929478"
+    "df0aac666d890d79"
   "#when-your-computer-cannot-confirm-you":
     "12f606c592455d0d"
   "#when-secrets-cannot-open":
-    "8afb7d7f8c1f1271"
+    "025f8851bf317a6a"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -138,7 +138,8 @@ Eine Zeile über den Schaltflächen sagt, wie weit jede reicht.
 Jedes Erlauben bittet dich zuerst um eine Bestätigung: auf einem Mac mit Touch ID oder deinem Passwort, unter Linux mit deinem Passwort und unter Windows mit Windows Hello oder deinem Windows-Passwort.
 Wo Windows Hello eingerichtet ist, fragt Windows nach deinem Gesicht, deinem Fingerabdruck oder deiner PIN statt nach deinem Passwort.
 Was ein Geheimnis erhält, kann es behalten.
-Erlauben bestätigt nie eine eigene Handlung, etwa ein Deployment oder das Senden von etwas.
+Nennt der Grund des Crewmitglieds einen Test, etwa das Ausprobieren eines Sprachanrufs, gibt Erlauben dieser Aufgabe bis zu ihrem Ende auch dein Ja zu diesem Test, sodass das Crewmitglied dich nur auf dieser Karte fragt.
+Erlauben bestätigt nie etwas anderes, etwa ein Deployment oder das Senden von etwas.
 Das Crewmitglied erfährt, wann sein Programm startet, damit es weiterarbeitet, und ob der Lauf zu Ende gegangen ist, nie, was er ausgegeben hat.
 Eine Anfrage wartet auf dich, solange ihre Aufgabe offen ist, du kannst sie also auch Stunden später beantworten.
 Hat sich inzwischen etwas geändert, das sie nutzen würde, etwa das Programm oder das Geheimnis, führt Infinitary nichts aus, und das Crewmitglied fragt erneut.
@@ -219,6 +220,7 @@ Siehe [Integrationen](/de/integrations/).
 ## Nutzungsverlauf und Sicherungen {#use-history-and-backups}
 
 Der **Nutzungsverlauf** listet jede Nutzung auf: welche Geheimnisse, den Grund, das Programm, wie sie erlaubt wurde und wie sie endete, nie einen Wert.
+Scheitert ein Lauf eines Crewmitglieds aus einem Grund, den Infinitary erkennen kann, etwa an einer Datei, die es braucht und die seine Kopie nicht enthält, nennt die Zeile auch diesen Grund, nie die Ausgabe des Laufs.
 Nutzungen, die die App selbst mit einem Schlüssel oder einer Anmeldung macht, die du ihr gegeben hast, etwa **Websuche** oder ein Entscheidungsmodell, zeigen ihre neuesten zehn einzeln und zählen ältere in einer Zeile pro Tag, mit ihrem Ausgang.
 Er bleibt, bis du ihn löschst, mit **Verlauf exportieren** und **Verlauf löschen**.
 
@@ -252,6 +254,9 @@ Um ein freigebendes Gerät einzurichten, nutze einen Mac, Windows-PC oder Linux-
 
 Wenn der Geheimnisspeicher deines Computers gesperrt ist, zeigt Geheimnisse **Speicher gesperrt** mit **Entsperren oder erneut prüfen**.
 Anfragen warten weiter, bis er sich öffnet.
+
+Wenn Geheimnisse nicht bestätigen konnte, ob ein Speichern behalten wurde, hält es an, bis du Infinitary neu startest: Die Einstellungen sagen, dass du neu starten sollst, und bieten kein **Entsperren oder erneut prüfen** an, weil Entsperren es nicht zurückbringt.
+Nach dem Neustart behält Geheimnisse das Speichern nur, wenn dein Geheimnisspeicher es angenommen hat.
 
 Unter Linux zeigt Geheimnisse **Kein Schlüsselbund** mit **Schlüsselbund einrichten**, wenn der Geheimnisspeicher noch keinen Schlüsselbund hat: Dein System fragt direkt auf dem Linux-Computer nach dem Passwort des neuen Schlüsselbunds; wähle dein Anmeldepasswort, damit sich der Schlüsselbund bei jeder Anmeldung öffnet.
 Läuft kein Geheimnisspeicher, zeigt Geheimnisse **Kein Geheimnisspeicher**: Installiere GNOME Keyring oder schalte den Geheimnisspeicher in KWallet oder KeePassXC ein und drücke dann **Erneut prüfen**.

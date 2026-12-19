@@ -5,9 +5,9 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "afebfe4d9750ce5e"
+    "4d08e39a17869528"
   "#appearance":
-    "501de18110f14488"
+    "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
@@ -95,6 +95,7 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
   Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Versão** diz a versão que você usa e abre de novo cada nota de versão que já foi mostrada a você.
   Embaixo dela, o Infinitary diz se você está com a versão mais recente, com um botão como **Verificar atualizações**.
+  Em um computador que controla o seu imediato, a área de atualização abre com o computador onde fica o seu imediato, e depois com cada computador que segue a versão dele.
   Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/).
 
 Em um computador que sua organização gerencia, Geral também mostra **Definido pela sua organização**: o que a política dela desativa e de onde vem cada ajuste.
@@ -113,11 +114,11 @@ Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Aju
   Você ainda pode redimensionar cada cartão.
 - **Manter os cartões maximizados** mantém todos os cartões maximizados depois que você maximiza um, até você restaurar um.
 - **Mostrar as visualizações lado a lado em janelas largas** vem ativado e mostra a lista de cartões, o cartão e a conversa como colunas em uma janela larga.
-- **Rótulos da tripulação** escolhe o que o rótulo de cada tripulante mostra na animação da tripulação: **Modelo**, o padrão, **Chave da tarefa**, **Título curto**, poucas palavras que nomeiam a tarefa, ou **Desativado**.
+- **Rótulos da tripulação** escolhe o que o rótulo de cada tripulante mostra na animação da tripulação: **Modelo**, **Chave da tarefa**, **Título curto** (o padrão), poucas palavras que nomeiam a tarefa, ou **Desativado**.
   Os rótulos aparecem enquanto uma órbita tem 12 tripulantes ou menos, e apontar para um tripulante ainda abre o resumo dele.
-- **Agrupar a animação da tripulação por projeto** reúne os tripulantes de cada projeto na animação da tripulação, seja qual for o computador que os executa.
-  Vem desligado e aparece enquanto você tiver dois projetos ou mais.
-  A busca de comandos e o seu imediato também podem alterá-lo.
+- **Agrupar a animação da tripulação** posiciona a tripulação na animação **Por computador**, o padrão, **Por projeto**, os tripulantes de cada projeto juntos seja qual for o computador que os executa, ou **Sem agrupar**, todos os tripulantes ao redor do seu imediato.
+  Vale só neste computador, então seus outros computadores e celulares mantêm a própria escolha.
+  Aparece quando você tem dois projetos ou mais ou um segundo computador que executa trabalho, e a busca de comandos e o seu imediato também podem alterá-lo.
 - **Véu da janela**, no Mac, define quanto da cor do tema cobre o fundo desfocado.
   40% é o padrão, o que mantém o texto legível sobre uma área de trabalho clara.
 - **Tema** é **Escuro**, **Claro** ou um de treze temas com o nome que o autor deu, como **Dracula**, **Catppuccin Mocha** ou **Rosé Pine Dawn**.

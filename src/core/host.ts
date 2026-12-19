@@ -226,8 +226,12 @@ export type HostPageEvents = {
    * refused address"). It is no new document of the site's.
    */
   onLoadFailed: (url: string) => void;
-  /** The page raised a dialog; the host dismissed it. */
-  onDialog: (kind: string, message: string) => void;
+  /**
+   * The page raised a dialog (docs/task-browser.md, "A page's dialog"): the
+   * host holds the page's call until the core answers, then answers the
+   * dialog in the frame that raised it.
+   */
+  onDialog: (dialog: HostPageDialog) => Promise<HostDialogAnswer>;
   /**
    * The page asked for a file (docs/task-browser.md, "A page that asks for
    * a file"): the host took the request, so no picker of the Mac's opens on
@@ -261,6 +265,23 @@ export type HostPageEvents = {
    */
   onAsk: (ask: HostBrowserAsk) => Promise<boolean>;
 };
+
+/**
+ * A page's dialog (`HostPageEvents.onDialog`): its kind as the engine names
+ * it (`alert`, `confirm`, `prompt` or `beforeunload`), its message, the
+ * address of the frame that raised it, a prompt's own filled-in answer, and
+ * `ended`, which settles once the dialog is gone however it closed.
+ */
+export type HostPageDialog = {
+  kind: string;
+  message: string;
+  url: string;
+  text: string;
+  ended: Promise<void>;
+};
+
+/** The core's answer to a page's dialog: OK (`accept`) or Cancel, and a prompt's answer. */
+export type HostDialogAnswer = { accept: boolean; text?: string };
 
 /** What a page may ask for that needs a yes (`HostPageEvents.onAsk`). */
 export const HOST_ASK_KINDS = [
@@ -628,10 +649,10 @@ export type HostPageStorage = {
   clear: (origin: string) => Promise<void>;
 };
 
-/** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
+/** The captain's input as the host sends it to a page: the shared shape, less navigation, page picks and dialog answers. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" }
+  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" } | { kind: "dialog" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
@@ -819,6 +840,12 @@ export type HostCapabilities = {
    */
   readonly resourceMemory?: (gate?: ResourceMemoryGate) => Promise<ResourceMemory | null>;
   /**
+   * Whether someone is using this computer now: no away reason holds and the
+   * keyboard or mouse was touched in the last five minutes. Undefined, or
+   * absent, where the system cannot tell: Linux and an isolated run.
+   */
+  readonly someoneUsing?: () => boolean | undefined;
+  /**
    * This process's physical footprint in bytes, compressed and swapped memory
    * included (docs/freeze-recorder.md, "The memory reading"); absent or null
    * is unknown, never zero.
@@ -856,6 +883,11 @@ export type HostCapabilities = {
   /** Read-only placement scoring and bounded task selection, apart from the window. */
   readonly recordProcess?: HostChildSpawner;
   readonly diskDiscovery?: import("./placed/diskVolumes").DiskDiscovery;
+  /**
+   * This computer's own way to stay awake while its crew works (docs/helper.md,
+   * "Staying awake while it works"); absent where nothing holds, as in a test.
+   */
+  readonly awake?: import("./placed/stayAwake").AwakePort;
   /**
    * Starts the process that runs one task command (`infinitary-browser-axi`,
    * src/core/axi/axiProcess.ts): axi-sdk-js writes `process.exitCode`, so

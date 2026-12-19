@@ -22,16 +22,18 @@ source:
     "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "844d7e3186ea912d"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
     "1d0d31fff0d1c4de"
   "#tailscale-in-this-app":
@@ -154,6 +156,13 @@ Dein Computer und deine anderen Geräte behalten ihr eigenes Design.
 Designs, die du auf deinem Computer mit deinem ersten Offizier gemacht hast, stehen unter **Deine** und ändern sich dort, wenn du sie auf deinem Computer änderst.
 Mit mehreren Computern zeigt **Deine** die Designs von jedem davon, und das gewählte Design bleibt gewählt, wenn du zwischen den Computern wechselst.
 
+## Crew-Animation gruppieren {#group-the-crew-animation}
+
+Einstellungen → Erscheinungsbild → **Crew-Animation gruppieren** gilt nur für dein iPhone oder iPad.
+Wähle **Nach Computer**, **Nach Projekt** oder **Keine Gruppen**, das jedes Crewmitglied um deinen ersten Offizier setzt.
+Dein Computer und deine anderen Geräte behalten ihre eigene Wahl, und ein Crewmitglied auf einem unerreichbaren Computer bleibt bei diesem Computer.
+Es beginnt mit der Wahl deines Computers.
+
 ## Eine Karte auf einem aufgeklappten faltbaren iPhone lesen {#read-a-card-on-an-open-foldable-iphone}
 
 Wenn unter Einstellungen → Erscheinungsbild **An der Falz teilen** eingeschaltet ist, klappt Infinitary die Seitenleiste mit den Panels ein, während du eine Karte liest, und lässt der Karte mehr Platz.
@@ -174,7 +183,14 @@ Das Nachrichtenfeld sitzt am Fuß von **Übersicht**.
 Tipp, oder nutz das Diktieren deiner Tastatur, und hänge Fotos aus deiner Mediathek an.
 Eine Nachricht nimmt Fotos bis zu 25 MB zusammen; von einem Computer mit einer älteren Version von Infinitary nimmt sie vier.
 Im Protokoll einer Aufgabe nimmt auch das Feld am Fuß ihres Tabs **Crewmitglied** Fotos und sendet sie auch ohne Text.
+Tipp auf ein Foto, das aufs Senden wartet, um es im Vollbild zu sehen und dort durch die übrigen zu blättern.
+**Aus der Nachricht entfernen** oder das Kreuz an der Ecke des Fotos nimmt ein Foto heraus.
+Mit einer Tastatur drückst du im Feld Tab, um zu den Fotos zu kommen, Return, um eines zu öffnen, und Esc, um es zu schließen.
 Deine letzten Nachrichten und die Antworten deines ersten Offiziers erscheinen über dem Feld.
+
+Drück auf das Telefonsymbol neben dem leeren Nachrichtenfeld, um deinen ersten Offizier anzurufen und laut mit ihm zu sprechen, mit dem Live-Sprachmodell, das auf deinem Computer gewählt ist ([Deinen ersten Offizier anrufen](/de/the-first-mate/#call-your-first-mate)).
+Der Ton läuft über deinen Computer, und **Stummschalten** und **Anruf beenden** bleiben auf jedem Tab erreichbar.
+Wenn du die App verlässt oder einen anderen Computer anzeigst, endet der Anruf.
 
 ## Infinitary auf deinem Home-Bildschirm {#infinitary-on-your-home-screen}
 
@@ -212,6 +228,7 @@ Die Einstellungen des Telefons haben zwei Seiten, oben gewählt.
 **Erster Offizier** enthält die Einstellungen deines Computers: seine Zeile, dann **Projekte**, **Intelligenz**, **Leitfäden**, **Nutzung**, **Automatisierung** und **Integrationen**, in den eigenen Worten deines Computers.
 Die Seite deines Computers sagt außerdem, was dieses Telefon dort tun kann, zeigt Infinitary auf diesem Computer und enthält **Tailscale in dieser App**.
 **Dieses Telefon** (**Dieses iPad** auf einem iPad) enthält die Einstellungen des Geräts selbst: **Mitteilungen**, **Erscheinungsbild**, **Geheimnisfreigaben** und **Über**, mit der Version der App und unserer Datenschutzerklärung.
+Sobald dein Telefon einem Computer beigetreten ist, nennt das Telefon diesen Computer in seinen eigenen Worten beim Namen, etwa „Studio Mac mini ist nicht erreichbar“, statt „dein Computer“ zu sagen.
 Wenn auf deinem Computer ein Update bereitsteht, kann das Telefon es starten, nachdem es dich vorher gefragt hat.
 Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/#your-other-computers-and-your-phone).
 

@@ -118,12 +118,30 @@ class PhoneScreensTest : PhoneScreenFixture() {
         picture("join-text-200")
     }
 
+    /**
+     * INF-15145: each way in ends in an arrow pointing the way a line reads, as the iPhone's row chevron does: right in
+     * English, and in Arabic left, toward the side the row opens. Add another computer shows the same ways in.
+     */
+    private fun waysInPoint(way: Pointing, name: String? = null) {
+        compose.setContent { PhoneLook(dark = false) { JoinScreen(PhoneHome(context, scope, "1.0.0")) } }
+        compose.onNodeWithText(PhoneMessages.`phoneJoinScanTitle`()).assertIsDisplayed()
+        name?.let { picture(it) }
+        val seen = listOf("join-scan", "join-paste", "join-by-address", "open-sample").associateWith { row ->
+            compose.onNodeWithTag(row).performScrollTo()
+            compose.rowArrow(row).pointing()
+        }
+        assertEquals(seen.mapValues { way }, seen)
+    }
+
+    @Test fun waysInPointRightInEnglish() = waysInPoint(Pointing.Right)
+    @Test @Config(qualifiers = "+ar") fun waysInPointLeftInArabic() = waysInPoint(Pointing.Left, "join-ways-arabic")
+
     @Test fun reachingSaysSoUnderTheBar() {
         val session = PhoneSession(mac, { StandInComputer() }, scope, "1.0.0")
         session.start()
         compose.setContent { PhoneLook(dark = false) { HomeScreen(PhoneHome(context, scope, "1.0.0"), session) } }
         compose.onNodeWithTag("reach-line").assertIsDisplayed()
-        compose.onNodeWithText(PhoneMessages.`phoneReachReaching`()).assertIsDisplayed()
+        compose.onNodeWithText(PhoneMessages.`phoneReachReaching`(`computer` = mac.name)).assertIsDisplayed()
         picture("home-reaching")
     }
 
@@ -333,7 +351,6 @@ class PhoneScreensTest : PhoneScreenFixture() {
 
     private val taskList by lazy { StandInComputer.recorded("PhoneTaskList.generated.json") }
     private val projectFocus by lazy { StandInComputer.recorded("PhoneProjectFocus.generated.json") }
-    private val conversation by lazy { StandInComputer.recorded("PhoneConversation.generated.json") }
 
     private fun reading(name: String) = taskList["readings"].list.single { it["name"].text == name }
 
@@ -408,6 +425,24 @@ class PhoneScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("task-record-title").assertTextEquals(task["title"].text!!)
         picture("task-record")
     }
+
+    /**
+     * INF-15150: Tasks, the way back from a record to the list, starts with an arrow pointing toward the side it goes back
+     * to, as an arrow that means back does in a right-to-left language (docs/i18n.md): left in English, and in Arabic right.
+     */
+    private fun recordBackPoints(way: Pointing, name: String) {
+        val board = reading("several projects")["board"]!!
+        val task = board["tasks"].list.first { it["waitingCardId"].text == null && it["parentId"].text == null }
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)))
+        compose.onNodeWithTag("tab-tasks").performClick()
+        compose.onNodeWithTag("task-${task["id"].text}").performClick()
+        compose.onNodeWithTag("task-record-title").assertIsDisplayed()
+        picture(name)
+        assertEquals(way, compose.onNodeWithTag("back-chevron", useUnmergedTree = true).pointing())
+    }
+
+    @Test fun theRecordsWayBackPointsLeftInEnglish() = recordBackPoints(Pointing.Left, "task-record-back-english")
+    @Test @Config(qualifiers = "+ar") fun theRecordsWayBackPointsRightInArabic() = recordBackPoints(Pointing.Right, "task-record-back-arabic")
 
     /**
      * The iPhone's fact strip (`PhoneTaskRecord.strip`), each value typed from what the recorded row holds. The row serves
@@ -1046,11 +1081,6 @@ class PhoneScreensTest : PhoneScreenFixture() {
     /** The fixture's newest message as a computer that takes messages back serves it, accepted just now. */
     private fun freshTurn(): JsonElement = JsonObject(conversation["lastTurn"]!!.jsonObject + ("sentAt" to JsonPrimitive(System.currentTimeMillis())))
 
-    private fun asked(computer: StandInComputer, request: PhoneRequest, from: Int = 0) =
-        computer.invokes.drop(from).filter { it["channel"].text == request.raw }
-
-    private fun shown(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-
     /**
      * docs/android.md, "The message box and the Conversation": for the minute after the computer names the newest
      * message, a long press on it offers Revert and Edit. Edit puts its words back in the box, marked as replacing it,
@@ -1061,13 +1091,13 @@ class PhoneScreensTest : PhoneScreenFixture() {
         val computer = StandInComputer(mapOf(PhoneRequest.`lastTurn`.raw to freshTurn()))
         // An empty stage: the replaced message's Reverted mark is the older round, which a card up hides (INF-13077).
         inReach(computer, cards = JsonArray(emptyList()), changes = listOf(PhoneContract.takeBackMessage))
-        until { shown("last-turn-revert") }
+        until { showing("last-turn-revert") }
         compose.onNodeWithTag("last-turn-revert").assertContentDescriptionEquals(PhoneMessages.`shellLastTurnRevert`())
         compose.onNodeWithTag("last-turn-you", useUnmergedTree = true).performTouchInput { longClick() }
-        until { shown("last-turn-menu-edit") }
+        until { showing("last-turn-menu-edit") }
         compose.onNodeWithTag("last-turn-menu-revert").assertIsDisplayed()
         compose.onNodeWithTag("last-turn-menu-edit").performClick()
-        until { shown("replacing-mark") }
+        until { showing("replacing-mark") }
         compose.onNodeWithTag("message-input").assertTextEquals(words).assertIsFocused()
         compose.onNodeWithTag("replacing-drop").assertContentDescriptionEquals(PhoneMessages.`phoneComposerSendAsNew`())
         picture("message-box-replacing")
@@ -1079,7 +1109,7 @@ class PhoneScreensTest : PhoneScreenFixture() {
         val sent = asked(computer, PhoneRequest.`converse`, before).single()["args"].list[0]
         assertEquals("$words, and Monday", sent["text"].text)
         assertEquals("ask-2", sent["replaces"].text)
-        until { shown("last-turn-older-reverted") }
+        until { showing("last-turn-older-reverted") }
         compose.onNodeWithTag("replacing-mark").assertDoesNotExist()
     }
 
@@ -1094,14 +1124,14 @@ class PhoneScreensTest : PhoneScreenFixture() {
         )
         val computer = StandInComputer(served)
         val session = inReach(computer, changes = listOf(PhoneContract.takeBackMessage))
-        until { shown("last-turn-revert") }
+        until { showing("last-turn-revert") }
         leaveTouchMode((compose as androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>).activity.window.decorView)
         compose.onNodeWithTag("last-turn").requestFocus().assertIsFocused().performKeyInput { pressKey(Key.Menu) }
-        until { shown("last-turn-menu-revert") }
+        until { showing("last-turn-menu-revert") }
         compose.onNodeWithTag("last-turn-menu-edit").assertIsDisplayed()
         val before = computer.invokes.size
         compose.onNodeWithTag("last-turn-menu-revert").performClick()
-        until { shown("last-turn-reverted") }
+        until { showing("last-turn-reverted") }
         compose.onNodeWithTag("last-turn-revert").assertDoesNotExist()
         picture("message-box-reverted")
         val asks = asked(computer, PhoneRequest.`takeBack`, before)
@@ -1112,7 +1142,7 @@ class PhoneScreensTest : PhoneScreenFixture() {
         until { computer.answer(); asked(computer, PhoneRequest.`lastTurn`, before).isNotEmpty() }
         // The last turn read again holds the mark, which settles the take back; the strip still reads Reverted.
         until { computer.answer(); session.intents.value.none { it.kind is PhoneIntent.Kind.TakeBack } }
-        assertTrue(shown("last-turn-reverted"))
+        assertTrue(showing("last-turn-reverted"))
         assertEquals(1, asked(computer, PhoneRequest.`takeBack`, before).size)
     }
 
@@ -1123,10 +1153,10 @@ class PhoneScreensTest : PhoneScreenFixture() {
             PhoneRequest.`takeBack`.raw to PhoneJson.obj("outcome" to JsonPrimitive("refused"), "reason" to JsonPrimitive("past-window")),
         ))
         inReach(computer, changes = listOf(PhoneContract.takeBackMessage))
-        until { shown("last-turn-revert") }
+        until { showing("last-turn-revert") }
         compose.onNodeWithTag("last-turn-revert").performClick()
-        until { shown("last-turn-reverted") }
-        until { computer.answer(); !shown("last-turn-reverted") }
+        until { showing("last-turn-reverted") }
+        until { computer.answer(); !showing("last-turn-reverted") }
         compose.onNodeWithText(PhoneMessages.`refuseNoMessageToRevert`()).assertIsDisplayed()
         compose.onNodeWithTag("last-turn-revert").assertIsDisplayed()
     }

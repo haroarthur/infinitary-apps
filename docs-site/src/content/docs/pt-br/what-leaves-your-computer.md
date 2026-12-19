@@ -12,6 +12,8 @@ source:
     "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
+  "#whether-card-links-are-open":
+    "103701228aecdfc3"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
@@ -26,10 +28,14 @@ source:
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
+  "#calls-with-your-first-mate":
+    "7148202abd3cf1c4"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "725af5d6bf7195e8"
+    "485c88a310d6adaf"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
+  "#a-report-you-send-from-your-phone":
+    "8b92bca7ddb2db0f"
   "#secrets":
     "26a4b6c8e6cbe564"
 title: O que sai do seu computador
@@ -83,6 +89,11 @@ Ajustes → **Dispositivos** diz como eles o encontram.
 Um login que você digita para outro computador vai para esse computador uma vez.
 O computador onde seu imediato mora não guarda nenhuma cópia.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
+
+## Se os links de cartões estão abertos {#whether-card-links-are-open}
+
+O menu **⋯** de um cartão pode perguntar ao nosso serviço de compartilhamento se ele aceita links de cartões, sem levar nada do cartão.
+Ele nunca pergunta enquanto a política `disableCardSharing` de um administrador estiver ativa; veja [Gerenciar o Infinitary na sua organização](/pt-br/manage-in-your-organization/).
 
 ## Integrações que você conecta {#integrations-you-connect}
 
@@ -158,10 +169,21 @@ Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/).
 O Ditado transforma sua voz em palavras no seu computador.
 Na primeira vez que você o usa, ele pergunta antes de baixar, uma única vez, o modelo de fala dele.
 
+## Ligações com o seu imediato {#calls-with-your-first-mate}
+
+Uma ligação é a única vez em que a sua voz sai do seu computador.
+Durante uma ligação que você iniciou, o que você diz, o título, o texto e as opções do cartão à sua frente e as respostas faladas do seu imediato vão para o modelo de voz ao vivo que você escolheu, com o seu próprio login ou chave: para a xAI no Grok Voice, o Google no Gemini, a OpenAI no GPT-Live e no GPT-Realtime, a Amazon no Nova Sonic, ou o OpenRouter, que os repassa à xAI.
+Escolher um modelo também faz uma breve ligação de teste, que envia palavras fixas, não a sua voz.
+Nada vai até você aceitar a tela de aprovação desse provedor em Ajustes → **Inteligência** → **Modelos** → **Voz ao vivo**.
+Uma ligação do seu celular ou tablet envia a sua voz ao seu computador pela mesma conexão que o resto do trabalho dele ([Seus outros computadores e seu celular](#your-other-computers-and-your-phone)), e o seu computador a repassa.
+O Infinitary guarda as palavras ouvidas e ditas como texto no seu computador e nunca guarda o som.
+Nas versões alfa, ele também guarda por uma semana uma nota dos primeiros 20 segundos de cada ligação, para descobrir por que uma ligação começa cortada: quão alto foi cada décimo de segundo e quando cada lado falou, com quantas palavras, mas nunca as palavras nem o som.
+Uma chave do Gemini fica no seu computador, em [Segredos](/pt-br/secrets/), e o Infinitary só a envia ao Google, para listar os modelos ao vivo dele e abrir cada ligação.
+
 ## Diagnóstico, o único botão que envia para nós {#diagnostics-the-one-switch-that-sends-to-us}
 
 Ajustes → **Geral** → **Compartilhamento** tem o botão **Diagnóstico**.
-É o único botão que envia algo para nós; a única coisa que chega até nós sem ele é o aviso de primeira do dia e primeira do mês da verificação de atualização, descrito acima, que **Compartilhamento** também explica.
+É o único botão que envia algo para nós; sem ele, só chegam até nós o aviso de primeira do dia e primeira do mês da verificação de atualização, descrito acima, que **Compartilhamento** também explica, a pergunta do menu de um cartão sobre se os links de cartões estão abertos (acima) e uma denúncia que você envia do seu celular (abaixo).
 Ele fica ligado a menos que você o desligue, e nada no app depende dele.
 
 Na sua primeira abertura, um aviso abaixo da caixa de mensagem diz o que ele envia, com **Desativar** e **OK**.
@@ -197,6 +219,23 @@ Seu clique em **Enviar feedback** a publica, publicamente, na sua própria conta
 - Antes do seu clique, uma única coisa vai para o GitHub: uma busca por issues parecidas, cujas palavras passam pela mesma verificação.
 
 Veja [Obter ajuda](/pt-br/get-help/#send-feedback-from-the-app).
+
+## Uma denúncia que você envia do seu celular {#a-report-you-send-from-your-phone}
+
+Em um iPhone, iPad ou celular Android, **Denunciar** avisa à Infinitary Labs que um modelo escreveu algo ofensivo ou prejudicial.
+Ele fica na barra superior de um cartão e no menu que se abre com um toque longo em uma resposta do seu imediato.
+Antes de você pressionar **Enviar denúncia**, o painel lista exatamente o que vai:
+
+- o motivo que você escolher: ofensivo ou de ódio, sexual, violento ou perigoso, ou outra coisa,
+- se era um cartão ou uma resposta, e se quem escreveu foi seu imediato ou um tripulante,
+- o tipo de modelo que escreveu, como Claude, ou apenas que era uma conexão personalizada,
+- o tipo do seu celular e a versão do app.
+
+As próprias palavras, seu trabalho, seus nomes e o ID de instalação nunca vão.
+Seu computador envia a denúncia uma vez, de forma privada, com um ID aleatório criado só para essa denúncia, seja qual for a posição do botão **Diagnóstico**, já que você escolheu enviá-la.
+Em um computador que a sua organização gerencia, com o Diagnóstico desativado, nada é enviado, e o painel avisa isso.
+Uma denúncia enviada aparece no que foi enviado, em **O que sairia deste computador**.
+Para contar mais, digite `/feedback`.
 
 ## Segredos {#secrets}
 

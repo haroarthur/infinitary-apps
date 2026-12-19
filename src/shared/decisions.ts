@@ -77,6 +77,12 @@ export const decisionQuestionSchema = z.object({
    * `instructions` and `criteria` itself.
    */
   adapterInstruction: z.string().min(1).optional(),
+  /**
+   * The adapter lets a chat model reason in a few sentences before its
+   * answer, and reads the answer from the reply's last line alone. A native
+   * model answers its distribution as before.
+   */
+  reasoned: z.literal(true).optional(),
 });
 export type DecisionQuestion = z.infer<typeof decisionQuestionSchema>;
 
@@ -161,6 +167,12 @@ export type DecisionCaller = {
    * question, as every existing use does.
    */
   together?: boolean;
+  /**
+   * With `together`, what the model works out in lines of its own before
+   * its answers, each starting "working:", such as whether a time falls in
+   * a range; the answers are read as before and the working is not kept.
+   */
+  working?: string;
 };
 
 /**

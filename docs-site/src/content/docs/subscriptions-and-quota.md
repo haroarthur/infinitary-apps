@@ -69,7 +69,7 @@ Infinitary runs Antigravity CLI as Google ships it and hands each crewmate a who
 Its chip sits with the subscriptions marked **crew only**, and your first mate runs on another subscription.
 If your first mate was on an Antigravity model, Infinitary moves it to the automatic pick among your other subscriptions when it next starts, and a card names the new model; with no other subscription connected, the first screen asks you to connect one.
 
-If Google's Antigravity CLI (`agy`) is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.
+If Google's Antigravity CLI (`agy`) is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the models in your Google AI plan, Claude models included.
 Infinitary runs Antigravity CLI, which Google installs separately from its Antigravity app and IDE.
 Without it, the **Antigravity** chip is greyed out with **install Antigravity CLI first**, and the **Install Antigravity CLI** link beside it opens [Google's install page](https://antigravity.google/docs/getting-started/?tab=cli).
 On a Mac with the Antigravity app or IDE but no Antigravity CLI, resting on the chip says so.
@@ -84,9 +84,13 @@ Each computer connects one Antigravity account, which must be your own Google AI
 To use another Google account, sign Antigravity CLI in to that account on the computer; Infinitary follows it.
 Stop any Antigravity work on that computer first, since a running Antigravity CLI can write the earlier account back.
 If you had connected more than one Antigravity account on a computer, Infinitary keeps the active one, removes the others, deletes the Antigravity sign-ins it had saved, and a card says so.
-Infinitary asks Antigravity which Gemini models your plan offers right after you sign in, when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
-Antigravity's Orchestrator models are left out because they work only inside Antigravity.
+Infinitary asks Antigravity which models your plan offers right after you sign in, when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
+Antigravity's Orchestrator models are left out, because Antigravity's own settings choose their planner, executor and thinking levels, and Infinitary can neither choose nor show them.
+Claude models your plan offers start under **Not in use** in **Models**, so your crew spends your plan's Claude allowance only after you place one in a level yourself.
+On the **Models** board, each Antigravity model's reasoning menu lists the levels Antigravity offers that model, **Extra high** and **Max** included, and a model that offers none shows **Model's own**.
 Its allowance is read every five minutes while your crew works on it, and when you open **Intelligence** or press **Refresh**.
+Google gives each group of models its own weekly limit, so the row shows one meter for the Gemini models and one for the Claude and GPT models.
+When one group runs out, only the crewmates on that group's models pause until it resets, and the other group keeps working.
 
 ## Read your plan's allowance
 
@@ -174,6 +178,8 @@ A check sends no prompt, so it uses none of your allowance.
 Amazon Bedrock and custom API connections are not checked this way.
 To check one account right away, open its **⋯** menu and choose **Check for new models**.
 It uses no allowance, and the row then says **Checked just now** or why the check could not run.
+For a Codex or Grok account, it also gives the date of Infinitary's list of models it can run.
+For a Codex account, it names the Codex version Infinitary asked as, any model your account offers that Infinitary can't run yet, and any that never runs with a ChatGPT account, such as GPT-5.5.
 
 ## Crew speed
 

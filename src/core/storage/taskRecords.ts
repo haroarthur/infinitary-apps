@@ -1223,6 +1223,27 @@ export class TaskStore {
   }
 
   /**
+   * Where each crewmate turn runs now: one entry per active task starting or
+   * running a turn, its device id, or null on this computer. Read without
+   * composing a record, as staying awake reads it after every task write
+   * (`startHomeAwake`).
+   */
+  workingDevices(): (string | null)[] {
+    if (!this.execution.exists())
+      return this.listByStatus("active")
+        .filter((record) => record.activity === "starting" || record.activity === "running")
+        .map((record) => record.deviceId ?? null);
+    return prepared(
+      this.db,
+      // i18n-exempt: a query, not words
+      `SELECT x.device_id FROM tasks t LEFT JOIN task_execution x ON x.task_id = t.id
+       WHERE t.status = 'active' AND t.activity IN ('starting', 'running')`,
+    )
+      .pluck()
+      .all() as (string | null)[];
+  }
+
+  /**
    * How many active rows each computer that runs work holds, by its device
    * id, read from `task_execution` without composing a record: Settings ->
    * Devices counts them again after every task write (`Computers.list`).
@@ -1524,9 +1545,9 @@ export class TaskStore {
    * where it would otherwise walk every task to match the tree.
    */
   listDescendants(id: string): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `WITH RECURSIVE tree(id, depth) AS (
+    const rows = prepared(
+      this.db,
+      `WITH RECURSIVE tree(id, depth) AS (
            SELECT id, 1 FROM tasks WHERE parent_id = ?
            UNION ALL
            SELECT t.id, tree.depth + 1 FROM tasks t JOIN tree ON t.parent_id = tree.id
@@ -1534,8 +1555,7 @@ export class TaskStore {
          )
          SELECT records.* FROM tree CROSS JOIN ${this.readTable()} records ON records.id = tree.id
          ORDER BY tree.depth, records.created_at, records.seq`,
-      )
-      .all(id) as Row[];
+    ).all(id) as Row[];
     return this.read(rows);
   }
 
@@ -1546,9 +1566,9 @@ export class TaskStore {
    * Priority first, then age.
    */
   listReady(): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `SELECT t.* FROM ${this.readTable()} t
+    const rows = prepared(
+      this.db,
+      `SELECT t.* FROM ${this.readTable()} t
          WHERE t.status = 'open' AND t.kind = 'work'
            AND t.gate_kind IS NULL AND t.start_policy = 'when-ready'
            AND NOT EXISTS (
@@ -1556,8 +1576,7 @@ export class TaskStore {
              WHERE l.to_id = t.id AND l.type = 'blocks'
                AND b.status <> 'done')
          ORDER BY t.priority, t.created_at, t.seq`,
-      )
-      .all() as Row[];
+    ).all() as Row[];
     return this.read(rows);
   }
 
@@ -1569,9 +1588,9 @@ export class TaskStore {
    * answers.
    */
   listAwaitingApproval(): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `SELECT t.* FROM ${this.readTable()} t
+    const rows = prepared(
+      this.db,
+      `SELECT t.* FROM ${this.readTable()} t
          WHERE t.status = 'open' AND t.kind = 'work'
            AND t.gate_kind IS NULL AND t.start_policy = 'when-ready'
            AND EXISTS (
@@ -1579,8 +1598,7 @@ export class TaskStore {
              WHERE l.to_id = t.id AND l.type = 'blocks'
                AND b.status <> 'done')
          ORDER BY t.priority, t.created_at, t.seq`,
-      )
-      .all() as Row[];
+    ).all() as Row[];
     return this.read(rows);
   }
 

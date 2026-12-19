@@ -105,7 +105,8 @@ A line above the buttons says how far each one reaches.
 Each allow asks you to confirm first: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 Where Windows Hello is set up, Windows asks for your face, fingerprint or PIN in place of your password.
 What receives a secret can keep it.
-Allowing never approves a separate action, such as deploying or sending something.
+When the crewmate's reason names a test, such as trying a voice call, allowing also gives that task your yes for the test until the task ends, so the crewmate asks you only on this card.
+Allowing never approves anything else, such as deploying or sending something.
 The crewmate hears when its program starts, so it carries on, and whether the run finished, never what it printed.
 A request waits for you as long as its task is open, so you can answer it hours later.
 If anything it would use changed meanwhile, such as the program or the secret, Infinitary runs nothing and the crewmate asks again.
@@ -186,6 +187,7 @@ See [Integrations](/integrations/).
 ## Use history and backups
 
 **Use history** lists each use: which secrets, the reason, the program, how it was allowed and how it ended, never a value.
+When a crewmate's run fails for a reason Infinitary can tell, such as a file it needs that its copy left out, the row says that reason too, never the run's output.
 Uses the app makes on its own with a key or sign-in you gave it, such as **Web search** or a decision model, list their newest ten one by one and count older ones on one line a day, with how they ended.
 It stays until you delete it, with **Export history** and **Delete history**.
 
@@ -219,6 +221,9 @@ To set up an approving device, use a Mac, Windows PC or Linux computer that cont
 
 If your computer's secret store is locked, Secrets shows **Storage locked**, with **Unlock or check again**.
 Requests keep waiting until it opens.
+
+If Secrets could not confirm whether a save was kept, it stops until you restart Infinitary: Settings says to restart and offers no **Unlock or check again**, since unlocking cannot bring it back.
+After the restart, Secrets keeps the save only if your secret store took it.
 
 On Linux, a secret store with no keyring yet shows **No keyring**, with **Set up keyring**: your system asks, on the Linux computer itself, for the new keyring's password; choose your login password so the keyring opens each time you log in.
 With no secret store running, Secrets shows **No secret store**: install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press **Check again**.

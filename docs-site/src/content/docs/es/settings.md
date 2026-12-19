@@ -5,9 +5,9 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "afebfe4d9750ce5e"
+    "4d08e39a17869528"
   "#appearance":
-    "501de18110f14488"
+    "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
@@ -95,6 +95,7 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Versión** nombra la versión que usas, y vuelve a abrir cada nota de versión que se te mostró.
   Debajo, Infinitary dice si estás al día, con un botón como **Buscar actualizaciones**.
+  En una computadora que controla a tu primer oficial, la zona de actualización empieza en cambio por la computadora donde vive tu primer oficial, y luego por cada computadora que sigue su versión.
   Consulta [Actualizar y quitar Infinitary](/es/update-and-remove/).
 
 En una computadora que administra tu organización, General también muestra **Establecido por tu organización**: lo que su directiva desactiva y de dónde viene cada ajuste.
@@ -113,11 +114,11 @@ Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Aj
   Aun así puedes cambiar el tamaño de cada tarjeta.
 - **Mantener las tarjetas maximizadas** mantiene maximizada cada tarjeta después de que maximizas una, hasta que restauras una.
 - **Mostrar las vistas lado a lado en ventanas anchas** está activado de forma predeterminada y muestra la lista de tarjetas, la tarjeta y la conversación como columnas en una ventana ancha.
-- **Etiquetas de la tripulación** elige qué muestra la etiqueta de cada tripulante en la animación de la tripulación: **Modelo**, la opción predeterminada, **Clave de tarea**, **Título corto**, unas pocas palabras que nombran su tarea, o **Desactivado**.
+- **Etiquetas de la tripulación** elige qué muestra la etiqueta de cada tripulante en la animación de la tripulación: **Modelo**, **Clave de tarea**, **Título corto** (la opción predeterminada), unas pocas palabras que nombran su tarea, o **Desactivado**.
   Las etiquetas se muestran mientras una órbita tiene 12 tripulantes o menos, y al señalar a un tripulante se sigue abriendo su resumen.
-- **Agrupar la animación de la tripulación por proyecto** junta a los tripulantes de cada proyecto en la animación de la tripulación, sea cual sea la computadora que los ejecuta.
-  Viene desactivado y aparece mientras tengas dos proyectos o más.
-  También puedes cambiarlo desde la búsqueda de comandos o pedírselo a tu primer oficial.
+- **Agrupar la animación de la tripulación** sienta a la tripulación en su animación **Por computadora**, la opción predeterminada, **Por proyecto**, los tripulantes de cada proyecto juntos sea cual sea la computadora que los ejecuta, o **Sin agrupar**, todos los tripulantes alrededor de tu primer oficial.
+  Se ajusta solo en esta computadora, así que tus otras computadoras y teléfonos conservan su propia elección.
+  Aparece cuando tienes dos proyectos o más o una segunda computadora que ejecuta trabajo, y también puedes cambiarlo desde la búsqueda de comandos o pedírselo a tu primer oficial.
 - **Velo de la ventana**, en una Mac, define cuánto del color del tema cubre el fondo difuminado.
   40 % es el valor predeterminado, que mantiene el texto legible sobre un escritorio claro.
 - **Tema** es **Oscuro**, **Claro** o uno de trece temas con el nombre que les dio su autor, como **Dracula**, **Catppuccin Mocha** o **Rosé Pine Dawn**.

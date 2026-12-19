@@ -22,16 +22,18 @@ source:
     "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "844d7e3186ea912d"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
     "1d0d31fff0d1c4de"
   "#tailscale-in-this-app":
@@ -154,6 +156,13 @@ Tu computadora y tus otros dispositivos conservan su propio tema.
 Los temas que hiciste con tu primer oficial en tu computadora aparecen en **Tuyos**, y cambian ahí cuando los cambias en tu computadora.
 Con varias computadoras, **Tuyos** muestra los temas de cada una, y el que elegiste sigue elegido cuando cambias de computadora.
 
+## Agrupar la animación de la tripulación {#group-the-crew-animation}
+
+Configuración → Apariencia → **Agrupar la animación de la tripulación** en tu iPhone o iPad es solo suyo.
+Elige **Por computadora**, **Por proyecto** o **Sin agrupar**, que sienta a todos los tripulantes alrededor de tu primer oficial.
+Tu computadora y tus otros dispositivos conservan su propia elección, y un tripulante en una computadora fuera de alcance se queda con esa computadora.
+Empieza con la elección de tu computadora.
+
 ## Leer una tarjeta en un iPhone plegable abierto {#read-a-card-on-an-open-foldable-iphone}
 
 Con **Dividir en el pliegue** activado en Configuración → Apariencia, Infinitary pliega el panel lateral mientras lees una tarjeta, y deja más espacio para la tarjeta.
@@ -174,7 +183,14 @@ El cuadro de mensaje está al pie de **Inicio**.
 Escribe, o usa el dictado de tu propio teclado, y adjunta fotos de tu biblioteca.
 Un mensaje lleva fotos de hasta 25 MB en total; desde una computadora con una versión anterior de Infinitary, lleva cuatro.
 En el registro de una tarea, el cuadro al pie de su pestaña **Tripulante** también lleva fotos y las envía aunque no escribas nada.
+Toca una foto que espera a enviarse para verla a pantalla completa y recorrer ahí las demás.
+**Quitar del mensaje**, o la cruz en la esquina de la foto, saca una foto.
+Con un teclado, pulsa Tab en el cuadro para llegar a las fotos, Return para abrir una y Esc para cerrarla.
 Tus últimos mensajes y las respuestas de tu primer oficial se muestran encima del cuadro.
+
+Presiona el icono de teléfono junto al cuadro de mensaje vacío para llamar a tu primer oficial y hablar en voz alta, con el modelo de voz en vivo elegido en tu computadora ([Llamar a tu primer oficial](/es/the-first-mate/#call-your-first-mate)).
+El sonido pasa por tu computadora, y **Silenciar** y **Colgar** quedan a mano en cada pestaña.
+Salir de la app, o mostrar otra computadora, termina la llamada.
 
 ## Infinitary en tu pantalla de inicio {#infinitary-on-your-home-screen}
 
@@ -212,6 +228,7 @@ La Configuración del teléfono tiene dos lados, que se eligen en su parte super
 **Primer oficial** reúne los ajustes de tu computadora: su fila, luego **Proyectos**, **Inteligencia**, **Manuales**, **Uso**, **Automatización** e **Integraciones**, con las propias palabras de tu computadora.
 La página de tu computadora también dice lo que este teléfono puede hacer allí, muestra Infinitary en esa computadora y contiene **Tailscale en esta app**.
 **Este teléfono** (**Este iPad** en un iPad) reúne los del propio dispositivo: **Notificaciones**, **Apariencia**, **Aprobaciones de Secretos** y **Acerca de**, con la versión de la app y nuestra política de privacidad.
+Cuando tu teléfono se ha unido a una computadora, las palabras del propio teléfono la nombran, como en «Studio Mac mini está fuera de alcance», en lugar de decir «tu computadora».
 Cuando tu computadora tiene una actualización lista, el teléfono puede iniciarla, después de preguntarte primero.
 Consulta [Actualizar y quitar Infinitary](/es/update-and-remove/#your-other-computers-and-your-phone).
 

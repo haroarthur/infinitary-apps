@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Card } from "@shared/cards";
-import { cardWords } from "@shared/cardWords";
 import type { FmEvent } from "@shared/events";
 import type { CallEnd, CallLive, CallStarted } from "@shared/liveVoice";
-import { CALL_SETUP, cardNoteText } from "../prompts/liveVoiceCall";
+import { CALL_SETUP } from "../prompts/liveVoiceCall";
 import { CallBridge, type WorkResult } from "./callBridge";
+import { type CallTrace, type CallTraces, NO_TRACES } from "./callTrace";
+import { cardNoteOf } from "./cardNote";
 import { type LiveVoiceModels, NoVoice, type OpenedVoice } from "./liveVoiceModels";
 import type { VoiceEvents, VoiceUsage } from "./voiceSession";
 
@@ -23,9 +24,6 @@ export const LIVE_VOICE_CALL_PURPOSE = "live-voice-call";
 /** How long a work request waits for the first mate before the voice says it goes on a card. */
 export const WORK_WAIT_MS = 3 * 60_000;
 
-/** The longest card text the voice is given: the title, the words and the choices. */
-const CARD_NOTE_CHARS = 1_200;
-
 /** Who started a call: its pushes go to that one window alone. */
 export type CallListener = {
   hear(live: CallLive): void;
@@ -41,11 +39,11 @@ export type CallFirstMate = {
     spoken: true;
     onAsk: (askId: string) => void;
   }): Promise<void>;
+  /** The reply to these spoken messages went to the live voice to say: it answers them. */
+  spokenOnCall(askIds: readonly string[]): void;
 };
 
 export type CallsOptions = {
-  /** Whether this build offers calls (`./gate.ts`); one that does not opens none, whoever asks. */
-  offered: boolean;
   voices: Pick<LiveVoiceModels, "open">;
   firstMate: CallFirstMate;
   card(cardId: string): Card | undefined;
@@ -58,6 +56,8 @@ export type CallsOptions = {
     usage: VoiceUsage;
   }): void;
   workWaitMs?: number;
+  /** Where each call writes its start's trace (`callTrace.ts`); none when absent. */
+  traces?: CallTraces;
 };
 
 type Call = {
@@ -66,18 +66,11 @@ type Call = {
   opened?: OpenedVoice;
   cardId?: string;
   bridge: CallBridge;
+  trace: CallTrace;
   timers: Map<string, NodeJS.Timeout>;
   ended: boolean;
   unsubscribe: () => void;
 };
-
-/** The card in front as the voice reads it: its title, words and choices. */
-export function cardNote(card: Card): string {
-  const words = cardWords(card.body).replace(/\s+/g, " ").trim();
-  const choices = card.actions.map((action) => action.label).filter(Boolean);
-  const note = cardNoteText({ title: card.title, words, choices });
-  return note.length <= CARD_NOTE_CHARS ? note : `${note.slice(0, CARD_NOTE_CHARS - 1).trimEnd()}…`;
-}
 
 /**
  * Why a call that opened no session is over. `unavailable` sends the person
@@ -102,18 +95,15 @@ export class Calls {
     return this.call !== undefined && !this.call.ended;
   }
 
-  get offered(): boolean {
-    return this.options.offered;
-  }
-
   async start(input: { cardId?: string }, listener: CallListener): Promise<CallStarted> {
-    if (!this.options.offered) return { started: false, reason: "failed" };
     if (this.call && !this.call.ended) return { started: false, reason: "busy" };
+    const id = randomUUID();
     const call: Call = {
-      id: randomUUID(),
+      id,
       listener,
       ...(input.cardId ? { cardId: input.cardId } : {}),
       bridge: new CallBridge(),
+      trace: (this.options.traces ?? NO_TRACES).open(id),
       timers: new Map(),
       ended: false,
       unsubscribe: () => {},
@@ -133,15 +123,20 @@ export class Calls {
       call.opened.session.close();
       return { started: false, reason: "hung-up" };
     }
-    call.opened.session.setCard(this.note(call.cardId));
+    call.trace.voice(call.opened.model);
+    call.opened.session.setCard(this.note(call, call.cardId));
     listener.hear({ kind: "state", callId: call.id, state: "live" });
+    call.trace.live();
     return { started: true, callId: call.id };
   }
 
   /** A piece of the captain's speech, 16 kHz 16-bit mono as base64. */
   audio(callId: string, pcm: string): void {
     const call = this.current(callId);
-    call?.opened?.session.sendAudio(Buffer.from(pcm, "base64"));
+    if (!call?.opened) return;
+    const piece = Buffer.from(pcm, "base64");
+    call.trace.piece(piece);
+    call.opened.session.sendAudio(piece);
   }
 
   /** The card in front changed, or none is. */
@@ -150,7 +145,22 @@ export class Calls {
     if (!call || call.cardId === cardId) return;
     if (cardId) call.cardId = cardId;
     else delete call.cardId;
-    call.opened?.session.setCard(this.note(cardId));
+    call.opened?.session.setCard(this.note(call, cardId));
+  }
+
+  /**
+   * The first mate's answer said before its turn ends (docs/live-voice.md,
+   * "Speaking before the turn ends"), beside the newest message its turn
+   * read. It takes the reply line's own path, so it answers the same
+   * requests and counts the same way; the line at the turn's end then finds
+   * them answered and is not spoken again. Whether any request took it.
+   */
+  say(askId: string, words: string): boolean {
+    const call = this.call;
+    if (!call || call.ended || !call.opened) return false;
+    const open = call.bridge.open;
+    this.heard(call, { type: "firstmate_reply", text: words, askId });
+    return call.bridge.open < open;
   }
 
   end(callId: string, reason: CallEnd = "hung-up"): void {
@@ -170,13 +180,17 @@ export class Calls {
     for (const timer of call.timers.values()) clearTimeout(timer);
     call.timers.clear();
     call.opened?.session.close();
+    void call.trace.end(reason);
     call.listener.hear({ kind: "state", callId: call.id, state: "ended", ended: reason });
   }
 
-  private note(cardId: string | undefined): string | undefined {
+  private note(call: Call, cardId: string | undefined): string | undefined {
     if (!cardId) return undefined;
     const card = this.options.card(cardId);
-    return card ? cardNote(card) : undefined;
+    if (!card) return undefined;
+    const note = cardNoteOf(card);
+    call.trace.card({ chars: note.chars, sent: note.text.length });
+    return note.text;
   }
 
   private events(call: Call): VoiceEvents {
@@ -189,10 +203,12 @@ export class Calls {
         if (!call.ended) call.listener.hear({ kind: "cut", callId: call.id });
       },
       heard: (text) => {
+        call.trace.words("heard", text);
         if (!call.ended)
           call.listener.hear({ kind: "words", callId: call.id, who: "captain", text });
       },
       said: (text) => {
+        call.trace.words("said", text);
         if (!call.ended)
           call.listener.hear({ kind: "words", callId: call.id, who: "first-mate", text });
       },
@@ -207,6 +223,9 @@ export class Calls {
         });
       },
       closed: (how) => this.finish(call, how === "failed" ? "failed" : "provider-closed"),
+      provider: (event) => call.trace.provider(event),
+      scored: (score) => call.trace.score(score),
+      reopened: (why, fromAudioMs) => call.trace.session(why, fromAudioMs),
     };
   }
 
@@ -246,20 +265,27 @@ export class Calls {
   private heard(call: Call, event: FmEvent): void {
     if (call.ended) return;
     if (event.type === "user_turn" && event.askId) call.bridge.opened(event.askId);
-    else if (event.type === "firstmate_reply" && event.askId && !event.withdrawn)
-      this.send(call, call.bridge.replied(event.askId, event.words ?? event.text));
-    else if (event.type === "turn_failed" && event.taskId === "firstmate")
+    else if (event.type === "firstmate_reply" && event.askId && !event.withdrawn) {
+      const answered = this.send(call, call.bridge.replied(event.askId, event.words ?? event.text));
+      if (answered.length > 0) this.options.firstMate.spokenOnCall(answered);
+    } else if (event.type === "turn_failed" && event.taskId === "firstmate")
       this.send(call, call.bridge.failed());
   }
 
-  private send(call: Call, results: WorkResult[]): void {
-    if (call.ended || results.length === 0) return;
+  /** Hands results to the live session; answers the messages of those it took. */
+  private send(call: Call, results: WorkResult[]): string[] {
+    const session = call.opened?.session;
+    if (call.ended || results.length === 0) return [];
+    const taken: string[] = [];
     for (const result of results) {
       clearTimeout(call.timers.get(result.id));
       call.timers.delete(result.id);
-      call.opened?.session.sendResult(result.id, result.result, result.speak);
+      if (!session) continue;
+      session.sendResult(result.id, result.result, result.speak);
+      if (result.askId) taken.push(result.askId);
     }
     this.working(call);
+    return taken;
   }
 
   private working(call: Call): void {

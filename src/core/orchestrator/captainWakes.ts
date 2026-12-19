@@ -528,6 +528,8 @@ export type AutomaticChoiceMark = {
  * carried (inline decisions, contract 4.22).
  */
 export type WakeChoice = {
+  /** The chrome press requested review, not a merge or proof the host accepted it. */
+  draftOnly?: true;
   id: string;
   label: string;
   value?: string;
@@ -890,9 +892,20 @@ function renderAnswerMissing(facts: Extract<WakeFacts, { kind: "answer-missing" 
       ? ` Your card was refused because ${facts.ownedBy ? `the crewmate's card ${facts.ownedBy}` : "the crewmate's card"} is already on screen for that work: write on it with ${seatTool("emit_card")} and its id.`
       : " Your card was refused."
     : "";
+  // A message typed outside any card has no thread line, so answers_message
+  // has nothing to name. Left unsaid, the first mate fills it with the
+  // message's open_asks id, unquoted, and the model client refuses the call
+  // as unreadable before any app tool or refusal sees it, on every try. The
+  // id is named with the field it belongs in, quoted as the string it is, so
+  // the two id-like fields are told apart; this turn has read the message, so
+  // ask_id accepts it.
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  const noNumber = facts.aboutCard
+    ? ""
+    : ` It was not a reply under a card, so it has no number for answers_message: leave answers_message out, and name the message with ask_id "${facts.askId}".`;
   if (facts.workEnded?.length) {
     const work = facts.workEnded.map((task) => `${task.id} "${task.title}"`).join(", ");
-    return `[fm-op] ${ANSWER_MISSING_ENDED_OPENING}: ${work}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about} Show them the answer the work found now with ${seatTool("emit_card")} and answering true, from its record. If another task took the work over, link it as the replacement with ${seatTool("link_tasks")} instead. Starting, steering, stopping or closing work and changing settings are refused this turn.`;
+    return `[fm-op] ${ANSWER_MISSING_ENDED_OPENING}: ${work}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about} Show them the answer the work found now with ${seatTool("emit_card")} and answering true, from its record.${noNumber} If another task took the work over, link it as the replacement with ${seatTool("link_tasks")} instead. Starting, steering, stopping or closing work and changing settings are refused this turn.`;
   }
   // Under a card, its thread is the one place for the answer (INF-5202):
   // a wake naming two places had the first mate answer in both. A refused
@@ -901,7 +914,7 @@ function renderAnswerMissing(facts: Extract<WakeFacts, { kind: "answer-missing" 
     facts.aboutCard && !facts.refusal
       ? ` Answer it once, in that card's thread: ${seatTool("emit_card")} with id ${facts.aboutCard.id}, reply and answers_message ${facts.aboutCard.messageId ?? "naming their message"}. Change the card itself only when the answer changes what it says. A reaction may stand in only when the message asks for nothing.`
       : ` Show them the answer now with ${seatTool("emit_card")} and answering true, or answer in the card's thread; a reaction may stand in only when the message asks for nothing.`;
-  return `[fm-op] ${ANSWER_MISSING_OPENING}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about}${refused}${answer} Starting, steering, stopping or closing work and changing settings are refused this turn.`;
+  return `[fm-op] ${ANSWER_MISSING_OPENING}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about}${refused}${answer}${noNumber} Starting, steering, stopping or closing work and changing settings are refused this turn.`;
 }
 
 export const ANSWER_MISSING_ENDED_OPENING =
@@ -950,6 +963,10 @@ const CARD_ACTION_UNDONE_WORDS: Record<CardActionUndone, string> = {
 function readerCardWords(cardId: string, reader: true | undefined): (words: string) => string {
   return (words) => (reader ? readerSavedLine(`card:${cardId}`, words) : words);
 }
+
+// i18n-exempt: the card-choice wake instructs the model, not the person who pressed it.
+const DRAFT_CHOICE_WORDS =
+  "The captain requested review only, not a merge. Check the recorded outcome. Merging needs a separate decision.";
 
 export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
   "card-action-undone": (facts) => {
@@ -1002,7 +1019,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     if (facts.automatic) return renderAutomaticChoice(facts, facts.automatic);
-    return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
+    return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.choice.draftOnly ? ` ${DRAFT_CHOICE_WORDS}` : ""}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
   },
   "card-closed": (facts) =>
     facts.duplicateOf

@@ -18,6 +18,12 @@ export type StandIns = {
   isolatedResources?: boolean;
   fseventsdFixture?: string;
   fseventsdFixturePrompt?: boolean;
+  /**
+   * The free space every disk volume reads, in bytes, in place of its own, so a
+   * journey on a nearly full computer never sees a disk warning it did not ask
+   * for (docs/heavy-runs.md, "A disk filling").
+   */
+  diskFreeBytes?: number;
   /** The window a launch has to survive before safe mode counts it (`LaunchWatch`). */
   earlyLaunchMs?: number;
   /** The grace between the durable inbox's delivery attempts. */
@@ -116,6 +122,8 @@ export type StandIns = {
   liveVoiceGeminiUrl?: string;
   /** OpenAI's live voice address, as `ws://…/v1`, for a stand-in voice. */
   liveVoiceOpenAiUrl?: string;
+  /** How long a call stays quiet before its session closes, for a journey's own pace. */
+  liveVoiceQuietMs?: number;
   /** OpenRouter's realtime address, for a stand-in voice. */
   liveVoiceOpenRouterUrl?: string;
   openRouterDecisionsBaseUrl?: string;
@@ -124,6 +132,8 @@ export type StandIns = {
   releaseNotesDir?: string;
   /** Where card pushes to a phone are posted instead of Infinitary's relay (docs/phone-push.md). */
   pushRelayUrl?: string;
+  /** The share service and page a test serves, for cards shared as links (docs/card-links.md). */
+  shareServiceUrl?: string;
   /**
    * The program that stands in for the system's opener of a terminal step,
    * called with the wrapper's path (docs/required-actions.md, "A step that runs in your terminal").
@@ -151,8 +161,10 @@ export function readStandIns(
   const earlyLaunchMs = count(env, "EARLY_LAUNCH_MS");
   const inboxGraceMs = count(env, "INBOX_GRACE_MS");
   const homeMoveOfferMs = count(env, "HOME_MOVE_OFFER_MS");
+  const diskFreeGib = count(env, "DISK_FREE_GIB");
   const loopbackPort = count(env, "CONNECTION_LOOPBACK_PORT");
   const ownSshPort = count(env, "STAND_IN_OWN_SSH_PORT");
+  const liveVoiceQuietMs = count(env, "LIVE_VOICE_QUIET_MS");
   const addresses = (settingFrom(env, "STAND_IN_ADDRESSES")?.trim() ?? "")
     .split(",")
     .map((entry) => entry.trim())
@@ -178,6 +190,9 @@ export function readStandIns(
     managedClaudeSettings: text(env, "MANAGED_CLAUDE_SETTINGS_FIXTURE"),
     policyDir: text(env, "MANAGED_POLICY_DIR"),
     ...(isolatedResources ? { isolatedResources } : {}),
+    ...(Number.isFinite(diskFreeGib) && diskFreeGib > 0
+      ? { diskFreeBytes: diskFreeGib * 1024 ** 3 }
+      : {}),
     ...(fseventsdFixture ? { fseventsdFixture } : {}),
     ...(settingFrom(env, "FSEVENTSD_FIXTURE_PROMPT") === "1"
       ? { fseventsdFixturePrompt: true }
@@ -208,9 +223,11 @@ export function readStandIns(
     liveVoiceGeminiUrl: text(env, "LIVE_VOICE_GEMINI_URL"),
     liveVoiceOpenAiUrl: text(env, "LIVE_VOICE_OPENAI_URL"),
     liveVoiceOpenRouterUrl: text(env, "LIVE_VOICE_OPENROUTER_URL"),
+    ...(liveVoiceQuietMs > 0 ? { liveVoiceQuietMs } : {}),
     openRouterDecisionsBaseUrl: text(env, "OPENROUTER_DECISIONS_BASE_URL"),
     openCodeGoDecisionsBaseUrl: text(env, "OPENCODE_GO_DECISIONS_BASE_URL"),
     releaseNotesDir: text(env, "RELEASE_NOTES_DIR"),
     pushRelayUrl: text(env, "PUSH_RELAY_URL"),
+    shareServiceUrl: text(env, "SHARE_SERVICE_URL"),
   };
 }

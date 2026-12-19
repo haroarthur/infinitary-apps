@@ -17,7 +17,9 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "2c794a85692c30a0"
+    "c918b32c4789e214"
+  "#keep-a-computer-awake-while-it-works":
+    "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -182,6 +184,15 @@ Depois dê um projeto a ele.
 Em Ajustes → **Projetos**, abra um projeto e defina **Roda em**: **Automático**, **Este computador**, que é o computador onde seu imediato mora, ou um de **Seus computadores**.
 Enquanto aquele computador estiver fora de alcance, as tarefas do projeto esperam, e nunca rodam no computador onde seu imediato mora no lugar dele.
 
+Com **Automático**, suas diretrizes permanentes podem dizer qual computador pega trabalho, e quando, como “use o MacBook só das 2 às 8 da manhã” ou “não enquanto eu estiver usando”.
+O Automático as compara com o seu horário local e com se alguém está usando cada computador, e uma tarefa espera o horário de um computador quando uma diretriz mantém trabalho novo fora dele por enquanto.
+Um computador com Linux não consegue saber se alguém está usando ele.
+Uma tarefa que você começa com **Começar agora** começa mesmo assim.
+Ajustes → **Dispositivos** cita a diretriz na linha de cada computador, e a **Atividade** da tarefa diz qual diretriz ela seguiu.
+O trabalho que já está rodando também as segue: quando o horário de um computador termina, uma tarefa que o Automático começou nele passa, ao fim do seu turno, para um computador que suas diretrizes permitem, ou pausa onde está até que um possa pegá-la, e a **Atividade** dela diz por quê, citando a diretriz.
+Uma diretriz pode dizer em vez disso que esse trabalho termina onde está, muda de computador ou pausa, e uma tarefa que você colocou em um computador, manteve nele ou cuja mudança você cancelou, fica.
+Quando uma diretriz pede algo sobre seus computadores que nada consegue seguir, como quantas tarefas um deles pega, seu imediato avisa você.
+
 Um computador também pode rodar trabalho como outro usuário no computador onde seu imediato mora.
 Pressione **+ Rodando como outro usuário** para criar o comando dele.
 
@@ -201,6 +212,16 @@ Um computador Linux vinculado que executa o Infinitary a partir de um pacote pod
 Em Dispositivos, ele aparece como executando sua própria cópia do Infinitary.
 O pacote e o comando `infinitary` permanecem na versão instalada. Remover o computador apaga a cópia e mantém o pacote.
 Se o computador não puder manter sua própria cópia, atualizar o pacote do Ubuntu ainda exige um clique e a senha da conta.
+
+## Manter um computador acordado enquanto trabalha {#keep-a-computer-awake-while-it-works}
+
+Enquanto sua tripulação trabalha em um computador, o Infinitary impede que esse computador durma quando está ocioso, desde que esteja na tomada.
+Isso inclui um comando que sua tripulação deixou rodando em segundo plano, até ele terminar.
+Na bateria, ele dorme como sempre.
+A tela ainda pode apagar, e fechar a tampa de um notebook ainda o faz dormir.
+A linha de cada computador em Ajustes → **Dispositivos** diz o que ele faz, como **Fica acordado enquanto trabalha** ou **Dorme como sempre: na bateria**, e cita a diretriz que decidiu, se houver.
+Para mudar, diga ao seu imediato, por exemplo "Deixe meu MacBook dormir depois das 22h" ou "Mantenha o Mac mini acordado mesmo na bateria", e guarde isso como diretriz.
+Um computador Linux cuja área de trabalho não oferece um modo de impedir o sono, e que não tem `systemd-inhibit`, não pode ser mantido acordado, e a linha dele diz isso.
 
 ## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
 

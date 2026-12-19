@@ -6,7 +6,12 @@ import { expect, test } from "@playwright/test";
 import { decode } from "@toon-format/toon";
 import { hostEnv } from "../../src/core/hostEnv";
 import { runWords } from "../../src/core/secrets/approvalCard";
-import { SECRETS_CHECK_WORDS, SECRETS_FILES_WORDS } from "../../src/core/secrets/commandWords";
+import {
+  refusedWords,
+  SECRETS_CHECK_WORDS,
+  SECRETS_COPY_WORDS,
+  SECRETS_FILES_WORDS,
+} from "../../src/core/secrets/commandWords";
 import { ProtectedSecrets } from "../../src/core/secrets/protected";
 import { SECRETS_COMMAND, type UseCheck, type UseReceipt } from "../../src/core/secrets/requests";
 import * as m from "../../src/shared/i18n/messages.generated";
@@ -124,7 +129,8 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
     ]);
     expect(refused).toMatchObject({
       receipt: { state: "unavailable" },
-      help: SECRETS_CHECK_WORDS.refused,
+      check: { problem: "program" },
+      help: refusedWords("program"),
     });
     // The check names the program by its real path: on Linux /bin/sh is a link to dash.
     const shPath = realpathSync("/bin/sh");
@@ -135,8 +141,17 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
         files: [join(cwd, "check.sh")],
         folder: cwd,
         privateCopy: true,
+        copies: ["files"],
+        firstInPlace: true,
       },
-      help: `${SECRETS_CHECK_WORDS.decision.ask} ${SECRETS_FILES_WORDS.check}`,
+      // INF-7917's plan, part 1: the check says what the copy and the short environment leave out.
+      help: [
+        SECRETS_CHECK_WORDS.decision.ask,
+        SECRETS_COPY_WORDS.slot.files,
+        SECRETS_COPY_WORDS.firstInPlace,
+        SECRETS_FILES_WORDS.check,
+        SECRETS_COPY_WORDS.environment,
+      ].join(" "),
     });
     const args = [
       "inject",

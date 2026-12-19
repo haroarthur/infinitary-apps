@@ -1,7 +1,7 @@
 import type { AttachmentRef } from "@shared/attachments";
 import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { ANYTHING_ELSE_MAX_CHARS, withAnythingElse } from "@shared/cardAnswers";
-import { ANSWER_DONE_LABEL } from "@shared/cardLeave";
+import { ANSWER_DONE_LABEL, SIGNED_OFF_ACTION_ID } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
 import {
   CARD_REPLY_MAX_CHARS,
@@ -34,13 +34,12 @@ import type { EmittedCardInput } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import { cardConsents } from "./automaticChoice";
 import { buildEmittedCard, cardEmitter, FIRSTMATE_CARD_PREFIX } from "./cardEmit";
-import { cardMutationText, heldLineWords } from "./cardMutationText";
+import { cardMutationText, heldLineWords, lineWriterWords } from "./cardMutationText";
 import { resolveRevisionTargets, revisionLinks } from "./cardNavigation";
 import {
   crewmateSettleRefusal,
   firstmateSettleRefusal,
   firstmateSignOffRefusal,
-  SIGNED_OFF_ACTION_ID,
   signOffRefusal,
 } from "./cardSignOff";
 import type { CardAuthorRef, CardServiceHost, CardStack } from "./cardStackTypes";
@@ -1434,9 +1433,7 @@ export class CardThreads {
         ? {
             alreadyAnswered: {
               messageId: already.answersMessage ?? 0,
-              by:
-                already.contributor?.label ??
-                (already.who === "firstmate" ? "your first mate" : "the card's author"),
+              by: lineWriterWords(already),
               text: cutText(already.text.replace(/\s+/g, " "), 160),
             },
           }

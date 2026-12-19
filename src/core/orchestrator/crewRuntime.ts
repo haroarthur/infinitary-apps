@@ -67,11 +67,13 @@ export type LaneHold =
   | { kind: "move-cancel" }
   | { kind: "hand-over" }
   | { kind: "model"; cause: ModelWaitCause }
-  | { kind: "account"; model?: string }
+  | { kind: "account"; model?: string; limit?: string }
   | { kind: "update" }
   | { kind: "out-of-reach" }
   /** Its computer waits for its person's yes (docs/managed-policy.md, "A yes on this computer"). */
-  | { kind: "local-yes"; computer: string };
+  | { kind: "local-yes"; computer: string }
+  /** The standing directions keep it off its computer now and none they allow can take it (`WorkShape.hours_watch`). */
+  | { kind: "hours"; computer: string };
 
 /** Who issued a steer, how it arrived, and the decision behind it (R2 capture). */
 export type SteerSource = {
@@ -257,6 +259,16 @@ export type TaskRuntime = {
    * restart forgets it until the next report.
    */
   committed?: CommittedVersion;
+  /**
+   * Its newest report said its work still runs (`workStillRuns`): it named
+   * a check-back, or it was a turn's closing text while a row 3 witness
+   * moved (`ReportSorting.noteWorkRuns`). Set when a report call counts,
+   * before any relay wakes the first mate, and again at the turn's end, so
+   * the crew status names a Careful review owed at `committed` as not due
+   * until a report without either, as row 0e reads it (INF-11989). Kept in
+   * memory only, like `committed`.
+   */
+  workRuns?: boolean;
   /** The typed review this turn's report recorded (INF-1875): a reviewer's verdict, read at the turn's end. */
   turnReview?: Extract<KeptValidationInput, { kind: "review" }>;
   /** The phase owner carries input from preparation through its one exit. */
@@ -379,6 +391,17 @@ export type TaskRuntime = {
    */
   heldAssignment?: HeldDirections;
   heldPending?: HeldDirections;
+  /**
+   * The paragraph naming the captain's computers this conversation holds,
+   * held the same way (`computersNoteFor`): a turn sends it again whole only
+   * when the list changed, or the conversation never read it, started over
+   * or folded.
+   */
+  heldComputers?: HeldDirections;
+  /** The captain's time zone line this conversation holds, held the same way (`timeZoneNoteFor`). */
+  heldTimeZone?: HeldDirections;
+  /** Its open conversation's shell has the files command, which that paragraph names (`crewmateCopiesFiles`). */
+  copiesFiles?: boolean;
   /**
    * What a reviewer conversation read of its assignment, held the same way
    * (INF-11899's plan, part b): once its session read it, a later turn of the

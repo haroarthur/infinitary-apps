@@ -41,7 +41,7 @@ A change to the prompt changes that line too: `node scripts/intake/rule-text.mjs
 > When an "Outside intake read" reports, start one answer task on Infinitary titled "Outside intake round", never as an unsafe data reader, with a read-only constraint, declared an internal step (internal_step true), whose goal names that reader's key and says it reads that reader's digest with tasks and runs "The proposals" in docs/outside-intake.md by its method.
 > When an "Outside intake round" or "Outside intake picks" asks (with needs_firstmate) for a one-item read of a specific issue or pull request number, start one answer task on Infinitary titled "Outside intake read", as an unsafe data reader, declared an internal step (internal_step true), whose brief names that number and what was asked and says it returns a digest of that item alone by docs/outside-intake.md, "The read"; once it reports, tell the task that asked its key and close the one-item read as answered.
 > A large wave: keep at most 4 of these running at once on Infinitary: tasks titled "Outside intake list", "Outside intake read" or "Outside intake round", and reproduce or plan steps started for intake. As one reports or closes, start the next that waits, in this order: a proposer for a read that reported, a read for a listed batch, then a reproduce or plan step, oldest filed first.
-> Start none of them while the quota line in your context shows that every account crew work can run on either has none of its included allowance left in a window or is refused for its limit, or while a task on Infinitary shows a line_wait with 3 or more runs ahead in its computer's heavy-run line; the next report or wake looks again. An account marked "keeps going on credits" still has none of its included allowance left. Never start an intake task on credits.
+> Start none of them while the quota line in your context shows that every account crew work can run on either has none of its included allowance left in a window or is refused for its limit, or while a task on Infinitary shows a line_wait whose crew status line names 3 or more runs ahead in its computer's heavy-run line; the next report or wake looks again. An account marked "keeps going on credits" still has none of its included allowance left. Never start an intake task on credits.
 > Never start as filed a review a round files for an accepted pull request.
 > Search the open and active tasks on Infinitary, every task not yet closed, for a review task you started that names the same pull request number, never counting a follow-up a round filed; if one exists, start nothing new.
 > Otherwise, while 3 review tasks you started are open, start nothing and drop the follow-up as not now with no replacement, since a later round files it again; else start a fresh task on Infinitary with spawn_crewmate, titled "Review outside pull request #N" with that number, whose goal names the number and says it reviews the pull request by docs/outside-intake.md, "The review", with no read-only constraint and shape.intelligence high.
@@ -53,7 +53,7 @@ A change to the prompt changes that line too: `node scripts/intake/rule-text.mjs
 > When an "Outside intake round" or "Outside intake picks" files a reproduce or plan follow-up after the captain's click or under a standing answer, give it priority 3; start it within "A large wave" above if its goal says the pick is start (or the standing answer applies), leave it on request if its goal says later, and file that issue's waiting task as the Outside work items runbook says, on request so nothing starts it by itself, its goal naming the issue's address from the follow-up and saying it replies and closes as docs/outside-intake.md, "When the work ends", says; never start it for a thank-you.
 > Declare every task you file or start for intake an internal step (internal_step true): each list, read, proposer, picks task, review, send task and issue's waiting task, so its report comes to you and it raises no outcome card; close each as answered once it reports, after dropping each waiting task its report asks you to drop.
 > Every other follow-up waits in the backlog for the captain.
-> Rule text da5e30f056b8
+> Rule text cc562e55a7af
 
 Outside intake thank-yous has a prompt and notes of its own, and its wake lists each release GitHub told in `{{events}}`:
 
@@ -82,8 +82,8 @@ Only the picks task waits on the maintainer's clicks, and it never counts as an 
 A round takes every owed item, so a backlog or a busy day can mean tens of tasks; started together, they would crowd the computer that runs work and spend the plans' allowance in one burst.
 So the rule keeps at most 4 of the round's tasks running at once: lists, reads, proposers, and the reproduce and plan steps intake starts.
 The first mate starts the next as one reports, a proposer first so a read's digest is drafted while it is fresh, then the next batch's read, then reproduce and plan steps, which carry priority 3 so the project's other work goes first.
-Before each start it looks at two facts it already holds: its quota line, and each task's `line_wait`, the heavy-run line's wait (`docs/heavy-runs.md`).
-It starts none of them while every account crew work can run on either has none of its included allowance left in a window or is refused for its limit, or while a task on Infinitary shows a `line_wait` with 3 or more runs ahead in its computer's heavy-run line.
+Before each start it looks at its quota line and each task's `line_wait`, the heavy-run line's wait (`docs/heavy-runs.md`), and reads the crew status of each task that shows one, since only that status counts the runs ahead.
+It starts none of them while every account crew work can run on either has none of its included allowance left in a window or is refused for its limit, or while a task on Infinitary shows a `line_wait` whose crew status line names 3 or more runs ahead in its computer's heavy-run line.
 An account marked "keeps going on credits" still has none of its included allowance left, and credits never pay for intake starts.
 The next report or the rule's next wake checks again.
 The other intake tasks have limits of their own: one picks task and one send task at a time, and at most 3 reviews open at once, each of which ends on a run card the maintainer reads.
@@ -133,7 +133,7 @@ Not now, an unanswered offer, or rewording a waiting reply after `skip`, `welcom
 The first step of each round is an ordinary read-only crewmate with a shell titled "Outside intake list" (`internal_step` true, "The rule").
 It decides which items the round owes a look from GitHub's metadata alone, numbers, times, logins, author associations, labels and comment counts, and never reads an item's words.
 It reads GitHub only through `infinitary-forge-axi read` in its shell, each read naming its `fields` and saved straight to a file in its temporary folder (`> FILE`), and never prints a saved file; `scripts/intake/owed-items.mjs` reads the files and prints only item numbers and counts.
-It saves these, each read writing its page's path on this project's own `/repos` path, never the next-page path GitHub gives, which names the repository by its number:
+It saves these, each read writing its page's path itself on this project's own `/repos` path, by its page number:
 
 | File | Read | Fields |
 | --- | --- | --- |
@@ -618,7 +618,9 @@ A draft this method says should not be sent, such as a first reply for an issue 
 It sends each other draft with no allowance, so it waits on the send task's approval card for the maintainer's tick, and its report says why each waits: a reply with anything odd about it ("What is odd") and a reply that says no or answers a dispute.
 A rerun that fails its check is not sent and raises no card: the report names it, and the next round decides again.
 It never sends a reply it rewrote without the maintainer's click.
-It sends every draft that passes, with no cap, paced inside GitHub's limits on writes from one account: one write at a time, at most 400 in one send task, and none after GitHub answers that a limit was reached; a reply it did not send is named in its report and comes back in a later round, since its item is still owed.
+It sends every draft that passes, paced inside GitHub's limits on writes from one account: one write at a time, and none after GitHub answers that a limit was reached.
+Its reads and its writes both spend the gateway's calls for one task, 200 in each run of the app (`docs/forge.md`, "Caps"), so it reads a fact from a list that covers many items, such as the project's issues or comments updated since the drafts' round, rather than from each item, and before each batch of writes reads again only what changed since its last read.
+Once those calls run out it sends nothing more; a reply it did not send is named in its report and comes back in a later round, since its item is still owed.
 It reruns the failed runs of at most 4 pull requests, those waiting longest first, so a wave of reruns never fills GitHub's machines at once; a rerun it leaves is named in its report, and a later round drafts it again.
 It reports to the first mate what it sent under which direction, what it dropped or left for a later round and why, what waits for the click and why, and what GitHub refused, which comes back next round ("What a round lists"); as an internal step it raises no outcome card ("The rule").
 

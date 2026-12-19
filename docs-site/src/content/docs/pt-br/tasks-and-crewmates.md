@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "efaed21c967abc09"
+    "defd451ae580806b"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -17,7 +17,7 @@ source:
   "#steering-a-crewmate":
     "1d3f51a22bed8474"
   "#rigor":
-    "ef3bd6c097ab587b"
+    "033c3ab27c1f5bdc"
   "#when-a-new-review-runs":
     "6a247cbcabfa7cff"
   "#when-a-live-check-cannot-run":
@@ -57,6 +57,9 @@ Tarefas, à direita da janela, lista suas tarefas conforme onde cada uma está:
 
 Uma linha pode trazer uma palavra depois do título, como “bloqueada”, “retida”, “verificações” ou “não iniciou”.
 Uma tarefa que não iniciou oferece **Tentar de novo**.
+A linha dela diz o porquê.
+Se o computador onde ela roda não tinha assinatura com folga, ela inicia de novo sozinha quando uma assinatura lá tiver folga.
+Uma tarefa que você pediu para esperar atrás de outra volta ao seu imediato, que pergunta a você sobre ela, quando essa outra fecha.
 
 Clique em uma linha para abrir a tarefa.
 Se um cartão dela estiver esperando por você, esse cartão aparece primeiro.
@@ -211,6 +214,11 @@ Ele tem três níveis:
 Cada projeto tem o próprio Cuidado, em Ajustes → Projetos.
 Para uma tarefa só, diga quanto cuidado ter quando pedir, como “tenha cuidado com esta”.
 Em um cartão de mesclagem, **Revisar com cuidado** eleva essa tarefa para Cuidadoso.
+
+Uma [diretriz permanente](/pt-br/knowledge/) pode definir o Cuidado a partir do desenho de risco de um cartão de mesclagem, como “uma mudança avaliada como alta em Sensibilidade recebe uma revisão cuidadosa” ou “uma mudança avaliada como baixa em tudo pode rodar no Padrão”.
+O tripulante confere as próprias avaliações com suas diretrizes antes de publicar, e seu imediato muda o Cuidado dessa tarefa, citando a diretriz.
+Uma diretriz que baixa o Cuidado nunca o baixa numa tarefa em que você mesmo pediu esse Cuidado ou em que outra diretriz o definiu.
+Uma avaliação que o tripulante deixou de fora nunca conta como baixa, e sem uma diretriz assim o desenho não muda nada.
 
 ### Quando acontece uma nova revisão {#when-a-new-review-runs}
 

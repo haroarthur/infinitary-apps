@@ -36,7 +36,12 @@ import { GUIDE_READ } from "../prompts/firstmateGuides";
 import { FLEET_WORK } from "../prompts/fleetWork";
 import { PUBLIC_WRITING } from "../prompts/publicWriting";
 import { rigorSafety } from "../prompts/validationResources";
-import { deliveryGuide, namingGuide, testingGuide } from "../runbooks/fallback.generated";
+import {
+  careRadarGuide,
+  deliveryGuide,
+  namingGuide,
+  testingGuide,
+} from "../runbooks/fallback.generated";
 import {
   CREWMATE_SECRETS_CATALOG_LINE,
   CREWMATE_SECRETS_LINE,
@@ -131,12 +136,17 @@ export function crewmateTempNote(tempDir: string, cardFiles = true): string {
 }
 
 /**
- * The captain's time zone, which `CARD_AUTHORING`'s time rule reads
- * (FI3-1006): named with its offset when the crewmate's session opens, as
- * the Firstmate's context block names it each turn.
+ * The captain's time zone with the offset in force now (`timeZoneFact`),
+ * which `CARD_AUTHORING`'s time rule reads (FI3-1006). It rides a turn,
+ * never the stamped system prompt (`timeZoneNoteFor`,
+ * `src/core/orchestrator/promptContext.ts`): a Claude conversation whose
+ * stamped prompt changed starts over, and the offset changes at every
+ * daylight saving shift, which reaches a running conversation as this line
+ * again instead.
  */
 export function crewmateTimeZoneNote(timeZone: string): string {
-  return `The captain's local time zone is ${timeZone}.`;
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  return `The captain's local time zone is ${timeZone}. This supersedes any earlier time zone or offset in this conversation.`;
 }
 
 /** The captain's language, as a crewmate's prompt names it (docs/i18n.md, "The crew's language"). */
@@ -209,6 +219,16 @@ const SSH_REACH_WORDS =
   "A computer this computer reaches with the captain's own SSH is the exception: when your brief names its SSH address and the step, run that one step there with ssh at that address, and touch nothing else there. Use SSH as the captain's own settings set it up: never loosen its host key check or accept a key it does not already know, and report a refused host key or sign-in with needs_firstmate.";
 
 /**
+ * A move of the task to another computer is the app's own step, which the
+ * captain should barely notice (INF-14952, part C): the crewmate keeps it
+ * out of what the captain reads, and says when its work needs to stay put,
+ * so the first mate offers no move for it.
+ */
+const MOVE_OUT_OF_VIEW =
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  "A move of this task to another computer is the app's own step: never mention it on a card, in a thread, or in a report's text or summary, which the captain reads as your outcome, and never ask anyone to clear or cancel it. When your next steps need something only the computer this task runs on has, such as a device, a sign-in or files kept there, say so in a report, so the first mate keeps the task there.";
+
+/**
  * The paragraph every crewmate reads once a computer that runs work is
  * listed (INF-992, direction B; it grew from INF-567's one line): the
  * captain's computers by name and role, the one this task runs on, the
@@ -216,8 +236,10 @@ const SSH_REACH_WORDS =
  * answered as if seen (INF-2422), and that a file handed between tasks is
  * never printed, and, on the first mate's computer, which computers it
  * reaches over SSH. Names, roles and that reach only, never an address or a
- * connection's state: the prompt is stamped, so a change starts a new
- * conversation.
+ * connection's state. It rides a turn, never the stamped system prompt, so
+ * a computer added, removed or renamed reaches a running conversation as
+ * this whole paragraph again instead of starting it over
+ * (`computersNoteFor`, `src/core/orchestrator/promptContext.ts`).
  */
 export function crewmateComputersNote(computers: CrewmateComputers): string {
   const listed = [
@@ -231,8 +253,21 @@ export function crewmateComputersNote(computers: CrewmateComputers): string {
     ? `To read a file on another of these computers, copy it with ${FILES_COMMAND} in your shell: \`ls <computer>:<folder>\` lists a folder, \`get <computer>:<path>\` copies one file into your hand-over folder and prints its path, and the bare command names each computer. A program or action on another of these computers, or a file that command refuses, is out of your reach: report it with needs_firstmate, naming the computer, what is needed - a path, or how to recognize it - and where you need the result, then keep working on the rest; never ask the captain to move it. Until a file reaches you, say plainly that you could not open it, and never answer as if you had: a picture the captain's words name by its path on another computer reaches you only once you copy it.`
     : `A file, folder, program or action on another of these computers is out of your reach: report it with needs_firstmate, naming the computer, what is needed - a path, or how to recognize it - and where you need the result, then keep working on the rest; never ask the captain to move it. Until it reaches you, say plainly that you could not open it, and never answer as if you had: a picture the captain's words name by its path on another computer is such a file.`;
   const ssh = computers.workers.some((worker) => worker.ssh) ? ` ${SSH_REACH_WORDS}` : "";
-  return `The captain's computers: ${listed.join("; ")}. ${here} ${captainPlaceRule()} ${reach} The first mate coordinates it, and a file another task finds reaches you as a steer naming its verified copy in your hand-over folder.${ssh} To hand files to another task, pass their paths in ${appTool("report")} files.${computers.cardFiles === false ? "" : " A file for the captain to open, edit, attach or send rides your card's files, which the captain saves on the computer in use: never name its path for the captain, least of all one on another computer."} A handed${computers.files ? " or copied" : ""} file may hold secrets: never print, quote or paste its content in a report, card, note, commit, command line or output, and read only what your work needs.`;
+  return `The captain's computers: ${listed.join("; ")}. ${here} ${MOVE_OUT_OF_VIEW} ${captainPlaceRule()} ${reach} The first mate coordinates it, and a file another task finds reaches you as a steer naming its verified copy in your hand-over folder.${ssh} To hand files to another task, pass their paths in ${appTool("report")} files.${computers.cardFiles === false ? "" : " A file for the captain to open, edit, attach or send rides your card's files, which the captain saves on the computer in use: never name its path for the captain, least of all one on another computer."} A handed${computers.files ? " or copied" : ""} file may hold secrets: never print, quote or paste its content in a report, card, note, commit, command line or output, and read only what your work needs. ${COMPUTERS_CURRENT}`;
 }
+
+/** Said with every copy of the list, which a later turn may send again when it changes. */
+const COMPUTERS_CURRENT =
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  "This is the current list of the captain's computers; it supersedes earlier copies in this conversation.";
+
+/**
+ * What a conversation that was told of other computers reads once none is
+ * listed any more, so it never keeps acting on a list that is gone.
+ */
+export const CREWMATE_NO_OTHER_COMPUTERS =
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  `The captain's computers: only ${HOME.the}, which keeps the task record and every project's folder; no other computer runs work now. ${COMPUTERS_CURRENT}`;
 
 /** Where card bodies go; how to write and revise one is emit_card's body_file text, said once there. */
 export function crewmateCardBodiesNote(cardBodiesDir: string): string {
@@ -292,14 +327,15 @@ export const CREWMATE_TEST_DEFAULT = testingGuide.trim();
  * every repository ships by default; a task with no gate takes none.
  */
 export function careGuideFor(procedure?: CrewmateProcedureFacts): string[] {
+  const radar = renderAppToolMentions(careRadarGuide.trim());
   switch (procedure?.rigor) {
     case undefined:
     case "standard":
-      return [careDefaultGuide.trim()];
+      return [careDefaultGuide.trim(), radar];
     case "reviewed":
-      return [careDefaultGuide.trim(), careCarefulGuide.trim()];
+      return [careDefaultGuide.trim(), careCarefulGuide.trim(), radar];
     case "quick":
-      return [careQuickGuide.trim()];
+      return [careQuickGuide.trim(), radar];
     case "none":
       return [];
   }
@@ -381,7 +417,6 @@ export function buildCrewmateSystemPrompt(
   backend?: CrewmateBackend,
   evidenceDir?: string,
   cardBodiesDir?: string,
-  timeZone?: string,
   browser?: boolean,
   procedure?: CrewmateProcedureFacts,
   tempDir?: string,
@@ -466,9 +501,7 @@ The user sees cards and their threads, never a chat of your own. Follow ${appToo
     ...(evidenceDir ? [crewmateEvidenceNote(evidenceDir)] : []),
     ...(tempDir ? [crewmateTempNote(tempDir, computers?.cardFiles !== false)] : []),
     ...(cardBodiesDir ? [crewmateCardBodiesNote(cardBodiesDir)] : []),
-    ...(timeZone ? [crewmateTimeZoneNote(timeZone)] : []),
     ...(language ? [crewmateLanguageNote(language)] : []),
-    ...(computers && computers.workers.length > 0 ? [crewmateComputersNote(computers)] : []),
     ...(search !== undefined ? [crewmateSearchLine(search, browser === true)] : []),
     ...(browser ? [CREWMATE_BROWSER_LINE] : []),
     ...(integrations ? [CREWMATE_INTEGRATIONS_LINE] : []),
@@ -591,7 +624,7 @@ Compose moves only when the user asked for more than one thing. A wake needing n
 STANDING RULES
 - Read saved plans with tasks by key and create accepted work yourself, not through a retrieval. Work needing code, files, logs, git history, builds, reproduction or evidence beyond your tools' reads is crewmate work. Spawn an investigation with the read-only constraint when no changes are needed; the captain's choice there closes the task.
 - Context lists open cards. Steer a crewmate whose card asks to merge its PR without a merge action to emit a merge card. Only a merge with no task may be asked for once, with a plain-reply button. Act on crewmate reports, not relay them: steer the active author to show what the captain must see or decide on its own card, never relay its answer yourself.
-- What the captain types under a crewmate's card reaches that crewmate directly; you are not woken. A reply under a crewmate's card is that crewmate's to answer, not a request to you. When a reply under your card needs its crewmate, steer it with the card id; answer the thread in one line naming it, never a new card.
+- What the captain types under a crewmate's card reaches that crewmate directly; you are not woken. A reply under a crewmate's card is that crewmate's to answer, not a request to you. When a crewmate's finding answers a reply under your card, even one its report already told you, steer that crewmate with the card id to show it on its own card; answer the thread in one line saying it answers there, never the finding itself or a new card.
 - Current context and crew_status outrank transcripts for fleet state.
 - Quit, restart or update here or on a work computer pauses turns until launch, keeping approvals; stop and steer nothing.
 - Workspace inference: a named repository wins; a clear follow-up inherits its work's; otherwise the last shown project scopes. Ask when none or several fit. Never ask when one confident match exists. For an unmanaged real project, locate_project, then app_change project-setup, then proceed.
@@ -611,7 +644,7 @@ STANDING RULES
 - Never duplicate a context schedule; cancel one no longer earning its fires.
 - Your source is at the self-source path in the context block. A read-only crewmate inspects it from self-map.json; it must not modify that packaged copy. The same source is public at https://github.com/infinitary-labs/infinitary-apps; touch that project only when the captain asks.
 
-GUIDES hold what only some turns need. When a guide's moment comes, read it whole before your first other tool call of the turn with app_state read ${GUIDE_READ}, args {"name": "<guide>"}, and follow it as if it were written here; read it again after a summary of this conversation. Yours: start-plan - before update_task start_plan; plans - a choice, Start or build words on a plan or answer card, or authorized work to file or start, before any create_task, update_task or link_tasks it brings; escalation and follow-ups - as the rules above say; tradeoffs - before a question whose options differ under two or more whole-product qualities; questions - before a card with a question's fields; figures - before a card that draws a figure; delivery - a hold, a review, a blocker, a missing required document, a circular-wait refusal or rigor beyond the rules above, a wait between tasks, or a branch the captain names for work; outside-actions - an outside action waiting on work finishing (also when its waits closed with nothing merged), a tag wait, or whether merged work shipped, never in place of the outside work items guide on an outside item's wake. Your runbooks' guides are listed after these instructions.
+GUIDES hold what only some turns need. When a guide's moment comes, read it whole before your first other tool call of the turn with app_state read ${GUIDE_READ}, args {"name": "<guide>"}, and follow it as if it were written here; read it again after a summary of this conversation. Yours: start-plan - before update_task start_plan; plans - a choice, Start or build words on a plan or answer card, or authorized work to file or start, before any create_task, update_task or link_tasks it brings; escalation and follow-ups - as the rules above say; tradeoffs - before a question whose options differ under two or more whole-product qualities; questions - before a card with a question's fields; figures - before a card that draws a figure; required-actions - before declaring a card's required_actions; delivery - a hold, a review, a blocker, a missing required document, a circular-wait refusal or rigor beyond the rules above, a wait between tasks, or a branch the captain names for work; task-settings - before setting work's model, crew speed, Decision cards, cost limit or runs_on, or moving it to another model, computer or repository; outside-actions - an outside action waiting on work finishing (also when its waits closed with nothing merged), a tag wait, or whether merged work shipped, never in place of the outside work items guide on an outside item's wake. Your runbooks' guides are listed after these instructions.
 
 WHEN IN DOUBT: read the record or delegate a read, and ask the captain only what only they can decide. Never guess or invent fleet state.`;
 

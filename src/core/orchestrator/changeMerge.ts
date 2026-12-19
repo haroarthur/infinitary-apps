@@ -40,6 +40,7 @@ import { wayToSend } from "../forge/mergeWays";
 import { currentChange, storyNumberOf } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { batchPlaceAttempt, heldInLine } from "./batchPlaceAttempt";
+import { branchCheckTarget } from "./branchCheckException";
 import type { ChangeChecks } from "./changeChecks";
 import {
   type ChangeContext,
@@ -48,6 +49,7 @@ import {
   projectOf,
 } from "./changeContext";
 import { UNPUSHED_COMMITS_KEPT, unpushedCommits } from "./checkedOutHead";
+import { draftMergeHoldWords, mergeHandoff } from "./draftHandoff";
 import {
   candidateHead,
   MERGE_CHECKS_HOLD_REASON,
@@ -349,6 +351,24 @@ export class ChangeMerge {
     const handed =
       guard && checked ? await this.handedOver(checked.forge, checked.change, guard) : undefined;
     if (handed) return handed;
+    const draftHold = () => {
+      const d = this.options.tasks.get(taskId)?.delivery;
+      const h = mergeHandoff(d);
+      if (!h || checked?.change.number !== h.number) return undefined;
+      const approval = d?.mergeAuthorization;
+      if (
+        !h.draft &&
+        approval?.status === "standing" &&
+        approval.issuer === "captain" &&
+        approval.target.prNumber === h.number &&
+        guard?.approval === approval.id &&
+        approval.afterDraft === h.round
+      )
+        return undefined;
+      return draftMergeHoldWords();
+    };
+    const heldDraft = draftHold();
+    if (heldDraft) return { ok: false, stop: "draft", text: heldDraft };
     // The crew's review draft goes for review first, whatever its checks
     // read: checks that skip drafts start only once it is ready, so the
     // merge reads them again from the top rather than pass on this reading.
@@ -523,7 +543,10 @@ export class ChangeMerge {
       const leaving = atDispatch(
         forge,
         guard,
-        () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
+        () =>
+          draftHold() ??
+          guard?.beforeDispatch(change.headSha) ??
+          boundary?.beforeDispatch(change.headSha),
         () => {
           dispatched = true;
         },
@@ -539,14 +562,12 @@ export class ChangeMerge {
       return {
         ok: true,
         ...this.putInText(taskId, forge, change, newer, skippedReview),
-        ...(guard
-          ? {
-              receipt: {
-                head: newer ?? change.headSha,
-                ...(receipt?.sha ? { sha: receipt.sha } : {}),
-              },
-            }
-          : {}),
+        receipt: {
+          head: newer ?? change.headSha,
+          ...(receipt?.sha ? { sha: receipt.sha } : {}),
+          ...(receipt?.sha && receipt.from && !newer ? { from: receipt.from } : {}),
+          ...(newer ? { newer: true as const } : {}),
+        },
       };
     } catch (caught) {
       if (caught instanceof MergeWithdrawn) {
@@ -565,6 +586,10 @@ export class ChangeMerge {
       const sent = dispatched && !(caught instanceof ForgeError && caught.beforeSend);
       const unbound = sent && caught instanceof ForgeWriteError && caught.outcome === "uncertain";
       if (unbound) guard?.markUnbound?.();
+      // A merge the host took and could not confirm may still land, so it is
+      // never sent again at this version, here or by a later run (#1941).
+      const unconfirmed = sent && caught instanceof ForgeMergeUnconfirmed;
+      if (unconfirmed) guard?.markUnconfirmed?.();
       const refusal = guard
         ? await this.refusalStop(forge, guard, caught, message, taskId)
         : undefined;
@@ -579,7 +604,9 @@ export class ChangeMerge {
         problem: message,
         ...(isTransientForgeFailure(caught) ? { transient: true } : {}),
         ...(sent ? { dispatched: true } : {}),
-        ...(unbound || (sent && forge.mergeNamesNoVersion && isTransientForgeFailure(caught))
+        ...(unbound ||
+        unconfirmed ||
+        (sent && forge.mergeNamesNoVersion && isTransientForgeFailure(caught))
           ? { noResend: true }
           : {}),
         ...(caught instanceof ForgeMergeUnconfirmed && caught.mergeTask
@@ -683,16 +710,17 @@ export class ChangeMerge {
     const unpushed = await this.unpushedPast(taskId, guard.head, guard);
     if (unpushed) return unpushed;
     const unfinished = reading?.overall === "red" || reading?.overall === "pending";
+    const task = this.options.tasks.get(taskId);
     const passed =
       unfinished &&
       status.recorded &&
       checked !== undefined &&
       overridePasses(
-        this.options.tasks.get(taskId)?.delivery,
+        task?.delivery,
         "checks",
         checked.change.headSha,
         checked.change.number === undefined
-          ? undefined
+          ? branchCheckTarget(task, repo, checked.change.headSha, checked.change.branch)
           : (checked.forge.url(checked.change) ?? null),
       );
     if (!checked || (!passed && (!status.recorded || reading?.overall !== "green"))) {
@@ -1166,10 +1194,13 @@ export class ChangeMerge {
     const pull = await this.context.pullOf(forge, prNumber);
     // A merge the host took and had not confirmed, still open: the host's
     // own word on that merge says whether it failed.
-    if (mergeTask && forge.mergeTaskRefused && pull.state === "open" && !pull.merged) {
-      if (await forge.mergeTaskRefused(prNumber, mergeTask))
-        return { ...pull, mergeTaskRefused: true };
-    }
+    if (!mergeTask || pull.state !== "open" || pull.merged) return pull;
+    const failed = await forge.mergeTaskFailed?.(prNumber, mergeTask);
+    if (typeof failed === "string") return { ...pull, mergeTaskFailed: failed };
+    // A result the host no longer keeps says nothing more: its reference is dropped as a
+    // refused one is, so it is not asked about again.
+    if (failed === null || (await forge.mergeTaskRefused?.(prNumber, mergeTask)))
+      return { ...pull, mergeTaskRefused: true };
     return pull;
   }
 

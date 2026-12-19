@@ -4,15 +4,18 @@ import type { FmEvent } from "@shared/events";
 import { LIVE_VOICE_GROK_PROVIDER } from "@shared/liveVoice";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import type { IntegrationKeys } from "../integrations/secrets";
+import { appPathsFor } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import { bedrockVoicePlace, connectNova } from "../pi/bedrockVoice";
 import type { ModelRuntime } from "../pi/types";
 import type { SessionBinding } from "../session/session";
 import type { SettingsStore } from "../storage/settingsStore";
 import { type CallFirstMate, Calls, type CallsOptions } from "./calls";
-import { callsOffered } from "./gate";
+import { buildCallTraces, pruneCallTraces } from "./callTrace";
 import { GEMINI_API_URL, liveVoiceKeys } from "./liveVoiceKeys";
 import { LiveVoiceModels, type LiveVoiceModelsOptions } from "./liveVoiceModels";
+import { MOVE_BY_MS, MOVE_LOOK_MS } from "./quietSession";
+import { loadSpeechModel, type SpeechModel, speechModelPath } from "./speechDetector";
 
 /**
  * The live voice models list and calls, built at the home (docs/live-voice.md).
@@ -21,7 +24,13 @@ import { LiveVoiceModels, type LiveVoiceModelsOptions } from "./liveVoiceModels"
  * connection opens its own voices, so its key stays with its owner.
  */
 export function openHomeCalls(input: {
-  build: { packaged: boolean; version: string };
+  build: {
+    packaged: boolean;
+    resourcesDir: string;
+    appDir: string;
+    userDataDir: string;
+    version: string;
+  };
   settings: SettingsStore;
   keys: IntegrationKeys;
   vault: Pick<AccountVault, "list" | "connectedSync" | "openAiVoiceAccounts" | "openAiVoiceSocket">;
@@ -35,6 +44,7 @@ export function openHomeCalls(input: {
   geminiUrl?: string;
   openRouterUrl?: string;
   bedrockUrl?: string;
+  quietMs?: number;
 }): { liveVoice: LiveVoiceModels; calls: Calls } {
   const geminiUrl = input.geminiUrl ?? GEMINI_API_URL;
   const keys = liveVoiceKeys({ secrets: input.keys, settings: input.settings, url: geminiUrl });
@@ -51,6 +61,8 @@ export function openHomeCalls(input: {
     if (binding.backend !== "pi") throw new Error("401 not a sign-in of this provider");
     return binding.runtime;
   };
+  // Loaded on the first call and kept: each call gets a detector of its own on it.
+  let speech: Promise<SpeechModel | undefined> | undefined;
   const liveVoice = new LiveVoiceModels({
     settings: input.settings,
     keys,
@@ -76,16 +88,28 @@ export function openHomeCalls(input: {
       ...(input.openRouterUrl ? { url: input.openRouterUrl } : {}),
     },
     ...(input.grokUrl ? { grokUrl: input.grokUrl } : {}),
+    ...(input.quietMs
+      ? { quietTimes: { quietMs: input.quietMs, moveLookMs: MOVE_LOOK_MS, moveByMs: MOVE_BY_MS } }
+      : {}),
     geminiUrl,
     recordUsage: input.recordUsage,
+    speech: async () => {
+      speech ??= loadSpeechModel(speechModelPath(input.build));
+      return (await speech)?.detector();
+    },
   });
+  const tracesDir = appPathsFor(input.build.userDataDir).callTracesDir;
+  void pruneCallTraces(tracesDir);
   const calls = new Calls({
-    offered: callsOffered(input.build),
     voices: liveVoice,
-    firstMate: { converse: (turn) => input.firstMate().converse(turn) },
+    firstMate: {
+      converse: (turn) => input.firstMate().converse(turn),
+      spokenOnCall: (askIds) => input.firstMate().spokenOnCall(askIds),
+    },
     card: input.card,
     onEvent: input.onEvent,
     recordUsage: input.recordUsage,
+    traces: buildCallTraces(tracesDir, input.build.version),
   });
   return { liveVoice, calls };
 }

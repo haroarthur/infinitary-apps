@@ -143,6 +143,15 @@ Then give it a project.
 In Settings → **Projects**, open a project and set **Runs on**: **Automatic**, **This computer**, which is the computer where your first mate lives, or one of **Your computers**.
 While that computer is out of reach, the project's tasks wait, and never run on the computer where your first mate lives instead.
 
+With **Automatic**, your standing directions can say which computer takes work, and when, such as "use the MacBook only from 2 to 8 AM" or "not while I am using it".
+Automatic reads them against your local time and whether someone is using each computer, and a task waits for a computer's hours when a direction keeps new work off it for now.
+A Linux computer cannot tell whether someone is using it.
+A task you start with **Start now** starts anyway.
+Settings → **Devices** quotes the direction on each computer's row, and the task's **Activity** says which direction it followed.
+Work already running follows them too: once a computer's hours end, a task Automatic started there moves to a computer your directions allow when its turn ends, or pauses where it is until one may, and its **Activity** says why, quoting the direction.
+A direction can say instead that such work finishes where it is, moves or pauses, and a task you placed on a computer, kept there, or whose move you cancelled, stays.
+When a direction asks for something about your computers that nothing can follow, such as how many tasks one takes, your first mate tells you.
+
 A computer can also run work as another user on the computer where your first mate lives.
 Press **+ Running as another user** to make its command.
 
@@ -162,6 +171,16 @@ Your first mate knows which of your computers it reaches with your SSH key: thos
 A computer where Infinitary had to let its own key in with a password is not among them.
 On one of them, it uses Settings actions such as updating or restarting first.
 For a step no action covers, such as reading a log there, it starts a task on the computer where it lives, which does that one step over your SSH and leaves everything else there alone.
+
+## Keep a computer awake while it works
+
+While your crew works on a computer, Infinitary keeps that computer from going to sleep when it is idle, as long as it is plugged in.
+This includes a command your crew left running in the background, until it ends.
+On battery it sleeps as usual.
+The display can still sleep, and closing a laptop's lid still puts it to sleep.
+Each computer's row in Settings → **Devices** says what it does, such as **Stays awake while it works** or **Sleeps as usual: on battery**, and quotes the standing direction that decided, if one did.
+To change it, tell your first mate, for example "Let my MacBook sleep after 10 PM" or "Keep the Mac mini awake even on battery", and keep that as a standing direction.
+A Linux computer whose desktop offers no way to hold off sleep, and that has no `systemd-inhibit`, cannot be kept awake, and its row says so.
 
 ## Disk space on a computer that runs work
 

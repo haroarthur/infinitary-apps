@@ -277,7 +277,6 @@ async function holdCall(
 
   const service = new CallService({
     voices,
-    offered: true,
     card: () => {
       const card = CARDS[script.card];
       return card
@@ -313,6 +312,8 @@ async function holdCall(
           listener({ type: "firstmate_reply", askId, text: reply } as FmEvent);
         open.delete(askId);
       },
+      // The replay scores the voice, not the answer-delivery check.
+      spokenOnCall: () => {},
     },
   });
 

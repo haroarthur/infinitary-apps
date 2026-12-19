@@ -24,6 +24,8 @@ data class PhoneLastTurn(
     /** With `files`: what the captain typed, without the previews `you` holds for the first mate (`sent-files`). */
     val words: String? = null,
     val files: List<PhoneSentFile>? = null,
+    /** Said on a call with the first mate, not typed. */
+    val spoken: Boolean? = null,
 ) {
     data class Reply(
         val text: String,
@@ -51,7 +53,7 @@ data class PhoneLastTurn(
 
     /** This newest round as the older one, once a newer message is sent. */
     val round: PhoneLastRound
-        get() = PhoneLastRound(you, reply, askId, sentAt, takenBack, words, files)
+        get() = PhoneLastRound(you, reply, askId, sentAt, takenBack, words, files, spoken)
 
     companion object {
         fun read(value: JsonElement): PhoneLastTurn {
@@ -59,7 +61,7 @@ data class PhoneLastTurn(
             return PhoneLastTurn(
                 f.string("you"), f.objOr("reply", Reply::read), f.objOr("previous", PhoneLastRound::read),
                 f.stringOr("askId"), f.doubleOr("sentAt"), f.boolOr("takenBack"), f.stringOr("words"),
-                f.listOr("files", PhoneSentFile::read),
+                f.listOr("files", PhoneSentFile::read), f.boolOr("spoken"),
             )
         }
     }
@@ -74,6 +76,7 @@ data class PhoneLastRound(
     val takenBack: Boolean? = null,
     val words: String? = null,
     val files: List<PhoneSentFile>? = null,
+    val spoken: Boolean? = null,
 ) {
     /** The strip's line for the message, by the Conversation's rule (`PhoneConversationRound.cue`). */
     val cue: String get() = PhoneConversationRound.cueOf(words ?: you, files.orEmpty())
@@ -83,7 +86,7 @@ data class PhoneLastRound(
             val f = PhoneFields.of(value)
             return PhoneLastRound(
                 f.string("you"), f.objOr("reply", PhoneLastTurn.Reply::read), f.stringOr("askId"), f.doubleOr("sentAt"),
-                f.boolOr("takenBack"), f.stringOr("words"), f.listOr("files", PhoneSentFile::read),
+                f.boolOr("takenBack"), f.stringOr("words"), f.listOr("files", PhoneSentFile::read), f.boolOr("spoken"),
             )
         }
     }
@@ -138,6 +141,7 @@ data class PhoneTask(
     val modelLabel: String? = null,
     val brief: String? = null,
     val outcome: String? = null,
+    /** The newest problem of a failed or interrupted task, always the computer's own words: `read` names it (`PhoneWords.line`). */
     val problem: String? = null,
     val events: List<Event>? = null,
     val intent: Intent? = null,
@@ -291,7 +295,17 @@ data class PhoneTask(
 
     data class Flags(val blocked: Boolean, val held: Boolean, val needsYou: Boolean?)
     data class Children(val total: Int, val closed: Int)
-    data class StartNotice(val reason: String)
+    /**
+     * Why a start could not begin, always the computer's own words, as its Activity line for the same failure is, so
+     * `read` names that computer where it says this computer (`PhoneWords.line`).
+     */
+    data class StartNotice(val reason: String, val retries: Boolean? = null) {
+        companion object {
+            fun read(value: JsonElement, home: String? = null): StartNotice = PhoneFields.of(value).let { n ->
+                StartNotice(PhoneWords.line(n.string("reason"), null, true, home), n.boolOr("retries"))
+            }
+        }
+    }
     data class Tag(val id: String, val name: String) {
         companion object {
             fun read(value: JsonElement): Tag { val f = PhoneFields.of(value); return Tag(f.string("id"), f.string("name")) }
@@ -317,6 +331,7 @@ data class PhoneTask(
         val title: String,
         val state: String,
         val minimized: Boolean?,
+        /** How a closed card ended, as its past card's line says it, in the app's language (`read`). */
         val ending: String?,
         val at: Double,
         /** What the card holds for the Files tab, each absent when it holds none, kept as the computer sent it. */
@@ -325,11 +340,17 @@ data class PhoneTask(
         val sounds: JsonElement?,
     ) {
         companion object {
+            /**
+             * A closed card's ending reads in the app's language from the fact the Mac saved beside its English
+             * (`endingSaid`); an older Mac's, or one this catalog cannot word, keeps the English the Mac wrote.
+             */
             fun read(value: JsonElement): CardRow {
                 val f = PhoneFields.of(value)
+                val fact = runCatching { f.objOr("endingSaid", PhoneSaid::read) }.getOrNull()
                 return CardRow(
                     f.string("id"), f.string("kind"), f.string("title"), f.string("state"), f.boolOr("minimized"),
-                    f.stringOr("ending"), f.double("at"), f.raw("files"), f.raw("pictures"), f.raw("sounds"),
+                    f.stringOr("ending")?.let { english -> fact?.let(PhoneWords::word) ?: english },
+                    f.double("at"), f.raw("files"), f.raw("pictures"), f.raw("sounds"),
                 )
             }
         }
@@ -579,7 +600,7 @@ data class PhoneTask(
                 modelLabel = f.stringOr("modelLabel"),
                 brief = f.stringOr("brief"),
                 outcome = f.stringOr("outcome"),
-                problem = f.stringOr("problem"),
+                problem = f.stringOr("problem")?.let { PhoneWords.line(it, null, true, home) },
                 events = f.listOr("events") {
                     val e = PhoneFields.of(it)
                     Event(e.int("id"), e.double("at"), e.string("actor"), e.string("kind"), e.string("text"))
@@ -595,7 +616,7 @@ data class PhoneTask(
                 flags = f.objOr("flags") { val g = PhoneFields.of(it); Flags(g.bool("blocked"), g.bool("held"), g.boolOr("needsYou")) },
                 children = f.objOr("children") { val c = PhoneFields.of(it); Children(c.int("total"), c.int("closed")) },
                 partsStatus = f.stringOr("partsStatus"),
-                startNotice = f.objOr("startNotice") { StartNotice(PhoneFields.of(it).string("reason")) },
+                startNotice = f.objOr("startNotice") { StartNotice.read(it, home) },
                 waitingCardMerges = f.boolOr("waitingCardMerges"),
                 blockedSince = f.mapOr("blockedSince", PhoneFields::readDouble),
                 model = f.stringOr("model"),
@@ -1069,8 +1090,9 @@ suspend fun PhoneSession.readResult(taskId: String, ref: String): PhoneResultTex
 }
 
 data class PhoneAnswer(val ok: Boolean, val text: String?) {
-    fun accepted() {
-        if (!ok) throw PhoneError.Refused(text ?: PhoneMessages.phoneSessionChangeFailed())
+    /** `computer` names the computer that answered, for a refusal that carries no words of its own. */
+    fun accepted(computer: String) {
+        if (!ok) throw PhoneError.Refused(text ?: PhoneMessages.phoneSessionChangeFailed(computer = computer))
     }
 
     companion object {
