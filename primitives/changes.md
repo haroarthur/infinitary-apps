@@ -41,6 +41,7 @@ A batched change's story confirmed on its pushed branch makes a version the same
 A review, a reading of the working copy or an unbound prepared story makes no version; they attach once its head is observed.
 A version once recorded stays, dated when the host first saw it; a reading of the checks replaces the last whole, a review replaces the last whole, and the consent's click, carried approval and override each follow their own newest fact.
 A fact the task no longer names is kept, never erased, so the record accumulates what the delivery facts forget.
+When an older fork selection made a second record for the task's own contribution, the writer keeps the own record and moves missing versions to it with their dates and check readings before removing the duplicate.
 The receipt closes it with the task's closed reason once the change is merged, discarded or closed, and the task's close reaches only the current change.
 Every change takes a merged receipt from its own merge on the record, never from the task's close.
 A merge that keeps the task open stays when the branch names its next pull request: the merged one keeps its handle and receipt as a change of its own, the own change follows the next one with every version the branch pushed, and leads the changes on its branch (INF-15132).

@@ -322,11 +322,46 @@ export class ChangeStore {
       ChangeRow,
       "id" | "handle_url"
     >[];
-    // The saved reviews still hold the original reads. A duplicate projection can mask the own row.
-    for (const row of rows)
-      if (sameRequestLink(row.handle_url, own.handle_url))
+    for (const row of rows) {
+      if (!sameRequestLink(row.handle_url, own.handle_url)) continue;
+      this.db.transaction(() => {
+        this.moveContributionVersions(own.id, row.id);
         // i18n-exempt: SQL, never shown to a person
         prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
+      })();
+    }
+  }
+
+  private moveContributionVersions(ownId: string, duplicateId: string): void {
+    const own = this.versionsOf(ownId);
+    const known = new Set(own.map(({ head }) => head));
+    const missing = this.versionsOf(duplicateId).filter(({ head }) => !known.has(head));
+    if (!missing.length) return;
+    // Interleave the histories where the host dated them without reordering either history.
+    const versions: VersionRow[] = [];
+    let next = 0;
+    for (const version of own) {
+      const at = version.at;
+      while (next < missing.length) {
+        const copy = missing[next];
+        if (at === null || copy.at === null || copy.at >= at) break;
+        versions.push(copy);
+        next++;
+      }
+      versions.push(version);
+    }
+    versions.push(...missing.slice(next));
+    const move = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "UPDATE change_versions SET change_id = ?, seq = ? WHERE change_id = ? AND seq = ?",
+    );
+    // Move later sequence numbers first to leave space under the primary key.
+    for (let index = versions.length - 1; index >= 0; index--) {
+      const row = versions[index];
+      if (row.change_id !== ownId || row.seq !== index + 1)
+        move.run(ownId, index + 1, row.change_id, row.seq);
+    }
   }
 
   private write(
