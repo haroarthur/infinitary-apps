@@ -1147,7 +1147,8 @@ A batch saved before the app kept its push time (`OpenBatch.pushed`) keeps the t
 
 The merge card is the one way to ask to merge a pull request (FI3-1543, INF-2744; the captain: "a request is just like calling a tool").
 Its `merge` effect says what follows the merge, `after: close` or `after: continue`, and names a stored review with `review` for any pull request but the task's current change.
-`check_change` with `pull` stores a review of that number in the task's project and returns its id.
+`check_change` with `pull` stores a review of that number in the task's project and returns its id, unless the request is the task's own published contribution.
+For that contribution it reads checks without storing a review; send `absentChecks` separately without `pull`.
 Any open pull request there may be named, whoever opened it: naming it makes it one of the task's changes (INF-2490, [changes](../primitives/changes.md)).
 Preparing the review grants no approval and merges nothing.
 A contributor's fork is accepted on GitHub and GitLab, with its source repository and immutable host id retained in the review when supplied.
@@ -1187,6 +1188,7 @@ A story `prepare_change` saved for the branch the working copy has checked out g
 So a takeover that brought its own branch to an existing pushed branch publishes the story it prepared when it opens that branch by name, outside a project that merges in batches of the person's own, where that branch is refused unless it is stacked or selected ("Batches of your own"); otherwise the answer names the fact that does not hold, and the story stays where it was prepared.
 The merge card still follows the branch the working copy has checked out: the answer, `show_merge_card`'s story stop and the card's refusal say to check out the named branch, or to detach at its commit where another working copy holds its name.
 `prepare_change`, `open_change` with no `branch` and the saved-story merge card act on the selected numbered contributor request while a fork review is current, except when `open_change` explicitly names a project or another branch.
+If an older selection instead names the task's own published contribution, `prepare_change` restores that route, and `open_change` refuses to replace its description with a review-comment revision.
 For a selected contributor review, `show_merge_card` stops before setup, commit or host reads and directs the crewmate to `prepare_change`, `open_change` with `presentation` and `emit_card` with `presentation` and `asks_first` on its merge effect.
 For task-authored changes, those tools and `show_merge_card` act on the branch the working copy has checked out, and the task's own branch only when none is (INF-3717).
 `open_change` makes the change it opened or answered current only once it succeeds, so a refused call leaves the current change as it was; the merge card makes the change whose story it shows current, since its merge acts on the current change.

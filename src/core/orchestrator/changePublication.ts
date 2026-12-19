@@ -159,7 +159,8 @@ export class ChangePublication {
       const record = this.options.tasks.get(taskId);
       let fork = record?.delivery?.checkTarget;
       if (record && fork && ownContributionRequest(record, fork)) {
-        await this.restoreContribution(record.id, fork);
+        const refusal = await this.restoreContribution(record.id, fork);
+        if (refusal) return said(refusal);
         fork = undefined;
       }
       if (!fork || !isForkReview(fork)) {
@@ -258,10 +259,20 @@ export class ChangePublication {
     }
   }
 
-  private async restoreContribution(taskId: string, target: MergeReview): Promise<void> {
+  private async restoreContribution(
+    taskId: string,
+    target: MergeReview,
+  ): Promise<string | undefined> {
     const located = this.context.locate(taskId, "open");
-    if ("said" in located) throw new Error(located.said);
-    const pull = await this.context.pullOf(located.forge, target.number);
+    if ("said" in located) return located.said;
+    const { forge, record } = located;
+    const pull = await this.context.pullOf(forge, target.number).catch((caught) => {
+      if (isSignInForgeFailure(caught))
+        return crewSignInText(this.context.signInFact(forge, record.repoId));
+      throw caught;
+    });
+    if (typeof pull === "string") return pull;
+    const current = this.options.tasks.get(taskId);
     if (
       pull.number !== target.number ||
       pull.branch !== target.branch ||
@@ -269,12 +280,15 @@ export class ChangePublication {
       pull.headRepoId !== target.headRepoId ||
       pull.merged ||
       pull.state !== "open" ||
-      this.options.tasks.get(taskId)?.delivery?.checkTarget?.id !== target.id
-    )
+      current?.delivery?.checkTarget?.id !== target.id ||
+      !ownContributionRequest(current, target)
+    ) {
+      const own = this.options.tasks.changeFor(taskId);
       // i18n-exempt: a tool refusal served only to the crewmate
-      throw new Error(
-        "The selected contribution changed. Read it again before preparing its story.",
-      );
+      return own
+        ? `The selected contribution is no longer the same open request. Read the task's own change with ${appTool("check_change")} change: ${own.id} before preparing its story.`
+        : `The selected contribution is no longer the same open request. Read the current change with ${appTool("check_change")} before preparing a story.`;
+    }
     // Its description ledger holds the original publication; a fork review ledger holds a comment.
     this.options.tasks.delivery.selectOwnChange(taskId, pull);
   }

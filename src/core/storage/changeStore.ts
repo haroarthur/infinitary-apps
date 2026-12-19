@@ -287,6 +287,8 @@ export class ChangeStore {
     const repo = this.repo(task.repoId);
     if (!repo || (!existing && !carriesChange(task, repo))) return;
     this.write(existing, task.updatedAt, (recorded) => projectChange(task, repo, recorded));
+    if (task.delivery?.contribution?.destination === "upstream")
+      this.retireContributionDuplicate(task.id, this.rowForTask(task.id));
     for (const number of otherChangeNumbers(task)) {
       // A request number is assigned by its forge repository, not by the managed project.
       const elsewhere = otherChangeRepoId(task, number);
@@ -307,6 +309,22 @@ export class ChangeStore {
       );
       this.write(other, task.updatedAt, project);
     }
+  }
+
+  private retireContributionDuplicate(taskId: string, own: ChangeRow | undefined): void {
+    if (!own?.handle_number || !own.handle_url) return;
+    const rows = prepared(
+      this.db,
+      `SELECT id, handle_url FROM changes
+       WHERE task_id = ? AND repo_id = ? AND head_branch = ? AND handle_number = ? AND id != ?`,
+    ).all(taskId, own.repo_id, own.head_branch, own.handle_number, own.id) as Pick<
+      ChangeRow,
+      "id" | "handle_url"
+    >[];
+    // The saved reviews still hold the original reads. A duplicate projection can mask the own row.
+    for (const row of rows)
+      if (sameRequestLink(row.handle_url, own.handle_url))
+        prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
   }
 
   private write(

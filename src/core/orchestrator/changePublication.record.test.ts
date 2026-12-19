@@ -12,6 +12,8 @@ import { NO_MISTAKES_ATTESTATION_PREFIX, NO_MISTAKES_SIGNATURE } from "../forge"
 import { stageChangePresentation } from "../pi/changePresentation";
 import { createChangeDelivery } from "./changeDelivery";
 
+vi.setConfig({ testTimeout: 15_000 });
+
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -20,8 +22,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 // The review record at the end of a published story (docs/forge.md, "No-mistakes' attestation").
 describe("the review record at the end of a published story", () => {
-  // PR #1791's failure: a numbered check of a contribution must not divert
-  // its later, reviewed publication to a maintainer's review comment.
+  // A numbered check of a contribution must not divert its later, reviewed
+  // publication to a maintainer's review comment (docs/forge.md, "Contributing through an owned fork").
   it.for(["numbered read", "saved selection"] as const)(
     "republishes a reviewed fork push on the existing request after a %s",
     async (selection, { annotate }) => {
@@ -73,9 +75,8 @@ describe("the review record at the end of a published story", () => {
       };
       at.repos.configure(repo.id, { origin: upstream.origin, delivery: "direct-pr" });
       insertTask(at.tasks, { id, branch, repoId: repo.id, repoDir: dir, worktreeDir: dir });
-      seedDelivery(at.tasks, id, {
-        contribution: { fork: source, upstream, destination: "upstream" },
-      });
+      const contribution = { fork: source, upstream, destination: "upstream" } as const;
+      seedDelivery(at.tasks, id, { contribution });
       at.readHead.mockImplementation(async () => git("rev-parse", "HEAD"));
       const pullNumber = 151;
       const otherNumber = 152;
@@ -83,11 +84,13 @@ describe("the review record at the end of a published story", () => {
       const pullPath = `${projectPath}/pulls/${pullNumber}`;
       const workflow = ".github/workflows/careful-review-check.yml";
       let description: string | undefined;
+      let state = "open";
+      let signedIn = true;
       const request = () => ({
         number: pullNumber,
         title,
         body: description,
-        state: "open",
+        state,
         merged: false,
         mergeable: true,
         mergeable_state: "clean",
@@ -129,7 +132,7 @@ describe("the review record at the end of a published story", () => {
             description = (body as { body: string }).body;
             return { status: 201, json: request() };
           },
-          [`GET ${pullPath}`]: () => ({ json: request() }),
+          [`GET ${pullPath}`]: () => (signedIn ? { json: request() } : { status: 401 }),
           [`GET ${projectPath}/pulls/${otherNumber}`]: () => ({
             json: {
               ...request(),
@@ -209,8 +212,26 @@ describe("the review record at the end of a published story", () => {
       expect(initialRecords).toEqual([
         expect.objectContaining({ head_sha: first, producer: "infinitary" }),
       ]);
+      const contributionRows = () =>
+        at.tasks.changesFor(id).filter((change) => change.handle?.number === pullNumber);
+      const own = at.tasks.changeFor(id);
+      expect(own?.handle?.number).toBe(pullNumber);
+      let selectionReading: string;
       if (selection === "numbered read") {
-        await service.checkTool.checkForCrew(id, { pull: pullNumber });
+        const absent = await service.checkTool.checkForCrew(id, {
+          pull: pullNumber,
+          absentChecks: {
+            headSha: first,
+            evidence: "The project has no check workflow on the fork branch.",
+            localGate: "The documentation check passed.",
+          },
+        });
+        expect(absent).toContain("absentChecks without pull");
+        expect(at.tasks.get(id)?.delivery?.checkTarget).toBeUndefined();
+        const numbered = await service.checkTool.checkForCrew(id, { pull: pullNumber });
+        expect(numbered).toContain("waits for the original project's maintainers");
+        expect(at.tasks.get(id)?.delivery?.checkTarget).toBeUndefined();
+        selectionReading = numbered;
       } else {
         const target: MergeReview = {
           id: "mr58e81453ccc4",
@@ -228,17 +249,37 @@ describe("the review record at the end of a published story", () => {
           method: "squash",
           at: Date.now(),
         };
-        seedDelivery(at.tasks, id, { checkTarget: target, mergeReviews: [target] });
+        // Without the owned contribution identity, the projection makes the second row an older app saved.
+        seedDelivery(at.tasks, id, {
+          contribution: undefined,
+          checkTarget: target,
+          mergeReviews: [target],
+        });
+        expect(contributionRows()).toHaveLength(2);
+        seedDelivery(at.tasks, id, { contribution });
+        signedIn = false;
+        const needsSignIn = await service.publication.prepareStory(id, await stage(first));
+        expect(needsSignIn.said).toContain("the captain signs in to GitHub");
+        signedIn = true;
+        state = "closed";
+        const closed = await service.publication.prepareStory(id, await stage(first));
+        expect(closed.said).toContain(`change: ${own?.id}`);
+        expect(at.tasks.get(id)?.delivery?.checkTarget?.id).toBe(target.id);
+        state = "open";
+        selectionReading = closed.said;
       }
       const moved = commit(
         "Meter readings are recorded in litres.",
         "docs: specify the recorded unit",
       );
       push();
-      const stale = await service.publication.open(id, { title, presentation: 1 });
-      expect(records((await forge.pull(pullNumber, { description: true })).description)).toEqual(
-        initialRecords,
+      const stale = await open(moved);
+      expect(at.tasks.get(id)?.delivery?.checkTarget).toBeUndefined();
+      expect(contributionRows().map((change) => change.id)).toEqual([own?.id]);
+      const unreviewedRecords = records(
+        (await forge.pull(pullNumber, { description: true })).description,
       );
+      expect(unreviewedRecords).toEqual([]);
       reviewed(moved);
       const result = await open(moved);
       expect(result, result).toContain("waits for the original project's maintainers");
@@ -253,19 +294,25 @@ describe("the review record at the end of a published story", () => {
           live_validation: { verdict: "no-surface", live: 0, total: 0 },
         },
       ]);
-      expect(at.tasks.changeFor(id)?.handle?.number).toBe(pullNumber);
       const other = await service.checkTool.checkForCrew(id, { pull: otherNumber });
       expect(other).toContain("This change comes from a contributor's fork");
       const writes = seen
         .filter(({ method }) => method !== "GET")
         .map(({ method, url }) => `${method} ${url}`);
-      expect(writes).toEqual([`POST ${projectPath}/pulls`, `PATCH ${pullPath}`]);
+      expect(writes).toEqual([
+        `POST ${projectPath}/pulls`,
+        `PATCH ${pullPath}`,
+        `PATCH ${pullPath}`,
+      ]);
       await annotate(
         JSON.stringify(
           {
             initialRecords,
             pushedHead: moved,
+            selectionReading,
+            contributionRows: contributionRows().map(({ handle }) => handle?.number),
             stale,
+            unreviewedRecords,
             result,
             upstream: { number: read.number, head: read.headSha, state: read.state },
             republishedRecords,

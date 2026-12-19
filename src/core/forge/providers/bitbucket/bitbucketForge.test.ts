@@ -916,14 +916,21 @@ describe("a Bitbucket Cloud contribution from a fork", () => {
 
   it("opens the pull request here from the fork, and reads its branch and checks in the fork", async () => {
     const source = { id: forkNumber, fullName: "jo-field/field-notes" };
-    const forkHead = { ...pullRequest({}) };
-    forkHead.source = { ...forkHead.source, repository: { full_name: "jo-field/field-notes" } };
+    const forkHead = pullRequest({});
+    const request = {
+      ...forkHead,
+      source: {
+        ...forkHead.source,
+        repository: { full_name: "jo-field/field-notes", uuid: FORK_UUID },
+      },
+    };
     const query = encodeURIComponent(`source.branch.name="${BRANCH}"`);
     const { forge, sent } = standIn(
       {
         [`GET ${REPO}?fields=mainbranch.name`]: () =>
           Response.json({ mainbranch: { name: "main" } }),
-        [`POST ${REPO}/pullrequests`]: () => Response.json(forkHead, { status: 201 }),
+        [`POST ${REPO}/pullrequests`]: () => Response.json(request, { status: 201 }),
+        [`GET ${REPO}/pullrequests/7`]: () => Response.json(request),
         [`GET ${FORK}/commit/${HEAD.slice(0, 12)}?fields=hash`]: () =>
           Response.json({ hash: HEAD }),
         [`GET ${FORK}/refs/branches/${encodeURIComponent(BRANCH)}?fields=target.hash`]: () =>
@@ -931,7 +938,7 @@ describe("a Bitbucket Cloud contribution from a fork", () => {
         [`GET ${FORK}/commit/${HEAD}/statuses?pagelen=100`]: () =>
           Response.json({ values: [{ key: "build", name: "Build", state: "SUCCESSFUL" }] }),
         [`GET ${REPO}/pullrequests?state=OPEN&pagelen=50&q=${query}`]: () =>
-          Response.json({ values: [pullRequest({ id: 6 }), { ...forkHead }] }),
+          Response.json({ values: [pullRequest({ id: 6 }), request] }),
       },
       source,
     );
@@ -949,6 +956,11 @@ describe("a Bitbucket Cloud contribution from a fork", () => {
     expect((await forge.checks(opened)).items.map((item) => item.state)).toEqual(["success"]);
     // The upstream's own pull request #6 from a branch of the same name is not the fork's.
     expect((await forge.changeFor(BRANCH))?.number).toBe(7);
+    // Contribution publication uses this immutable source identity on a numbered read.
+    expect(await forge.pull(7)).toMatchObject({
+      headRepo: "jo-field/field-notes",
+      headRepoId: forkNumber,
+    });
     await expect(forge.putIn(opened, HEAD, "squash")).rejects.toMatchObject({
       failure: "permission",
     });

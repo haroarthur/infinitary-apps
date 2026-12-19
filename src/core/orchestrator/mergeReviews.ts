@@ -124,6 +124,21 @@ export class MergeReviews {
     const read = await this.openPull(located, number, `${origin.owner}/${origin.name}`);
     if ("said" in read) return read.said;
     const { pull, branch } = read;
+    const review = reviewOf(
+      forge,
+      { host: origin.host, owner: origin.owner, name: origin.name },
+      { ...pull, branch },
+      this.context.now(),
+      { ...(located.elsewhere && located.repo ? { repoId: located.repo.id } : {}) },
+    );
+    if (ownContributionRequest(record, review)) {
+      if (absent)
+        // i18n-exempt: the next tool call is served only to the crewmate
+        return `This request is the task's own contribution. Read it with ${appTool("check_change")} pull: ${number} alone, then send absentChecks without pull.`;
+      this.options.tasks.delivery.selectOwnChange(taskId, { ...pull, url: pull.url ?? null });
+      const checks = await this.checks.run(taskId, "crewmate");
+      return `${checks.text}\n${CONTRIBUTION_DELIVERY_WORDS}`;
+    }
     let absentChecks: AbsentChecksDeclaration | undefined;
     if (absent) {
       const evidence = absent.evidence.trim();
@@ -134,23 +149,11 @@ export class MergeReviews {
       absentChecks = { headSha: pull.headSha, evidence, localGate };
     }
     const batch = await this.joinsBatch(located, pull, `${origin.owner}/${origin.name}`);
-    const review = reviewOf(
-      forge,
-      { host: origin.host, owner: origin.owner, name: origin.name },
-      { ...pull, branch },
-      this.context.now(),
-      {
-        ...(located.elsewhere && located.repo ? { repoId: located.repo.id } : {}),
-        ...(absentChecks ? { absentChecks } : {}),
-        ...(batch ? { batch: true as const } : {}),
-      },
+    this.context.select(
+      record,
+      { ...review, ...(absentChecks ? { absentChecks } : {}), ...(batch ? { batch } : {}) },
+      pull.url ?? null,
     );
-    if (!absentChecks && ownContributionRequest(record, review)) {
-      this.options.tasks.delivery.selectOwnChange(taskId, { ...pull, url: pull.url ?? null });
-      const checks = await this.checks.run(taskId, "crewmate");
-      return `${checks.text}\n${CONTRIBUTION_DELIVERY_WORDS}`;
-    }
-    this.context.select(record, review, pull.url ?? null);
     const checks = await this.checks.run(taskId, "crewmate");
     const where = forge.place ?? "where the project lives";
     return [
