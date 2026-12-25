@@ -301,7 +301,11 @@ export class PlanCritiques {
     return shown?.cardId === card.id ? planner : undefined;
   }
 
-  /** The press (`pressSecondRead`) on the ready plan card its planner's record names. */
+  /**
+   * The press (`pressSecondRead`) on the ready plan card its planner's record names.
+   * Under a standing cost hold, the press is refused instead so the plan card
+   * stays up with any typed words and the cost card comes up.
+   */
   press(
     card: Card,
     words: string | undefined,
@@ -311,7 +315,7 @@ export class PlanCritiques {
     const planner = this.plannerOf(card);
     const critique = planCritiqueOf(planner);
     if (!planner || !critique?.shown || critique.run?.state === "running") return {};
-    if (this.core.costLimits.reask(planner.id)) return {};
+    if (this.core.costLimits.reask(planner.id)) throw new Error(m.cardPlanCritiqueCostLimit());
     const trimmed = words?.trim() || undefined;
     const now = this.core.now();
     const run: PlanCritiqueRun = {
