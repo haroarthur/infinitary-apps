@@ -1,6 +1,7 @@
 import * as m from "@shared/i18n/messages.generated";
 import { type PersonalSkillView, personalSkillKey } from "@shared/personalSkills";
 import { useEffect, useState } from "react";
+import { followPolicyChanges } from "../app/followPolicy";
 import { focusWithRing, Switch } from "../design";
 import { rowStep } from "./panelsWords";
 import { SETTINGS_QUIET_TEXT, SectionLabel, SettingError } from "./settingRows";
@@ -51,9 +52,9 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   const { refresh, saving, value } = saved;
   const [focused, setFocused] = useState<string | null>(null);
   useEffect(() => {
-    void pluginsOff;
     if (!saving) void refresh();
-  }, [pluginsOff, refresh, saving]);
+  }, [refresh, saving]);
+  useEffect(() => followPolicyChanges(() => void refresh()), [refresh]);
   if (value === null) return null;
   // A policy push can arrive before a pending read or save returns.
   const skills = pluginsOff ? value.filter((skill) => skill.plugin === undefined) : value;
