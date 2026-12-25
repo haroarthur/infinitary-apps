@@ -311,6 +311,7 @@ export class PlanCritiques {
     const planner = this.plannerOf(card);
     const critique = planCritiqueOf(planner);
     if (!planner || !critique?.shown || critique.run?.state === "running") return {};
+    if (this.core.costLimits.reask(planner.id)) return {};
     const trimmed = words?.trim() || undefined;
     const now = this.core.now();
     const run: PlanCritiqueRun = {
