@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Đang xử lý…",
+  "uiCallArmed": "Đang chờ sự đồng ý của bạn",
   "uiCallConnecting": "Đang kết nối…",
   "uiCallControls": "Cuộc gọi với thuyền phó",
   "uiCallEnd": "Kết thúc cuộc gọi",
@@ -106,7 +107,7 @@
   "uiSlotHigh": "Khó",
   "uiSlotLow": "Đơn giản",
   "uiSlotMedium": "Thường",
-  "uiSlotPremium": "Cao cấp",
+  "uiSlotPremium": "Theo yêu cầu",
   "uiSubscriptionPinModel": "Ghim mô hình",
   "uiSubscriptionUnpinModel": "Bỏ ghim mô hình",
   "uiTaskFactsAllDone": "Đã xong hết",
@@ -117,11 +118,11 @@
   "uiTaskFactsDifficulty": "Độ khó",
   "uiTaskFactsFoldedDone": {
     "plural": "count",
-    "other": "{count} đã xong"
+    "other": "{count} xong"
   },
   "uiTaskFactsFoldedMore": {
     "plural": "count",
-    "other": "còn {count} mục"
+    "other": "còn {count}"
   },
   "uiTaskFactsModel": "Mô hình",
   "uiTaskFactsNow": "Hiện tại",
@@ -135,6 +136,14 @@
   "uiTaskFactsPriority": "Mức ưu tiên",
   "uiTaskFactsProgress": "Tiến độ",
   "uiTaskFactsProject": "Dự án",
+  "uiTaskFactsPullChecksFailed": "các kiểm tra thất bại",
+  "uiTaskFactsPullChecksMergedOutside": "các kiểm tra đã được gộp bên ngoài ứng dụng",
+  "uiTaskFactsPullChecksPassed": "các kiểm tra đã đạt",
+  "uiTaskFactsPullChecksRunning": "các kiểm tra đang chạy",
+  "uiTaskFactsPullChecksUnread": "chưa đọc các kiểm tra",
+  "uiTaskFactsPullCloses": "gộp nó sẽ đóng tác vụ",
+  "uiTaskFactsPullMerged": "đã gộp",
+  "uiTaskFactsPullRequests": "Pull request",
   "uiTaskFactsReadDaysBefore": "đọc trước đó {days} ng",
   "uiTaskFactsReadHoursBefore": "đọc trước đó {hours} g",
   "uiTaskFactsReadJustBefore": "vừa đọc ngay trước đó",
@@ -150,6 +159,7 @@
   "uiTaskPriorityNormal": "Bình thường",
   "uiTaskPriorityUrgent": "Khẩn cấp",
   "uiTaskResourceRun": "Lượt chạy",
+  "uiTaskResourceRunDisk": "đang chờ dung lượng đĩa · còn trống {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "đứng đầu hàng chờ · còn trống {processors} bộ xử lý và {memory} GB"

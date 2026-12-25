@@ -1,7 +1,7 @@
 import type { DropTaskReview } from "@shared/cards";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
-  DROP_REVIEW_STALE,
+  DROP_WORDS,
   dropMissingRefusal,
   dropReviewKeys,
   NO_LONGER_WANTED,
@@ -12,7 +12,7 @@ import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError } from "../connection/contractChanges";
 import type { TaskRecord } from "../storage/taskRecords";
 import { holdsUnmergedWork } from "../workspace/unmergedWork";
-import { reviewOwnWork } from "./reviewCopy";
+import { ownWork } from "./reviewCopy";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
 import { closeGateRefusal, unlandedWorkRefusal, unreadableWorkRefusal } from "./settleRefusals";
@@ -108,7 +108,7 @@ export class TaskDrop {
       input.review &&
       !sameDropReview(dropReviewKeys(this.host.tasks.dropEffects(taskId)), input.review)
     )
-      return { ok: false, text: DROP_REVIEW_STALE };
+      return { ok: false, text: DROP_WORDS.stale };
     if (closed || input.actor === "captain") return undefined;
     // The first mate alone meets the open parts, which the captain's own drop keeps planned.
     const parts = closeGateRefusal(this.host, taskId, "discard", input.proceedWithOpen ?? false);
@@ -140,7 +140,7 @@ export class TaskDrop {
           const refusal = unreadableWorkRefusal(record);
           return { ok: false, text: refusal.text, refusal };
         }
-        const held = work ? await reviewOwnWork(record, work, this.host.placed) : work;
+        const held = work ? await ownWork(record, work, this.host.placed) : work;
         if (held && holdsUnmergedWork(held)) {
           const refusal = unlandedWorkRefusal(this.host, record, held);
           return { ok: false, text: refusal.text, refusal };

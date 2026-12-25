@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
+import { isAlphaVersion } from "@shared/semver";
 import type { CoreEventSink } from "../events";
 import { cardConsents } from "../orchestrator/automaticChoice";
 import { type AppPaths, crewmateCardPicturesDir } from "../paths";
 import type { ManagedPolicyOwner } from "../policy/managedPolicy";
+import { type CardRowEnding, declaredChoice } from "../storage/cardRowEnding";
 import type { AppDatabase } from "../storage/db";
 import type { TaskService } from "../tasks/taskService";
 import { CardLinkInput } from "./cardLinkInput";
@@ -24,6 +26,21 @@ function accountName(): string | undefined {
 }
 
 /**
+ * What a shared card's link says answered it: the label of the button the
+ * captain or the app chose, none for any other ending, even one whose
+ * reason is spelled like one of its ids; undefined while it is open.
+ */
+export function answeredWithOf(
+  ending: CardRowEnding | undefined,
+  actions: Card["actions"],
+): { said?: string } | undefined {
+  if (ending === undefined) return undefined;
+  const id = declaredChoice(ending, actions, ["captain", "host"]);
+  const said = actions.find((one) => one.id === id)?.label;
+  return said ? { said } : {};
+}
+
+/**
  * Cards shared as links on the first mate's computer, started once at boot (docs/card-links.md), and what came in from
  * them, read only by the author's windows (`CardLinkInput`).
  */
@@ -34,9 +51,14 @@ export function startHomeCardLinks(options: {
   policy: Pick<ManagedPolicyOwner, "current" | "subscribe">;
   tasks: Pick<TaskService, "get">;
   card: (cardId: string) => Card | undefined;
-  answeredWith: (cardId: string) => { said?: string } | undefined;
+  /** How a card's row ended (`CardStore.ending`); undefined while it is open. */
+  ending: (cardId: string) => CardRowEnding | undefined;
   homeKey: () => string;
   computerNames: () => string[];
+  /** The running build's version; an alpha version (`isAlphaVersion`) reads the share service's alpha open. */
+  version: string;
+  /** Create link made a new link (`CardLinksDeps.created`). */
+  created: () => void;
   /** A stand-in share service's address, read only in an unpackaged build (`standIns.ts`). */
   serviceAddress?: string;
 }): { cardLinks: CardLinks; cardLinkInput: CardLinkInput } {
@@ -53,8 +75,10 @@ export function startHomeCardLinks(options: {
   const links = new CardLinks({
     store,
     client,
+    channel: isAlphaVersion(options.version) ? "alpha" : "stable",
     card: options.card,
-    answeredWith: options.answeredWith,
+    answeredWith: (cardId) =>
+      answeredWithOf(options.ending(cardId), options.card(cardId)?.actions ?? []),
     consentOn: (card) => {
       const record = card.taskId ? options.tasks.get(card.taskId) : undefined;
       const { allowance, validationDecision } = cardConsents(record?.delivery, card.id);
@@ -83,6 +107,7 @@ export function startHomeCardLinks(options: {
       // A link made, ended or forgotten opens or closes its owner connection.
       input.sync();
     },
+    created: options.created,
     shared: (row, copy) => input.shared(row, copy),
     cardsGone: () => input.forgetGoneCards(),
   });

@@ -10,9 +10,15 @@ import { operationRefs } from "../forge/gitEndpoint/appOperation";
 import { bundledGit, gitOperationKey, gitRouteParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
 import { fetchFailureKind } from "./fetchFailure";
-import { GitCleanups } from "./gitCleanup";
+import {
+  GitCleanups,
+  ONLY_WORKTREE_PRUNING,
+  packLeftLooseObjects,
+  WITHOUT_WORKTREE_PRUNING,
+} from "./gitCleanup";
 import { removeLeftOverLocks } from "./gitLeftOverLocks";
 import { runGitProcess } from "./gitProcess";
+import { gitStarts } from "./gitStarts";
 
 /**
  * The one identity the app commits under for itself (a fresh fleet init, the
@@ -79,6 +85,8 @@ export async function git(
      * it started, its remote helpers included (`gitProcess.ts`).
      */
     signal?: AbortSignal;
+    /** Hears git's process number as it starts (`gitProcess.ts`). */
+    onStart?: (pid: number) => void;
   } = {},
 ): Promise<string> {
   if (args[0] === "worktree")
@@ -120,21 +128,28 @@ const cleanups = new GitCleanups({
     // Git reads this setting only where a command of its own starts the cleanup.
     if (wanted === "false") return;
     // Before git 2.47 the cleanup puts itself in the background unless told not to, and says nothing of how it ended.
-    const run = () =>
-      runGit(gitFolder, ["-c", "gc.autoDetach=false", "maintenance", "run", "--auto", "--quiet"], {
-        ownGroup: true,
-      });
-    try {
-      await run();
-    } catch (caught) {
-      // Read only once a cleanup failed: a project with many branches has a file for each.
-      const removed = await removeLeftOverLocks(gitFolder);
-      if (removed.length === 0) throw caught;
-      console.warn(
-        `[workspace] cleaning up ${gitFolder}: removed ${removed.join(", ")}, left by a stopped git; trying again`,
-      );
-      await run();
-    }
+    const maintain = async (only: readonly string[]) => {
+      const run = () =>
+        runGit(
+          gitFolder,
+          [...only, "-c", "gc.autoDetach=false", "maintenance", "run", "--auto", "--quiet"],
+          { ownGroup: true },
+        );
+      try {
+        await run();
+      } catch (caught) {
+        // Read only once a cleanup failed: a project with many branches has a file for each.
+        const removed = await removeLeftOverLocks(gitFolder);
+        if (removed.length === 0) throw caught;
+        console.warn(
+          `[workspace] cleaning up ${gitFolder}: removed ${removed.join(", ")}, left by a stopped git; trying again`,
+        );
+        await run();
+      }
+    };
+    await maintain(WITHOUT_WORKTREE_PRUNING);
+    await withWorktreeFiles(gitFolder, () => maintain(ONLY_WORKTREE_PRUNING));
+    await packLeftLooseObjects(gitFolder, (args) => runGit(gitFolder, args, { ownGroup: true }));
   },
   onFailure: (gitFolder, caught, waitMs) =>
     console.warn(
@@ -332,6 +347,42 @@ export function clearManagedOriginPush(repo: string): Promise<void> {
   });
 }
 
+/**
+ * A moved project's push addresses, written into its new clone's config as
+ * the old home's folder kept them (docs/devices.md, "What crosses"): each
+ * remote's `pushurl` lines, and the contribution push with the lines it
+ * replaced, which `clearManagedOriginPush` puts back there.
+ */
+export function placeMovedPushes(
+  repo: string,
+  remotes: readonly {
+    name: string;
+    pushUrls?: readonly string[];
+    managedPush?: { push: string; previous: readonly string[] };
+  }[],
+): Promise<void> {
+  const lines = remotes.flatMap(({ name, pushUrls }) =>
+    pushUrls?.length
+      ? [
+          `[remote ${gitConfigValue(name)}]`,
+          ...pushUrls.map((value) => `\tpushurl = ${gitConfigValue(value)}`),
+        ]
+      : [],
+  );
+  const managed = remotes.find(({ name }) => name === "origin")?.managedPush;
+  if (managed)
+    lines.push(
+      "[infinitary]",
+      `\tcontributionPush = ${gitConfigValue(managed.push)}`,
+      `\tcontributionPushPrevious = ${gitConfigValue(JSON.stringify(managed.previous))}`,
+    );
+  if (!lines.length) return Promise.resolve();
+  return withWorktreeFiles(repo, async () => {
+    const file = await git(repo, ["rev-parse", "--path-format=absolute", "--git-path", "config"]);
+    await editGitConfig(file, (lock) => appendFile(lock, `\n${lines.join("\n")}\n`), true);
+  });
+}
+
 async function unsetConfig(repo: string, args: string[]): Promise<void> {
   await git(repo, args).catch((error: unknown) => {
     if (
@@ -414,7 +465,16 @@ async function editGitConfig(
 
 const worktreeCommands = new Map<string, Promise<unknown>>();
 
-async function runGit(
+function runGit(
+  repoDir: string,
+  args: string[],
+  options: Parameters<typeof startGit>[2],
+): Promise<string> {
+  // The whole start waits its turn, the environment it builds included: that is half its cost.
+  return gitStarts.start(() => startGit(repoDir, args, options));
+}
+
+async function startGit(
   repoDir: string,
   args: string[],
   options: {
@@ -426,6 +486,7 @@ async function runGit(
     /** Keeps this command from starting git's automatic cleanup (`gitCleanup.ts`). */
     noCleanup?: boolean;
     ownGroup?: boolean;
+    onStart?: (pid: number) => void;
   },
 ): Promise<string> {
   const app = bundledGit();
@@ -433,14 +494,24 @@ async function runGit(
   const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, ...args]);
   // A push carries a key for itself alone; any other command fetches with the key every child carries.
   const key = gitOperationKey(operationRefs(args), args.join(" ").slice(0, 120));
+  // Worktree/commit plumbing must not stall on user hooks or signing,
+  // and a host the app signs in to answers only through its git endpoint (`hostEnv.ts`).
+  const parameters = [
+    "'commit.gpgsign=false'",
+    "'core.hooksPath=/dev/null'",
+    ...(options.noCleanup || cleanups.held ? ["'maintenance.auto=false'"] : []),
+    ...gitRouteParameters(),
+  ].join(" ");
   const stdout = await runGitProcess(command.file, command.args, {
     maxBuffer: 16 * 1024 * 1024,
     ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.input === undefined ? {} : { input: options.input }),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.ownGroup ? { ownGroup: true } : {}),
+    ...(options.onStart ? { onStart: options.onStart } : {}),
     env: {
-      ...hostEnv(),
+      // Named here, so `hostEnv` reads none of the route's hosts for settings this replaces.
+      ...hostEnv({ GIT_CONFIG_PARAMETERS: parameters }),
       ...options.env,
       // Where that git's own parts are: never the caller's to change.
       ...app?.env,
@@ -448,14 +519,7 @@ async function runGit(
       // index, and a commit the person or a crewmate makes in that folder
       // meanwhile fails. What has to write the index still locks it.
       GIT_OPTIONAL_LOCKS: "0",
-      // Worktree/commit plumbing must not stall on user hooks or signing,
-      // and a host the app signs in to answers only through its git endpoint (`hostEnv.ts`).
-      GIT_CONFIG_PARAMETERS: [
-        "'commit.gpgsign=false'",
-        "'core.hooksPath=/dev/null'",
-        ...(options.noCleanup || cleanups.held ? ["'maintenance.auto=false'"] : []),
-        ...gitRouteParameters(),
-      ].join(" "),
+      GIT_CONFIG_PARAMETERS: parameters,
       ...key?.env,
     },
   }).finally(() => key?.done());

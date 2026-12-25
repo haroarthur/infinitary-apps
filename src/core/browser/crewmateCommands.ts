@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { HERE } from "@shared/deviceNames";
+import { said } from "@shared/i18n/said";
 import { FRESH_LOOK_WORDS } from "@shared/taskBrowser";
 import { FORM_RESEND, type HostLoadOutcome } from "../host";
 import { KEY_HIDDEN } from "../keyFormats";
@@ -25,7 +26,7 @@ import { checkOpenable } from "./destinations";
 import type { DiagnosticsList } from "./diagnostics";
 import { crewmateEngineRefusal } from "./engineRefusal";
 import { captureFileName, writePicture } from "./evidenceFiles";
-import { labelledNodes } from "./keyShapes";
+import { pageKeyRule } from "./keyShapes";
 import {
   HIDDEN_VALUE_WORDS,
   keysHidden,
@@ -38,6 +39,8 @@ import {
   type RefEntry,
   type RefStanding,
   refusedRefWords,
+  typedHidden,
+  unreadTypedOn,
 } from "./outline";
 import { clip, guardRefusalLead } from "./pageNotices";
 import { foundWords, nextBlock, type WindowAsk, windowOf } from "./window";
@@ -66,6 +69,11 @@ const REF_IN_OUTLINE = new RegExp(` \\[${REF_PATTERN}\\]`);
  * signed-in page"): why the crewmate cannot read it.
  */
 const WITHHELD_WORDS = `What reads ${HIDDEN_VALUE_WORDS} holds a password, or text you did not type yourself since the captain handed this page back, which may be theirs - card details, a code: it is never read out.`;
+
+/** What a refused picture names a field by when no outline line answers for it. */
+// i18n-exempt: only a crewmate reads it
+const UNREAD_FIELD_WORDS =
+  "a field your outline does not list, which holds text or may, as a number or date typed in part, since the page hides it from screen readers or shows a dialog over it";
 
 /**
  * Under an outline that hid a key, in a known format or shaped like one
@@ -329,6 +337,7 @@ export async function answer(
   const notice = browser.notices.take().trim();
   const entry = browser.current;
   const outline = outlinePage(await entry.page.nodes(), entry.refs, outlineOptions(browser));
+  await browser.notices.settled();
   // A load's words are read once the page is, so a download it became has started by then.
   const lead = typeof leadWords === "function" ? leadWords() : leadWords;
   const window = windowOf(outline.lines, ask);
@@ -518,7 +527,7 @@ export class CrewmateCommands {
       browser = await this.core.start(
         taskId,
         check.url.href,
-        `opened its browser at ${check.url.origin}`,
+        said("recordNoteHostBrowserOpened", { origin: check.url.origin }),
         { cancelled },
       );
       if (!browser) {
@@ -682,21 +691,29 @@ export class CrewmateCommands {
     return this.guarded(taskId, browser, "photograph the page", async () => {
       if (signedIn(browser)) {
         // A picture would show the typed text, or a key, the outline holds back.
-        const { withheld, keys } = outlinePage(
-          await browser.current.page.nodes(),
-          browser.current.refs,
-          outlineOptions(browser),
-        );
-        if (withheld.length > 0) {
+        const notTaken = (why: string): BrowserAnswer => {
           browser.did = "did not photograph the page";
-          return refused(
-            `${browser.notices.take()}Did not photograph the page: it holds text you did not type yourself since the captain handed it back, which may be theirs - ${clip(withheld.join(", "))}. A picture would show it. Read the page with ${browserCommand("snapshot")} instead, which says what is filled without its text, or ask the captain on a card.`,
+          return refused(`${browser.notices.take()}Did not photograph the page: ${why}`);
+        };
+        const nodes = await browser.current.page.nodes();
+        const { refs } = browser.current;
+        const { withheld, keys } = outlinePage(nodes, refs, outlineOptions(browser));
+        const unread = unreadTypedOn(nodes, refs);
+        if (unread === "some") withheld.push(UNREAD_FIELD_WORDS);
+        if (withheld.length > 0) {
+          return notTaken(
+            `it holds text you did not type yourself since the captain handed it back, which may be theirs - ${clip(withheld.join(", "))}. A picture would show it. Read the page with ${browserCommand("snapshot")} instead, which says what is filled without its text, or ask the captain on a card.`,
+          );
+        }
+        if (unread === "unknown") {
+          // i18n-exempt: only a crewmate reads it
+          return notTaken(
+            `the browser did not say whether a field on it holds text that may be the captain's. Run ${browserCommand("screenshot")} once more, or read the page with ${browserCommand("snapshot")} instead.`,
           );
         }
         if (keys) {
-          browser.did = "did not photograph the page";
-          return refused(
-            `${browser.notices.take()}Did not photograph the page: it shows a key, which reads as ${KEY_HIDDEN} in your answers, and a picture would show it. Read the page with ${browserCommand("snapshot")} instead, or ask the captain on a card.`,
+          return notTaken(
+            `it shows a key, which reads as ${KEY_HIDDEN} in your answers, and a picture would show it. Read the page with ${browserCommand("snapshot")} instead, or ask the captain on a card.`,
           );
         }
       }
@@ -718,9 +735,15 @@ export class CrewmateCommands {
           ? "the whole page"
           : "the visible page";
       if (signedIn(browser) && reason) {
+        const shown = {
+          site: siteOf(addressOf(browser, browser.current)),
+          reason: clip(reason, CAPTURE_REASON_SHOWN),
+        };
         this.core.options.note?.(
           taskId,
-          `photographed its browser's page at ${siteOf(addressOf(browser, browser.current))} ${browser.returns > 0 ? "after you returned control" : "while it used your saved sign-in"}: ${clip(reason, CAPTURE_REASON_SHOWN)}`,
+          browser.returns > 0
+            ? said("recordNoteHostBrowserPhotographedAfterReturn", shown)
+            : said("recordNoteHostBrowserPhotographedSignedIn", shown),
         );
       }
       const notice = browser.notices.take();
@@ -869,7 +892,8 @@ export class CrewmateCommands {
     const entry = browser.current.refs.resolve(ref);
     if (!entry) return refused(this.refusedRef(taskId, browser, ref));
     const options = outlineOptions(browser);
-    const page = await browser.current.page.nodes();
+    const read = await browser.current.page.nodes();
+    const page = options.typedOnly ? typedHidden(read, browser.current.refs).nodes : read;
     const nodes = options.hideKeys ? keysHidden(page).nodes : page;
     const at = page.findIndex((item) => item.target === entry.target);
     const node = nodes[at];
@@ -879,8 +903,7 @@ export class CrewmateCommands {
         `${labelOf(entry)} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
       );
     }
-    const labelled = options.hideKeys === true && labelledNodes(page).has(onPage.id);
-    const passage = passageOf(onPage, browser.current.refs, options, labelled);
+    const passage = passageOf(onPage, browser.current.refs, options, pageKeyRule(page));
     if (passage.hidden) {
       return answer(browser, `${labelOf(entry)} ${HIDDEN_VALUE_WORDS}.`, {
         kind: "around",

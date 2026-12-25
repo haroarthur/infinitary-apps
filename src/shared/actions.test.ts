@@ -214,6 +214,35 @@ describe("action permissions and channel parity", () => {
       ),
     ).toThrow("already added");
   });
+  // Part 1 of the approved Discord plan: the first mate's integration-add of Discord opens
+  // Discord's setup on a card, which takes the bot's token there and never from the first mate.
+  it("integration-add for Discord opens Discord's setup, also beside a bot already connected", () => {
+    const add = ACTIONS["integration-add"];
+    const view = { integrations: [], addable: [{ kind: "discord", name: "Discord" }] };
+    const offer = add.offer?.({ kind: "discord" }, view, { platform: "darwin" });
+    expect(offer).toMatchObject({
+      cardId: "app-integration-add-discord",
+      title: "Connect Discord",
+      paragraphs: [
+        "Discord connects through a Discord bot you make in Discord's Developer Portal. Its tools then ask you on a card until you choose Always allow.",
+        "Open Integrations: Discord's setup opens, and nothing starts until you press Connect.",
+      ],
+      label: "Open Integrations",
+      arrival: { section: "integrations", item: "discord" },
+    });
+    expect(offer?.arrival).not.toHaveProperty("signIn");
+    const connected = { ...view, integrations: [{ kind: "discord", name: "Discord" }] };
+    expect(add.offer?.({ kind: "discord" }, connected, { platform: "darwin" })?.arrival).toEqual({
+      section: "integrations",
+      item: "discord",
+    });
+    expect(() =>
+      add.offer?.({ kind: "discord" }, { integrations: [], addable: [] }, { platform: "darwin" }),
+    ).toThrow("cannot be connected in this version");
+    expect(() =>
+      add.offer?.({ kind: "discord", host: "discord.com" }, view, { platform: "darwin" }),
+    ).toThrow("takes no host");
+  });
   // INF-8274's part 1: the first mate's integration-add of Slack opens Slack's setup on a card and never starts a sign-in.
   it("integration-add for Slack's address opens Slack's setup by the name asked, never the MCP form or a sign-in", () => {
     const add = ACTIONS["integration-add"];
@@ -790,4 +819,20 @@ it("reads the first mate a waiting runbook change by its files, never their text
     expect(read).toContain(".infinitary/runbooks/release/crew.md");
     expect(read).not.toMatch(/Tag it|Skip it/);
   }
+});
+
+// INF-15848, after outside issue #2119: the first mate reads each line's
+// value schema, and a project whose repository uses SHA-256 names the change
+// waiting for Apply by a 64-digit commit.
+it("reads a SHA-256 project's 64-digit commit in both Apply lines", () => {
+  // "feat: a blue footer", committed in a repository made with `git init --object-format=sha256`.
+  const commit = "428104b79f58766bc31d07ca2cbedf7501773ffae37c0146878038dd5a7307e9";
+  expect(ACTIONS["project-file-apply"].value.parse({ repoId: "harbour", commit })).toEqual({
+    repoId: "harbour",
+    commit,
+  });
+  expect(ACTIONS["automation-apply"].value.parse({ id: "outside-intake", commit })).toEqual({
+    id: "outside-intake",
+    commit,
+  });
 });

@@ -14,6 +14,19 @@ vi.mock("../cards/cardTask", () => ({
   cardTaskOf: (card: { id: string }) => cardTasks.get(card.id),
 }));
 
+/** The window's project focus, and each task's project as the board reads it. */
+const focus = vi.hoisted(() => ({
+  on: null as string | null,
+  taskProjects: new Map<string, string>(),
+}));
+vi.mock("./projectFocus", async (importOriginal) => {
+  const { holdsBack } = await import("@shared/projectFocus");
+  return {
+    ...(await importOriginal<typeof import("./projectFocus")>()),
+    focusHoldsBack: (card: { taskId?: string }) => holdsBack(card, focus.on, focus.taskProjects),
+  };
+});
+
 function card(id: string, overrides: Partial<Card> = {}): Card {
   return {
     id,
@@ -50,6 +63,7 @@ const HOME: RefusalState = {
   thisMac: null,
   devicesShown: true,
   secretsShown: true,
+  secretsSitesOnly: false,
   secretsCrewOff: false,
   callsShown: true,
   pendingCardActions: {},
@@ -186,6 +200,7 @@ describe("why a window command cannot run now", () => {
       "settings.usage",
       "usage.unit",
       "settings.integrations",
+      "settings.community",
       "settings.panels",
       "settings.automation",
       "automation.pause-all",
@@ -253,9 +268,11 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.card", HOME, { ...CLEAR, browserCard: true })).toBeNull();
   });
 
-  // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): its Settings stay
-  // on the home, so their command is refused wherever the tab is not offered.
-  it("keeps the Secrets command on the home", () => {
+  // INF-15616: Settings offers the first mate's Secrets on a window that controls it
+  // (docs/secrets.md, "From a window on another computer"), so Open Secrets opens it there, and
+  // Move secrets from another tool, offered wherever Secrets is, starts there as its button does.
+  // Where that computer needs an update for Secrets, the tab only says so and has no Move button.
+  describe("the Secrets commands on a window that controls another computer", () => {
     const view = {
       role: "view",
       name: "Mac mini",
@@ -266,10 +283,21 @@ describe("why a window command cannot run now", () => {
       heardAt: null,
       caughtUp: 1,
     } as const;
-    expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
-    expect(commandRefusal("settings.secrets", { ...HOME, thisMac: view }, CLEAR)).toBe(
-      "Secrets is on Mac mini",
-    );
+
+    it("runs Open Secrets and Move secrets from another tool there", () => {
+      const onAView = { ...HOME, thisMac: view };
+      expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
+      expect(commandRefusal("settings.secrets", onAView, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", onAView, CLEAR)).toBeNull();
+    });
+
+    it("opens Secrets but refuses Move while that computer needs an update for Secrets", () => {
+      const older = { ...HOME, thisMac: { ...view, secretsNeedUpdateThere: true as const } };
+      expect(commandRefusal("settings.secrets", older, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", older, CLEAR)).toBe(
+        "Update Infinitary on Mac mini to manage Secrets from here.",
+      );
+    });
   });
 
   // INF-1690's accepted answer: a build without protected storage has no Secrets to open.
@@ -277,6 +305,14 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("settings.secrets", { ...HOME, secretsShown: false }, CLEAR)).toBe(
       "Secrets is not in this build",
     );
+  });
+
+  // INF-15602's plan, the captain's pick "A Secrets tab holding only Signed-in sites": without
+  // protected storage the tab still opens for the sites, while Move from another tool stays off.
+  it("opens Secrets for Signed-in sites alone where storage is missing but task browsers are kept", () => {
+    const sitesOnly = { ...HOME, secretsShown: false, secretsSitesOnly: true };
+    expect(commandRefusal("settings.secrets", sitesOnly, CLEAR)).toBeNull();
+    expect(commandRefusal("secrets.move", sitesOnly, CLEAR)).toBe("Secrets is not in this build");
   });
 
   // The captain, on the desktop call: "let's gate this to alpha builds for now".
@@ -727,6 +763,35 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("cards.minimize-all", { ...HOME, thisMac: closed }, CLEAR)).toBe(
       "Changes are off until Mac mini is back",
     );
+  });
+
+  // Issue #1690: focused on a project with none put aside, the refusal said no
+  // card was put aside at all while the focus held cards put aside in other
+  // projects back. It names how many stay put aside there.
+  it("names how many cards the project focus leaves put aside in other projects", () => {
+    focus.on = "p-lab";
+    focus.taskProjects = new Map([
+      ["t-inf", "p-inf"],
+      ["t-web", "p-web"],
+      ["t-lab", "p-lab"],
+    ]);
+    try {
+      const aside = (id: string, taskId: string) =>
+        card(id, { author: "crewmate", taskId, minimized: true });
+      const elsewhere = [aside("inf-1", "t-inf"), aside("inf-2", "t-inf"), aside("web-1", "t-web")];
+      expect(commandRefusal("cards.minimize-all", { ...HOME, cards: elsewhere }, CLEAR)).toBe(
+        "No card in this project is put aside; 3 are put aside in other projects",
+      );
+      expect(
+        commandRefusal("cards.minimize-all", { ...HOME, cards: [aside("web-1", "t-web")] }, CLEAR),
+      ).toBe("No card in this project is put aside; 1 is put aside in another project");
+      // A card of the focused project put aside is one the key brings back.
+      const withLab = [...elsewhere, aside("lab-1", "t-lab")];
+      expect(commandRefusal("cards.minimize-all", { ...HOME, cards: withLab }, CLEAR)).toBeNull();
+    } finally {
+      focus.on = null;
+      focus.taskProjects = new Map();
+    }
   });
 
   it("moves between the window's parts from home or Settings, but not during a recording", () => {

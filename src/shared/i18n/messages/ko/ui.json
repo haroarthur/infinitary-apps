@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "처리 중...",
+  "uiCallArmed": "허용 대기 중",
   "uiCallConnecting": "연결 중…",
   "uiCallControls": "일등항해사와 통화",
   "uiCallEnd": "통화 끝내기",
@@ -106,7 +107,7 @@
   "uiSlotHigh": "어려움",
   "uiSlotLow": "간단",
   "uiSlotMedium": "보통",
-  "uiSlotPremium": "프리미엄",
+  "uiSlotPremium": "온디맨드",
   "uiSubscriptionPinModel": "모델 고정",
   "uiSubscriptionUnpinModel": "모델 고정 해제",
   "uiTaskFactsAllDone": "모두 완료",
@@ -135,6 +136,14 @@
   "uiTaskFactsPriority": "우선순위",
   "uiTaskFactsProgress": "진행",
   "uiTaskFactsProject": "프로젝트",
+  "uiTaskFactsPullChecksFailed": "검사 실패",
+  "uiTaskFactsPullChecksMergedOutside": "검사: 앱 밖에서 병합됨",
+  "uiTaskFactsPullChecksPassed": "검사 통과",
+  "uiTaskFactsPullChecksRunning": "검사 실행 중",
+  "uiTaskFactsPullChecksUnread": "검사를 아직 읽지 않음",
+  "uiTaskFactsPullCloses": "병합하면 작업이 닫힘",
+  "uiTaskFactsPullMerged": "병합됨",
+  "uiTaskFactsPullRequests": "끌어오기 요청",
   "uiTaskFactsReadDaysBefore": "{days}일 전에 읽음",
   "uiTaskFactsReadHoursBefore": "{hours}시간 전에 읽음",
   "uiTaskFactsReadJustBefore": "직전에 읽음",
@@ -150,6 +159,7 @@
   "uiTaskPriorityNormal": "보통",
   "uiTaskPriorityUrgent": "긴급",
   "uiTaskResourceRun": "실행",
+  "uiTaskResourceRunDisk": "디스크 공간 대기 중 · {space}GB 여유",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "다음 차례 · 프로세서 {processors}개와 {memory}GB 여유"

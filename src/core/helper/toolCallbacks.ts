@@ -13,18 +13,21 @@ import { wireRepairImpact } from "@shared/checkRepair";
 import { changesStoryAround, keepsCardTypefaces } from "@shared/contractFeatures";
 import { HOME } from "@shared/deviceNames";
 import type { WorkInvokeChannel } from "@shared/ipc";
+import { sqlRefusal } from "@shared/sql";
 import { PLACED_COPY_CHUNK_BYTES, placedCardAnswerSchema, placedSecretsSchema } from "@shared/work";
 import { toolTextSchema, WORK_TOOL_REQUESTS, type WorkToolChannel } from "@shared/workTools";
 import { appTool } from "../axi/appToolWords";
 import { contractChange, listsChange } from "../connection/contractChanges";
+import type { ProtectedPlaces } from "../files/fileReach";
 import { filesAskedOfHome, type TaskFiles } from "../files/taskFiles";
 import { PLACED_RELEASE_FILE_REFUSAL } from "../forge";
+import { viewsForOlderHome } from "../forge/storyMap";
 import type { TaskIntegrations } from "../integrations";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { verifyKeptValidationEvidenceSync } from "../pi/validationEvidence";
 import type { SecretsCatalog } from "../secrets/requests";
 import { answersInWords, fieldsOf, forwardedCallbacks } from "../session/toolCrossing";
-import { CardRefusedError, type CrewmateToolDelegate } from "../session/tools";
+import { CardRefusedError, type CrewmateToolDelegate, callWithSignal } from "../session/tools";
 import { HANDOVER_OUT_DIR_NAME } from "../tasks/handoverFiles";
 import { integrationsAskedOfHome } from "./integrationsThere";
 import {
@@ -62,7 +65,7 @@ export type TaskAsks = {
 /** What this computer lends a task's tools here (`SessionHostOptions`, where each is described). */
 export type ToolCallbackOptions = {
   tasks: PlacedTasks;
-  protectedPlaces?: readonly string[];
+  protectedPlaces?: ProtectedPlaces;
   mediaProbe?: MediaProbe;
   typefaceProbe?: TypefaceProbe;
   homeVersion?: () => string | null;
@@ -78,13 +81,20 @@ const REPORT_WAITS_ON = contractChange("report-waits-on");
 const CREW_STOP = contractChange("crew-stop");
 /** A tasks query's `tag` filter reaches a home only once it reads it. */
 const TASKS_TAG = contractChange("tasks-tag");
+/** A review window's tasks and conversation reads reach a home only once it answers them. */
+const REVIEW_WINDOW_READS = contractChange("review-window-reads");
 /** A tasks query's `side_effect` filter reaches a home only once it reads it. */
 const TASKS_SIDE_EFFECT = contractChange("tasks-side-effect");
+/** A follow-up's markers and a tasks query's marker finds reach a home only once it keeps them. */
+const TASK_MARKERS = contractChange("task-markers");
 /** A reword of a waiting write (`github-write-replaces.md`). */
 const GITHUB_WRITE_REPLACES = contractChange("github-write-replaces");
 const PLACED_REPLACES_REFUSAL =
   // i18n-exempt: served to the crewmate as a tool answer
   "Refused: the home app is too old to reword a waiting write, so nothing was kept or sent. Update Infinitary on the home computer, or leave the write as it is.";
+
+/** A crewmate's query over the record's views, asked of the home (`agent-sql.md`). */
+const AGENT_SQL = contractChange("agent-sql");
 
 /** A read that keeps only some fields of its answer (`github-read-fields.md`). */
 const GITHUB_READ_FIELDS = contractChange("github-read-fields");
@@ -110,6 +120,8 @@ function filesForHome<File extends { kind?: unknown }>(
 
 /** A story's card sections (`story-sections.md`). */
 const STORY_SECTIONS = contractChange("story-sections");
+/** A story's map packed with brotli (`story-map-packing.md`). */
+const STORY_MAP_PACKING = contractChange("story-map-packing");
 const STORY_SQUASH_TEXT = contractChange("story-squash-text");
 
 /** A crewmate's steps filed at once (`card-steps-now.md`). */
@@ -122,6 +134,22 @@ const OLDER_HOME_PLAN_PARTS_MAX = 12;
 const PLAN_PART_ANSWER_KINDS = contractChange("plan-part-answer-kinds");
 /** The part kinds a home without `plan-part-answer-kinds` reads: its strict schema refuses the rest. */
 const OLDER_HOME_PART_KINDS: readonly (string | undefined)[] = [undefined, "implement", "plan"];
+
+/**
+ * The story as its home reads it: an older home's strict schema refuses a
+ * kind on a file and a map's packing, so they go as that home reads them.
+ */
+function storyForHome<Story extends StagedChangePresentation | undefined>(
+  story: Story,
+  homeChanges: readonly string[] | null,
+): Story {
+  if (!story) return story;
+  const files = story.files ? { files: filesForHome(story.files, homeChanges) } : {};
+  const views = listsChange(homeChanges, STORY_MAP_PACKING)
+    ? {}
+    : { views: viewsForOlderHome(story.views) };
+  return { ...story, ...files, ...views };
+}
 
 /**
  * An older home's strict story schema refuses a story with files or card
@@ -180,6 +208,7 @@ export function toolCallbacks(
   return {
     taskId: asks.task,
     cwd: folders.work,
+    tempDir: folders.temp,
     picturesDir: folders.cards,
     ...(options.protectedPlaces ? { protectedPlaces: options.protectedPlaces } : {}),
     cardBodiesDir: folders.cardBodies,
@@ -315,9 +344,36 @@ export function toolCallbacks(
         throw new Error(
           `${HOME.the} runs an older Infinitary that cannot list tasks by side_effect.`,
         );
+      // An older home drops the window and would list tasks outside it.
+      if (
+        (input.since !== undefined || input.until !== undefined) &&
+        !listsChange(options.homeChanges?.() ?? null, REVIEW_WINDOW_READS)
+      )
+        // i18n-exempt: served to the crewmate as a tool error
+        throw new Error(
+          `${HOME.the} runs an older Infinitary that cannot read a review window. Update Infinitary there, or list tasks without since and until.`,
+        );
+      // An older home drops the marker finds and would list every task.
+      if (
+        (input.marker !== undefined || input.marker_prefix !== undefined) &&
+        !listsChange(options.homeChanges?.() ?? null, TASK_MARKERS)
+      )
+        // i18n-exempt: served to the crewmate as a tool error
+        throw new Error(`${HOME.the} runs an older Infinitary that cannot list tasks by marker.`);
       return (
         forwarded.onQueryTasks?.(input, signal) ??
         Promise.reject(new Error("tasks is not forwarded."))
+      );
+    },
+    onReadConversation: (input, signal) => {
+      if (!listsChange(options.homeChanges?.() ?? null, REVIEW_WINDOW_READS))
+        // i18n-exempt: served to the crewmate as a tool error
+        throw new Error(
+          `${HOME.the} runs an older Infinitary that cannot read the captain's conversation. Update Infinitary there, or ask the first mate with report --needs-firstmate what the captain said.`,
+        );
+      return (
+        forwarded.onReadConversation?.(input, signal) ??
+        Promise.reject(new Error("conversation is not forwarded."))
       );
     },
     onFollowup: (input, signal) => {
@@ -327,11 +383,12 @@ export function toolCallbacks(
       if (
         ((input.issue !== undefined || input.startAs !== undefined) &&
           !listsChange(homeChanges, FOLLOWUP_BUILD_ROWS)) ||
-        (input.offer !== undefined && !listsChange(homeChanges, FOLLOWUP_OFFER))
+        (input.offer !== undefined && !listsChange(homeChanges, FOLLOWUP_OFFER)) ||
+        (input.markers !== undefined && !listsChange(homeChanges, TASK_MARKERS))
       )
         return Promise.resolve(
           // i18n-exempt: served to the crewmate as a tool answer
-          `Refused: ${HOME.the} runs an older Infinitary that does not take this follow-up's issue or offer. Nothing was filed.`,
+          `Refused: ${HOME.the} runs an older Infinitary that does not take this follow-up's ${input.markers !== undefined ? "markers" : "issue or offer"}. Nothing was filed.`,
         );
       return words("inf:work:followup", [input], signal);
     },
@@ -422,6 +479,25 @@ export function toolCallbacks(
               },
               toolSignal,
             ),
+    ...(forwarded.onSql
+      ? {
+          onSql: (
+            input: Parameters<NonNullable<typeof forwarded.onSql>>[0],
+            signal?: AbortSignal,
+          ) =>
+            listsChange(options.homeChanges?.() ?? null, AGENT_SQL)
+              ? callWithSignal(
+                  forwarded.onSql as NonNullable<typeof forwarded.onSql>,
+                  [input],
+                  signal,
+                )
+              : sqlRefusal(
+                  "sql_invalid",
+                  // i18n-exempt: served to the crewmate as a tool answer
+                  `Refused: ${HOME.the} runs an older Infinitary that cannot run queries yet. Nothing was read.`,
+                ),
+        }
+      : {}),
     onGithubRead: (input, signal) => {
       // An older home drops fields it does not know and would answer whole.
       if (
@@ -449,9 +525,7 @@ export function toolCallbacks(
       const homeChanges = options.homeChanges?.() ?? null;
       const refused = olderHomeStoryRefusal(drafted, homeChanges);
       if (refused) return Promise.resolve(refused);
-      const story = drafted.files
-        ? { ...drafted, files: filesForHome(drafted.files, homeChanges) }
-        : drafted;
+      const story = storyForHome(drafted, homeChanges);
       return asks.withDeadline(
         "inf:work:prepare-change",
         (signal) =>
@@ -467,11 +541,8 @@ export function toolCallbacks(
       const homeChanges = options.homeChanges?.() ?? null;
       const refused = olderHomeStoryRefusal(asked.story, homeChanges);
       if (refused) return Promise.resolve(refused);
-      const input = asked.story?.files
-        ? {
-            ...asked,
-            story: { ...asked.story, files: filesForHome(asked.story.files, homeChanges) },
-          }
+      const input = asked.story
+        ? { ...asked, story: storyForHome(asked.story, homeChanges) }
         : asked;
       return asks.withDeadline(
         "inf:work:show-merge-card",

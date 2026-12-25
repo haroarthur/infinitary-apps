@@ -33,6 +33,7 @@ import {
 import { packagedFlavor } from "../src/main/userDataDir";
 import { isPseudoLanguage } from "../src/shared/i18n/languages";
 import { CATALOG_LANGUAGES } from "../src/shared/i18n/messages.generated";
+import { unfenced } from "./helpers/closedRun";
 import { electronBinary } from "./helpers/electronBundle";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -609,14 +610,16 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
    */
   /**
    * macOS shows this sentence when it first asks for the microphone
-   * (docs/composer.md, "Voice"). electron-builder deep-merges the local
-   * config over the one it `extends`, so the local app keeps the release's
-   * sentence unless it names its own.
+   * (docs/composer.md, "Voice"). It asks once for dictation and calls alike,
+   * so the sentence names where each sends speech, as the phone's does
+   * (docs/live-voice.md). electron-builder deep-merges the local config over
+   * the one it `extends`, so the local app keeps the release's sentence
+   * unless it names its own.
    */
-  it("asks for the microphone in our own words, in the release and the local app", () => {
+  it("asks for the microphone in our own words, naming dictation and calls, in the release and the local app", () => {
     const release = loadYamlFile("electron-builder.yml").mac as Record<string, unknown>;
     expect((release.extendInfo as Record<string, unknown>).NSMicrophoneUsageDescription).toBe(
-      "Infinitary hears you only while you talk to it. What you say becomes text on this computer and is never stored.",
+      "Infinitary hears you only while you dictate or are on a call with your first mate. Dictation turns what you say into text on this computer, and a call sends it to the live voice model you picked. Infinitary never keeps the sound.",
     );
     expect(dev.extends).toBe("./electron-builder.yml");
     expect(mac.extendInfo as Record<string, unknown>).not.toHaveProperty(
@@ -1389,7 +1392,7 @@ describe("the alpha (roadmap 1.2)", () => {
     // Diagnostics is disclosed - the events, the install ID and its reset -
     // with its opt-out (docs/sharing.md).
     expect(notice).toContain(
-      "the app opening, a first mate turn finishing or failing, and how far first-time setup has come",
+      "the app opening, a first mate turn finishing or failing, a card being shared as a link, and how far first-time setup has come",
     );
     // A paired phone's events go through its computer (INF-2631, the captain:
     // "update the notice, Settings summary, alpha notice and draft terms").
@@ -1434,7 +1437,9 @@ describe("the alpha (roadmap 1.2)", () => {
     mkdirSync(join(dir, "tmp"));
     // Nothing of the machine's own Homebrew, git or XDG configuration rides along.
     const env: NodeJS.ProcessEnv = {};
-    for (const [key, value] of Object.entries(hostEnv())) {
+    // Homebrew fetches the style gems the installed one lacks, and its own
+    // package list, from the network: the one reach this test makes.
+    for (const [key, value] of Object.entries(unfenced(hostEnv()))) {
       if (!/^(HOMEBREW_|XDG_|GIT_)/.test(key)) env[key] = value;
     }
     Object.assign(env, {

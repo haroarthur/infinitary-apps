@@ -1,38 +1,17 @@
 ---
-source:
-  start:
-    "d3d868fc33767f98"
-  "#a-subscription-needs-you-to-sign-in-again":
-    "f42f9260cfecf48f"
-  "#your-plans-allowance-ran-out":
-    "80737f491e714212"
-  "#your-first-mate-is-not-answering":
-    "5387c94a2c8542df"
-  "#a-crewmate-is-waiting":
-    "cc82fce1890bbc60"
-  "#the-checks-failed-on-a-pull-request":
-    "d463089ee3437801"
-  "#another-computer-is-out-of-reach":
-    "d9438a4e80f53599"
-  "#a-computer-is-listed-twice":
-    "289823aac24ea8ee"
-  "#the-window-stops-answering":
-    "a961dd55a956a04f"
-  "#infinitary-could-not-start":
-    "82b30c6b83923d17"
-  "#reset-from-a-terminal":
-    "196f96bf9df428dd"
-  "#macos-asks-about-other-apps-data":
-    "200e1559573a7d1b"
-  "#claude-code-is-missing":
-    "c6c5482eb9430d5e"
-  "#still-stuck":
-    "0226f3408ff7aff0"
 title: 故障排除
 description: Infinitary 中的常见问题、应用针对每个问题显示的文字，以及该怎么做。
 ---
 
 下面的每个问题都以 Infinitary 显示给你的文字开头。
+
+## Infinitary 没有响应 {#infinitary-is-not-answering}
+
+如果步骤还在变化，请继续等待。在同一步停留 30 秒或总计达到 3 分钟后，可以尝试重启。如果仍然无效，请尝试在此窗口中启动。
+如果窗口提示启动完成后本地连接被拒绝，请检查安全软件是否允许 Infinitary 在这台电脑上进行本地连接。
+
+“复制详情”会复制 run.log 中最多 50 行内容。“报告此问题”会打开草稿，供你检查后使用 GitHub 账户提交。
+分享前请检查复制的日志中是否有隐私信息。GitHub 公开报告草稿不含日志。
 
 ## 某个订阅需要你重新登录 {#a-subscription-needs-you-to-sign-in-again}
 
@@ -50,6 +29,8 @@ description: Infinitary 中的常见问题、应用针对每个问题显示的�
 你的大副会显示一张标题为“你的大副已用完它的额度”的卡片。
 你在该订阅上回复某个船员时，会显示“已保存，尚未发送”，并写明额度何时重置。
 额度重置后，工作会自动继续。
+如果距离重置还很久，你的大副可以提前让已开始的工作继续，换用另一个账户或同级别的另一个模型。
+如果你更愿意等，或希望它先问你，告诉它就行。
 
 要更早继续：
 
@@ -89,7 +70,7 @@ description: Infinitary 中的常见问题、应用针对每个问题显示的�
 随后合并卡片会提供“**修复错误后合并**”。
 如果你点击它，你的合并会被保留：“你的合并在等待修复：检查未通过。”
 等修复的检查通过后它就会执行；如果修复改变了工作，船员会用一张新卡片再问你一次。
-在自动合并的任务中，改变了工作的修复在检查通过后就会合并，不会再问你。
+在自动合并的任务中，或你的某条长期指示适用于该修复时，改变了工作的修复在检查通过后就会合并，不会再问你。
 
 ## 另一台电脑无法联系 {#another-computer-is-out-of-reach}
 

@@ -1,15 +1,22 @@
+import type { CardPlace } from "@shared/cardPlace";
 import { type Card, isStoryNote } from "@shared/cards";
 import { currentCheckStatus } from "@shared/checkSnapshot";
 import { currentChange, mergingClose } from "../storage/changeProjection";
-import type { TaskRecord } from "../storage/taskRecords";
+import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { HeldMergeFact } from "./heldMergeWake";
 import { candidateHead, standingApprovals, standingAuthorization } from "./mergeAuthorization";
+import { endedByNewWork } from "./replacedApprovals";
 import { storyNoteMergeReceipt } from "./settleCardFacts";
 import { contributionStatusLine, hasMergeLine, receiptMergedLine } from "./settleWords";
 import { taskContributesUpstream } from "./workShape";
+
+/** A story note held off the stack for its task's merge (INF-2533). */
+function heldForMerge(place: CardPlace | undefined): boolean {
+  return place?.place === "waiting" && place.wait.for === "merge";
+}
 
 export function heldMergeFact(
   record: TaskRecord | undefined,
@@ -30,7 +37,7 @@ export function heldMergeFact(
     card.taskId !== record.id ||
     !isStoryNote(card) ||
     (approval.card.lifecycleId && approval.card.lifecycleId !== card.lifecycleId) ||
-    cards.threads.stackHold(card.id)?.why !== "merge"
+    !heldForMerge(cards.place(card.id))
   )
     return undefined;
   const head = candidateHead(approval);
@@ -53,6 +60,8 @@ export function heldMergeFact(
 export interface StoryNoteReadsHost {
   readonly options: CrewSupervisorOptions;
   taskAutonomy: (taskId: string) => boolean;
+  /** Whether the direction behind an ended approval may still approve the newer version (`MergeDirections.mayApproveAgain`). */
+  mayApproveAgain: (record: TaskRecord, ended: MergeAuthorization) => boolean;
 }
 
 /**
@@ -66,7 +75,9 @@ export class StoryNoteReads {
   /**
    * Whether a story note stays off the stack until its task's merge has a
    * result (INF-2533): a task that merges on its own, open, with a saved
-   * story, whose change has not merged.
+   * story, whose change has not merged. A change a standing direction
+   * merges keeps its note off the stack while that direction has yet to
+   * approve a newer version, too (INF-17450).
    */
   holdsUntilMerge(card: Card): boolean {
     if (!card.taskId || !isStoryNote(card)) return false;
@@ -79,10 +90,13 @@ export class StoryNoteReads {
       )
     )
       return false;
+    const approvals = standingApprovals(record.delivery);
+    for (const ended of endedByNewWork(record.delivery?.mergeAuthorization))
+      if (this.host.mayApproveAgain(record, ended)) approvals.push(ended);
     // Removing the merge button makes a new offer in the same card lifecycle. The approval still belongs to that card, including on a quick task with no published story.
     const directed =
       record.pendingSettle?.direction?.cardId === card.id ||
-      standingApprovals(record.delivery).some(
+      approvals.some(
         (approval) =>
           approval.issuer === "direction" &&
           approval.card.id === card.id &&

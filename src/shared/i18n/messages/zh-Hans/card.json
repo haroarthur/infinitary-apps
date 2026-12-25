@@ -147,6 +147,10 @@
   "cardBrowserPageYours": "{site} 上的网页，由你控制",
   "cardBrowserPageYoursOff": "{site} 上的网页，由你控制 · {off}",
   "cardBrowserQuitLead": "此浏览器在 Infinitary 退出时已停止。",
+  "cardBrowserReachAllowed": "在你交还控制前，{site} 可以访问 {port}。请在页面上重新开始登录。",
+  "cardBrowserReachApp": "{site} 想用 {app}: 链接打开另一个应用。如果你允许，该应用会在浏览器所在的电脑上打开，并可能在那里请你确认。",
+  "cardBrowserReachAppFailed": "电脑无法打开那个应用。",
+  "cardBrowserReachPort": "{site} 想访问浏览器所在电脑上 {port} 处的程序，例如登录应用。",
   "cardBrowserRecord": "任务记录",
   "cardBrowserReload": "重新载入",
   "cardBrowserReport": "报告问题",
@@ -215,6 +219,15 @@
   "cardComingSoonMove": "要继续工作，请在 设置 → 智能 中连接其他订阅。你的 {provider} 登录会保留，等它回来时再用。",
   "cardComingSoonOpen": "打开设置",
   "cardComingSoonTitle": "{provider} 暂时关闭",
+  "cardCompareAfter": "之后",
+  "cardCompareAfterEnds": "之后到此为止",
+  "cardCompareBefore": "之前",
+  "cardCompareBeforeEnds": "之前到此为止",
+  "cardCompareModes": "比较方式",
+  "cardComparePair": "之前与之后",
+  "cardCompareSide": "并排",
+  "cardCompareSlider": "滑块",
+  "cardCompareValue": "之前 {before}，之后 {after}",
   "cardConsentChanges": "更改",
   "cardConsentChangesDetail": "这些设置，每次仅在你于面板中点击或按键时更改。它从不删除任何内容。",
   "cardConsentChangesLine": "在你点击时可更改设置：{setting}",
@@ -264,6 +277,10 @@
   },
   "cardConsentUsesLine": "使用 {integration}：{names}",
   "cardConsentUsesWhy": "原因，用它自己的话说：“{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "other": "{count} 个提交未计入任何人名下：其作者或提交者地址不属于任何人"
+  },
   "cardCreditsKeepWaiting": "继续等待",
   "cardCrewRefusedHeld": "在你恢复之前，这个账户不会开始新的乘组工作，已在其上的乘组工作也会等待。暂停或移除账户仍在设置中进行。",
   "cardCrewRefusedKeep": "继续保留",
@@ -283,6 +300,10 @@
   "cardEndedLineCrewmateReason": "它的船员结束了这张卡片：{reason}。这张卡片上没有等你处理的事。",
   "cardEndedLineFirstmate": "你的大副结束了这张卡片。这张卡片上没有等你处理的事。",
   "cardEndedLineFirstmateReason": "你的大副结束了这张卡片：{reason}。这张卡片上没有等你处理的事。",
+  "cardEndedPutOffCloseLine": "已按你的回复推迟到 {task} 关闭。届时会回来。",
+  "cardEndedPutOffEventLine": "已按你的回复推迟到 {source} 传来事件。届时会回来。",
+  "cardEndedPutOffTimeLine": "已按你的回复推迟到 {time}。届时会回来。",
+  "cardEndedPutOffWordLine": "已按你的回复推迟，等你发话。你开口后，大副会把它放回来。",
   "cardEndedSettledLine": "已按你的回复定下：{reason}。这张卡片上没有等你处理的事。",
   "cardFileInChange": "在这次更改中",
   "cardFileInFolder": "已保存到文件夹 {folder}",
@@ -383,6 +404,8 @@
     "plural": "count",
     "other": "来自链接的 {count} 票"
   },
+  "cardMergeDiscard": "丢弃",
+  "cardMergeDiscardConfirm": "任务将结束，不会合并，但工作成果会保留。",
   "cardModelAndEffort": "{model} · 推理：{level}",
   "cardModelCreditsMove": "在那之前把你的大副改用 {model} 吗？",
   "cardModelCreditsOthers": "它的其他模型仍有额度，你的消息也已保存。",
@@ -434,6 +457,8 @@
   "cardNoteToolBox": "框或点",
   "cardNoteToolLine": "手绘线",
   "cardNoteUnavailable": "此视图无法显示这个部分",
+  "cardOverlayCallMicFirst": "请在 Infinitary 的窗口中拨打第一次通话，macOS 会在那里询问是否允许使用麦克风。",
+  "cardOverlayCallNoModel": "选择实时语音模型会打开 Infinitary 的窗口，请在那里选择。",
   "cardOverlayHide": "隐藏卡片",
   "cardOverlayNothing": "没有等待中的卡片",
   "cardOverlayOpensWindow": "这个选项会打开 Infinitary 的窗口，请在那里选择。",
@@ -459,6 +484,8 @@
   "cardPlanCritiqueFailed": "评审：未进行，因为应用无法启动它。",
   "cardPlanCritiqueNoModel": "评审：未进行，因为现在没有模型能接手。",
   "cardPlanCritiqueRunning": "评审：正在 {model} 上进行。",
+  "cardPlanCritiqueStarted": "评审已开始。评审结果出来后，这张卡片会回来。",
+  "cardPlanCritiqueStartedWords": "评审已开始，附上你的话：{words}。评审结果出来后，这张卡片会回来。",
   "cardPlanCritiqueStarting": "评审：正在开始。",
   "cardPlanCritiqueStopped": "评审：未进行，因为它在报告前停止了。",
   "cardQuickAnswer": "快速回答",
@@ -489,6 +516,10 @@
   "cardRecordChecking": "正在确认它是否已开始",
   "cardRecordChildrenClosed": "已关闭 {closed} / {total}",
   "cardRecordCouldNotStart": "无法开始。{reason}",
+  "cardRecordDelivered": "已交付",
+  "cardRecordDeliveredChecked": "已核实",
+  "cardRecordDeliveredStated": "据陈述",
+  "cardRecordDeliveredUnread": "未读取",
   "cardRecordDelivery": "交付方式",
   "cardRecordDeliveryDirectPr": "拉取请求",
   "cardRecordDeliveryInPlace": "就地构建",
@@ -519,7 +550,11 @@
   "cardRecordYouSaid": "你说了",
   "cardReplyHint": "还有要补充的吗？",
   "cardRequiredActionCrewBrowser": "在船员的浏览器中完成",
+  "cardRequiredActionMergedApart": "{task} 合并到了 {project}，其余工作合并到了 {rest}，因此不会有一个标签包含全部工作。",
   "cardRequiredActionNothingMerged": "{task} 未合并就已关闭，因此不会有标签包含它的工作。",
+  "cardRequiredActionSshOpen": "此步骤正在 {computer} 上通过 SSH 运行。",
+  "cardRequiredActionSshRan": "命令已在 {computer} 上通过 SSH 运行，退出状态为 {exit}。",
+  "cardRequiredActionSshResult": "已通过 SSH 运行",
   "cardRequiredActionTagFound": "标签 {tag} 已包含此步骤等待的工作。",
   "cardRequiredActionTerminalClosed": "什么都没有运行：在你按下 Return 键之前终端已关闭。",
   "cardRequiredActionTerminalCompletes": "命令以状态 0 退出，或你选择“我已自行运行”时，此步骤即完成。",
@@ -561,11 +596,29 @@
     "other": "另外 {count} 个小节"
   },
   "cardRevisionLineNamed": "“{name}”",
+  "cardRevisionLineNamedNumbered": {
+    "plural": "number",
+    "other": "“{name} {number}”"
+  },
   "cardRevisionLinePreview": "预览",
   "cardRevisionLineQuestion": "问题",
   "cardRevisionLineQuiet": "修改了{parts}；问题和选项没有变化",
+  "cardRevisionLineSaved": "已修改：{title}",
   "cardRevisionLineText": "正文",
   "cardRevisionLineTitle": "标题",
+  "cardRevisionLinkBlankHeading": "改动",
+  "cardRevisionLinkButtons": "按钮",
+  "cardRevisionLinkChange": {
+    "plural": "number",
+    "other": "改动 {number}"
+  },
+  "cardRevisionLinkNumbered": {
+    "plural": "number",
+    "other": "{name} {number}"
+  },
+  "cardRevisionLinkPreview": "预览已更新",
+  "cardRevisionLinkTitle": "标题",
+  "cardRevisionLinkWhole": "整张卡片",
   "cardRevisionLinksUnavailable": "改动链接不可用",
   "cardRevisionMore": "还有 {count} 个",
   "cardRevisionShowFewer": "收起",
@@ -601,6 +654,10 @@
   },
   "cardSavedResetsOpenPage": "在 {site} 打开用量页面",
   "cardShareAllowance": "已使用 {inUse} 个免费链接，共 {links} 个。",
+  "cardShareAllowanceUnlimited": {
+    "plural": "count",
+    "other": "已使用 {count} 个免费链接，数量不限。"
+  },
   "cardShareChanged": "你分享之后卡片有了变化，点按“更新链接”会发送这个版本。",
   "cardShareClose": "关闭",
   "cardShareClosed": "链接分享暂时关闭",
@@ -610,6 +667,14 @@
   "cardShareDayCount": {
     "plural": "count",
     "other": "{count} 天"
+  },
+  "cardShareDayCountAfterFirstWeek": {
+    "plural": "count",
+    "other": "{count} 天（第一周后）"
+  },
+  "cardShareDayCountFrom": {
+    "plural": "count",
+    "other": "{count} 天（{date} 起）"
   },
   "cardShareDays": "链接有效期",
   "cardShareDetailCount": {
@@ -670,6 +735,7 @@
   "cardSinceSeenApproved": "你批准了较早的版本 · {when}",
   "cardSinceSeenChose": "你选择了“{button}” · {when}",
   "cardSinceSeenSaw": "自你看过的卡片以来 · {when}",
+  "cardSkipStripCallLine": "{change}（{version}）· 压缩合并 · 跳过",
   "cardSkipStripExempt": {
     "plural": "count",
     "other": "{place} 表示你的登录不受规则集 {names} 约束，因此其中的规则都不会用于这次合并。"
@@ -761,5 +827,6 @@
   "cardUseSavedResets": "自动使用已保存的重置",
   "cardWhyOnlyYou": "为什么只能由你完成：{reason}",
   "cardWordingAfter": "建议措辞",
-  "cardWordingBefore": "当前措辞"
+  "cardWordingBefore": "当前措辞",
+  "cardWorkingCueLabel": "船员正在处理，显示其对话"
 }

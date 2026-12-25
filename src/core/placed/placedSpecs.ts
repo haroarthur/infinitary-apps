@@ -5,6 +5,7 @@ import { offeringKey } from "@shared/modelSlots";
 import { backendForProvider, type SpeedOffer, speedOfferFor } from "@shared/providers";
 import { ROUTED_SEARCH } from "@shared/webSearch";
 import { type PlacedSpec, type PlacedState, placedSpecSchema, workOrders } from "@shared/work";
+import { APP_COMMAND_TOOL_NAME } from "../axi/names";
 import {
   ComputerBehindError,
   type ContractChangeName,
@@ -47,6 +48,8 @@ export function runbooksThere(
 
 /** A computer that opens a session at the Max reasoning level (`reasoning-max.md`). */
 const REASONING_ABOVE_XHIGH = contractChange("reasoning-max");
+/** A computer that sends a crew conversation's requests at Persistent (`persistent-reasoning.md`). */
+export const PERSISTENT_REASONING = contractChange("persistent-reasoning");
 /** A computer that serves the routed `web_search` and takes `providerSearch` (`web-search-list.md`). */
 const WEB_SEARCH_LIST = contractChange("web-search-list");
 
@@ -242,6 +245,9 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     },
     ...(spec.model ? { model: spec.model } : {}),
     ...(spec.speed && supportsSpeed ? { speed: true } : {}),
+    ...(spec.persistent && takes.listsChange(deviceId, PERSISTENT_REASONING)
+      ? { persistent: true }
+      : {}),
     thinking: {
       // An older computer refuses the whole spec over a level it has no word for.
       level:
@@ -272,9 +278,21 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     ...(taskKey ? { taskKey } : {}),
     // Only to a computer that builds the fence, refused above for any other.
     ...(spec.fenced ? { fenced: true } : {}),
-    // Served commands, it binds the bridged tools there too, for its shell alone.
-    tools: [...spec.tools, ...(spec.appCommands ?? [])].map((tool) => tool.name),
-    ...(spec.appCommands ? { appCommands: true } : {}),
+    // Served commands, it binds the bridged tools there too, for its shell alone
+    // or for the command tool that computer builds over them in place of the home's;
+    // served tools, it binds the command-only ones there for its shell alone.
+    tools: [
+      ...(spec.appCommandTool
+        ? spec.tools.filter((tool) => tool.name !== APP_COMMAND_TOOL_NAME)
+        : spec.tools),
+      ...(spec.appCommands ?? []),
+      ...(spec.shellCommands ?? []),
+    ].map((tool) => tool.name),
+    ...(spec.appCommands
+      ? spec.appCommandTool
+        ? { appCommandTool: true }
+        : { appCommands: true }
+      : {}),
     ...(spec.providerSearch !== undefined && takes.listsChange(deviceId, WEB_SEARCH_LIST)
       ? { providerSearch: placedProviderSearch(spec.providerSearch) }
       : {}),

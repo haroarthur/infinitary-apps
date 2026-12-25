@@ -100,6 +100,8 @@ export type HostNotifications = {
 
 /** Login item and dock: presence the shell owns and the core only toggles. */
 export type HostPresence = {
+  /** A command owns its start entry even with no desktop session to answer it. */
+  commandLogin?: { get: () => boolean; set: (enabled: boolean) => void | Promise<void> };
   getStartAtLogin: () => boolean;
   setStartAtLogin: (enabled: boolean) => void;
   setShowInDock: (visible: boolean) => void;
@@ -178,13 +180,17 @@ export type HostPanelShot = { png: Buffer; width: number; height: number };
  * The live window's theme is not changed. Null when the window draws no such
  * panel; `no-window` when there is no window to look in, such as a first mate
  * a command started with no window open beside it. An effect, not a policy:
- * what to capture and when is the core's.
+ * what to capture and when is the core's. The signal is the caller's stop:
+ * once it aborts, the capture rejects with its reason at once.
  */
 export type HostPanelCapture = {
-  capturePanel: (input: {
-    panelId: string;
-    theme: "dark" | "light";
-  }) => Promise<HostPanelShot | null | "no-window">;
+  capturePanel: (
+    input: {
+      panelId: string;
+      theme: "dark" | "light";
+    },
+    signal?: AbortSignal,
+  ) => Promise<HostPanelShot | null | "no-window">;
 };
 
 /**
@@ -591,6 +597,14 @@ export type HostChromeFallback =
   | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
 
+/**
+ * The folder under the app's data where the desktop host makes each
+ * browser's own installed browser profile under the organization's policy,
+ * one `<browser>-<id>` folder per browser while it runs (docs/task-browser.md,
+ * "Under the organization's policy"). The files command refuses it.
+ */
+export const FRESH_PROFILES_FOLDER = "task-browser-profiles";
+
 /** The selected engine, or the built-in engine with the last typed refusal if any. */
 export type HostBrowserEngine =
   | { kind: InstalledBrowser; version: string }
@@ -673,17 +687,52 @@ export type HostTaskBrowser = {
   chooseFiles?: (options: { multiple: boolean }) => Promise<string[]>;
   /** The kept profiles; absent on a host that keeps none, where no browser opens in one. */
   kept?: HostKeptProfiles;
+  /**
+   * Opens an app link a task's page moved to, such as `msauth:` or
+   * `com-okta-authenticator:`, in the app the system gives it, on the
+   * captain's Allow once (docs/task-browser.md, "A program on the browser's
+   * computer"). Absent on a host that cannot, where the page is only told no.
+   */
+  openApp?: (url: string) => Promise<void>;
 };
 
-/** Private native file choices. Contents and paths never cross renderer or task channels. */
+/** The archive's and the key's files, as a recovery's pickers chose them. */
+export type RecoveryPaths = { archive: string; key: string };
+
+/**
+ * Why no picker opened: `no-window` when no window of the app's is open on
+ * this computer to show one over, `old-window` when the window beside a
+ * first mate a command started is from before it could show them
+ * (`window-secret-recovery.md`).
+ */
+export type RecoveryNoPicker = "no-window" | "old-window";
+
+type RecoveryWriter = (
+  files: import("./secrets/recoveryArchive").RecoveryFiles,
+) => Promise<import("./secrets/protected").RecoverySave>;
+
+/**
+ * Private native file choices. Contents never cross renderer, task or general
+ * IPC channels; paths cross only from the window beside a first mate a
+ * command started, on its own connection (docs/secrets.md, "Recovery boundary").
+ * `undefined` is the person closing a picker.
+ */
 export type HostSecretsRecovery = {
-  chooseSave: () => Promise<
-    | ((
-        files: import("./secrets/recoveryArchive").RecoveryFiles,
-      ) => Promise<import("./secrets/protected").RecoverySave>)
-    | undefined
+  chooseSave: () => Promise<RecoveryWriter | RecoveryNoPicker | undefined>;
+  chooseRestore: () => Promise<
+    import("./secrets/recoveryArchive").RecoveryFiles | RecoveryNoPicker | undefined
   >;
-  chooseRestore: () => Promise<import("./secrets/recoveryArchive").RecoveryFiles | undefined>;
+  /**
+   * The same private file owner, for paths another program's pickers chose:
+   * a first mate a command started has no window, so the window beside it
+   * chooses and this program writes and reads (docs/run.md, "What only a
+   * window can do"). Absent where the host keeps no such owner.
+   */
+  atPaths?: {
+    save: (paths: RecoveryPaths) => RecoveryWriter;
+    /** Rejects when the chosen files cannot be read as a recovery pair. */
+    read: (paths: RecoveryPaths) => Promise<import("./secrets/recoveryArchive").RecoveryFiles>;
+  };
 };
 
 /** A process of the app's own that ended, as the host reports it. */
@@ -745,6 +794,8 @@ export type HostCapabilities = {
    * Resolves once the reset is set to start. Absent where no program can.
    */
   resetForController?: () => Promise<void>;
+  /** A Linux start entry for this account still needs linger, as loginctl reports now. */
+  needsLinger?: () => Promise<boolean>;
   /** Signed Mac update effects; absent outside an installed release. */
   macUpdates?: MacUpdateDriver;
   readonly notifications: HostNotifications;

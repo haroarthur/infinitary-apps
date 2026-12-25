@@ -128,7 +128,35 @@ function rejectedKey(status: number, body: string): boolean {
   return status === 400 && body.includes("API_KEY_INVALID");
 }
 
-/** The live models in Google's list: those that take a bidirectional session. */
+/**
+ * Words in a live model's ID by which Google names a model made for one job
+ * other than a conversation, or one needing a field the call setup never
+ * sends. Google's list has no field that tells them apart, and on Google's
+ * own address each closes the app's test call with code 1007: transcribe and
+ * robotics models refuse its audio replies at setup, translate models accept
+ * the setup and refuse the typed card note every call sends next, and an
+ * extended-thinking model refuses a setup with no thinking level.
+ */
+const NOT_A_CALL = ["transcribe", "translate", "robotics", "extended-thinking"];
+
+/**
+ * Gemini versions Live voice no longer offers. Google still lists their live
+ * models and they pass the test call, but in the call replay they did what
+ * was asked about 7 times in 10, where a call needs 9
+ * (docs/live-voice.md, "Settings"). This names what is left out, never what
+ * is offered, so a newer model Google lists shows with no change to the app.
+ */
+const REMOVED_VERSIONS = ["2.5", "3.1"];
+
+const holdsWord = (model: string, words: readonly string[]) =>
+  words.some((word) => `-${model}-`.includes(`-${word}-`));
+
+/** Whether a Gemini live model is one Live voice no longer offers, which a pick saved earlier may still name. */
+export function geminiVoiceRemoved(model: string): boolean {
+  return holdsWord(model, REMOVED_VERSIONS);
+}
+
+/** The live models in Google's list that Live voice offers: those that take a bidirectional session, less `NOT_A_CALL`'s and the removed versions'. */
 export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
   const models = (body as { models?: unknown[] } | undefined)?.models ?? [];
   return models.flatMap((entry) => {
@@ -140,6 +168,7 @@ export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
     if (typeof row.name !== "string" || !Array.isArray(row.supportedGenerationMethods)) return [];
     if (!row.supportedGenerationMethods.includes("bidiGenerateContent")) return [];
     const model = row.name.replace(/^models\//, "");
+    if (holdsWord(model, NOT_A_CALL) || geminiVoiceRemoved(model)) return [];
     return [
       {
         model,

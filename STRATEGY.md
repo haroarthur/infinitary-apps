@@ -28,7 +28,7 @@ The first mate and crew are drawn as figures whose light and motion report real 
 
 Work comes back as cards: a decision to make, or a result to see.
 A card exists only when work cannot move without the captain's decision, or the captain cannot move without a fact; progress, retries and waits belong to Activity, never to a card.
-A card leads with its answer and draws what it can; long text folds behind it.
+A card first names what it serves and where that stands, then gives its answer and draws what it can; long text folds behind it.
 A new card never takes the place of the one being read, and no card goes unseen.
 Every card is a thread with its author: the captain replies in place, and a reply decides nothing by itself.
 A conversation view may exist for looking back, but it is never the default way to work: a stream does not scale when much work is happening, and the card stack is designed for exactly that.
@@ -40,7 +40,7 @@ The state it aims for is high velocity: the captain says what they want and deci
 Their part is one click wherever one click can carry it, and every option offered is one they would seriously consider.
 A choice arrives unpicked: the app marks what it recommends and never picks for them, unless they turned that on for a project; a consent always waits for them.
 Nothing merges, spends past a limit, uses a secret, moves the first mate or submits the final step on a web page without the captain's yes.
-A standing yes - autonomy for a project, choosing for a project, an action always allowed - is a grant the captain makes; it is never a default and never widens by itself.
+A standing yes - autonomy for a project, choosing for a project, an action always allowed, a key always allowed - is a grant the captain makes; it is never a default and never widens by itself.
 A grant names the action it allows: nothing grants a project or a crew trust in general, because that would be trust in whichever model runs there.
 The first mate starts no work the captain did not ask for unless they turned that on: unasked work spends their allowance, and that trade is theirs alone.
 A yes is kept and served to the same work, so the captain is asked once.

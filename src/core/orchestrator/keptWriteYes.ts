@@ -1,6 +1,7 @@
 import { fixedHoldWords, softHoldWords } from "@shared/holds";
 import { said, saidLine } from "@shared/i18n/said";
 import { appTool } from "../axi/appToolWords";
+import type { ApiRoute } from "../forge";
 import type { WriteAskSent } from "./githubGateway";
 
 /**
@@ -16,7 +17,7 @@ import type { WriteAskSent } from "./githubGateway";
 /** The answer to an allowance that names no yes standing on the task: nothing kept or sent. */
 export function notStandingWords(allowance: string): string {
   // i18n-exempt: served to the crewmate as a tool answer
-  return `Refused: nothing was kept or sent. ${allowance} is no yes that still stands on this task: a direction you are served counts only while its served heard is not false, a card only while it is on your Already allowed list, and standing only while the captain's standing override stands. Name one whose words cover this write, or leave allowance out and the write is kept for the captain's click. ${softHoldWords("kept-write", "crewmate")}`;
+  return `Refused: nothing was kept or sent. ${allowance} is no yes that still stands on this task: a direction you are served counts only while its served heard is not false, a card only while it is on your Already allowed list, and standing only while the captain's standing override stands. Name one whose words cover this write, or leave allowance out and the write is kept for the captain's click. ${softHoldWords("kept-write", "crewmate", appTool("github_write"))}`;
 }
 
 /**
@@ -30,13 +31,34 @@ export function gateYesWords(allowance: string): string {
 }
 
 /**
+ * The answer to an integrations call that would have asked for a read or
+ * write the crewmate's own tool makes at once
+ * (`GithubGatewayService.ownCall`): the call to make, with the path as the
+ * host takes it.
+ */
+export function ownCallWords(
+  route: Pick<ApiRoute, "method" | "path" | "write">,
+  hasBody: boolean,
+): string {
+  const tool = appTool(route.write ? "github_write" : "github_read");
+  // i18n-exempt: served to the crewmate as a tool answer
+  return `Not run, and no approval card was raised: ${tool} makes this call at once with no card. Call ${tool} with method ${route.method}, path ${route.path}${hasBody ? " and the same body" : ""}.`;
+}
+
+/** The answer to an integrations call whose path no host could take, with the refusal's own words. */
+export function placeholderPathWords(refusal: string): string {
+  // i18n-exempt: served to the crewmate as a tool answer
+  return `Not run, and no approval card was raised: ${refusal}`;
+}
+
+/**
  * The answer to a write kept for the captain that names no reason: it
  * would ask on the app's approval card, which shows the crewmate's reason,
  * so nothing is kept or sent until a call gives one.
  */
 export function noReasonWords(why: string): string {
   // i18n-exempt: served to the crewmate as a tool answer
-  return `Not sent: ${why}. It asks on the app's approval card, which shows your reason, so call ${appTool("github_write")} again with reason saying why it is needed. Nothing was kept or sent.`;
+  return `Not sent: ${why}. It asks on the app's approval card, which shows your reason, so call ${appTool("github_write")} again with reason saying what it does and why, for a captain who has forgotten the task, naming any choice of theirs it changes. Nothing was kept or sent.`;
 }
 
 /** What a kept write's answer adds when the call offered standing words the card cannot carry. */

@@ -87,6 +87,7 @@ export const PLACED_SPEC_FIELDS = {
   binding: { carries: ["binding"] },
   model: { carries: ["model"] },
   speed: { carries: ["speed"] },
+  persistent: { carries: ["persistent"] },
   thinking: { carries: ["thinking"] },
   instructions: { carries: ["instructions"] },
   builtins: { home: "the home refuses any but the coding set before it sends (`refuseUnheld`)" },
@@ -94,6 +95,9 @@ export const PLACED_SPEC_FIELDS = {
   providerSearch: { carries: ["providerSearch"] },
   clientSearch: {
     home: "only the app's one-shot search opens with it, and the home refuses a one-shot before it sends (`refuseUnheld`)",
+  },
+  promptCache: {
+    home: "only a one-shot question opens with it, and the home refuses a one-shot before it sends (`refuseUnheld`)",
   },
   personalResources: { carries: ["personalResources"] },
   personalRoot: {
@@ -109,12 +113,18 @@ export const PLACED_SPEC_FIELDS = {
   runbooks: { carries: ["runbooks"] },
   tools: { carries: ["tools"] },
   appCommands: { carries: ["appCommands", "tools"] },
+  appCommandTool: { carries: ["appCommandTool", "tools"] },
+  shellCommands: { carries: ["tools"] },
   shape: { carries: ["resume", "reattach", "fresh"] },
   bounds: { carries: ["retries"] },
   compaction: { carries: ["compaction"] },
   summaryInstructions: {
     stays: "one-record",
     why: "only the first mate's seat sets it, which the home alone holds; a crewmate's conversation keeps the client's default summary",
+  },
+  onRequestTokens: {
+    stays: "one-record",
+    why: "only the first mate's seat measures its conversation, which the home alone holds; a crewmate's point is the app's own",
   },
   approval: { carries: ["approval"] },
   actionGate: {

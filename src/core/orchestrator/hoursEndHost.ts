@@ -19,6 +19,7 @@ export function hoursEndOf(
     zone: () => clock.zone(),
     models: hours.models,
     readsHours: () => options.automaticReadsHours?.() === true,
+    hoursOf: (computerId) => hours.hoursOf(computerId),
     active: () => options.tasks.listActive(),
     directions: (repoId) => hours.directions(repoId ?? ""),
     describe: (record) => ({
@@ -33,9 +34,20 @@ export function hoursEndOf(
     movable: (record) => !crew.moves.eligibility.moveBlocker(record),
     kept: (record) => kept(record.id, record.deviceId ?? null),
     safePause: (taskId) => crew.moves.eligibility.pauseBlockers(taskId).length === 0,
+    // Its rehearsal there, so a computer that would refuse the landing is never asked to take it,
+    // and a refused move is asked again only once that computer's answer changed. Read from what
+    // this Mac last heard of its accounts, as each sweep and the ask read it; the safe pause reads fresh.
     takes: async (record, computerId) =>
-      !(await crew.moves.eligibility.destinationRefusal(record, computerId ?? RUNS_ON_THIS_MAC)),
-    move: (record, to, direction) =>
+      !(await crew.moves.eligibility
+        .landingRefusal(
+          record,
+          computerId ?? RUNS_ON_THIS_MAC,
+          crew.moves.eligibility.computerOf(record),
+          undefined,
+          false,
+        )
+        .catch(() => ({ kind: "reach" as const, text: "" }))),
+    move: (record, to, why) =>
       crew.moves.requestComputerMove(
         record.id,
         to ?? RUNS_ON_THIS_MAC,
@@ -43,7 +55,7 @@ export function hoursEndOf(
         [],
         false,
         undefined,
-        direction ? { direction } : {},
+        why,
       ),
     setWatch: (taskId, watch, line) => options.tasks.placement.setHoursWatch(taskId, watch, line),
     deliver: (taskId) => crew.watch.deliverLane(taskId),

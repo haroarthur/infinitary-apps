@@ -1,43 +1,4 @@
 ---
-source:
-  start:
-    "9562339faafa13f8"
-  "#your-work-goes-to-the-provider-you-chose":
-    "d55dc74bf411fb34"
-  "#web-searches-your-crew-makes":
-    "656d04118487165f"
-  "#pictures-your-crew-makes":
-    "1927d8d00f5b0645"
-  "#your-projects-go-where-they-live":
-    "0b427edae1f8b233"
-  "#your-other-computers-and-your-phone":
-    "e58b76ef31690fec"
-  "#whether-card-links-are-open":
-    "103701228aecdfc3"
-  "#integrations-you-connect":
-    "dd7b886dec3befd4"
-  "#decision-models-you-turn-on":
-    "5207ca13856898d0"
-  "#your-companys-usage-reporting":
-    "d7ded540f0390558"
-  "#your-own-usage-reporting":
-    "20c54be22b1f0804"
-  "#your-organizations-policy-address":
-    "7ce905f7ff0efbf8"
-  "#update-checks":
-    "dc02838934dd39d1"
-  "#dictation":
-    "50cb335e9e7c664b"
-  "#calls-with-your-first-mate":
-    "7148202abd3cf1c4"
-  "#diagnostics-the-one-switch-that-sends-to-us":
-    "485c88a310d6adaf"
-  "#feedback-you-send":
-    "76ea584a5bb6d80a"
-  "#a-report-you-send-from-your-phone":
-    "8b92bca7ddb2db0f"
-  "#secrets":
-    "26a4b6c8e6cbe564"
 title: Những gì rời khỏi máy tính của bạn
 description: Những gì Infinitary gửi đi, nơi chúng đến, và công tắc duy nhất gửi bất cứ thứ gì đến chúng tôi.
 ---
@@ -90,9 +51,15 @@ Thông tin đăng nhập bạn nhập cho một máy tính khác được gửi 
 Máy tính nơi thuyền phó của bạn ở không giữ bản sao nào.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 
-## Liên kết thẻ có đang mở không {#whether-card-links-are-open}
+## Một thẻ bạn chia sẻ dưới dạng liên kết {#a-card-you-share-as-a-link}
 
-Menu **⋯** của thẻ có thể hỏi dịch vụ chia sẻ của chúng tôi xem nó có nhận liên kết thẻ không, mà không mang theo gì của thẻ.
+Khi bạn nhấn **Tạo liên kết** hoặc **Cập nhật liên kết** trong bảng Chia sẻ của một thẻ, thẻ đó được gửi đến dịch vụ chia sẻ của chúng tôi, được niêm phong trên máy tính của bạn bằng một khóa là một phần của liên kết, nên chúng tôi không đọc được.
+Nó chỉ mang theo những gì bảng đã hiện cho bạn: những gì bạn đã ẩn vẫn được ẩn, còn chuỗi trao đổi, tác vụ và tệp đính kèm ở lại trên máy tính của bạn.
+Các phiếu và ghi chú trên trang được niêm phong theo cùng cách, và máy tính của bạn đọc lại chúng để hiện trên thẻ.
+**Kết thúc liên kết** xóa tất cả.
+Xem [Chia sẻ thẻ dưới dạng liên kết](/vi/share-a-card/).
+
+Menu **⋯** của thẻ cũng có thể hỏi dịch vụ chia sẻ của chúng tôi xem nó có nhận liên kết thẻ không, mà không mang theo gì của thẻ.
 Nó không bao giờ hỏi khi chính sách `disableCardSharing` của quản trị viên đang bật; xem [Quản lý Infinitary trong tổ chức của bạn](/vi/manage-in-your-organization/).
 
 ## Các tích hợp bạn kết nối {#integrations-you-connect}
@@ -103,7 +70,7 @@ Xem [Tích hợp](/vi/integrations/).
 
 ## Các mô hình quyết định bạn bật {#decision-models-you-turn-on}
 
-Trong Cài đặt → **Trí tuệ** → **Mô hình** → **Quyết định**, một mô hình do chính bạn bật có thể trả lời các câu hỏi quyết định của Infinitary, chẳng hạn Jev của TypeSafe hoặc Gemini Decision 1 của Google.
+Trong Cài đặt → **Trí tuệ** → **Quyết định**, một mô hình do chính bạn bật có thể trả lời các câu hỏi quyết định của Infinitary, chẳng hạn Jev của TypeSafe hoặc Gemini Decision 1 của Google.
 Mỗi mô hình tắt cho đến khi bạn dán khóa của riêng mình và chấp nhận màn hình phê duyệt của nó.
 Một câu hỏi có thể bao gồm chi tiết tác vụ, phản hồi của bạn, cuộc trò chuyện gần đó và mã nguồn.
 Câu hỏi đi từ máy tính của bạn đến dịch vụ của nhà sản xuất bằng khóa của bạn: Jev đến TypeSafe, còn Gemini Decision 1 đến API Gemini của Google tại `generativelanguage.googleapis.com`.
@@ -118,7 +85,8 @@ Tắt hoặc gỡ nó ngay tại cùng chỗ đó.
 
 Nếu tệp cài đặt Claude Code hoặc shell của bạn thiết lập báo cáo mức sử dụng cho công ty bạn, như hướng dẫn của Claude Code mô tả, Infinitary gửi mức sử dụng của mọi công việc làm tại đây đến cùng nơi đó.
 Công việc của Claude được gửi dưới dạng các bản ghi mà chính Claude Code sẽ gửi đến đó.
-Công việc của mọi mô hình khác được gửi dưới cùng các tên đó, kèm mô hình, nhà cung cấp, token, chi phí ước tính, việc thuyền phó hay thủy thủ đã làm, loại công việc và email đăng nhập Claude Code của bạn, không bao giờ kèm lời của bạn, tiêu đề tác vụ hay tên dự án.
+Công việc của mọi mô hình khác được gửi dưới cùng các tên đó, kèm mô hình, nhà cung cấp, mức suy luận, token, chi phí ước tính, việc thuyền phó hay thủy thủ đã làm, loại công việc, `session.id` và `prompt.id` gom các yêu cầu của một lượt, và email đăng nhập Claude Code của bạn, không bao giờ kèm lời của bạn, tiêu đề tác vụ hay tên dự án.
+Với mô hình của một API tùy chỉnh, nhà cung cấp là tên trong **Tên nhà cung cấp** ở phần **Tên và giá**, nếu để trống thì là `anthropic` hoặc `openai` theo giao thức API.
 Cài đặt → **Sử dụng** nêu nơi dữ liệu được gửi đến.
 Nếu nơi đó liên tục từ chối mức sử dụng của thủy thủ đoàn, hoặc không thể liên lạc được, dòng đó sẽ cho biết thay vào đó.
 Một thiết lập do quản trị viên của công ty bạn quản lý cho cả máy tính sẽ đến thẳng Claude Code, như trước nay vẫn vậy, và Infinitary cũng gửi công việc của mọi mô hình khác đến đó, theo cùng cách.
@@ -136,6 +104,7 @@ Cài đặt → **Chung** nêu nơi đó dưới **Do tổ chức của bạn đ
 
 Một kết nối báo cáo bạn thêm trong Cài đặt → **Trí tuệ** sẽ gửi mức sử dụng của thủy thủ đoàn đến công cụ giám sát hoặc truy vết bạn chỉ định, chẳng hạn Grafana, Datadog hoặc Langfuse, khi bạn lưu nó.
 Kết nối gửi cùng các bản ghi đó: thời gian, mô hình, token và chi phí ước tính, việc thuyền phó hay thủy thủ đã làm công việc và loại công việc, không bao giờ kèm tiêu đề tác vụ hay tên dự án.
+Khi **Công cụ nào đọc dữ liệu này** là **Công cụ đọc báo cáo riêng của Claude Code**, mỗi yêu cầu còn kèm mức suy luận cùng `session.id` và `prompt.id` gom các yêu cầu của một lượt.
 Mỗi bản ghi cũng mang email đăng nhập Claude Code của bạn, khi máy tính nơi thuyền phó của bạn sống có, để công cụ có thể đếm công việc của bạn theo từng người.
 Lời của bạn chỉ được gửi kèm nếu bạn bật **Gửi cả yêu cầu và câu trả lời**: các yêu cầu thủy thủ đoàn nhận được, các câu trả lời của thủy thủ đoàn và những gì thủy thủ đoàn đưa cho công cụ của mình, với các khóa và mật khẩu mà Infinitary nhận ra được ẩn đi trước.
 Thiết lập báo cáo của công ty không bao giờ nhận lời của bạn.
@@ -168,13 +137,15 @@ Xem [Cập nhật và gỡ bỏ Infinitary](/vi/update-and-remove/).
 
 Đọc chính tả chuyển giọng nói của bạn thành chữ ngay trên máy tính của bạn.
 Lần đầu bạn dùng, tính năng này hỏi trước khi tải xuống một lần mô hình giọng nói của nó.
+Ngay cả khi thuyền phó chạy trên máy tính khác, âm thanh vẫn không rời khỏi máy tính bạn dùng để đọc chính tả.
+Mỗi máy tính có phím đọc chính tả, công tắc và mô hình giọng nói riêng.
 
 ## Cuộc gọi với thuyền phó của bạn {#calls-with-your-first-mate}
 
 Cuộc gọi là lần duy nhất giọng nói của bạn rời khỏi máy tính của bạn.
 Trong lúc một cuộc gọi do bạn bắt đầu đang diễn ra, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến mô hình giọng nói trực tiếp bạn đã chọn, bằng đăng nhập hoặc khóa của chính bạn: đến xAI với Grok Voice, Google với Gemini, OpenAI với GPT-Live và GPT-Realtime, Amazon với Nova Sonic, hoặc OpenRouter, rồi OpenRouter chuyển tiếp đến xAI.
 Việc chọn một mô hình cũng thực hiện một cuộc gọi thử ngắn, gửi những lời cố định chứ không phải giọng nói của bạn.
-Không có gì được gửi đi cho đến khi bạn chấp nhận màn hình phê duyệt của nhà cung cấp đó trong Cài đặt → **Trí tuệ** → **Mô hình** → **Giọng nói trực tiếp**.
+Không có gì được gửi đi cho đến khi bạn chấp nhận màn hình phê duyệt của nhà cung cấp đó trong Cài đặt → **Trí tuệ** → **Giọng nói trực tiếp**.
 Cuộc gọi từ điện thoại hoặc máy tính bảng của bạn gửi giọng nói của bạn đến máy tính của bạn qua cùng kết nối với mọi việc khác của thiết bị đó ([Các máy tính khác và điện thoại của bạn](#your-other-computers-and-your-phone)), rồi máy tính của bạn gửi tiếp đi.
 Infinitary giữ những lời đã nghe và đã nói dưới dạng chữ trên máy tính của bạn, và không bao giờ giữ âm thanh.
 Trên các bản alpha, nó cũng giữ trong một tuần một ghi chú về 20 giây đầu của mỗi cuộc gọi, để tìm vì sao cuộc gọi mở đầu bị cắt: mỗi phần mười giây to đến đâu và mỗi bên nói lúc nào, kèm số từ, nhưng không bao giờ giữ lời nói hay âm thanh.
@@ -183,7 +154,7 @@ Khóa Gemini ở lại trên máy tính của bạn, trong [Bí mật](/vi/secre
 ## Chẩn đoán, công tắc duy nhất gửi đến chúng tôi {#diagnostics-the-one-switch-that-sends-to-us}
 
 Cài đặt → **Chung** → **Chia sẻ** có công tắc **Chẩn đoán**.
-Đây là công tắc duy nhất gửi bất cứ thứ gì đến chúng tôi; khi không có nó, chỉ có ghi chú lần đầu trong ngày và lần đầu trong tháng của lần kiểm tra bản cập nhật ở trên, điều mà **Chia sẻ** cũng mô tả, câu hỏi của menu thẻ về việc liên kết thẻ có đang mở không (ở trên), cùng một báo cáo bạn gửi từ điện thoại (bên dưới) đến được với chúng tôi.
+Đây là công tắc duy nhất gửi bất cứ thứ gì đến chúng tôi; khi không có nó, chỉ có ghi chú lần đầu trong ngày và lần đầu trong tháng của lần kiểm tra bản cập nhật ở trên, điều mà **Chia sẻ** cũng mô tả, câu hỏi của menu thẻ về việc liên kết thẻ có đang mở không và một thẻ bạn chia sẻ dưới dạng liên kết (ở trên), cùng một báo cáo bạn gửi từ điện thoại (bên dưới) đến được với chúng tôi.
 Công tắc này bật trừ khi bạn tắt, và không có gì trong ứng dụng phụ thuộc vào nó.
 
 Ở lần khởi chạy đầu tiên, một thông báo dưới ô tin nhắn cho biết công tắc này gửi những gì, kèm **Tắt** và **OK**.
@@ -194,6 +165,7 @@ Chẩn đoán gửi các sự kiện sử dụng ẩn danh:
 - việc mở ứng dụng,
 - thuyền phó của bạn hoàn tất hoặc thất bại một lượt, chỉ kèm loại thất bại,
 - tiến độ của lần thiết lập đầu tiên,
+- việc bạn chia sẻ một thẻ bằng **Tạo liên kết**, không kèm gì của thẻ hay liên kết,
 - và, từ iPhone, iPad hoặc điện thoại Android bạn đã thêm, việc mở ứng dụng, việc thiết lập, một tin nhắn được gửi và một thẻ được trả lời.
 
 Điện thoại Android còn gửi mức chất lượng mà cảnh thủy thủ đoàn đã ổn định: đầy đủ, nhẹ hoặc tiết kiệm.

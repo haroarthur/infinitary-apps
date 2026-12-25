@@ -8,6 +8,7 @@ Its foot keeps only the reference of its builder's task beside the buttons - the
 A working preview is a decision whose body is interactive, not a kind of its own.
 An ended card (chip "Ended", neutral) is a card its author ended after the user had seen it: it keeps its place, its body as last seen and its field, and its choices give way to one primary Close on ⌘1, where a note's button sits; the corner minus reads Close too, and its thread ends with the app's line saying who ended it and why (`CardThread.prompt.md`, "An ended card's line").
 Every agent card is the head of a thread with its author and carries one field above its buttons, with Chat after them (but the welcome, which takes none, `CardThread.prompt.md`); the thread's own rules are `CardThread.prompt.md`, and a card with a thread open is one column of a single container rather than a surface of its own.
+While a crewmate's turn runs on its card before anyone wrote under it, a working row stands between the hairline and the field, or above the buttons on a card with no field, where a collapsed thread's latest line would (`CardThread.prompt.md`, "Working before a thread").
 A card whose author ran on a model names it as the model chip (`ModelChip`, `../core/Badge.prompt.md`) right after the meta line: the meta line and the chip share the room between the kind chip and close, and the meta line is the one that gives way (ellipsis); the chip keeps its whole name, never cut and never pushed past close, wrapping inside itself only when the name is longer than all the room there is.
 In a narrow card, where the kind chips leave too little room for the key and the whole chip, the meta line moves under the chips as one line that starts at their left edge, while close and the other corner buttons keep the top right, level with the chips.
 On that line of its own, a chip that still does not fit after the key and the place moves under them, so the chip never breaks its name letter by letter and nothing in the head is drawn over anything else.
@@ -26,7 +27,7 @@ A card revised since the captain last saw it says so under its title, in one qui
 A part is a paragraph, a list item, a table row, a figure or a question; the app compares the two versions itself and the author marks nothing.
 Beside each new part the body draws a change bar: a 2 px `--accent` rule at `--radius-pill`, the part's height, in the margin 8 px left of the body's text, all bars in that one column whatever the part - nothing inside the part changes, so a figure, a table row and a question are marked the same way as a paragraph.
 When more than half the parts are new the line reads "Rewritten 14:02" and nothing is marked: marking nearly everything says nothing.
-A playable preview (a body with its own style sheet, canvas, or a script outside every figure) gets the line and no bars, since its own code draws it; a figure whose script sits inside it moves within a prose body, which is marked like any other.
+A playable preview (a body with a canvas or a script outside every figure) gets the line and no bars, since its own code draws it; a body with its own style sheet, or with a figure that moves or draws itself by a script or canvas inside it, is marked like any other.
 Seen means shown on the stage while the window is visible and focused, so revisions that land while the captain is elsewhere accumulate - two unseen revisions are marked as one change from the version last seen - and a card never seen before it was revised is simply new, with no line.
 The line and the bars stay until the next revision or until the card leaves; removed parts are only counted, there is no switch to read the previous version, and there is no setting.
 The comparison ignores the host's own picture-copy names and the host's fact strip and follow-up rows, which the host rewrites on every call.
@@ -61,6 +62,7 @@ A source on another task adds "· through 3 tasks" to the label, in its voice.
 A long message never fills the card: folded, its lines run together and are cut after two lines with an ellipsis.
 Only when the words are cut, the bubble itself is the control: click or tap it to open the whole message with its paragraphs as written, and again to fold it; no separate Show all or Show less link is drawn (INF-1963).
 On desktop it is a Tab stop with the focus ring, and Enter or Space activates it.
+On desktop its words select and copy like the card body, cut or not; a drag that selects them never opens or folds the bubble (issue #593).
 `QuestionBubble` on desktop and `PhoneQuestionBubble` in the native app own the same treatment for the asked line; callers provide the words and expansion state, keeping their own label and time.
 The line keeps clear of the risk chart as the title does, and a card about no message of the captain's draws none.
 
@@ -118,7 +120,7 @@ Putting a decision away preserves its picks and unsent words without a popover; 
 The frame stylesheet dresses a plain `fieldset` as a hairline `--line-1` box at `--radius-m` with its `legend` in `--fg-1` weight 500, each radio or checkbox label a row with `--space-2` between control and text (`accent-color: --accent`, a checked row's text `--fg-1`), and a `textarea` full width under its label.
 Every ready card body is semantic HTML in a sandboxed iframe.
 The host owns the chip, title, size control, minimize corner, pager, and footer actions.
-Follow the card contract the models read (`CARD_AUTHORING` in `src/core/prompts/cardContract.ts`, mirrored by the readme's Card bodies bullet): a card leads with its answer in one sentence (finished code-work merge cards are the exception: the title alone carries the answer, and the body opens at Why, then What changed, Before and After; `docs/card-authoring.md` owns that loose outline), and an answer that explains how something works, compares options, or shows state, shape or layout is drawn - that sentence, then the figures carrying it.
+Follow the card contract the models read (`CARD_AUTHORING` in `src/core/prompts/cardContract.ts`, mirrored by the readme's Card bodies bullet): a card opens by orienting a reader who has forgotten its work, then gives its answer in one sentence and ends with what happens next and who acts (finished code-work merge cards are the exception: the title alone carries the answer, and the body opens at Why, then What changed, Before and After; `docs/card-authoring.md` owns that loose outline), and an answer that explains how something works, compares options, or shows state, shape or layout is drawn - that sentence, then the figures carrying it.
 Each part of an explanation gets its own figure, never one crowded drawing, and a figure carries its own names and numbers, the deciding one at display size.
 The open body is the answer, the figures, one sentence beside each, and any questions; the rest - reasons, steps, caveats, a builder's spec, evidence, paths - folds in a `<details>` whose `<summary>` names what is inside.
 Figures are free-form and all of SVG renders.
@@ -127,6 +129,13 @@ Give each SVG a `viewBox`, 750 units wide with `width="100%"` when it is full wi
 A picture never reaches past the body's width; one that would stand taller than 360 px shrinks to fit 360 px, whole, letterboxed on `--bg-1` - never cropped.
 Several in a `figure.inf-pictures` are a group, lead and strip: the first leads, the rest are 88 x 60 thumbnails cropped to their top, five shown and a mono `+N` tile for the rest, the `figcaption` under them; the frame stylesheet draws all of it, so a group of the body's own `data:` pictures looks the same.
 A click on any picture, or on a group's `+N` tile, opens the picture viewer over the window, paging every picture of the card (`PictureViewer.prompt.md`).
+
+**A Before and After pair.**
+A changed view's two still pictures, or a `figure[data-inf-compare]` of two, draw as one picture split by a line, Before on the left and After on the right (`docs/card-authoring.md`, "Before and After pictures").
+The line is a 2 px `--accent` rule with a 28 px round grip on `--bg-2`, ringed in `--accent` with two small chevrons; it follows a hover with no press, gliding to the pointer over `--dur-fast` as it arrives, and stays where the pointer leaves.
+The stage takes the `ew-resize` cursor and draws both pictures at one scale from its top-left corner, at most 480 px tall; where one is shorter, a `--line-1` hatch on `--bg-1` fills its side and `--font-mono` / `--text-xs` / `--fg-3` words say where it ends.
+Above it a header row holds Before at the start, After at the end and, in the middle, a pill switch of two `--text-xs` buttons, Slider and Side by side, on `--bg-0` with a `--line-1` border: the chosen one `--accent` on `--accent-dim` with an `--accent` border, the other `--fg-3`.
+Side by side draws the two pictures in two columns split by a `--line-1` rule, with the switch where it was.
 
 **A demo.**
 A `figure[data-inf-demo]` is a recording of the app being used, where the motion is the point: a body shows only its poster, a still from the recording, sized like any picture, with its `figcaption` under it.
@@ -430,7 +439,7 @@ Hide only hides; the saved card, its thread and its record keep everything.
   The footer shows the actions the card offered, in their place, all `disabled` and dimmed to `--fg-3`; the one the captain chose is marked `✓` with the `--accent` hairline and stays at full contrast.
   A card that ended without a choice marks none.
   No button on a past card runs an effect or resolves the card; its file rows still Save or Open from the kept copy, and acting on the card itself means talking to the first mate while it is shown.
-  So a draft starter in the body (`data-inf-draft`) still puts its words in the message box, unsent, as on a live card, while every other body button is disabled and dimmed to `--fg-3` with a `--line-1` border, as the footer's are.
+  So a draft starter in the body (`data-inf-draft`) still puts its words in the message box, unsent, as on a live card, and a marked block's Copy (`data-inf-copy`) still copies, while every other body button is disabled and dimmed to `--fg-3` with a `--line-1` border, as the footer's are.
 - **The thread is read-only beside the card** when it has messages (the same pair placement as a live thread) and has no reply row; a card with no thread draws no column.
   Closing the thread column is not offered.
 - **Keyboard.**

@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Trabalhando...",
+  "uiCallArmed": "Aguardando sua permissão",
   "uiCallConnecting": "Conectando…",
   "uiCallControls": "Ligação com seu imediato",
   "uiCallEnd": "Encerrar ligação",
@@ -112,7 +113,7 @@
   "uiSlotHigh": "Difícil",
   "uiSlotLow": "Simples",
   "uiSlotMedium": "Normal",
-  "uiSlotPremium": "Premium",
+  "uiSlotPremium": "Sob demanda",
   "uiSubscriptionPinModel": "Fixar modelo",
   "uiSubscriptionUnpinModel": "Desafixar modelo",
   "uiTaskFactsAllDone": "Tudo concluído",
@@ -123,9 +124,9 @@
   "uiTaskFactsDifficulty": "Dificuldade",
   "uiTaskFactsFoldedDone": {
     "plural": "count",
-    "one": "{count} concluído",
-    "many": "{count} concluídos",
-    "other": "{count} concluídos"
+    "one": "{count} feito",
+    "many": "{count} feitos",
+    "other": "{count} feitos"
   },
   "uiTaskFactsFoldedMore": {
     "plural": "count",
@@ -147,6 +148,14 @@
   "uiTaskFactsPriority": "Prioridade",
   "uiTaskFactsProgress": "Progresso",
   "uiTaskFactsProject": "Projeto",
+  "uiTaskFactsPullChecksFailed": "verificações com falha",
+  "uiTaskFactsPullChecksMergedOutside": "verificações: mesclada fora do app",
+  "uiTaskFactsPullChecksPassed": "verificações aprovadas",
+  "uiTaskFactsPullChecksRunning": "verificações em execução",
+  "uiTaskFactsPullChecksUnread": "verificações ainda não lidas",
+  "uiTaskFactsPullCloses": "mesclá-la encerra a tarefa",
+  "uiTaskFactsPullMerged": "mesclada",
+  "uiTaskFactsPullRequests": "Solicitações de pull",
   "uiTaskFactsReadDaysBefore": "lido {days} d antes",
   "uiTaskFactsReadHoursBefore": "lido {hours} h antes",
   "uiTaskFactsReadJustBefore": "lido logo antes",
@@ -162,6 +171,7 @@
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Urgente",
   "uiTaskResourceRun": "Execução",
+  "uiTaskResourceRunDisk": "aguardando espaço em disco · {space} GB livres",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "one": "primeiro da fila · {processors} processador e {memory} GB livres",

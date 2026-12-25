@@ -96,13 +96,16 @@ struct PhoneTaskRecord: View {
             // INF-589 item 12: a soft tap once the computer accepts a change from the record.
             .sensoryFeedback(.phone, trigger: sent)
             .onAppear { messageContext.taskID = initial.id }
-            .task(id: "\(session.contact)|\(shown)") {
-                guard session.contact == "in-reach" else { return }
-                // Only the open record polls; the board follows pushes. Transcript writes may follow their event.
-                while !Task.isCancelled {
-                    await refresh(crewmate: shown == "crewmate")
-                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                }
+            // A call's voice opens a tab of the record in front, as the Mac's record tab keys do.
+            .onChange(of: messageContext.voiceTab, initial: true) { _, asked in
+                guard let asked, asked.task == task.id, asked.tab == "info" || tabs.contains(where: { $0.id == asked.tab }) else { return }
+                messageContext.voiceTab = nil; tab = asked.tab
+            }
+            .onChange(of: PhoneMessageContext.RecordShown(task: task.id, tabs: tabs.isEmpty ? ["info"] : tabs.map(\.id), tab: shown),
+                      initial: true) { _, record in messageContext.recordShown = record }
+            .onDisappear { if messageContext.recordShown?.task == task.id { messageContext.recordShown = nil } }
+            .task(id: shown) {
+                await session.follow(poll: .seconds(1)) { await refresh(crewmate: shown == "crewmate") }
             }
     }
 
@@ -455,6 +458,16 @@ struct PhoneTaskRecord: View {
     }
 
     private func show(_ card: PhoneTask.CardRow) {
+        // A plan card away for its critique is open but off the stack: the computer brings it forward first.
+        if card.state == "open", session.cards.first(where: { $0.id == card.id })?.comesForward(on: session.board) == true {
+            guard session.canChange else { return }
+            Task {
+                guard (try? await session.bringForward(card.id)) != nil else { return }
+                messageContext.restoring = card.id
+                leave()
+            }
+            return
+        }
         if card.state == "open" {
             if card.minimized == true {
                 guard session.canChange else { return }
@@ -833,7 +846,7 @@ struct PhoneTaskRecord: View {
             do {
                 let answer: PhoneAnswer = try await session.request(.run, args: [task.id, "show-card"])
                 guard answer.ok else { problem = answer.text ?? PhoneMessages.phoneRecordShowCardRefused(computer: session.mac.name); return }
-                if let card = try await session.readDetail(task.id).waitingCardId ?? task.waitingCardId {
+                if let card = try await session.readDetail(task.id).waitingCardId ?? task.waitingCardId ?? task.awayCardId {
                     messageContext.restoring = card
                     leave()
                 }

@@ -89,6 +89,8 @@ type Piece = {
   fin: boolean;
   /** Of a frame sent as an order (`sendOrder`), counted in `waitingOrder`. */
   order?: true;
+  /** Of a frame that answers the device's own request (`"result"`), counted in `waitingAnswers`. */
+  answer?: true;
   done?: (error?: Error) => void;
 };
 /** One frame waiting: its pieces not yet written, in order. */
@@ -125,6 +127,22 @@ type Mark = {
   filled: boolean;
 };
 
+/**
+ * Encodes each text once for every outbox it goes to: a whole list runs to
+ * megabytes, and most windows read the same text. Made for one push and
+ * dropped with it, so it holds no text longer than the sends do.
+ */
+export function encodedOnce(): (text: string) => Buffer {
+  const encoded: { text: string; data: Buffer }[] = [];
+  return (text) => {
+    const held = encoded.find((one) => one.text === text);
+    if (held) return held.data;
+    const data = Buffer.from(text, "utf8");
+    encoded.push({ text, data });
+    return data;
+  };
+}
+
 export class Outbox {
   private readonly queue: Frame[] = [];
   /** What waits to join the queue until everything ahead of it has been written (`whenClear`). */
@@ -140,6 +158,7 @@ export class Outbox {
   private ended = false;
   private queuedBytes = 0;
   private orderBytes = 0;
+  private answerBytes = 0;
   private written = 0;
   private answered = 0;
   private marked = 0;
@@ -186,17 +205,40 @@ export class Outbox {
     return this.orderBytes;
   }
 
+  /** Of `waiting`, the bytes of answers to the device's own requests. */
+  get waitingAnswers(): number {
+    return this.answerBytes;
+  }
+
   get unanswered(): number {
     return this.written - this.answered;
+  }
+
+  /** Of `waiting`, the bytes of each kind of frame, which a cut as behind names. */
+  waitingByKind(): Record<"answers" | "pushes" | "live" | "other", number> {
+    const by = { answers: 0, pushes: 0, live: 0, other: 0 };
+    for (const frame of this.queue) {
+      const kind =
+        frame.about === "result"
+          ? "answers"
+          : frame.about === "live"
+            ? "live"
+            : typeof frame.about === "object"
+              ? "pushes"
+              : "other";
+      for (const piece of frame.pieces) by[kind] += piece.data.length;
+    }
+    return by;
   }
 
   /**
    * Sends one text frame, in pieces if it is longer than one: the pieces of
    * one message, or, to a device that reads parts, a header and then each
    * piece as a whole message. `done` hears the last piece written, or why it
-   * never will be.
+   * never will be. Bytes given instead of a text are its UTF-8, which other
+   * outboxes may be sending too, so nothing writes to them.
    */
-  send(text: string, done?: (error?: Error) => void, about?: FrameAbout): void {
+  send(text: string | Buffer, done?: (error?: Error) => void, about?: FrameAbout): void {
     this.write(text, false, done, about);
   }
 
@@ -243,7 +285,7 @@ export class Outbox {
   }
 
   private write(
-    text: string,
+    text: string | Buffer,
     order: boolean,
     done?: (error?: Error) => void,
     about?: FrameAbout,
@@ -255,9 +297,11 @@ export class Outbox {
       if (done) queueMicrotask(() => done(error));
       return;
     }
-    const data = Buffer.from(text, "utf8");
+    const data = typeof text === "string" ? Buffer.from(text, "utf8") : text;
+    const pieces = this.piecesOf(data, order, done);
+    if (about === "result") for (const piece of pieces) piece.answer = true;
     const frame: Frame = {
-      pieces: this.piecesOf(data, order, done),
+      pieces,
       begun: false,
       about,
       bytes: data.length,
@@ -439,6 +483,7 @@ export class Outbox {
   private counted(piece: Piece, sign: 1 | -1): void {
     this.queuedBytes += sign * piece.data.length;
     if (piece.order) this.orderBytes += sign * piece.data.length;
+    if (piece.answer) this.answerBytes += sign * piece.data.length;
   }
 
   /** A ping naming everything written so far: the heartbeat's, and each piece's. */
@@ -562,6 +607,7 @@ export class Outbox {
     const waiting = this.queue.splice(0).flatMap((frame) => frame.pieces);
     this.queuedBytes = 0;
     this.orderBytes = 0;
+    this.answerBytes = 0;
     for (const piece of waiting)
       piece.done?.(new Error("The connection closed before this was sent."));
     for (const wait of this.awaited.splice(0)) wait.go(false);

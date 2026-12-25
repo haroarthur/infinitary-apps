@@ -151,6 +151,8 @@ export const PHONE_PARTS = [
   { name: "cards-reads", test: "testCardLiveReads", photos: false },
   // INF-14427's share-phones part: a card shared from its menu, a vote and a note from its link, and End link.
   { name: "cards-share", test: "testCardShare", photos: false, devices: ["ipad"], why: "the iPad shows the system share sheet as a popover from Create link, which iOS refuses to show without a place to point at" },
+  // Outside request #501: a tap on Copy puts a card's whole block of text to take out on the device's clipboard.
+  { name: "cards-copy", test: "testCardBlockCopy", photos: false },
   // INF-2568: the message box and a card's reply with the keyboard up; each launches fresh and the merge fixture runs once a home.
   { name: "keyboard-pinned", test: "testKeyboardOverPinnedCard", photos: false, devices: ["ipad"], why: "the iPad's keyboard and its taller suggestion row, upright and turned, over the message box and a reply" },
   { name: "keyboard-scrolling", test: "testKeyboardOverScrollingCard", photos: false, devices: ["ipad"], why: "a card that scrolls on the iPhone fits whole above the iPad's keyboard (INF-2737 held back a phone release)" },
@@ -379,6 +381,23 @@ export function macTestFilter(part: string, tests: readonly string[] = []): stri
   // swift test names a test Target.Class/test.
   const swiftName = (identifier: string) => identifier.replace("/", ".");
   return ["--filter", tests.length ? tests.map((test) => `^${swiftName(test)}$`).join("|") : `^${swiftName(identifier!)}/`];
+}
+
+/** INF-16773's fix 2: the `swift test` filter that runs only the named package suites (target/suite), as `swift test`
+ * names a test Target.Suite/test. */
+export function packageTestFilter(suites: readonly string[]): string[] {
+  if (!suites.length || suites.some((suite) => !/^\w+\/\w+$/.test(suite)))
+    throw new Error(`Package tests are named as target/suite: ${suites.join(", ")}`);
+  return ["--filter", suites.map((suite) => `^${suite.replace("/", "\\.")}/`).join("|")];
+}
+
+/** Whether `swift test` started each named package suite: a Swift Testing suite's "Suite <name> started." line, or an
+ * XCTest class's "Test Suite '<name>' started" line. A filter that matches nothing passes with neither (INF-2625). */
+export function packageTestsStarted(suites: readonly string[], output: string): boolean {
+  return suites.every((suite) => {
+    const name = suite.split("/").at(-1)!;
+    return new RegExp(`\\bSuite "?${name}"? started\\.`).test(output) || output.includes(`Test Suite '${name}' started at `);
+  });
 }
 
 /** Whether a part drives the app through a UI journey test, rather than running an app-hosted class alone. */

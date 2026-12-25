@@ -6,6 +6,7 @@ import {
   type FseventsdReading,
   type MachineShare,
   type ProcessResources,
+  RESOURCE_MAX_AGE_MS,
   RESOURCE_MAX_SAMPLE_MS,
   RESOURCE_SAMPLE_MS,
   type ResourceMemory,
@@ -19,6 +20,7 @@ import { DiskBrake } from "./diskBrake";
 import type { DiskTaskFolders } from "./diskFolders";
 import type { VolumeRead } from "./diskVolumes";
 import { DiskWatch, type DiskWatchOptions } from "./diskWatch";
+import { type LineDisk, lineDiskOf } from "./lineDisk";
 import { readMachinePrograms } from "./machinePrograms";
 import { tiedMachines } from "./machineTies";
 import { machineHoldings } from "./machineTrees";
@@ -64,6 +66,8 @@ export type ResourceSamplerOptions = {
     window?: ProcessWindow,
     cpuWindow?: CpuWindow,
   ) => void;
+  /** Each disk reading, full or disk-only, for the heavy-run line's disk hold (`LoadLine.observeDisk`). */
+  diskObserved?: (disk: LineDisk) => void;
 };
 
 /** Shared resource windows and disk history for the home and work mode. */
@@ -77,6 +81,8 @@ export class ResourceSampler {
   private lastProcesses: ProcessReading[] | null = null;
   private processWindow: ProcessWindow | undefined;
   private cpuWindow: CpuWindow | undefined;
+  /** The last memory reading's owners, and when its programs were listed. */
+  private owned: { owners: ReadonlyMap<number, string>; at: number } | undefined;
   private baseline:
     | {
         cpus: CpuInfo[];
@@ -159,6 +165,7 @@ export class ResourceSampler {
     const space = this.diskReading;
     this.diskReading = undefined;
     if (!space) return null;
+    this.options.diskObserved?.(lineDiskOf(space));
     const sequence = ++this.sequence;
     const at = (this.options.now ?? (() => performance.now()))();
     const disk = this.disk.observe(space, tasks, at, sequence, async () => {
@@ -179,6 +186,25 @@ export class ResourceSampler {
       return { processes, owners };
     });
     return { epoch: this.epoch, sequence, disk };
+  }
+
+  /**
+   * The open task each program belongs to, by its key, machines included as
+   * the memory reading counts them (`withMachines`). It answers from the last
+   * reading's owners and takes a reading only when none is recent: it is asked
+   * as memory runs out, when listing every program again may not finish in time.
+   */
+  async programTasks(): Promise<Map<number, string>> {
+    const recent = () => {
+      const at = (this.options.now ?? (() => performance.now()))();
+      return this.owned && at - this.owned.at <= RESOURCE_MAX_AGE_MS
+        ? this.owned.owners
+        : undefined;
+    };
+    if (!recent())
+      await this.read(undefined, this.daemonWatched ? undefined : { fseventsd: false });
+    const keys = new Map(this.diskTasks().map(({ taskId, key }) => [taskId, key ?? taskId]));
+    return new Map([...(recent() ?? [])].map(([pid, taskId]) => [pid, keys.get(taskId) ?? taskId]));
   }
 
   /**
@@ -351,6 +377,7 @@ export class ResourceSampler {
         firstProcesses && lastProcesses
           ? await this.withMachines(lastProcesses, diskAndProcessOwners, diskTasks, lastPass?.names)
           : undefined;
+      if (memoryOwners) this.owned = { owners: memoryOwners.owners, at };
       const sampled =
         firstProcesses && lastProcesses && memoryOwners
           ? processResources(firstProcesses, lastProcesses, memoryOwners.owners, processMs, firstAt)
@@ -363,6 +390,7 @@ export class ResourceSampler {
       if (!memory || !validResourceMemory(memory)) return unknown("unavailable");
       const space = this.diskReading;
       this.diskReading = undefined;
+      if (space) this.options.diskObserved?.(lineDiskOf(space));
       const disk =
         space &&
         this.disk?.observe(space, diskTasks, now(), stamp.sequence, {

@@ -18,10 +18,12 @@ Each setting is a switch: `true` turns its part off, and `false`, or leaving it 
 | `disableDiagnostics` | Diagnostics. Infinitary keeps and sends no Diagnostics from the managed computer or the phones paired with it, and forgets its install ID and the events waiting to be sent. |
 | `disableCardSharing` | Sharing cards as links. No card offers **Share**, and open links stay listed in Settings to copy or end. |
 | `disableUsageConnection` | The person's own usage reporting. No reporting connection can be added or edited in Settings, and one already saved sends nothing, while **Remove** is still offered. A company reporting setup in Claude Code's managed settings is not this connection and keeps reporting. |
+| `disableSecretsWithoutAsking` | **Always allowed** for kept secrets. Settings → **Secrets** shows the choice off, a secret's card offers no **Always allow**, and every secret set to Always allowed asks before each use again. The setting stays saved, and applies again when the policy is lifted. |
 
 Each computer reads its own policy.
 When a task runs on another of the person's computers, it follows the strictest of the two computers' policies, so a policy on the computer where the first mate lives also holds for work it sends elsewhere.
 Diagnostics, the usage reporting connection and shared cards send only from the computer where the first mate lives, so `disableDiagnostics`, `disableUsageConnection` and `disableCardSharing` apply there.
+Secrets decides every use on that computer too, so `disableSecretsWithoutAsking` applies there.
 
 A version of Infinitary that does not know a key lists it in Settings and turns nothing off for it.
 
@@ -57,6 +59,7 @@ On a computer whose own policy sets it to `true`, no other device drives Infinit
 - a window on another computer, or a phone or tablet, controlling the first mate that lives there.
 
 The person answers in Infinitary's window on that computer, in a system notification with **Allow** and **Not now**, or, on a computer with no screen, with `work allow` and `work end` in a terminal.
+To allow a window or phone to control a first mate with no screen, run `infinitary allow` in a terminal on the first mate’s computer.
 A program the crew started cannot answer.
 A yes names the device that asked and lasts 8 hours, unless the person ends it sooner in Settings or with `work end`.
 An update asks every time, naming the version there and the version it would become.
@@ -134,7 +137,7 @@ They run before each person's own hooks, at every action they cover, on every mo
 ```
 
 Each event holds groups of hooks, and each group's `matcher` names the actions it covers on every model, such as `Bash` for shell commands or `Edit|Write` for edits and new files.
-A Claude crewmate calls Infinitary's own tools, such as its reports and cards, as shell commands like `infinitary-task-axi report`, so a `Bash` hook sees those calls too; a guard that refuses commands it does not know must let them through, or the crew cannot report.
+Every crewmate calls Infinitary's own tools, such as its reports and cards, as shell commands like `infinitary-task-axi report`, so a `Bash` hook sees those calls too; a guard that refuses commands it does not know must let them through, or the crew cannot report.
 Infinitary runs `command` hooks at `PreToolUse`, before an action, and at `PostToolUse`, after it; Settings lists a hook of any other event or type as not run.
 A hook answers as it does in Claude Code: before an action, exit code 2 or `deny` stops it, and `ask` holds it for the person's yes; after an action, exit code 2 or `block` fails its result.
 A hook that cannot start, or runs past its `timeout` in seconds (60 when left out), stops the action, or fails its result after it.
@@ -382,6 +385,10 @@ When more than one place sets a key, the strictest value wins: a part is off whe
 A place that sets a key to `false` never turns back on what another place turned off, so the only way to lift a setting is to delete it from every place that sets it.
 For `allowedApprovalModes`, a mode stays allowed only when every place that sets the key lists it, `autoReview` joins the rules of every place, and `hooks` joins the hooks of every place.
 
+On a Mac, a key that both a profile for the whole computer and a profile for one account set is the one exception.
+macOS keeps the computer's value alone for that account, even a looser one, and joins no lists, so Infinitary never sees the account's value.
+Put the stricter value in the computer's profile; a key only the account's profile sets still applies to that account.
+
 A place that holds a policy but cannot be read whole, such as a file that is not valid JSON or a value of the wrong type, counts as turning every part off and allows only **Ask first**.
 Settings names it, so you can see which place to fix.
 
@@ -437,6 +444,8 @@ To roll out in stages, give each group of computers a profile or file that names
 Settings → **General** shows **Set by your organization**, only on a computer you manage, with one row for each key you set and the place it comes from.
 Nothing there can be changed in the app.
 A place that cannot be read, and keys or values this version does not know, each get a row of their own.
+The row of a place that cannot be read also says why, such as no answer within 10 seconds or a key whose value has the wrong type, and since when.
+When a profile or registry key gives no answer within 10 seconds after it was read once, its last reading still applies for up to 60 seconds, and a row says since when it has not answered and until when that reading applies; after that it counts as a place that cannot be read.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />
@@ -446,8 +455,11 @@ A place that cannot be read, and keys or values this version does not know, each
 - With remote access off, Settings → **Devices** says your organization turned it off, and offers no way to pair.
   Paired devices stay listed, and connect again once the policy lifts, without pairing again.
   The person's iPhone or iPad shows the managed computer as out of reach.
+  The first launch offers only **This computer** as the place where the first mate lives, with your organization's line under it (see [First launch](/first-launch/#on-a-computer-your-organization-manages)).
 - With only some kinds of remote connection allowed, Settings → **Devices** names the kinds your organization allows and offers to add only those.
   A paired computer's **Can control your first mate** or **Can take work** switch reads off when its kind is left out, with your organization as the reason.
+  The first launch offers only the choices those kinds leave open: **This computer** always, and **Another computer** and **One already running** only with `computer-windows` allowed.
+  Its line about moving the first mate later shows only with `work-computers` allowed.
 - With Diagnostics off, its row in Settings → **General** reads **Off**, with the place that sets it, in place of the switch.
 - With usage reporting off, its row in Settings → **Intelligence** reads **Off** in the same way, and offers only **Remove** for a connection already saved.
 - With a yes required, its row names the rule, and each yes standing is listed with **End every yes** beside it.

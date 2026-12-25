@@ -98,6 +98,12 @@ export type PlacementCandidate = {
   /** The core's one reach value (`reachFrom`), absent for this Mac: a connecting one is still refused as out of reach, and reads connecting. */
   reach?: ComputerReach;
   workEnabled: boolean;
+  /**
+   * The hours it takes work the app places are closed now (docs/devices.md,
+   * "Work hours"): set only for an Automatic start, never for a computer
+   * the captain named, so it refuses only work the app places.
+   */
+  outsideHours?: true;
   system?: DeviceSystem;
   /** Execution architecture, not a guess about the underlying hardware. */
   chip?: DeviceChip;
@@ -175,6 +181,12 @@ export function evaluatePlacement(input: {
   reservations: readonly PlacementReservation[];
   /** Explicit task/parent/review/local-only binding, resolved by the existing owner. */
   boundComputer?: { computerId: string | null };
+  /**
+   * The computers whose start can read the approved version a part starts
+   * on (`TaskGraph.approvedBase`), resolved by its owner; every other is
+   * bound elsewhere, whatever its room or the pick.
+   */
+  approvedBaseReaders?: readonly (string | null)[];
   /** Soft locality, applied only among fully admitted candidates at the best model preference. */
   basisComputer?: { computerId: string | null };
   /**
@@ -206,7 +218,11 @@ export function evaluatePlacement(input: {
     if (!candidate.inReach)
       rejections.push(candidate.olderFirstmate ? "older-firstmate" : "out-of-reach");
     if (!candidate.workEnabled) rejections.push("work-disabled");
-    if (input.boundComputer && candidate.computerId !== input.boundComputer.computerId)
+    if (candidate.outsideHours) rejections.push("outside-hours");
+    if (
+      (input.boundComputer && candidate.computerId !== input.boundComputer.computerId) ||
+      (input.approvedBaseReaders && !input.approvedBaseReaders.includes(candidate.computerId))
+    )
       rejections.push("bound-elsewhere");
     if (
       !candidate.system ||

@@ -38,7 +38,14 @@ export type Answerer = (
 
 export type Seen =
   | { kind: "call"; on: string | null; quarter: number; tasks: string[]; ids: string[] }
-  | { kind: "move"; taskId: string; to: string | null; quarter: number; at: Where }
+  | {
+      kind: "move";
+      taskId: string;
+      to: string | null;
+      quarter: number;
+      at: Where;
+      why: { direction?: string; workHours?: true };
+    }
   | { kind: "pause"; taskId: string; quarter: number; at: Where; text: string; said: Said }
   | { kind: "resume"; taskId: string; quarter: number; at: Where; text?: string }
   | { kind: "deliver"; taskId: string; quarter: number };
@@ -71,6 +78,10 @@ export function hoursHost(input: {
   /** A move asked lands at once, or waits behind the move path's own safe pause for the rest of the run. */
   moves?: "land" | "wait";
   readsHours?: boolean;
+  /** Whether a computer's rehearsal of the move takes the task now; absent, every one does. */
+  takes?: HoursEndHost["takes"];
+  /** Each computer's own work hours; absent, every one takes work at any time. */
+  hoursOf?: HoursEndHost["hoursOf"];
 }): { sweep: HoursEnd; seen: Seen[] } {
   const seen: Seen[] = [];
   const records = new Map(input.tasks.map((task) => [task.id, task]));
@@ -121,6 +132,7 @@ export function hoursHost(input: {
       },
     },
     readsHours: () => input.readsHours ?? true,
+    hoursOf: input.hoursOf ?? (() => undefined),
     active: () => [...records.values()],
     directions: () => input.directions,
     describe: (record) => ({ goal: record.prompt, delivers: "change", project: "ledger" }),
@@ -130,14 +142,15 @@ export function hoursHost(input: {
     movable: (record) => input.facts(record.id).movable,
     kept: (record) => input.facts(record.id).kept,
     safePause: (taskId) => input.facts(taskId).safePause,
-    takes: async () => true,
-    move: async (record, to) => {
+    takes: input.takes ?? (async () => true),
+    move: async (record, to, why) => {
       seen.push({
         kind: "move",
         taskId: record.id,
         to,
         quarter: quarter(),
         at: where(record.id),
+        why,
       });
       const now = records.get(record.id) as TaskRecord;
       if (input.moves === "wait") {

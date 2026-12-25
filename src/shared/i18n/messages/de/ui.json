@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Wird ausgeführt ...",
+  "uiCallArmed": "Wartet auf deine Zustimmung",
   "uiCallConnecting": "Verbindet …",
   "uiCallControls": "Anruf mit deinem ersten Offizier",
   "uiCallEnd": "Anruf beenden",
@@ -109,7 +110,7 @@
   "uiSlotHigh": "Schwer",
   "uiSlotLow": "Einfach",
   "uiSlotMedium": "Normal",
-  "uiSlotPremium": "Premium",
+  "uiSlotPremium": "Auf Abruf",
   "uiSubscriptionPinModel": "Modell anheften",
   "uiSubscriptionUnpinModel": "Modell lösen",
   "uiTaskFactsAllDone": "Alles erledigt",
@@ -120,13 +121,13 @@
   "uiTaskFactsDifficulty": "Schwierigkeit",
   "uiTaskFactsFoldedDone": {
     "plural": "count",
-    "one": "{count} erledigt",
-    "other": "{count} erledigt"
+    "one": "{count} fertig",
+    "other": "{count} fertig"
   },
   "uiTaskFactsFoldedMore": {
     "plural": "count",
-    "one": "{count} weiterer",
-    "other": "{count} weitere"
+    "one": "noch {count}",
+    "other": "noch {count}"
   },
   "uiTaskFactsModel": "Modell",
   "uiTaskFactsNow": "Jetzt",
@@ -141,6 +142,14 @@
   "uiTaskFactsPriority": "Priorität",
   "uiTaskFactsProgress": "Fortschritt",
   "uiTaskFactsProject": "Projekt",
+  "uiTaskFactsPullChecksFailed": "Überprüfungen fehlgeschlagen",
+  "uiTaskFactsPullChecksMergedOutside": "Überprüfungen: außerhalb der App zusammengeführt",
+  "uiTaskFactsPullChecksPassed": "Überprüfungen erfolgreich",
+  "uiTaskFactsPullChecksRunning": "Überprüfungen laufen",
+  "uiTaskFactsPullChecksUnread": "Überprüfungen noch nicht gelesen",
+  "uiTaskFactsPullCloses": "Zusammenführen schließt die Aufgabe",
+  "uiTaskFactsPullMerged": "zusammengeführt",
+  "uiTaskFactsPullRequests": "Pull Requests",
   "uiTaskFactsReadDaysBefore": "{days} Tg. vorher gelesen",
   "uiTaskFactsReadHoursBefore": "{hours} Std. vorher gelesen",
   "uiTaskFactsReadJustBefore": "kurz vorher gelesen",
@@ -156,6 +165,7 @@
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Dringend",
   "uiTaskResourceRun": "Lauf",
+  "uiTaskResourceRunDisk": "wartet auf Speicherplatz · {space} GB frei",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "one": "als Nächster an der Reihe · {processors} Prozessor und {memory} GB frei",

@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "Выполняется…",
+  "uiCallArmed": "Ждёт вашего согласия",
   "uiCallConnecting": "Соединение…",
   "uiCallControls": "Звонок со старпомом",
   "uiCallEnd": "Завершить звонок",
@@ -115,7 +116,7 @@
   "uiSlotHigh": "Сложная",
   "uiSlotLow": "Простая",
   "uiSlotMedium": "Обычная",
-  "uiSlotPremium": "Премиум",
+  "uiSlotPremium": "По запросу",
   "uiSubscriptionPinModel": "Закрепить модель",
   "uiSubscriptionUnpinModel": "Открепить модель",
   "uiTaskFactsAllDone": "Всё готово",
@@ -126,10 +127,10 @@
   "uiTaskFactsDifficulty": "Сложность",
   "uiTaskFactsFoldedDone": {
     "plural": "count",
-    "one": "готово: {count}",
-    "few": "готово: {count}",
-    "many": "готово: {count}",
-    "other": "готово: {count}"
+    "one": "{count} готово",
+    "few": "{count} готово",
+    "many": "{count} готово",
+    "other": "{count} готово"
   },
   "uiTaskFactsFoldedMore": {
     "plural": "count",
@@ -153,6 +154,14 @@
   "uiTaskFactsPriority": "Приоритет",
   "uiTaskFactsProgress": "Прогресс",
   "uiTaskFactsProject": "Проект",
+  "uiTaskFactsPullChecksFailed": "проверки не пройдены",
+  "uiTaskFactsPullChecksMergedOutside": "проверки: слито вне приложения",
+  "uiTaskFactsPullChecksPassed": "проверки пройдены",
+  "uiTaskFactsPullChecksRunning": "проверки выполняются",
+  "uiTaskFactsPullChecksUnread": "проверки ещё не прочитаны",
+  "uiTaskFactsPullCloses": "его слияние закроет задачу",
+  "uiTaskFactsPullMerged": "слит",
+  "uiTaskFactsPullRequests": "Пул-реквесты",
   "uiTaskFactsReadDaysBefore": "данные за {days} д до выбора",
   "uiTaskFactsReadHoursBefore": "данные за {hours} ч до выбора",
   "uiTaskFactsReadJustBefore": "данные прямо перед выбором",
@@ -168,6 +177,7 @@
   "uiTaskPriorityNormal": "Обычный",
   "uiTaskPriorityUrgent": "Срочно",
   "uiTaskResourceRun": "Запуск",
+  "uiTaskResourceRunDisk": "ждёт места на диске · свободно: {space} ГБ",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "one": "первый в очереди · свободно: {processors} процессор и {memory} ГБ",

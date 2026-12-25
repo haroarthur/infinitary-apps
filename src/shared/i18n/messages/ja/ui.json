@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "処理中...",
+  "uiCallArmed": "許可待ち",
   "uiCallConnecting": "接続中…",
   "uiCallControls": "一等航海士との通話",
   "uiCallEnd": "通話を終了",
@@ -106,7 +107,7 @@
   "uiSlotHigh": "難しい",
   "uiSlotLow": "簡単",
   "uiSlotMedium": "普通",
-  "uiSlotPremium": "プレミアム",
+  "uiSlotPremium": "オンデマンド",
   "uiSubscriptionPinModel": "モデルを固定",
   "uiSubscriptionUnpinModel": "モデルの固定を解除",
   "uiTaskFactsAllDone": "すべて完了",
@@ -135,6 +136,14 @@
   "uiTaskFactsPriority": "優先度",
   "uiTaskFactsProgress": "進捗",
   "uiTaskFactsProject": "プロジェクト",
+  "uiTaskFactsPullChecksFailed": "チェック失敗",
+  "uiTaskFactsPullChecksMergedOutside": "チェック：アプリの外でマージ済み",
+  "uiTaskFactsPullChecksPassed": "チェック合格",
+  "uiTaskFactsPullChecksRunning": "チェック実行中",
+  "uiTaskFactsPullChecksUnread": "チェックをまだ読み取っていません",
+  "uiTaskFactsPullCloses": "マージするとタスクが終了します",
+  "uiTaskFactsPullMerged": "マージ済み",
+  "uiTaskFactsPullRequests": "プルリクエスト",
   "uiTaskFactsReadDaysBefore": "{days}日前に取得",
   "uiTaskFactsReadHoursBefore": "{hours}時間前に取得",
   "uiTaskFactsReadJustBefore": "直前に取得",
@@ -150,6 +159,7 @@
   "uiTaskPriorityNormal": "通常",
   "uiTaskPriorityUrgent": "緊急",
   "uiTaskResourceRun": "実行",
+  "uiTaskResourceRunDisk": "ディスクの空き待ち · 空き {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "次に実行 · 空き {processors} プロセッサ・{memory} GB"
