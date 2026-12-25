@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { speaksSince } from "@shared/contractFeatures";
 import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceLabel, deviceTakesWork } from "@shared/devices";
-import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
+import { forgeOf, forgePlace, type KnownForgeHost, withoutSignIn } from "@shared/forge";
+import type { Said } from "@shared/i18n/said";
+import type { ComputerLoadReading } from "@shared/load";
 import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   directionQuote,
@@ -17,7 +19,7 @@ import {
   placementFactsAnswerSchema,
   placementNamedModelWait,
   placementPickedWait,
-  placementReason,
+  placementReasonNote,
   placementWait,
   publishedSystems,
 } from "@shared/placement";
@@ -25,6 +27,7 @@ import type { RepoView } from "@shared/repos";
 import { type ComputerResourceReading, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerForges, ComputerSignIns } from "@shared/signIns";
+import type { WorkHours } from "@shared/workHours";
 import { type AccountSelectors, choiceThere } from "../computers/accountChoice";
 import { narrowServedThere } from "../models/piAccountLists";
 import { thisDeviceSystem } from "../platform";
@@ -54,10 +57,10 @@ import {
 } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import type { HoursEndComputer } from "./hoursEnd";
-import { withoutSignIn } from "./placedCopies";
 import { readPlacementFacts } from "./placementFacts";
 import { resourceCapacity } from "./resourceCapacity";
 import type { WorkDevices } from "./workDevices";
+import { nextOpening } from "./workHours";
 
 type Facts = {
   facts: PlacementFacts;
@@ -73,10 +76,11 @@ type Read = { result: Promise<Facts | null>; started: number };
 const DECIDING_SAMPLE_MS = 1_000;
 
 /**
- * Why a started task cannot move to a computer: the words, and whether that
- * computer did not answer while it was asked, which says nothing of the task.
+ * Why a started task cannot move to a computer: the words, the fact they were
+ * worded from where one is kept, and whether that computer did not answer
+ * while it was asked, which says nothing of the task.
  */
-export type MoveRefusal = { text: string; unanswered?: true };
+export type MoveRefusal = { text: string; said?: Said; unanswered?: true };
 
 export type AutomaticChoice = {
   computerId: string | null;
@@ -174,8 +178,13 @@ export class AutomaticPlacement {
       selectors: () => Pick<AccountSelectors, "over">;
       /** The resource receiver's clock: a witness is compared with when its samples began. */
       now?: () => number;
-      /** The wall clock a kept answer's quarter hour is read from; absent, `Date.now`. */
+      /** The wall clock a kept answer's quarter hour and each computer's hours are read from; absent, `Date.now`. */
       clock?: () => number;
+      /**
+       * The hours a computer takes work the app places (docs/devices.md,
+       * "Work hours"), null for this computer; absent or undefined, any time.
+       */
+      hoursOf?: (computerId: string | null) => WorkHours | undefined;
       /** Evidence that the conversation is running, including one reconciled after restart. */
       running: (task: TaskRecord) => boolean;
       localFacts?: typeof readPlacementFacts;
@@ -414,6 +423,16 @@ export class AutomaticPlacement {
         return undefined;
     }
     if (!this.stillCurrent(record, repo)) return undefined;
+    // Each computer whose hours are closed now, with when they next open.
+    // Read once per comparison, before the question, so a computer outside
+    // its hours is refused for that reason and never offered to the model.
+    const clockNow = this.options.clock?.() ?? Date.now();
+    const closed = new Map<string | null, number | null>();
+    for (const computer of computers) {
+      const hours = this.options.hoursOf?.(computer.computerId);
+      const opens = nextOpening(hours, clockNow);
+      if (opens !== clockNow) closed.set(computer.computerId, opens);
+    }
     const allowed = this.options.chooser?.allowed() ?? false;
     // What an answer is asked about: the computers in reach and, while the
     // use is on, the ask key. A kept answer counts only while this matches.
@@ -425,7 +444,14 @@ export class AutomaticPlacement {
       .map((computer) => computer.computerId ?? "")
       .sort()
       .join("\n")
-      .concat(`\n#${allowed ? (this.options.chooser?.askKey?.(record, repo) ?? "") : ""}`);
+      .concat(`\n#${allowed ? (this.options.chooser?.askKey?.(record, repo) ?? "") : ""}`)
+      // An hour that opens or closes a computer changes what the question sees.
+      .concat(
+        `\n@${[...closed.keys()]
+          .map((id) => id ?? "")
+          .sort()
+          .join(",")}`,
+      );
     const saved = this.picks.get(record.id);
     const quarter = quarterHourOf(this.options.clock?.() ?? Date.now());
     // An answer that depends on the clock is asked again once its quarter
@@ -449,7 +475,7 @@ export class AutomaticPlacement {
       let now = this.now();
       const live = this.options.resources.snapshot();
       this.reconcile();
-      const candidates: PlacementCandidate[] = computers.map((computer, index) => {
+      let candidates: PlacementCandidate[] = computers.map((computer, index) => {
         const read = facts[index];
         const valid =
           read &&
@@ -477,6 +503,7 @@ export class AutomaticPlacement {
             ? { reach: this.options.reachOf(computer.computerId) }
             : {}),
           workEnabled: true,
+          ...(closed.has(computer.computerId) ? { outsideHours: true as const } : {}),
           ...(valid ? { system: read.facts.system, chip: read.facts.chip } : {}),
           physicalComputerId: valid ? read.facts.physicalComputerId : null,
           tools: valid ? read.facts.tools : {},
@@ -538,24 +565,34 @@ export class AutomaticPlacement {
         const continued = current && !existing ? this.continuedOn(current) : undefined;
         const basis = continued?.task;
         const basisComputer = continued ? { computerId: continued.computerId } : undefined;
-        const decision = evaluatePlacement({
-          requirements,
-          candidates,
-          ...(basisComputer ? { basisComputer } : {}),
-          reservations: pending.flatMap((task) =>
-            task.placement
-              ? [
-                  {
-                    orderId: task.placement.snapshot.orderId,
-                    physicalComputerId: task.placement.snapshot.physicalComputerId,
-                    demand: task.placement.snapshot.demand,
-                  },
-                ]
-              : [],
-          ),
-          ...(existing ? { boundComputer: { computerId: existing.snapshot.computerId } } : {}),
-          ...(pick && !existing ? { pick } : {}),
-        });
+        const approvedBaseReaders = this.approvedBaseReaders(current);
+        const evaluate = (compared: PlacementCandidate[]) =>
+          evaluatePlacement({
+            requirements,
+            candidates: compared,
+            ...(basisComputer ? { basisComputer } : {}),
+            ...(approvedBaseReaders ? { approvedBaseReaders } : {}),
+            reservations: pending.flatMap((task) =>
+              task.placement
+                ? [
+                    {
+                      orderId: task.placement.snapshot.orderId,
+                      physicalComputerId: task.placement.snapshot.physicalComputerId,
+                      demand: task.placement.snapshot.demand,
+                    },
+                  ]
+                : [],
+            ),
+            ...(existing ? { boundComputer: { computerId: existing.snapshot.computerId } } : {}),
+            ...(pick && !existing ? { pick } : {}),
+          });
+        let decision = evaluate(candidates);
+        // A captain's Start now starts at once: inside its computer's hours
+        // when one can take it, else on one outside them.
+        if (!decision.chosen && reading.captainStart && closed.size > 0) {
+          candidates = candidates.map(({ outsideHours: _closed, ...open }) => open);
+          decision = evaluate(candidates);
+        }
         const chosen = decision.chosen;
         const nameOf = (id: string | null) =>
           computers.find((row) => row.computerId === id)?.name ?? "The other computer";
@@ -573,11 +610,12 @@ export class AutomaticPlacement {
           const away =
             !this.options.work.inReach(pick.computerId ?? "") && pick.computerId !== null;
           const direction = saved?.direction;
+          const waitingFor = pick.computerId === null ? null : nameOf(pick.computerId);
           wait = {
             wait:
               pick.mode === "hold"
-                ? placementDirectedHoldWait(nameOf(pick.computerId), direction)
-                : placementPickedWait(nameOf(pick.computerId), away, direction),
+                ? placementDirectedHoldWait(waitingFor, direction)
+                : placementPickedWait(waitingFor, away, direction),
             ...(leftOut.length ? { leftOut } : {}),
           };
           return undefined;
@@ -601,11 +639,13 @@ export class AutomaticPlacement {
           const shown = placementWait(
             decision.candidates.map((row) => ({
               name: nameOf(row.computerId),
+              ...(row.computerId === null ? { here: true as const } : {}),
               rejections: row.rejections,
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
               ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
               capacity: row.capacity,
+              opensAt: closed.get(row.computerId) ?? undefined,
             })),
             requirements.demand,
             namedUnserved,
@@ -687,7 +727,8 @@ export class AutomaticPlacement {
               computerId: row.computerId,
               name: nameOf(row.computerId),
               physicalComputerId: row.physicalComputerId,
-              rejections: row.rejections,
+              rejections: row.rejections.filter((reason) => reason !== "outside-hours"),
+              ...(row.rejections.includes("outside-hours") ? { outsideHours: true as const } : {}),
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
               ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
@@ -709,9 +750,14 @@ export class AutomaticPlacement {
         return snapshot;
       });
       if (onDefault && routed) {
-        this.options.tasks.note(record.id, placementReason({ computerName: onDefault.name }), {
+        const reason = placementReasonNote({
+          computerId: onDefault.computerId,
+          computerName: onDefault.name,
+        });
+        this.options.tasks.note(record.id, reason.text, {
           news: true,
           feed: true,
+          data: reason.data,
         });
         return {
           computerId: onDefault.computerId,
@@ -757,6 +803,12 @@ export class AutomaticPlacement {
         !this.options.tasks.get(record.id)?.shape?.hours_watch
       )
         this.options.tasks.placement.setHoursWatch(record.id, { watched: true });
+      // The captain's Start now runs until the task closes, through hours its computer takes no work.
+      if (options.captainStart) {
+        const watch = this.options.tasks.get(record.id)?.shape?.hours_watch;
+        if (!watch?.startNow)
+          this.options.tasks.placement.setHoursWatch(record.id, { ...watch, startNow: true });
+      }
       this.picks.delete(record.id);
     }
     return result;
@@ -792,6 +844,11 @@ export class AutomaticPlacement {
     ];
   }
 
+  /** The hours a computer takes work the app places (`hoursOf`), null for this one; undefined is any time. */
+  hoursOf(computerId: string | null): WorkHours | undefined {
+    return this.options.hoursOf?.(computerId);
+  }
+
   /** Whether someone uses each computer now, by its fresh reading, as one comparable text. */
   private usingNow(computers: readonly { computerId: string | null }[]): string {
     const live = this.options.resources.snapshot().computers;
@@ -804,7 +861,8 @@ export class AutomaticPlacement {
   /**
    * The computers the decision model chooses among: each that can run the
    * task apart from room and which computer serves the better model, and
-   * each out of reach that last said it runs a system the task allows.
+   * each out of reach that last said it runs a system the task allows and
+   * is not bound elsewhere.
    */
   private choices(
     record: TaskRecord,
@@ -812,9 +870,12 @@ export class AutomaticPlacement {
     computers: readonly { computerId: string | null; name: string; system?: string }[],
     candidates: readonly PlacementCandidate[],
   ): ComputerChoiceComputer[] {
+    const current = this.options.tasks.get(record.id);
+    const approvedBaseReaders = this.approvedBaseReaders(current);
     const decision = evaluatePlacement({
       requirements,
       candidates,
+      ...(approvedBaseReaders ? { approvedBaseReaders } : {}),
       reservations: this.options.tasks.placement.pendingPlacements().flatMap((task) =>
         task.placement
           ? [
@@ -827,7 +888,6 @@ export class AutomaticPlacement {
           : [],
       ),
     });
-    const current = this.options.tasks.get(record.id);
     const continued = current ? this.continuedOn(current) : undefined;
     const live = this.options.resources.snapshot().computers;
     const using = new Map(
@@ -847,7 +907,13 @@ export class AutomaticPlacement {
           : {}),
       };
       if (pickable(row)) {
-        const busy = row.rejections.some((each) => each === "cpu-busy" || each === "memory-busy");
+        // A heavy-run line with runs waiting is busy too. Room here reads
+        // measured use while the line admits by declared needs, so a computer
+        // can read room with dozens of runs waiting, and a direction allowing
+        // another computer only while this one is busy would never send work on.
+        const busy =
+          row.rejections.some((each) => each === "cpu-busy" || each === "memory-busy") ||
+          lineWaits(live, row.computerId);
         const choice = row.model?.result.choice;
         return [
           {
@@ -861,10 +927,24 @@ export class AutomaticPlacement {
       }
       const away =
         row.rejections.includes("out-of-reach") &&
+        !row.rejections.includes("bound-elsewhere") &&
         computer.system !== undefined &&
         requirements.systems.some((system) => system === computer.system);
       return away ? [{ ...base, status: "away" }] : [];
     });
+  }
+
+  /**
+   * The computers whose start can read the approved version this task
+   * starts on (`TaskGraph.approvedBase`); undefined when it starts on none.
+   * This computer fetches that version from its pushed branch
+   * (`WorkspaceService.approvedBaseAt`), while a computer that runs work
+   * reads it only from the working copy it holds, by the earlier part's
+   * recorded computer (`CrewStarts.placedApprovedBase`).
+   */
+  private approvedBaseReaders(current: TaskRecord | undefined): (string | null)[] | undefined {
+    const approved = current ? this.options.tasks.graph.approvedBase(current) : undefined;
+    return approved ? [null, approved.task.deviceId ?? null] : undefined;
   }
 
   /**
@@ -957,7 +1037,14 @@ export class AutomaticPlacement {
   ): Promise<Facts | null> {
     if (id && !speaksSince(this.options.work.version(id)?.contract ?? "", PLACEMENT_FACTS_SINCE))
       return Promise.resolve(null);
-    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined })}`;
+    // This computer's sign-ins are part of its read: a project's access read
+    // before a sign-in came back says it lacks that sign-in, and a waiting
+    // task that start resumes would be held again on it at once.
+    const signIns =
+      id === null
+        ? this.options.forgeSignIns?.()?.map((each) => [each.key ?? each.host, each.state])
+        : undefined;
+    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, signIns })}`;
     const previous = this.reads.get(key);
     if (previous && this.now() - previous.started < 2_000) return previous.result;
     const started = this.now();
@@ -1111,6 +1198,15 @@ export class AutomaticPlacement {
 }
 
 /** Whether someone uses a computer now, by its fresh reading; undefined where it cannot tell. */
+/** Whether a computer's fresh heavy-run line reading holds a run waiting to start. */
+function lineWaits(
+  live: readonly { computerId: string | null; load?: ComputerLoadReading }[],
+  computerId: string | null,
+): boolean {
+  const load = live.find((row) => row.computerId === computerId)?.load;
+  return load?.status === "fresh" && load.runs.some((run) => run.state === "waiting");
+}
+
 function usingOf(
   live: readonly { computerId: string | null; reading: ComputerResourceReading }[],
   computerId: string | null,

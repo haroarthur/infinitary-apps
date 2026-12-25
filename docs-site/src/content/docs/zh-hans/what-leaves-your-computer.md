@@ -1,43 +1,4 @@
 ---
-source:
-  start:
-    "9562339faafa13f8"
-  "#your-work-goes-to-the-provider-you-chose":
-    "d55dc74bf411fb34"
-  "#web-searches-your-crew-makes":
-    "656d04118487165f"
-  "#pictures-your-crew-makes":
-    "1927d8d00f5b0645"
-  "#your-projects-go-where-they-live":
-    "0b427edae1f8b233"
-  "#your-other-computers-and-your-phone":
-    "e58b76ef31690fec"
-  "#whether-card-links-are-open":
-    "103701228aecdfc3"
-  "#integrations-you-connect":
-    "dd7b886dec3befd4"
-  "#decision-models-you-turn-on":
-    "5207ca13856898d0"
-  "#your-companys-usage-reporting":
-    "d7ded540f0390558"
-  "#your-own-usage-reporting":
-    "20c54be22b1f0804"
-  "#your-organizations-policy-address":
-    "7ce905f7ff0efbf8"
-  "#update-checks":
-    "dc02838934dd39d1"
-  "#dictation":
-    "50cb335e9e7c664b"
-  "#calls-with-your-first-mate":
-    "7148202abd3cf1c4"
-  "#diagnostics-the-one-switch-that-sends-to-us":
-    "485c88a310d6adaf"
-  "#feedback-you-send":
-    "76ea584a5bb6d80a"
-  "#a-report-you-send-from-your-phone":
-    "8b92bca7ddb2db0f"
-  "#secrets":
-    "26a4b6c8e6cbe564"
 title: 哪些内容会离开你的电脑
 description: Infinitary 会发送什么、发送到哪里，以及唯一一个会向我们发送内容的开关。
 ---
@@ -90,10 +51,17 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 大副所在的电脑不保留任何副本。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
 
-## 卡片链接是否开放 {#whether-card-links-are-open}
+## 你以链接分享的卡片 {#a-card-you-share-as-a-link}
 
-卡片的“**⋯**”菜单可能会询问我们的分享服务是否接受卡片链接，不携带卡片的任何内容。
-管理员的 `disableCardSharing` 策略开启时从不询问。请参阅[在你的组织中管理 Infinitary](/zh-hans/manage-in-your-organization/)。
+当你在卡片的分享面板中按下“**创建链接**”或“**更新链接**”时，这张卡片会发往我们的分享服务；它在你的电脑上用一把作为链接一部分的密钥密封，所以我们无法读取。
+它只携带面板向你展示的内容：你隐藏的内容保持隐藏，讨论、任务和附件都留在你的电脑上。
+页面上的投票和批注也以同样的方式密封，你的电脑会把它们读回来，显示在卡片上。
+“**结束链接**”会删除这一切。
+请参阅[以链接分享卡片](/zh-hans/share-a-card/)。
+
+卡片的“**⋯**”菜单还可能会询问我们的分享服务是否接受卡片链接，不携带卡片的任何内容。
+管理员的 `disableCardSharing` 策略开启时从不询问。
+请参阅[在你的组织中管理 Infinitary](/zh-hans/manage-in-your-organization/)。
 
 ## 你连接的集成 {#integrations-you-connect}
 
@@ -103,7 +71,7 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 
 ## 你自己开启的决定模型 {#decision-models-you-turn-on}
 
-在设置 → **智能** → **模型** → **决定**中，你可以让自己开启的模型来回答 Infinitary 的决定问题，例如 TypeSafe 的 Jev 或 Google 的 Gemini Decision 1。
+在设置 → **智能** → **决定**中，你可以让自己开启的模型来回答 Infinitary 的决定问题，例如 TypeSafe 的 Jev 或 Google 的 Gemini Decision 1。
 每一个在你粘贴自己的密钥并接受它的批准界面之前都是关闭的。
 问题可能包含任务详情、你的回复、附近的对话和代码。
 问题会带着你的密钥，从你的电脑发送到制造商的服务：Jev 发送到 TypeSafe，Gemini Decision 1 发送到 `generativelanguage.googleapis.com` 上的 Google Gemini API。
@@ -118,7 +86,8 @@ Infinitary 每次提问时只把它发送到该模型的服务，不会询问你
 
 如果你的 Claude Code 设置文件或 shell 按照 Claude Code 指南为你的公司设置了用量报告，Infinitary 会把在这里完成的所有工作的用量发送到同一个地方。
 Claude 的工作以 Claude Code 自己会发送到那里的记录发送。
-其他模型的工作以相同的名称发送，附带模型、提供方、token、估算费用、由大副还是船员完成、工作类型，以及你的 Claude Code 登录邮箱，从不包含你的文字、任务标题或项目名称。
+其他模型的工作以相同的名称发送，附带模型、提供方、推理级别、token、估算费用、由大副还是船员完成、工作类型、把同一轮的请求归在一起的 `session.id` 和 `prompt.id`，以及你的 Claude Code 登录邮箱，从不包含你的文字、任务标题或项目名称。
+自定义 API 模型的服务商是“**名称和价格**”中“**服务商名称**”填写的名称；留空时按 API 协议为 `anthropic` 或 `openai`。
 设置 → “**用量**”会说明它发往何处。
 如果那个地方一直拒收船员的用量，或无法访问，这一行会改为说明这一点。
 由你公司的管理员为整台电脑管理的设置，会像以前一样直接作用于 Claude Code，Infinitary 也会以同样的方式把其他模型的工作发送到那里。
@@ -136,6 +105,7 @@ Infinitary 还会把大副和船员工作中每个失败的步骤、每个以失
 
 你在设置 → “**智能**”中添加的报告连接，保存后会把船员的用量发送到你指定的监控或追踪工具，例如 Grafana、Datadog 或 Langfuse。
 它发送同样的记录：时间、模型、令牌和估算费用、工作是大副还是船员做的，以及工作类型，从不包含任务标题或项目名称。
+当**读取它的工具**选的是**读取 Claude Code 自身报告的工具**时，每个请求还会带上它的推理级别，以及把同一轮的请求归在一起的 `session.id` 和 `prompt.id`。
 如果大副所在的电脑登录了 Claude Code，每条记录还会带上该登录的邮箱，让工具按人统计你的工作。
 只有打开“**同时发送提示和回复**”后，你的话语才会一并发送：船员收到的提示、它的回复以及交给工具的内容，Infinitary 识别出的密钥和密码会先被隐去。
 公司的报告设置永远不会收到你的话语。
@@ -168,13 +138,15 @@ Infinitary 每隔几个小时会从发布版本的地方检查是否有新版本
 
 听写在你的电脑上把你的声音转成文字。
 你第一次使用它时，会先询问你，再一次性下载它的语音模型。
+即使大副在另一台电脑上运行，音频也不会离开你用来听写的电脑。
+每台电脑都有自己的听写按键、开关和语音模型。
 
 ## 与大副通话 {#calls-with-your-first-mate}
 
 通话是你的声音离开你的电脑的唯一情况。
 在你发起的通话期间，你说的话、你面前卡片的标题、文字和选项，以及你的大副的语音回复，会凭你自己的登录或密钥发送给你选择的实时语音模型：Grok Voice 发送到 xAI，Gemini 发送到 Google，GPT-Live 和 GPT-Realtime 发送到 OpenAI，Nova Sonic 发送到 Amazon，或者发送到 OpenRouter，再由它转交给 xAI。
 选择模型时还会进行一次简短的测试通话，发送的是固定的文字，而不是你的声音。
-在你于设置 → **智能** → **模型** → **实时语音**中接受该服务商的批准界面之前，什么都不会发送。
+在你于设置 → **智能** → **实时语音**中接受该服务商的批准界面之前，什么都不会发送。
 从手机或平板电脑发起的通话，会通过与它其他工作相同的连接把你的声音发送到你的电脑（[你的其他电脑和手机](#your-other-computers-and-your-phone)），再由你的电脑转发出去。
 Infinitary 会把通话中听到和说出的话以文字形式保存在你的电脑上，绝不保存声音。
 为了查明通话开头为何被截断，alpha 版还会把每次通话前 20 秒的记录保存一周：每 0.1 秒的音量、双方各在何时说话以及字数，但绝不保存话语内容或声音。
@@ -183,7 +155,7 @@ Gemini 密钥留在你电脑上的[机密](/zh-hans/secrets/)中，Infinitary �
 ## 诊断，唯一向我们发送内容的开关 {#diagnostics-the-one-switch-that-sends-to-us}
 
 设置 → “**通用**” → “**共享**”中有“**诊断**”开关。
-它是唯一会向我们发送内容的开关；不经过它就会到达我们这里的，只有上文所说的检查更新时每天第一次和每月第一次的说明（“**共享**”中也有对它的描述）、卡片菜单关于卡片链接是否开放的询问（见上文），以及你从手机发送的举报（见下文）。
+它是唯一会向我们发送内容的开关；不经过它就会到达我们这里的，只有上文所说的检查更新时每天第一次和每月第一次的说明（“**共享**”中也有对它的描述）、卡片菜单关于卡片链接是否开放的询问和你以链接分享的卡片（见上文），以及你从手机发送的举报（见下文）。
 除非你把它关闭，否则它是开启的，应用中的任何功能都不依赖它。
 
 首次启动时，消息框下方的通知会说明它发送什么，并有“**关闭**”和“**好**”两个按钮。
@@ -194,6 +166,7 @@ Gemini 密钥留在你电脑上的[机密](/zh-hans/secrets/)中，Infinitary �
 - 应用打开，
 - 你的大副完成或未能完成一轮工作，只带有失败的类型，
 - 首次设置进行到了哪一步，
+- 你用**创建链接**分享了一张卡片，不带卡片或链接的任何内容，
 - 以及，来自你添加的 iPhone、iPad 或 Android 手机：应用打开、完成设置、发送了一条消息，以及回答了一张卡片。
 
 Android 手机还会发送船员场景稳定下来的画质级别：完整、轻量或精简。

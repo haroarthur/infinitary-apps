@@ -58,7 +58,6 @@ import { fillMapPart, MAP_DATA } from "./architectureMap";
 import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budgets";
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
-import { standInDnsSd } from "./dnsSdStandIn";
 import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { BEFORE_CALLS, startPhoneCall } from "./phoneCall";
@@ -67,10 +66,16 @@ import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { phoneCatchUpCommands } from "./phoneCatchUp";
 import { phoneChoiceBody, STALL_SCRIPT } from "./phoneChoiceCard";
-import { controlBody } from "./phoneControlBody";
+import {
+  type ControlAnswer,
+  type ControlRequest,
+  controlBody,
+  controlListener,
+} from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import { phoneHeavyCards } from "./phoneHeavyCards";
+import { setPhoneHomeEnv } from "./phoneHomeEnv";
 import { phoneHomeUpdateStandIn } from "./phoneHomeUpdate";
 import type {
   PhoneCaretOutcome,
@@ -113,7 +118,7 @@ import { phoneShareControls, startPhoneShare } from "./phoneShareCard";
 import { phoneSshControls } from "./phoneSsh";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
-import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
+import { discardChart, longActivity, seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
@@ -170,8 +175,7 @@ export async function startPhoneHome(
   const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   // The move-reach part opens the connection again at another port (`reach-another-start`).
   let port = await claimedPort();
-  process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
-  process.env.INFINITARY_DNS_SD = standInDnsSd([]);
+  setPhoneHomeEnv(port);
   const provider = await startMockProvider({ scenarios: [phoneRunCardCrew] });
   const googleStandIn = await startPhoneGoogle();
   // INF-4794: the home's phone sender posts to a stand-in relay, which pushes to the part's simulator.
@@ -751,13 +755,9 @@ export async function startPhoneHome(
   const ssh = phoneSshControls(root, userData);
   // INF-14701: the STUN and TURN server the choice card's WebRTC probe names.
   const stun = await startStunStandIn();
-  const control = createServer(async (request, response) => {
+  const answer = async (request: ControlRequest): Promise<ControlAnswer> => {
     const [_, supplied, command] = (request.url ?? "").split("/");
-    if (supplied !== token) {
-      response.writeHead(404).end();
-      return;
-    }
-    response.setHeader("Content-Type", "application/json");
+    if (supplied !== token) return { status: 404 };
     try {
       let result: unknown;
       switch (`${request.method} ${command}`) {
@@ -2192,16 +2192,12 @@ export async function startPhoneHome(
           };
           break;
         }
-        // INF-944 item 4: an Activity list longer than the screen, so scrolling it makes the tabs recede.
-        case "POST long-activity": {
-          for (let line = 1; line <= 30; line++)
-            core.services.tasks.turns.recordReport(task.id, {
-              text: `Checked the harbour chart (${line})`,
-              summary: `Checked the harbour chart (${line})`,
-            });
-          result = { newest: "Checked the harbour chart (30)" };
+        case "POST discarded-chart":
+          result = discardChart(core.services.tasks);
           break;
-        }
+        case "POST long-activity":
+          result = longActivity(core.services.tasks, task.id);
+          break;
         // INF-944 item 3: minimize the hero card on the computer, as the captain would there.
         case "POST minimize-hero":
           await core.dispatch("inf:cards:minimize", [heroId, true]);
@@ -3183,16 +3179,14 @@ export async function startPhoneHome(
             `${request.method} ${command}`,
             await controlBody(request),
           );
-          if (result === undefined) {
-            response.writeHead(404).end();
-            return;
-          }
+          if (result === undefined) return { status: 404 };
       }
-      response.end(JSON.stringify(result));
+      return { status: 200, body: result };
     } catch (error) {
-      response.writeHead(500).end(JSON.stringify({ error: String(error) }));
+      return { status: 500, body: { error: String(error) } };
     }
-  });
+  };
+  const control = createServer(controlListener(answer));
   keepControlConnection(control);
   await new Promise<void>((resolve) => control.listen(0, "127.0.0.1", resolve));
   const controlPort = (control.address() as { port: number }).port;

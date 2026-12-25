@@ -18,6 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import { projectFontBytes } from "../../../tests/helpers/fontFixture";
 import { pngImage } from "../../../tests/helpers/images";
+import { mergeApproval } from "../../../tests/helpers/mergeApproval";
 import { piStubRuntime } from "../../../tests/helpers/piStubRuntime";
 import {
   adoptHere,
@@ -1086,6 +1087,31 @@ describe("a task that runs on a computer that runs work", () => {
       JSON.stringify(home.tasks.get("t-lines")?.delivery?.changeLines),
     );
     console.info("Completion strip:", home.cards().find((card) => card.taskId === "t-lines")?.body);
+
+    // INF-17151 ("so many lines??"): the change goes on past that version, which another task's
+    // approval covers. Only the home knows so, and that computer counts again from it.
+    writeFileSync(join(dir, "TOTALS.md"), "# totals\nNovember 47\n");
+    const second = await commit(dir, "feat: add the totals");
+    seedTask(home.tasks, {
+      id: "t-footer",
+      title: "Describe the footer",
+      status: "completed",
+      repoId: repo.id,
+      branch: "inf/footer",
+      worktreeDir: scratchDir("infinitary-placed-footer-"),
+    });
+    seedDelivery(home.tasks, "t-footer", {
+      headSha: first,
+      mergeAuthorization: mergeApproval(repo.id, [first]),
+    });
+    seedDelivery(home.tasks, "t-lines", { headSha: second, ci: "green", ciAt: Date.now() });
+    await expect
+      .poll(() => home.cards().find((card) => card.taskId === "t-lines")?.body)
+      .toContain("+2 added · −0 deleted");
+    expect(home.tasks.get("t-lines")?.delivery?.changeLines).toMatchObject({
+      head: second,
+      base: first,
+    });
   });
 
   // INF-4576: a crewmate there marked its own way to say no, the mark was lost
@@ -1253,6 +1279,60 @@ describe("a task that runs on a computer that runs work", () => {
     expect(progress()).toHaveLength(1);
     expect(readFileSync(calls, "utf8").trim().split("\n")).toHaveLength(1);
     slow.open();
+  });
+
+  // A kept answer's sync to disk waits off the main thread (docs/helper.md,
+  // "Work requests"): a call asked again meanwhile is answered only once the
+  // first ask's answer is kept, never from the callback before it.
+  it("answers a call asked again while its first answer is kept only after the first ask", async () => {
+    const at = await world();
+    const slow = gate();
+    model([{ held: slow.held, text: "Finished after the repeat." }]);
+    await at.start("t-repeat");
+    await expect.poll(() => api.openRequests()).toBe(1);
+    const home = at.home();
+    const request = { task: "t-repeat", callId: "progress-twice", text: "Asked twice at once." };
+    const settled: string[] = [];
+    const ask = (name: string) =>
+      home.placed.answer(at.deviceId, "inf:work:progress", request).then((answer) => {
+        settled.push(name);
+        return answer;
+      });
+    const [first, again] = await Promise.all([ask("first"), ask("again")]);
+    expect(again).toEqual(first);
+    expect(settled).toEqual(["first", "again"]);
+    expect(
+      home.tasks.timeline("t-repeat").filter((event) => event.kind === "progress"),
+    ).toHaveLength(1);
+    slow.open();
+  });
+
+  // Intent: INF-15889's approved plan, part wait-owner: a crewmate on a computer that runs work
+  // names who ends its stop's wait as one on this Mac does, and the same refusal holds. The
+  // report goes through the computer's own tool, the connection and this Mac's request check.
+  it("keeps the owner of a stop a computer's crewmate reports, and refuses a task owner with no waits_on", async () => {
+    const at = await world();
+    const stop = {
+      why: "CONTRIBUTING.md says the review waits for the accepted label",
+      until: "pull request #519 carries the accepted label",
+    };
+    const text = "The review waits for the accepted label.";
+    model([
+      { tools: [{ name: "report", args: { text, stop: { ...stop, owner: "task" } } }] },
+      { tools: [{ name: "report", args: { text, stop: { ...stop, owner: "outside" } } }] },
+      { text: "Stopped." },
+    ]);
+    await at.start("t-stop");
+    const home = at.home();
+    await expect
+      .poll(() => {
+        const record = home.tasks.get("t-stop");
+        return record && home.tasks.starts.crewStopOf(record)?.owner;
+      })
+      .toBe("outside");
+    expect(JSON.stringify(api.requests.map((request) => request.body.messages))).toContain(
+      "stop owner task needs the task it waits on in waits_on",
+    );
   });
 
   it("refuses what a computer asks about a task this Mac does not run there", async () => {

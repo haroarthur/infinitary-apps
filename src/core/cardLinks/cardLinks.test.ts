@@ -87,17 +87,24 @@ afterEach(() => {
 
 type Decide = { link: string; body: string; status: number };
 
-/** The share service as the app reaches it; `unreachable` makes every request fail as a dropped network would. */
+/**
+ * The share service as the app reaches it; `unreachable` makes every request fail as a dropped network would, and
+ * `status` replaces the stand-in's answer to `GET /v1/status`.
+ */
 function links(
   cards: Map<string, Card>,
-  service = { unreachable: false },
+  service: { unreachable: boolean; status?: string } = { unreachable: false },
   answers = new Map<string, string>(),
+  channel: "alpha" | "stable" = "stable",
 ) {
   const decides: Decide[] = [];
   const creates: string[] = [];
+  let shares = 0;
   const fetcher: typeof fetch = async (input, init) => {
     if (service.unreachable) throw new TypeError("fetch failed");
     const url = new URL(String(input));
+    if (url.pathname === "/v1/status" && service.status !== undefined)
+      return new Response(service.status, { headers: { "Content-Type": "application/json" } });
     if (init?.method === "POST" && url.pathname === "/v1/links") creates.push(url.pathname);
     const answer = await fetch(input, init);
     const decide = /^\/v1\/links\/([^/]+)\/decide$/.exec(url.pathname);
@@ -109,6 +116,7 @@ function links(
   const made = new CardLinks({
     store,
     client: new ShareServiceClient(address, fetcher),
+    channel,
     card: (id) => cards.get(id),
     answeredWith: (id) => (answers.has(id) ? { said: answers.get(id) } : undefined),
     consentOn: () => false,
@@ -118,8 +126,11 @@ function links(
     readFile: () => undefined,
     now: () => Date.now(),
     emit: () => {},
+    created: () => {
+      shares += 1;
+    },
   });
-  return { links: made, decides, creates };
+  return { links: made, decides, creates, shares: () => shares };
 }
 
 /** The look a window sends with a press: the card's version its preview showed, as the Share panel sends it. */
@@ -173,6 +184,36 @@ describe("cards shared as links", () => {
     expect(copy?.author).toBe("Sam");
     expect(text).toContain("rounds tax twice");
   });
+
+  // The ask: sharing opens to alpha builds first, for trying it out, and stays off stable builds until the service opens
+  // it there too. The status answers are the share service's own shapes: `{"open":true}` and `{"open":false}` as it
+  // answers today, with `stable` added once sharing opens to stable builds.
+  it.each([
+    { status: '{"open":true}', alpha: true, stable: false },
+    { status: '{"open":true,"stable":true}', alpha: true, stable: true },
+    { status: '{"open":false}', alpha: false, stable: false },
+    { status: '{"open":false,"stable":true}', alpha: false, stable: false },
+    { status: '{"open":true,"stable":"yes"}', alpha: true, stable: false },
+  ])(
+    "with status $status offers Share to alpha builds: $alpha, stable builds: $stable",
+    async (row) => {
+      for (const channel of ["alpha", "stable"] as const) {
+        const id = `card-${channel}`;
+        const cards = new Map([[id, card(id, "Checkout rounds tax twice")]]);
+        const { links: shared, creates } = links(
+          cards,
+          { unreachable: false, status: row.status },
+          undefined,
+          channel,
+        );
+        const offered = row[channel];
+        expect(await shared.cardState(id)).toEqual({ shareable: offered, closed: !offered });
+        const made = await shared.create(id, CHOICES, seenLook(shared, id));
+        expect(made.ok ? "made" : made.refusal).toBe(offered ? "made" : "closed");
+        expect(creates.length).toBe(offered ? 1 : 0);
+      }
+    },
+  );
 
   it("replaces the copy with the revised card on Update link, and only once the card changed", async () => {
     const cards = new Map([["card-tax", card("card-tax", "Checkout rounds tax twice")]]);
@@ -298,6 +339,30 @@ describe("cards shared as links", () => {
     const made = await shared.create("card-tax", CHOICES, seenLook(shared, "card-tax"));
     expect(made.ok).toBe(true);
     expect(creates).toHaveLength(1);
+  });
+
+  // INF-16627, the captain's choice "Yes: a Diagnostics event per share, under its install ID": one card_link_created
+  // per link Create link makes, whichever window or phone pressed it, since every one reaches this create.
+  it("counts one share for each link Create link makes, and none for a refusal, a card's second press or Update link", async () => {
+    const cards = new Map([["card-tax", card("card-tax", "Checkout rounds tax twice")]]);
+    const { links: shared, shares } = links(cards);
+    const stale = seenLook(shared, "card-tax");
+    const revised = card("card-tax", "Checkout rounds tax twice");
+    cards.set("card-tax", { ...revised, body: `${revised.body}<p>The key was revoked.</p>` });
+    expect(await shared.create("card-tax", CHOICES, stale)).toEqual({
+      ok: false,
+      refusal: "changed",
+    });
+    expect(shares()).toBe(0);
+
+    const link = await created(shared, "card-tax");
+    expect(shares()).toBe(1);
+    const again = await shared.create("card-tax", CHOICES, seenLook(shared, "card-tax"));
+    expect(again.ok && again.link.id).toBe(link.id);
+    cards.set("card-tax", { ...revised, body: `${revised.body}<p>Rotated again.</p>` });
+    const updated = await shared.update(link.id, CHOICES, seenLook(shared, "card-tax"));
+    expect(updated.ok && updated.link.version).toBe(2);
+    expect(shares()).toBe(1);
   });
 
   it("lists a picture the markup carries inline, sends it without its metadata, and leaves it out when asked", async () => {

@@ -66,6 +66,8 @@ export type SettleWorld = SettleOwners & {
     autonomy: boolean;
     deliverable: "change" | "answer" | "operation";
     pull: ForgePull | undefined;
+    /** More pull requests the project's host answers by number, beside `pull`. */
+    pulls: ForgePull[];
     work: { dirty: boolean; unlandedCommits: number } | null;
     /** Whether a commit the close names is on the main branch; null when it cannot be found. */
     onMain: boolean | null;
@@ -93,6 +95,10 @@ export function settleWorld(
     copiesOf?: SettleServiceHost["copiesOf"];
     /** The project's folder; absent, one that does not exist, which a check reading refuses. */
     projectPath?: string;
+    /** The turn a close's sweep waits for, as the app wires it; absent, it runs on the close's own. */
+    ownTurn?: SettleServiceHost["ownTurn"];
+    /** Told the task's state at each sweep of the rows that waited on it. */
+    swept?: (state: string) => void;
   } = {},
 ): SettleWorld {
   const now = 1_000;
@@ -147,6 +153,7 @@ export function settleWorld(
         base: "main",
         readiness: "clean",
       },
+      pulls: [],
       work: { dirty: false, unlandedCommits: 0 },
       onMain: null,
     },
@@ -203,7 +210,7 @@ export function settleWorld(
         }
       : {}),
     readPull: async (_taskId, number) =>
-      world.live.pull?.number === number ? world.live.pull : undefined,
+      [world.live.pull, ...world.live.pulls].find((pull) => pull?.number === number),
     closePullRequest: async () => {
       log.push(`close pull request: ${state()}`);
       return { ok: true, text: `Closed #${PR}.` };
@@ -220,7 +227,8 @@ export function settleWorld(
     },
     notifyOp: (wake) => wakes.push(wake.facts),
     pokeInbox: () => {},
-    sweepGates: async () => {},
+    sweepGates: async () => options.swept?.(state()),
+    ownTurn: options.ownTurn,
     broadcastCrewCounts: () => {},
     broadcastEvent: () => {},
   };

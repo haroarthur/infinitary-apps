@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type {
   DecisionAnswer,
   DecisionCaller,
+  DecisionCatalogEntry,
   DecisionCheck,
   DecisionLastAnswer,
   DecisionModelCatalogRow,
@@ -118,6 +119,19 @@ export function questionVersion(question: DecisionQuestion, served: string): str
 
 export function abstentionOf(question: DecisionQuestion): string {
   return question.abstain ?? Object.keys(question.criteria)[0] ?? "";
+}
+
+/**
+ * How an adapter's word is recorded. A question that offers its abstention
+ * as an option of its own (`explicitAbstention`) takes that word as an
+ * answer, as a native model's confident choice of it is: unclear evidence is
+ * then a finding, not a model declining. Otherwise the word is an abstention.
+ */
+export function adaptedOutcome(
+  question: DecisionQuestion,
+  value: string,
+): DecisionAnswer["outcome"] {
+  return value === question.abstain && !question.explicitAbstention ? "abstained" : "answered";
 }
 
 /**
@@ -485,7 +499,7 @@ export class AdaptedDecisionModel implements DecisionModel {
       answers[id] = value
         ? {
             value,
-            outcome: value === question.abstain ? "abstained" : "answered",
+            outcome: adaptedOutcome(question, value),
             source: turn.source,
             version,
           }
@@ -511,6 +525,7 @@ export class AdaptedDecisionModel implements DecisionModel {
       signal,
       ...(named ? { named } : {}),
       ...(question.reasoned ? { reasoned: true } : {}),
+      ...(question.promptCache ? { promptCache: question.promptCache } : {}),
     });
     const usage = burnedBy(turn);
     if ("failed" in turn)
@@ -524,7 +539,7 @@ export class AdaptedDecisionModel implements DecisionModel {
     return {
       answer: {
         value,
-        outcome: value === question.abstain ? "abstained" : "answered",
+        outcome: adaptedOutcome(question, value),
         source: turn.source,
         version,
       },
@@ -578,6 +593,8 @@ export type DecisionModelsOptions = {
   providers?: {
     /** Each enabled, signed-in provider whose catalog lists decision models, and those models. */
     signedIn: () => ReadonlyArray<{ provider: string; models: DecisionOffering[] }>;
+    /** Every decision provider, ready exactly when `signedIn` lists it, else locked with why. */
+    catalog?: () => DecisionCatalogEntry[];
     create: (provider: string, model: string) => DecisionModel;
     /** The models whose test question was refused on this home (`decision-refusals`). */
     refusals: {
@@ -593,7 +610,12 @@ export type DecisionModelsOptions = {
    */
   createNative?: (row: DecisionModelCatalogRow, key: string) => DecisionModel;
   mergeUseOff?: () => void;
-  recordUsage?: (input: { taskId: string } & DecisionUsage) => void;
+  /**
+   * Books one request's usage: under the caller's task, or its purpose when
+   * none, and naming the question by that purpose, so the ledger keeps it
+   * apart from the task's own conversation (`UsageInput.question`).
+   */
+  recordUsage?: (input: { taskId: string; question: string } & DecisionUsage) => void;
   /**
    * One feed line, when a native model's key is rejected by its own vendor.
    * Once per key: a rejected credential the user has not replaced is a
@@ -773,6 +795,7 @@ export class DecisionModels {
   view(): DecisionsView {
     const settings = this.decisions();
     const refusals = this.options.providers?.refusals.get() ?? {};
+    const catalog = this.options.providers?.catalog?.();
     const pinned =
       settings.answerer.kind === "adapted" && settings.answerer.offering !== "auto"
         ? (this.options.pinState?.(settings.answerer.offering) ?? "ready")
@@ -803,6 +826,7 @@ export class DecisionModels {
           ...(check ? { check } : {}),
         };
       }),
+      ...(catalog ? { catalog } : {}),
       natives: DECISION_MODEL_CATALOG.map((row) => {
         const egress = settings.egress[row.id];
         const keyStored = this.options.keys?.has(row.id) ?? false;
@@ -897,6 +921,7 @@ export class DecisionModels {
     for (const burned of run.usage)
       this.options.recordUsage?.({
         taskId: DECISION_CHECK_PURPOSE,
+        question: DECISION_CHECK_PURPOSE,
         ...(burned.accountId ? { accountId: burned.accountId } : {}),
         ...(burned.model ? { model: burned.model } : {}),
         usage: burned.usage,
@@ -1020,6 +1045,7 @@ export class DecisionModels {
     for (const burned of run.usage) {
       this.options.recordUsage?.({
         taskId: caller.taskId ?? caller.purpose,
+        question: caller.purpose,
         ...(burned.accountId ? { accountId: burned.accountId } : {}),
         ...(burned.model ? { model: burned.model } : {}),
         usage: burned.usage,

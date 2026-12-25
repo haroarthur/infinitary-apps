@@ -4,7 +4,7 @@ import type { CardAction } from "@shared/cards";
 import { HERE } from "@shared/deviceNames";
 import { formatDateTime, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import { levelName, levelWord } from "@shared/levelWords";
+import { levelName, levelWordInSentence } from "@shared/levelWords";
 import { SLOTS, type Slot } from "@shared/modelSlots";
 import { catalogEntry } from "@shared/providers";
 import { formatResetText } from "@shared/quota";
@@ -462,6 +462,18 @@ export class SpentStarts {
   }
 
   /**
+   * Whether the captain chose Wait on the card for this computer and level
+   * while this provider's allowance is what is spent there, and that answer
+   * still holds.
+   */
+  waitChosen(deviceId: string, bucket: Slot, provider: string): boolean {
+    const group = this.groups.get(`${deviceId}|${bucket}`);
+    return (
+      group?.left === true && group.facts.spent.providers.includes(provider) && !this.ended(group)
+    );
+  }
+
+  /**
    * A card left from before a restart: its group and answer are gone, so its
    * buttons would do nothing and no reset would take it down. Run once the
    * cards are restored.
@@ -680,7 +692,7 @@ export function spentStartCard(
   const provider = providerNames(spent);
   const { where } = facts;
   const resets = spent.resetsAt === undefined ? undefined : resetWhen(spent.resetsAt, now);
-  const level = levelWord(facts.bucket).toLocaleLowerCase();
+  const level = levelWordInSentence(facts.bucket);
   const listed = tasks.length > 0;
   const models = spent.room.map((model) => model.label).join(", ");
   const choices = listed || resets !== undefined ? spent.room.slice(0, 2) : [];

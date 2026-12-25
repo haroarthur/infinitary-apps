@@ -21,6 +21,7 @@ public enum PhoneContract {
     public static let cardAnsweredByCrewmate = "card-answered-by-crewmate"
     public static let settingsCurrent = "settings-current"
     public static let cardDrafts = "card-drafts"
+    public static let feedPushStamp = "feed-push-stamp"
     public static let choiceAttachments = "choice-attachments"
     public static let catchUpShown = "catch-up-shown"
     public static let removalNotice = "removal-notice"
@@ -32,6 +33,7 @@ public enum PhoneContract {
     public static let privacyPolicyPage = "https://getinfinitary.com/privacy/"
     public static let downloadsPage = "https://getinfinitary.com/downloads/"
     public static let appStorePage = "https://apps.apple.com/app/infinitary/id6838484382"
+    public static let googlePlayPage: String? = nil
     public static let messagesWhileReading = "messages-while-reading"
     public static let homeUpdate = "home-update"
     public static let homeUpdateFolded = 17
@@ -39,6 +41,9 @@ public enum PhoneContract {
     public static let homeUpdateSaveMinutes = 2
     public static let callsOffered = "calls-offered"
     public static let liveVoiceSources = "live-voice-sources"
+    public static let callVoiceMoves = "call-voice-moves"
+    public static let callVoiceHeldPresses = "call-voice-held-presses"
+    public static let callOutput = "call-output"
     public static let callLive = "inf:call:live"
     public static let callAudioInRate = 16000
     public static let callAudioOutRate = 24000
@@ -56,6 +61,7 @@ public enum PhoneContract {
     public static let crewmateTabFiles = "crewmate-tab-files"
     public static let crewmateTranscriptHeld = "crewmate-transcript-held"
     public static let crewmateTranscriptTails = "crewmate-transcript-tails"
+    public static let cardLabelFacts = "card-label-facts"
     public static let pastCardFiles = "past-card-files"
     public static let homeMoveReachPhone = "home-move-reach-phone"
     public static let connectionPort = 47623
@@ -79,29 +85,8 @@ public enum PhoneContract {
     public static let welcomeTitle = "How we work"
     public static let cardWordsMark = "data-inf-card-words"
     public static let saidList = "[list]"
+    public static let saidTally = "[tally]"
     public static let placeOn = "placeOn"
-}
-
-enum FeedChange: String {
-    case `task_event` = "task_event"
-    case `firstmate_note` = "firstmate_note"
-    case `memory_noted` = "memory_noted"
-    case `personalized` = "personalized"
-    case `user_turn` = "user_turn"
-    case `repo_setup` = "repo_setup"
-    case `repo_configured` = "repo_configured"
-    case `repo_runs_on` = "repo_runs_on"
-    case `repo_unregistered` = "repo_unregistered"
-    case `device_joined` = "device_joined"
-    case `device_setup` = "device_setup"
-    case `device_update` = "device_update"
-    case `device_connection` = "device_connection"
-    case `device_left` = "device_left"
-    case `device_ability` = "device_ability"
-    case `device_reset_removal` = "device_reset_removal"
-    case `device_signed_in` = "device_signed_in"
-    case `device_signed_out` = "device_signed_out"
-    case `turn_failed` = "turn_failed"
 }
 
 public enum PhoneCardRequest: String, Sendable {
@@ -122,8 +107,9 @@ public enum PhoneCardRequest: String, Sendable {
     case `drafts` = "inf:cards:drafts"
     case `draft` = "inf:cards:draft"
     case `file` = "inf:cards:file"
+    case `show` = "inf:cards:show"
     public var changes: Bool {
-        switch self { case .act, .close, .seen, .seenUpdate, .reply, .minimize, .noteDone, .draft: true; default: false }
+        switch self { case .act, .close, .seen, .seenUpdate, .reply, .minimize, .noteDone, .draft, .show: true; default: false }
     }
 }
 
@@ -191,6 +177,8 @@ public enum PhoneRequest: String, Sendable {
     case callAudio = "inf:call:audio"
     case callCard = "inf:call:card"
     case callEnd = "inf:call:end"
+    case callMoved = "inf:call:moved"
+    case callOutput = "inf:call:output"
     case crewGrouping = "inf:settings:crew-grouping:get"
     case ownThemes = "inf:settings:own-themes:get"
     case sentPicture = "inf:pictures:sent"
@@ -210,8 +198,27 @@ public enum PhoneRequest: String, Sendable {
     case cardLinkInput = "inf:card-link-input:card"
     case cardLinkRemove = "inf:card-link-input:remove"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .viewAnswer, .devicesAddedAddressAdd, .report, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .callMoved, .callOutput, .viewAnswer, .devicesAddedAddressAdd, .report, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
     }
+}
+
+/// What the phone answers a call's voice when a move moves nothing, served to the voice and so in English (src/shared/voiceMoves.ts).
+public enum PhoneVoiceMoveRefusal {
+    public static let scrollsNoFurther = "The card scrolls no further that way"
+    public static let nothingPutAside = "No card is put aside"
+    public static let sayWhichCard = "Say which card to show"
+    public static func noTitleMatches(_ words: String) -> String { "No card's title matches \"\(words)\"" }
+    public static func waitsOnItsAuthor(_ words: String) -> String { "\"\(words)\" is off the stack, waiting on its author; it comes back once its author answers" }
+    public static func waitsForItsMerge(_ words: String) -> String { "\"\(words)\" is off the stack, waiting for its change to merge; it comes back once the change merges" }
+    public static func notBroughtForward(_ words: String) -> String { "\"\(words)\" could not be brought forward" }
+    public static let noCard = "No card is in front"
+    public static let noOtherCard = "No other card is on the stack"
+    public static let noNewCard = "No card is new"
+    public static let fullSize = "This screen shows the card at its full size already"
+    public static let noThread = "The card in front has no thread to turn to"
+    public static let noTask = "The card in front belongs to no task, so it has no tabs"
+    public static let noTab = "The card's task has no such tab on the phone"
+    public static let noBrowserTab = "The phone has no Browser tab; the task's browser shows on the computer"
 }
 
 public enum PhoneLimits {
@@ -443,15 +450,10 @@ public enum PhoneRecordWords {
 
 public enum PhonePastEnding {
     public static func words(_ ending: PhoneJSON) -> String {
-        let label = switch (ending["actionId"].text, ending["label"].text) {
-        case ("note-done"?, "Got it"?): PhoneMessages.`cardGotIt`()
-        case ("note-done"?, "Done"?): PhoneMessages.`cardAnswerDone`()
-        case ("signed-off"?, "Done"?): PhoneMessages.`cardAnswerDone`()
-        case (_, let saved?): saved
-        default: PhoneMessages.`pastEndingAnOption`()
-        }
+        let label = ending["label"].text ?? PhoneMessages.`pastEndingAnOption`()
         return switch (ending["how"].text ?? "unknown", ending["by"].text ?? "captain") {
         case ("chose", _) where ending["actionId"].text == "settled-by-reply": PhoneMessages.`pastEndingSettledByReply`()
+        case ("chose", _) where ending["actionId"].text == "put-off-by-reply": PhoneMessages.`pastEndingPutOffByReply`()
         case ("chose", "firstmate"): PhoneMessages.`pastEndingFirstmateChose`(label: label)
         case ("chose", "crewmate"): PhoneMessages.`pastEndingCrewmateChose`(label: label)
         case ("chose", "host"): PhoneMessages.`pastEndingChosenAutomatically`(label: label)
@@ -597,6 +599,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `pluginsKeptFile` = "inf:plugins:kept-file"
     case `pluginsLibrary` = "inf:plugins:library"
     case `pluginsPersonalList` = "inf:plugins:personal:list"
+    case `pluginsPressed` = "inf:plugins:pressed"
     case `pluginsRetry` = "inf:plugins:retry"
     case `pluginsSettingsChange` = "inf:plugins:settings:change"
     case `pluginsUpdate` = "inf:plugins:update"
@@ -620,23 +623,37 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `usageTasks` = "inf:usage:tasks"
     case `usageWrapped` = "inf:usage:wrapped"
     public var changes: Bool {
-        switch self { case .pluginsAllow, .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsSettingsChange, .pluginsUpdate, .taskPin, .taskRun: true; default: false }
+        switch self { case .pluginsAllow, .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsPressed, .pluginsRetry, .pluginsSettingsChange, .pluginsUpdate, .taskPin, .taskRun: true; default: false }
     }
-    /// The pushes a panel's page hears: what its reads re-read on, and its store's and the panel list's own.
+    /// The pushes the phone hears for its panels: what a page hears, and the panel list's own.
     public static let pushes: Set<String> = ["inf:cards", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:app-panels", "inf:plugins:db", "inf:plugins:personal", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta"]
+    /// The pushes a panel's or card's page hears: what the reads it may declare re-read on, and its store's, cards' and feed's.
+    public static let pagePushes: Set<String> = ["inf:cards", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:db", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta"]
     /// The asks a crewmate card's page may make for its live reads: only reads, never a panel's store, files or work.
     public static let cardReads: Set<PhonePanelRequest> = [.automationKept, .automationList, .batchesList, .cardsList, .computersResources, .feedRecent, .forgesChanges, .knowledgeCollections, .knowledgeConcepts, .knowledgeDirection, .knowledgeDirections, .knowledgeEntry, .knowledgeFindings, .knowledgeGraph, .quotaSnapshot, .settingsCurrent, .sqlQuery, .tasksBoard, .tasksDetail, .tasksSearch]
     public static let change = "panels-on-the-phone"
     public static let appPanelsChange = "app-panels-on-the-phone"
     public static let settingsChange = "panel-settings-from-a-view"
+    public static let pressedChange = "panel-pressed-once"
     /// The settings a panel may be granted that a phone may change: those that live with the first mate.
-    public static let sharedChanges: Set<String> = ["account-pause", "account-prefer", "account-rename", "account-use-on", "automation-edit", "automation-pause-all", "automation-state", "copy-stop", "cost-limit", "crew-reasoning", "crew-slots", "crew-slots-reset", "crew-speed", "custom-connection-file", "decision-model", "decision-use-off", "device-fix-work", "device-keep", "device-rename", "device-try-again", "firstmate-account", "firstmate-model", "home-move-cancel", "inbox-link", "integration-check", "integration-settings", "kept-job-check", "model-pins", "models-check", "notifications", "personal-resources", "personal-skill", "private-site-remove", "project-batch-answer", "project-batch-control", "project-move", "project-name", "project-runs-on", "project-settings", "projects-folder", "refresh-usage", "runbook", "runbook-copy", "summary-point"]
+    public static let sharedChanges: Set<String> = ["account-pause", "account-prefer", "account-rename", "account-use-on", "automation-edit", "automation-pause-all", "automation-state", "copy-stop", "cost-limit", "crew-reasoning", "crew-slots", "crew-slots-reset", "crew-speed", "custom-connection-file", "decision-model", "decision-use-off", "device-fix-work", "device-hours", "device-keep", "device-rename", "device-try-again", "firstmate-account", "firstmate-model", "home-move-cancel", "inbox-link", "integration-check", "integration-settings", "kept-job-check", "model-pins", "models-check", "notifications", "personal-resources", "personal-skill", "private-site-remove", "project-batch-answer", "project-batch-control", "project-move", "project-name", "project-runs-on", "project-settings", "projects-folder", "refresh-usage", "runbook", "runbook-copy", "summary-point"]
 }
 
 public enum PhonePanelWords {
     public static let retry = PhoneMessages.`panelRetry`()
     public static let unresponsive = PhoneMessages.`panelUnresponsiveLine`()
     public static func couldNotOpen(_ failure: String) -> String { PhoneMessages.`panelCouldNotOpen`(failure: failure) }
+    /// One of the app's own panels' titles in the phone's language, by the panel's id; nil for any other id.
+    public static func appTitle(_ id: String) -> String? {
+        switch id {
+        case "activity": PhoneMessages.`panelTitleActivity`()
+        case "automation": PhoneMessages.`panelTitleAutomation`()
+        case "knowledge": PhoneMessages.`panelTitleKnowledge`()
+        case "now": PhoneMessages.`panelTitleTasks`()
+        case "batches-panel": PhoneMessages.`panelTitleBatches`()
+        default: nil
+        }
+    }
     public static let openCardsMax = 50
     public static let defaultCardWidth = "wide"
     public static let defaultCardHeight = "content"

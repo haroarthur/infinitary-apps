@@ -19,7 +19,8 @@ The exception is allowance (INF-9161, the captain's near-floor answer): while a 
 It then goes to another provider's model above the floor or with no reading, and stays on the builder's provider only when every other provider's model there is at or below the floor or on credits, ranking only the builder's models above the floor.
 With the builder's side at or below the floor too, the review goes to another provider as before.
 A model with no reading counts as unknown, never as nearly spent; a review never drops a level for any of this, premium stays out of automatic picks, and pins, a named model and a review's preferred model still come first.
-The same rule serves this Mac's pool, a computer's own pool, a reopen's route and the repair assessment.
+A review started on a named model is recorded under that model's rule R0, never R9, so Why this model says the person asked for it; when nothing serves the named model, the ladder that takes over still prefers another provider than the builder's.
+The same rule serves this Mac's pool, a computer's own pool, a reopen's route, an account switch that routes again, the repair assessment and every move of a started review (`TaskMoves.planMove` and the record's model menu, `TaskMoves.switchOptions`): the sign-in card's Move, `update_task unstick move`, a switch to a named level and a carry-on move all prepare the review's route away from the provider its builder's newest routing row chose, so a review moved off its own provider lands on its builder's only by this rule's exception; a switch to a named model keeps rule R0, as a start on one does.
 When the placement changed which model the review got, the routing row saves it as `selection.reviewer` (`kept` on the builder's provider, or `away` from it while a builder-provider model ranked ahead), with the model it passed over, and Why this model names that model.
 A person steers it through the first mate: "review my changes with <model>" becomes a standing direction the reviewer question reads (`docs/decision-models.md`), and "move <task> to <model>" moves one running review (`update_task` `override_model_id`).
 
@@ -35,7 +36,7 @@ Every start routes with it: a queued or spawned task's dispatch, Automatic's com
 A candidate whose def takes text only is then skipped with its reason on the routing record (`src/core/routing/capability.ts`), so the task starts on a model that reads pictures instead of failing when its first prompt refuses them.
 When that skip drops the task below the level it asked for, or finds nothing there, and every model placed at that level reads text only, whatever its allowance, the route says so (`RouteResult.picturesUnread`, set by the engine beside `emptyBucket`, also a line in the routing reasons).
 A model there that reads pictures but has spent its allowance comes back at its reset, and so does one no def describes, so then the words stay the allowance's.
-The feed's downgrade line then says none of that level's models can read the pictures the task carries, a premium ask or a stronger-model retry is held with `held: no <level> model reads pictures`, and the first mate's `reasoning-wait` wake says no quota reset starts it: it waits until a model that reads pictures is placed at that level, unless the first mate starts it lower.
+The feed's downgrade line then says none of that level's models can read the pictures the task carries, a premium ask or a stronger-model retry is held with a status line in the level's words, such as `held: none of your on demand models reads pictures`, and the first mate's `reasoning-wait` wake says no quota reset starts it: it waits until a model that reads pictures is placed at that level, unless the first mate starts it lower.
 That hold's gate carries its cause (`TaskGate.cause`: `pictures`, or `empty` when no model is placed at the level), so the task's record says the same in its attention box, its wait and its queue line rather than naming the level's allowance (`docs/task-record.md`, "A held task says why"); a hold whose cause changes sets the gate again.
 Whether a model reads pictures is the catalog's own label: its def lists `image` among its input, and a custom connection's model does only once its check proved **Reads pictures** (`docs/custom-api.md`).
 A model no runtime knows, such as Claude on its own client, is unknown rather than text only, so it stays a candidate.
@@ -91,7 +92,7 @@ Settings → Usage calls the saved kind “Lookups and explanations”, past loo
 
 The first mate may request `intelligence` on spawn or create, the same typed choice program parts carry.
 R11 reads that request before kind, below named models, premium asks and escalation.
-A level a started task was switched to, the shape's `level_ask` (`docs/task-record.md`, "Switching a started task to another model"), goes ahead of that request in R11, since it is the captain's or first mate's later word on the task; Premium is a premium ask instead.
+A level a started task was switched to, the shape's `level_ask` (`docs/task-record.md`, "Switching a started task to another model"), goes ahead of that request in R11, since it is the captain's or first mate's later word on the task; On demand is a premium ask instead.
 A premium hint is never premium consent; without the captain's premium ask it falls through to ordinary routing.
 `ongoing` declares that personal-workspace turns continue until explicitly finished, committing routine progress without a first-mate wake.
 The compatibility migration translates the retired `teach` kind into `ongoing: true`, `intelligence: high` and `kind: unclear` while keeping saved records and historical routing decisions.
@@ -181,11 +182,13 @@ The group and its answer are kept in memory: a restart withdraws the card it lef
 ## A level's words
 
 A level names how hard a task is, so a person never reads it as the reasoning, whose words are Low, Medium, High, Extra high and Max.
-The saved values stay premium, high, medium and low; a person reads Premium, Hard, Normal and Simple (`src/shared/levelWords.ts`).
-`levelWord` is the badge's word in the app's language, `levelList` names the work a model takes ("hard and normal tasks"), and `levelModel` and `levelModels` name a level's models in a sentence ("a model for hard tasks", "premium models").
-Premium names models, since the app sorts no work into it on its own.
+The saved values stay premium, high, medium and low; a person reads On demand, Hard, Normal and Simple (`src/shared/levelWords.ts`).
+`levelWord` is the badge's word in the app's language, and `levelWordInSentence` the same word inside a sentence, its first letter lowered and the rest kept, so German's Auf Abruf reads "auf Abruf".
+`levelList` names the work a model takes ("hard and normal tasks"), and `levelModel` and `levelModels` name a level's models in a sentence ("a model for hard tasks", "on demand models").
+On demand names the level a person asks for, since the app sorts no work into it on its own.
+A held task's wait and queue line name the level's models the same way ("Waiting for an on demand model with allowance"), never the saved value.
 The task record's Difficulty is the level the task's routing asked for, not the level that served it.
-The first mate's tools still take the saved values; its models list heads each level with both, such as `high (Hard)`, and spawn_crewmate's `intelligence` rule tells it to say the captain's word.
+The first mate's tools still take the saved values; its models list heads each level with both, such as `high (Hard)` and `premium (On demand)`, and spawn_crewmate's `intelligence` rule tells it to say the captain's word.
 
 ## Notes
 
@@ -244,11 +247,12 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Settings → Intelligence → Models offers a reasoning menu beside each model in each used level.
   An explicit provider/model/served-level choice overrides that default, after routing, and keeps its chosen level under Quick care, bounded by the executing backend's capabilities.
   A reasoning effort the captain named for the task (`override_reasoning` on its shape) outranks that choice for this task alone and is treated the same way; the Settings choice is unchanged.
+  Persistent, OpenAI's level above Max, opens at Max and goes as Persistent per request (`docs/model-lists.md`, "Persistent"); Quick care steps a Settings Persistent down to Max, and a Persistent the captain named stays.
   An inherited choice whose derived rigor is Quick moves one offered rung below that clamped level, if possible.
   Standard and reviewed rigor, answers, reviewers and the personal workspace do not step down.
   A named model or premium ask with inherited reasoning still takes the adjustment; an escalation raises the slot first.
-  A resumed conversation retains its opening level.
-  The session says what it opened at (`ModelSession.reasoning()`, FI3-439: the level after the cap and the Quick step, why it is lower - `quick` or `capped` - `off` for a model the runtime marks as not reasoning, `default` where the app sends no level and the model keeps its own: Claude where it sends none, and a custom connection's model with no reasoning profile), the supervisor records it on the `dispatched` timeline row beside the model, and `TaskDetail.reasoning` carries the newest one while the record still names that model; the crewmate summary shows it.
+  Every reopen of a conversation works the level out again from the task's own effort, the Settings choice and the level's default, so a resumed conversation opens at the level that holds when it reopens; a change of a started task's effort reopens its conversation at the end of the running turn (`docs/task-record.md`, "Changing a started task's effort").
+  The session says what it opened at (`ModelSession.reasoning()`, FI3-439: the level after the cap and the Quick step, why it is lower - `quick` or `capped` - `off` for a model the runtime marks as not reasoning, `default` where the app sends no level and the model keeps its own: Claude where it sends none, and a custom connection's model with no reasoning profile), the supervisor records it on the `dispatched` timeline row beside the model, and on the line of a reopen that carried out a change of effort, and `TaskDetail.reasoning` carries the newest one while the record still names that model; the crewmate summary shows it.
 - Same-tier routing order: spend priority first (the scope whose paid allowance is most on track to expire unused; a known signal, even negative, outranks an unmeasurable one, and unknown is NEVER zero), then a newer id within the same model line (dotted/dashed version tokens; the line is the id's prefix AND suffix around the version, so gpt-5.6-luna never outranks gpt-5.3-codex-spark) still overrides; unmeasurable candidates keep runway order, except that models no allowance is read for take turns ("Models no allowance is read for" above) (`newerId` + the ranked pool in `src/core/routing/routingEngine.ts`; the account pick in `accountPolicy.ts` ranks the same way).
   A crew task ranks by allowance band first (INF-1714, `spendBand` and `compareBandRank` in `src/shared/quotaSignals.ts`), decided from the raw, model-scoped reading before any placed-work charge: room (above the near-floor, a known score projected to last through every reset), conserve (above the near-floor, projected to run out first), near-floor (a known allowance at or below `CREW_NEAR_FLOOR_PERCENT`, 10%), then unknown (no usable, fresh reading), then credits (a spent allowance whose account keeps going on credits, `docs/quota.md` "Keep going on credits"; the published model choice names it `near_floor` with `onCredits`).
   So Claude at 20% that runs out still outranks Codex at 4%, whatever their scores: the larger remaining allowance is spent before a near-floor one.
@@ -264,6 +268,11 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 - Serveability (`docs/quota.md` "The cut-off on the account"): an account withheld by a fact beside its credential - no client to run it, or a standing `refused` / `signed_out` cut-off - leaves the routing pool (`AccountVault.availableModelsByAccount`), is never the flagship, and is skipped by account selection with `withheld (<reason>)` in the spawn's `account` row, which also names a withheld account of another provider that routing never reached.
   One predicate, `servesModels`, answers for every reader.
   A spent allowance is not withheld: its pushed `rejected` reading is a zero window until the reset, read like any other headroom.
+  A refusal holds this Mac's account at once while the reading that shows it lands only with the next allowance request,
+  so the home's router lays each held account at no room over its reading (`layHeld`,
+  the rule a computer's pool uses,
+  `heldReadings` in `src/core/routing/computerPool.ts`),
+  and a start or a move right after a refusal passes over it.
   A task served from a weaker slot than it asked for says so in the feed (`downgradeLine` in `src/core/orchestrator/starts.ts`), and the line names the cause from typed facts.
   `Router.preview` reruns the same ladder with the withheld accounts' models back in the pool (`AccountVault.withheldModels` here, a computer's pool's own `withheld` list there), each with a catalog row of its own when its account read none; when that run serves the slot asked for from one of them, the route carries its provider and the account's reason (`RouteResult.withheld`, also a line in the routing reasons), and on a computer that runs work the computer's name.
   The line then says that provider's models in the slot are paused until you sign in again, while it refuses your sign-in, or because it cannot run on this computer.

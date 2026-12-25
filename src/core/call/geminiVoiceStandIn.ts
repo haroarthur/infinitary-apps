@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { type WebSocket, WebSocketServer } from "ws";
+import { FINISHES_LAST } from "../prompts/liveVoiceCall";
 
 /**
  * A stand-in for Gemini Live's address (docs/live-voice.md, "Stand-ins"),
@@ -24,14 +25,49 @@ export type GeminiStandInSession = {
   setup: Record<string, unknown>;
   /** How many messages the app sent after its setup. */
   heard: number;
+  /** The words of each note the app put in the conversation, oldest first. */
+  notes: string[];
   /** The close code it ended with, once ended. */
   closed?: number;
 };
 
+/**
+ * How the stand-in closes each session, as Google closed sessions on its own
+ * address: at the setup, as on a model that refuses the setup's fields, or
+ * at the first message after it, as on a model that takes no typed note.
+ * `spoke` sends a piece of the voice's audio before a close at the first
+ * message, as Google's quota close came after a call's greeting played.
+ */
+export type GeminiStandInClose = {
+  at: "setup" | "message";
+  code: number;
+  reason: string;
+  spoke?: true;
+};
+
+/** A tenth of a second of 24 kHz 16-bit silence, as base64: audio the app plays, saying nothing. */
+const SPOKEN = Buffer.alloc(4_800).toString("base64");
+
 export class GeminiVoiceStandIn {
   readonly sessions: GeminiStandInSession[] = [];
   sessionMs = GEMINI_SESSION_MS;
+  closes: GeminiStandInClose | undefined;
   private server: WebSocketServer | undefined;
+  private socket: WebSocket | undefined;
+  private calls = 0;
+
+  /**
+   * The captain asked for something aloud: the newest session calls its
+   * tool with these words, `finishesLast` when they finish its last request.
+   */
+  askForWork(request: string, finishesLast = false): string {
+    const id = `call-${++this.calls}`;
+    const args = { request, ...(finishesLast ? { [FINISHES_LAST]: true } : {}) };
+    this.socket?.send(
+      JSON.stringify({ toolCall: { functionCalls: [{ id, name: "work", args }] } }),
+    );
+    return id;
+  }
 
   async start(): Promise<string> {
     const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
@@ -56,14 +92,37 @@ export class GeminiVoiceStandIn {
       if (session) session.closed = code;
     });
     socket.on("message", (data) => {
+      const message = JSON.parse(data.toString()) as {
+        setup?: Record<string, unknown>;
+        clientContent?: { turns?: { parts?: { text?: string }[] }[] };
+      };
       if (session) {
         session.heard += 1;
+        for (const turn of message.clientContent?.turns ?? [])
+          for (const part of turn.parts ?? []) if (part.text) session.notes.push(part.text);
+        if (this.closes?.at === "message" && session.heard === 1) {
+          if (this.closes.spoke)
+            socket.send(
+              JSON.stringify({
+                serverContent: {
+                  modelTurn: {
+                    parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: SPOKEN } }],
+                  },
+                },
+              }),
+            );
+          socket.close(this.closes.code, this.closes.reason);
+        }
         return;
       }
-      const message = JSON.parse(data.toString()) as { setup?: Record<string, unknown> };
       if (!message.setup) return;
-      session = { setup: message.setup, heard: 0 };
+      session = { setup: message.setup, heard: 0, notes: [] };
       this.sessions.push(session);
+      if (this.closes?.at === "setup") {
+        socket.close(this.closes.code, this.closes.reason);
+        return;
+      }
+      this.socket = socket;
       if (!message.setup.contextWindowCompression)
         ends = setTimeout(
           // i18n-exempt: Google's close reason, which the app never shows

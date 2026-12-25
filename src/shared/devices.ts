@@ -17,9 +17,9 @@ import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
 import { phoneTailscaleSchema } from "./tailscale";
 import { updateLetGoSchema, updateWorkSchema } from "./update";
+import { workHoursSchema } from "./workHours";
 import { deviceWorkSetupSchema } from "./workSetup";
 
-export { deviceJoinedLine } from "./deviceJoined";
 export { dialAddressSchema, splitDialAddress, typedDialAddress } from "./dialAddress";
 
 /**
@@ -694,6 +694,12 @@ export const deviceViewSchema = z.strictObject({
    */
   abilities: deviceAbilitiesSchema.optional(),
   /**
+   * The hours it takes work the app places on its own (docs/devices.md,
+   * "Work hours"); absent is any time. A view that does not list
+   * `computer-work-hours` is sent the row without it.
+   */
+  workHours: workHoursSchema.optional(),
+  /**
    * The macOS user a computer that runs work runs as, as it said when it
    * joined; absent for a view.
    */
@@ -910,6 +916,12 @@ export const deviceViewSchema = z.strictObject({
    * the change.
    */
   awake: awakeLineSchema.optional(),
+  /**
+   * Whether its System resource scheduler is on, the switch its row shows
+   * (`load-scheduler.md`); only on a computer that runs work, and absent from a
+   * home without the change.
+   */
+  scheduler: z.boolean().optional(),
 });
 export type DeviceView = z.infer<typeof deviceViewSchema>;
 
@@ -1168,6 +1180,10 @@ export const ownComputerNamesSchema = z.strictObject({
   chosen: deviceNameSchema.optional(),
   /** Whether this computer stays awake while its crew works (`computer-awake.md`). */
   awake: awakeLineSchema.optional(),
+  /** Whether the first mate's computer's System resource scheduler is on (`load-scheduler.md`). */
+  scheduler: z.boolean().optional(),
+  /** The hours this computer takes work the app places on its own (`computer-work-hours.md`); absent is any time. */
+  workHours: workHoursSchema.optional(),
 });
 export type OwnComputerNames = z.infer<typeof ownComputerNamesSchema>;
 

@@ -47,6 +47,7 @@ import { writeMockClaudeClient } from "./mockClaudeClient";
 import { mockModelsJson } from "./mockModels";
 import { SPAWN_PROMPT_MARKER, startMockProvider } from "./mockProvider";
 import { promptInput } from "./prompt";
+import { untilWelcomed } from "./replacedPage";
 import {
   HELD_MOVE_TURN_MARKER,
   HELD_MOVE_TURN_REPORT,
@@ -359,8 +360,8 @@ test("a window whose user systemd cannot be asked runs its own first mate in one
  * start), the service manager starts it again, and the window joins the new
  * one and shows its card. Data: the throwaway data folder above, its command frozen with
  * SIGSTOP (the stand-in for one stuck on its way to answering), and a
- * one-second answer wait. Completion: the service manager's record of a
- * second run, the frozen run gone, and the card with no notice.
+ * one-second answer wait for the window over it. Completion: the service
+ * manager's record of a second run, the frozen run gone, and the card with no notice.
  */
 test("Restart it ends a command that does not answer and the window joins the one started again", async () => {
   test.setTimeout(240_000);
@@ -372,9 +373,14 @@ test("Restart it ends a command that does not answer and the window joins the on
     const env = {
       ...standIn.env,
       INFINITARY_WINDOW_STARTS_RUN: "1",
-      INFINITARY_RUN_ANSWER_WAIT_MS: "1000",
     };
     const open = () => launchApp({ userDataDir, homeDir, env });
+    // Only the window over the frozen command waits one second for an answer. The first launch
+    // opens beside the run it has just started, which notes itself before it opens its door: past
+    // a wait that short the window says that run is not answering, and once it welcomes the window
+    // the window starts over, replacing the page the launch is still reading.
+    const openOverFrozen = () =>
+      launchApp({ userDataDir, homeDir, env: { ...env, INFINITARY_RUN_ANSWER_WAIT_MS: "1000" } });
 
     // Section: the window starts the command, then quits; the command is frozen.
     let opened = await open();
@@ -388,7 +394,7 @@ test("Restart it ends a command that does not answer and the window joins the on
     await freeze(userDataDir, standIn, first);
 
     // Section: the window opened again says its first mate is not answering, and Restart it restarts it.
-    opened = await open();
+    opened = await openOverFrozen();
     try {
       const { page } = opened;
       await expect(noticeOver(page)).toHaveAttribute("data-command-stopped", "stopped", {
@@ -422,13 +428,14 @@ test("Restart it ends a command that does not answer and the window joins the on
  * started again with Start it here opens beside the command the job started again, as its own,
  * whether that command already noted that it holds the data folder or holds its lock and has not
  * noted it yet; the card is usable, and the service manager starts and stops nothing more. Data:
- * the throwaway data folder above, its command frozen with SIGSTOP, a one-second answer wait, and
- * a file the development build's command waits on before it notes that it holds the folder. An
- * isolated window never starts itself again: the development build notes the start it asks for in
- * a file, and the journey starts that. The frozen run is signalled only through the supervisor that
- * started it, while it is still that run. Completion: the service manager's record of each run,
- * exit and start or stop asked of it, the command's note, the folder's lock, the start's own end
- * and what it said, the window's ownership of the command, and the card with no notice.
+ * the throwaway data folder above, its command frozen with SIGSTOP, a one-second answer wait for
+ * the window over it, and a file the development build's command waits on before it notes that it
+ * holds the folder. An isolated window never starts itself again: the development build notes the
+ * start it asks for in a file, and the journey starts that. The frozen run is signalled only
+ * through the supervisor that started it, while it is still that run. Completion: the service
+ * manager's record of each run, exit and start or stop asked of it, the command's note, the
+ * folder's lock, the start's own end and what it said, the window's ownership of the command, and
+ * the card with no notice.
  */
 test("Start it here ends a command that does not answer and opens beside the one its job started again", async () => {
   test.setTimeout(420_000);
@@ -458,11 +465,16 @@ test("Start it here ends a command that does not answer and opens beside the one
     const env = {
       ...standIn.env,
       INFINITARY_WINDOW_STARTS_RUN: "1",
-      INFINITARY_RUN_ANSWER_WAIT_MS: "1000",
       INFINITARY_RUN_NOTE_HOLD: hold,
       INFINITARY_RELAUNCH_NOTE: relaunchNote,
     };
     const open = (args: string[] = []) => launchApp({ userDataDir, homeDir, env, args });
+    // Only the window over the frozen command waits one second for an answer. Every other launch
+    // opens beside a run its job has just started, which notes itself before it opens its door: past
+    // a wait that short the window says that run is not answering, and once it welcomes the window
+    // the window starts over, replacing the page the launch is still reading.
+    const openOverFrozen = () =>
+      launchApp({ userDataDir, homeDir, env: { ...env, INFINITARY_RUN_ANSWER_WAIT_MS: "1000" } });
     const gone = join(standIn.dir, "state", `${LABEL}.gone`);
     const noted = () =>
       existsSync(join(userDataDir, RUN_MARKER)) ? commandPid(userDataDir) : null;
@@ -516,7 +528,7 @@ test("Start it here ends a command that does not answer and opens beside the one
 
     // Section: Start it here ends the frozen command by force; the window starts again, which an
     // isolated window does by ending, and the job starts the command again.
-    opened = await open();
+    opened = await openOverFrozen();
     try {
       const { page } = opened;
       const windowEnded = new Promise<void>((resolve) =>
@@ -667,7 +679,8 @@ function launcherSwitch(arg: string): boolean {
       "--enable-gpu-benchmarking",
       "--disable-lcd-text",
       "--disable-gpu",
-    ].includes(arg) || /^--(inspect|remote-debugging-port|force-device-scale-factor)=/.test(arg)
+    ].includes(arg) ||
+    /^--(inspect|remote-debugging-port|force-device-scale-factor|host-resolver-rules)=/.test(arg)
   );
 }
 
@@ -877,21 +890,8 @@ test("a computer added by its address while closed lets the run's Start at login
     // Section: this computer's own first mate, in the command its window started, starts at login.
     const own = await launchApp({ userDataDir, homeDir, env });
     opened.push(own);
-    // The window draws before the command it started welcomes it (docs/run.md, "Drawn before
-    // the first welcome"), and General reads Start at login once, when it opens: a read before
-    // the welcome is refused as out of reach and leaves the switch disabled.
-    await expect
-      .poll(
-        () =>
-          own.page.evaluate(() =>
-            window.infinitary.presence.get().then(
-              () => true,
-              () => false,
-            ),
-          ),
-        { timeout: 60_000 },
-      )
-      .toBe(true);
+    // General reads Start at login only once, so it opens once the command answers the window.
+    await untilWelcomed(own.page);
     await openGeneral(own);
     const login = settingRow(own.page, "start-at-login").getByRole("switch");
     await expect(login).toBeEnabled();

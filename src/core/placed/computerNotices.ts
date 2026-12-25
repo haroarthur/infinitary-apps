@@ -1,9 +1,11 @@
 import type { DiskObservation } from "@shared/diskResources";
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
+import type { LoadStopCause } from "@shared/load";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { type ComputerResourcesView, FSEVENTSD_NOTICE_BYTES } from "@shared/resources";
 import type { WorkPosture } from "@shared/workPosture";
+import type { PairingHours } from "../devices/pairingHours";
 import type { CardService } from "../orchestrator/cardService";
 import type { ComputerMoveEligibility } from "../orchestrator/computerMoveEligibility";
 import { keptOn } from "../orchestrator/lineKeep";
@@ -13,15 +15,18 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { LeftBehindHere } from "../tasks/leftBehind";
 import type { TaskService } from "../tasks/taskService";
+import { CaptureStopNotices } from "./captureStopNotices";
 import type { ComputerResources } from "./computerResources";
 import { type CrewMemoryFacts, CrewMemoryNotices } from "./crewMemoryNotices";
 import { type DiskComputerSample, DiskWarning } from "./diskWarning";
 import { finishedTask, LineBlocked, leftBehindReader } from "./leftBehindNotices";
+import { LineStoppedNotice } from "./lineStoppedNotice";
 import { LineWait } from "./lineWait";
 import { recordedPressureLeftovers, resolveClearedLeftovers } from "./pressureLeftovers";
 import { QuietRun } from "./quietRun";
 import { ResourcePressure } from "./resourcePressure";
 import type { WorkDevices } from "./workDevices";
+import { hoursOpen } from "./workHours";
 
 /**
  * Resource notices share the home's feed, independently of work admission.
@@ -34,6 +39,8 @@ export function attachComputerNotices(
     ) => void;
     computerResourceFeed: { snapshot: () => ComputerResourcesView };
     computerResources: Pick<ComputerResources, "acknowledgeDisk">;
+    /** Each computer's own work hours; a feed without them reads as any time. */
+    pairing?: { hours: Pick<PairingHours, "of"> };
   },
   options: {
     tasks: Pick<
@@ -51,8 +58,8 @@ export function attachComputerNotices(
     notify: (wake: TypedWake) => unknown;
     /** Sends a task's crewmate a wake through the task's own lane. */
     steer: (taskId: string, wake: TypedWake) => unknown;
-    /** Tells a task's crewmate the kernel held or stopped its programs (`CrewMemoryNotices`). */
-    steerMemory?: (taskId: string, wake: TypedWake) => unknown;
+    /** Tells a task's crewmate its program was held or stopped (`CrewMemoryNotices`, `CaptureStopNotices`). */
+    steerProgram?: (taskId: string, wake: TypedWake) => unknown;
     inbox: Pick<InboxStore, "wokenNames" | "recordOnce" | "woken">;
     broadcast: (event: FmEvent) => void;
     observeDaemon?: (view: ComputerResourcesView) => void;
@@ -106,6 +113,15 @@ export function attachComputerNotices(
         tone: "warn",
       }),
   });
+  const lineStopped = new LineStoppedNotice({
+    remember: (name) => inbox.recordOnce("", name),
+    activity: ({ label, cause }) =>
+      options.broadcast({
+        type: "firstmate_note",
+        ...saidLine(said(LINE_STOPPED_WORDS[cause], { computer: label })),
+        tone: "warn",
+      }),
+  });
   const fseventsdPrefix = "fseventsd-high-footprint:";
   const heardDaemon = new Set(heard(fseventsdPrefix));
   const observePauses = (computerId: string | null, label: string, sample?: DiskObservation) => {
@@ -151,6 +167,7 @@ export function attachComputerNotices(
       : {}),
     snapshot: () => feed.computerResourceFeed.snapshot(),
     takesWork: (id) => options.work.inReach(id) && options.work.takesCurrentWork(id),
+    inHours: (id) => hoursOpen(feed.pairing?.hours.of(id), Date.now()),
     moveDestinations: async (taskId, computers) => {
       const idOf = (computerId: string | null) => computerId ?? RUNS_ON_THIS_MAC;
       const move = await options.moves.readMoveOptions(
@@ -178,8 +195,8 @@ export function attachComputerNotices(
     woken: (taskId, once) => inbox.woken(taskId, once),
     steer: options.steer,
   });
-  const steerMemory = options.steerMemory;
-  const crewMemory = steerMemory
+  const steerProgram = options.steerProgram;
+  const crewMemory = steerProgram
     ? new CrewMemoryNotices({
         open: (id) => {
           const status = tasks.get(id)?.status;
@@ -187,9 +204,20 @@ export function attachComputerNotices(
         },
         recordOnce: (taskId, once) => inbox.recordOnce(taskId, once),
         activity: (taskId, facts) => crewMemoryActivity(tasks, taskId, facts),
-        steer: steerMemory,
+        steer: steerProgram,
       })
     : undefined;
+  const captureStops = new CaptureStopNotices({
+    open: (id) => {
+      const status = tasks.get(id)?.status;
+      return status === "open" || status === "active";
+    },
+    recordOnce: (taskId, once) => inbox.recordOnce(taskId, once),
+    activity: (taskId, line) =>
+      tasks.note(taskId, line.text, { news: true, feed: true, data: { ...line, feedLine: true } }),
+    general: (line) => options.broadcast({ type: "firstmate_note", ...line, tone: "warn" }),
+    steer: steerProgram,
+  });
   const observe = (view: ComputerResourcesView): void => {
     const home = view.computers.find(({ computerId }) => computerId === null);
     const homeHasDaemon = home?.reading.status === "fresh" && home.reading.observation.fseventsd;
@@ -228,7 +256,9 @@ export function attachComputerNotices(
     lineWait.observe(view);
     quietRun.observe(view);
     crewMemory?.observe(view);
+    captureStops.observe(view);
     diskWarning.observe(view);
+    lineStopped.observe(view);
     for (const { computerId, label, reading } of view.computers)
       if (reading.status === "fresh" && reading.observation.disk)
         observePauses(computerId, label, {
@@ -242,6 +272,13 @@ export function attachComputerNotices(
   });
   observe(now);
 }
+
+const LINE_STOPPED_WORDS = {
+  "disk-full": "feedLoadLineStoppedDiskFull",
+  "not-writable": "feedLoadLineStoppedNotWritable",
+  unreadable: "feedLoadLineStoppedUnreadable",
+  other: "feedLoadLineStoppedOther",
+} as const satisfies Record<LoadStopCause, string>;
 
 /** Writes a crew memory event's one Activity line on its task. */
 export function crewMemoryActivity(

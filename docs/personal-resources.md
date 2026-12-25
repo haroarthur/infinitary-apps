@@ -9,25 +9,47 @@ An administrator's `disablePersonalResources` key turns the switch off and read-
 
 ## Turning a skill off
 
-Inside that switch's setting, directly under it, Settings → Intelligence lists every skill the switch offers, one row and one switch each, with a plugin's skills under the plugin's name; on means crewmates are offered it, off holds back that skill alone, and every skill starts on.
+Inside that switch's setting,
+directly under it,
+Settings → Intelligence lists every skill the switch offers,
+one row and one switch each,
+with a plugin's skills under the plugin's name;
+on means crewmates are offered it,
+off holds back that skill alone,
+and every skill starts on.
 The setting's description and the list's heading each point to the other: the switch offers the whole set, and each row holds back one skill of it.
 The list is one Tab stop: the arrows, Home and End move between rows and Space switches the one with focus.
-SettingsStore keeps the turned-off skills under `personal-skills-hidden`, each as a skill folder's name or a plugin's id and the skill's name joined by a slash (`personalSkillKey`, `src/shared/personalSkills.ts`); absent or empty offers every skill.
-The `personal-skill` action lets the first mate change one when asked, through the `inf:settings:personal-skills:get` and `:set` channels, which read every skill the main switch would offer, whatever is turned off.
+SettingsStore keeps the turned-off skills under `personal-skills-hidden`,
+each as a skill folder's name or a plugin's id and the skill's name joined by a slash (`personalSkillKey`,
+`src/shared/personalSkills.ts`);
+absent or empty offers every skill.
+The `personal-skill` action lets the first mate change one when asked,
+through the `inf:settings:personal-skills:get` and `:set` channels,
+which read every skill the main switch would offer,
+whatever is turned off.
 Personal resources turned off by the home's administrator policy cannot be listed or changed here, and a lock on plugin skills leaves them out and refuses changes to them.
 An open list updates as either lock takes effect or lifts, without changing the saved choices.
 The reader leaves a turned-off skill out where it leaves out `infinitary-axi`, before the 256 cap, and takes the list as an argument, as it takes the project's skill names.
-A session carries the list it opened with (`personalSkillsHidden` on its spec), and Pi, Claude's open, Claude's reopen check and Antigravity all read it through `hiddenPersonalSkills`, so the reopen digest compares the same skills.
+A session carries the list it opened with (`personalSkillsHidden` on its spec),
+and Pi,
+Claude's open,
+Claude's reopen check and Antigravity all read it through `hiddenPersonalSkills`,
+so the reopen digest compares the same skills.
 A turned-off skill keeps holding its name, so a plugin's or a later plugin's skill it shadows stays out too, as the Settings list, which is built with nothing turned off, shows it.
 The set kept for other computers leaves a turned-off skill out, so its files are never staged or sent, and the set's version changes; the existing triggers send it once to each computer.
-A computer that runs work reads every plugin it keeps as on, so the set and each staged plugin copy (`pluginFiles`) leave out every skill folder of a plugin from which the reader would take a skill the home does not offer from that plugin, such as a turned-off one or one a turned-off skill of the same name shadows; the deepest folder decides, so a skill folder inside another keeps its own choice.
+A computer that runs work reads every plugin it keeps as on,
+so the set and each staged plugin copy (`pluginFiles`) leave out every skill folder of a plugin from which the reader would take a skill the home does not offer from that plugin,
+such as a turned-off one or one a turned-off skill of the same name shadows;
+the deepest folder decides,
+so a skill folder inside another keeps its own choice.
 The open order still carries `personalResources` as a boolean; the selection adds nothing to the order.
 A change applies from the next crewmate session; a running one keeps its list, and a reopened Claude conversation renews through the seam below.
 
 ## The home's files
 
 The shared reader `src/core/session/personalResources.ts` runs inside each backend on the computer that holds the session.
-On the home it reads the home folder of that macOS user; on a computer that runs work it reads the home's set kept there (below), never that computer's own home folder.
+On the home it reads the home folder of the user the app runs as; on a computer that runs work it reads the home's set kept there (below), never that computer's own home folder.
+On Windows that home folder is the profile (`%USERPROFILE%`), the folder Node's `os.homedir()` names and Claude Code keeps its own folder in, even when `HOME` names another folder, as Git for Windows, MSYS2 and Cygwin users often set it; a Claude coding session reads it from the environment it starts its client with (`claudePersonalHome`, `src/core/claude/claudeProjectResources.ts`).
 The first readable instruction file wins: `~/AGENTS.md`, `~/.claude/CLAUDE.md`, then `~/.codex/AGENTS.md`.
 An absent, unreadable, non-file or oversized candidate falls through to the next.
 The maximum is 128 KiB per instruction file or SKILL.md.
@@ -122,10 +144,19 @@ It also covers a turned-off folder skill and plugin skill, before the cap and in
 It also covers plugins in disposable homes with a version 2 install record and a stand-in settings reader: on, off, unset with each default, blocked by the organization, an update's new folder with an unchanged digest, a plugin folder under `~/.claude/skills` and name precedence (`tests/helpers/claudePluginHome.ts` lays a plugin out as claude-security is).
 The Pi coding resource tests and Claude boxed-client integration tests inspect actual provider requests and skill loading, with personal hooks, environment and MCP kept out.
 They also serve a turned-on plugin read through the real settings reader: Pi lists its skill by its bare name with its folder named, and the boxed Claude client lists `<plugin>:<skill>`, loads it with `${CLAUDE_PLUGIN_ROOT}` naming a script that exists, and runs none of the plugin's hooks or MCP servers.
-`tests/e2e/personal-resources.spec.ts` turns on the switch by keyboard, checks a crewmate's served prompt and verifies the saved choice across a restart; it also turns one skill off by keyboard and checks a new crewmate's served request lacks it, still carries another, and the choice survives a restart.
+On a Windows PC whose `HOME` names another folder, the boxed Claude client is served the profile's instruction file, skill and plugin skill and none of `HOME`'s, and a reopened conversation resumes with them unchanged (`claudeProjectResources.integration.test.ts`).
+`tests/e2e/personal-resources.spec.ts` turns on the switch by keyboard,
+checks a crewmate's served prompt and verifies the saved choice across a restart;
+it also turns one skill off by keyboard and checks a new crewmate's served request lacks it,
+still carries another,
+and the choice survives a restart.
 `personalCopy.test.ts` also checks a turned-off skill's files are left out of the set.
 Placed-session tests hold the flag's production sender and receiver to the same contract.
-`personalCopy.test.ts` covers keeping, replacing and refusing a set on a computer, a plugin's files kept under its id with its other parts left out and one fingerprint on both sides, and a plugin of two skills read from the kept copy with one turned off, or shadowed by a turned-off folder skill.
+`personalCopy.test.ts` covers keeping,
+replacing and refusing a set on a computer,
+a plugin's files kept under its id with its other parts left out and one fingerprint on both sides,
+and a plugin of two skills read from the kept copy with one turned off,
+or shadowed by a turned-off folder skill.
 `personalSync.test.ts` checks a computer without `personal-plugins` is sent the set without plugin files, once.
 `sessionHostPersonal.test.ts` sends the home's set through the real connection and helper, edits it on the home, and checks one fingerprint on both computers and a crewmate's served prompt with the computer's own files unread.
 It also keeps a new version while a crewmate's conversation is open and checks the skill folder named in its prompt still holds the version it opened with, until that conversation closes.

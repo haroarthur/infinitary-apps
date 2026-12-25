@@ -23,12 +23,13 @@ export type SettingsPlace = {
    */
   words?: () => string;
   /**
-   * The kind of window that draws the row, where not every one does: `home`
-   * only where the first mate lives, not on a computer that controls it;
-   * `dock` there only on a desktop with a Dock; `command` there only beside
-   * a command that runs it (`ThisMac.byCommand`); `resets` where the first
-   * mate lives or on a computer that may reset it (`homeResets`); `material`
-   * on a desktop whose window can be the system's translucent material;
+   * The kind of window that draws the row, where not every one does:
+   * `home-settings` where the first mate lives and in views of a first
+   * mate that offers those settings; `dock` only where the first mate lives
+   * and the desktop has a Dock; `command` only in the window beside the
+   * command running the first mate (`ThisMac.byCommand`); `resets` where
+   * the first mate lives or on a computer that may reset it (`homeResets`);
+   * `material` on a desktop whose window can use system translucency;
    * `tmux` only under the tmux preset; `grouping` only where Group crew
    * animation shows (two projects, a second computer that runs work, or a
    * choice other than By computer); `presence` only where this computer
@@ -38,10 +39,10 @@ export type SettingsPlace = {
    * it, so never a `state` row.
    */
   drawnOn?:
-    | "home"
     | "dock"
     | "command"
     | "resets"
+    | "home-settings"
     | "material"
     | "tmux"
     | "grouping"
@@ -67,6 +68,7 @@ export const SETTINGS_ROWS_WITHOUT_PLACES = [
   "device-address",
   "home-update",
   "policy-address",
+  "policy-held",
   "policy-local-yes",
   "policy-reporting",
   "policy-unknown",
@@ -103,7 +105,7 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     item: "start-at-login",
     title: m.settingsGeneralStartAtLogin,
     words: m.settingsPlaceWordsStartAtLogin,
-    drawnOn: "home",
+    drawnOn: "home-settings",
   },
   { section: "general", item: "show-in-dock", title: m.settingsGeneralShowInDock, drawnOn: "dock" },
   {
@@ -112,6 +114,12 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     title: m.settingsGeneralNotify,
     words: m.settingsPlaceWordsNotifications,
   },
+  {
+    section: "general",
+    item: "private-details",
+    title: m.settingsGeneralPrivateDetails,
+    words: m.settingsPlaceWordsPrivateDetails,
+  },
   { section: "general", item: "crew-actions", title: m.settingsCrewActions },
   { section: "general", item: "hooks", title: m.settingsHooks },
   {
@@ -119,9 +127,13 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     item: "dictation",
     title: m.settingsGeneralDictation,
     words: m.settingsPlaceWordsDictation,
-    drawnOn: "home",
   },
-  { section: "general", item: "your-panels", title: m.settingsGeneralYourPanels, drawnOn: "home" },
+  {
+    section: "general",
+    item: "your-panels",
+    title: m.settingsGeneralYourPanels,
+    drawnOn: "home-settings",
+  },
   { section: "general", item: "kept-working-files", title: m.settingsGeneralKeptFiles },
   {
     section: "general",
@@ -269,6 +281,12 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     title: m.settingsKeyboardCardOverlay,
     drawnOn: "state",
   },
+  {
+    section: "keyboard",
+    item: "keyboard-call-mute",
+    title: m.settingsKeyboardCallMute,
+    drawnOn: "state",
+  },
   // Intelligence draws it, beside the models the crew uses.
   { section: "subscriptions", item: "firstmate-model", title: m.settingsGeneralFirstMateModel },
   {
@@ -298,6 +316,24 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     item: "delete-inbox-notes",
     title: () => INBOX_WORDS.deleteTitle,
     drawnOn: "state",
+  },
+  {
+    section: "community",
+    item: "community-github",
+    title: m.settingsCommunityGitHub,
+    words: m.settingsPlaceWordsCommunityGitHub,
+  },
+  {
+    section: "community",
+    item: "community-discord",
+    title: m.settingsCommunityDiscord,
+    words: m.settingsPlaceWordsCommunityDiscord,
+  },
+  {
+    section: "community",
+    item: "community-x",
+    title: m.settingsCommunityX,
+    words: m.settingsPlaceWordsCommunityX,
   },
 ];
 

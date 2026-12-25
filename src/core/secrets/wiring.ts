@@ -14,6 +14,7 @@ import { type SecretBringEnded, SecretBrings } from "./bring";
 import { secretChangeLine } from "./fromAWindow";
 import { ProtectedSecrets } from "./protected";
 import type { WorkingCopy } from "./recipient";
+import { recoverSeal } from "./recoverSeal";
 import type { SecretUseConsent } from "./requesters";
 import type { EndedUseReceipt } from "./requests";
 import { SecretsSettings } from "./settings";
@@ -119,12 +120,19 @@ export function startSecrets(options: {
   /** Infinitary's own command folders here (`appCommandFolders`), which a crew use may never run. */
   commandFolders?: readonly string[];
   beforeUse: () => Promise<void>;
+  /**
+   * The home's own policy turns Always allowed off (`disableSecretsWithoutAsking`):
+   * Secrets are kept on the home, so its policy alone decides (docs/managed-policy.md).
+   */
+  alwaysOff?: () => boolean;
   supervisor: SecretsSupervisor;
-  tasks: Pick<TaskService, "get" | "onChange" | "listedTasks">;
+  tasks: Pick<TaskService, "get" | "onChange" | "listedTasks" | "closedSince">;
   emit: CoreEventSink;
   /** This computer's name, which a refusal sent to another window names. */
   homeName?: () => string | undefined;
   approvingMac?: (paired: string) => boolean;
+  /** An enrolled computer may come online after the card was drawn. */
+  approvingComputer?: (paired: string) => boolean;
   /** Whether a paired device may still approve secret uses (`ProtectedSecretsOptions.approves`). */
   approves?: (paired: string) => boolean;
   /** Whether a paired device is a computer that controls this first mate and sets up approving devices for it. */
@@ -140,6 +148,7 @@ export function startSecrets(options: {
     !TaskService.isClosed(tasks.get(task) ?? { status: "dropped" });
   const taskTitle = (task: string) => tasks.get(task)?.title;
   const changed = () => emit("inf:secrets:changed", {});
+  const seal = host?.custody.seal;
   const secrets = new SecretsSettings({
     beforeUse: options.beforeUse,
     ...(host
@@ -158,7 +167,18 @@ export function startSecrets(options: {
                 ? { commandFolders: () => options.commandFolders ?? [] }
                 : {}),
               initialize,
+              standing: () => options.alwaysOff?.() !== true,
             }),
+          ...(seal
+            ? {
+                seal: {
+                  state: seal.state,
+                  copyLocked: seal.copyLocked,
+                  recover: (password: Buffer) =>
+                    recoverSeal(join(userData, "secrets"), seal, password),
+                },
+              }
+            : {}),
           ...(host.unlock ? { unlock: host.unlock } : {}),
           ...(host.keyringPassword ? { keyringPassword: host.keyringPassword } : {}),
           ...(host.screen ? { screen: host.screen } : {}),
@@ -168,6 +188,7 @@ export function startSecrets(options: {
         }
       : {}),
     ...(options.install ? { install: options.install } : {}),
+    ...(options.alwaysOff ? { alwaysOff: options.alwaysOff } : {}),
     raise: (card) => hostCards.raiseHostCard(card),
     openCard: (id) => supervisor.cards.get(id),
     withdraw: (id, reason) => hostCards.withdrawHostCard(id, reason),
@@ -177,9 +198,11 @@ export function startSecrets(options: {
     ...(host ? { asksFile: join(userData, "secret-asks.json") } : {}),
     asked: (task, ended) => supervisor.steer.secretsAskEnded(task, ended),
     taskOpen,
+    taskClosedSince: (task, since) => tasks.closedSince(task, since),
     taskTitle,
     changed,
     keyBrings: (nonce) => secretBrings.keyBrings(nonce),
+    ...(options.approvingComputer ? { approvingComputer: options.approvingComputer } : {}),
     ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
     ...(options.controller ? { controller: options.controller } : {}),
     ...(options.computerName ? { computerName: options.computerName } : {}),
