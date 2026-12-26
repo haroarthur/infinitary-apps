@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "未連線";
 "settingsLiveVoiceStateReady" = "就緒";
 "settingsLiveVoiceStyleHeading" = "聲音效果";
-"settingsLiveVoiceStyleNote" = "變更會立即套用到進行中的通話。";
+"settingsLiveVoiceStyleNote" = "變更會立即套用到進行中的通話；在沒有語音偵測器的電腦上，會在下一次通話生效。";
 "settingsLiveVoiceStylePace" = "語速";
 "settingsLiveVoiceStyleRefused" = "%2$@ 拒絕了 %1$@ 的 %3$@ 設定，因此其通話使用「標準」。在這裡變更任一設定即可再試一次。";
 "settingsLiveVoiceStyleVoice" = "聲音";

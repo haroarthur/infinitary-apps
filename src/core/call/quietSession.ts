@@ -1,3 +1,4 @@
+import { RESTYLE_REPEAT_CUE, RESTYLE_SILENT_CUE } from "../prompts/liveVoiceCall";
 import type { Reopened } from "./callTrace";
 import { OneStream } from "./novaVoice";
 import type { SpeechDetector } from "./speechDetector";
@@ -52,6 +53,10 @@ const VOICE_BYTES_MS = 48;
 const HOLD_BYTES = (VOICE_INPUT_RATE * 2 * HOLD_MS) / 1_000;
 /** The most of one turn a move sends again: five minutes of speech. */
 const TURN_BYTES = VOICE_INPUT_RATE * 2 * 300;
+/** Bounded retries for a transient open failure during a restyle switch. */
+const RESTYLE_RETRIES = 2;
+/** Delay before retrying a failed restyle open. */
+const RESTYLE_RETRY_MS = 300;
 
 /** Keeps the newest pieces within `limit` bytes, always the newest one. */
 function trim(pieces: Buffer[], limit: number): void {
@@ -143,6 +148,7 @@ export async function openQuietVoice(input: {
       place.text = text.trim();
       trimSaid(said);
     } else if (text) addSaid(said, "USER", text);
+    if (unwritten.size === 0) takenAudio = [];
     events.heard(text, item);
   };
   /** Which session asked each request, and in what words. */
@@ -174,6 +180,11 @@ export async function openQuietVoice(input: {
    */
   let turn: Buffer[] = [];
   let turnSpeaks = false;
+  /** Audio of a turn the provider took whose transcript has not arrived yet. */
+  let takenAudio: Buffer[] = [];
+  /** Spoken results already handed to the open session whose reply may still be playing. */
+  let owedResults: { request: string; result: string; speak: boolean }[] = [];
+  let retryTimer: NodeJS.Timeout | undefined;
   /** When the detector last heard the person. */
   let spokeAt = 0;
   /** Whether the detector's last piece held the person's speech. */
@@ -194,9 +205,14 @@ export async function openQuietVoice(input: {
     if (piece.kind === "audio") to.sendAudio(piece.pcm);
     else if (piece.kind === "card") to.setCard(piece.note, piece.cards);
     else if (piece.kind === "text") to.sendText?.(piece.text);
-    else if (piece.kind === "earlier") to.tellEarlier(piece.request, piece.result, piece.speak);
-    else {
+    else if (piece.kind === "earlier") {
+      if (piece.speak)
+        owedResults.push({ request: piece.request, result: piece.result, speak: true });
+      to.tellEarlier(piece.request, piece.result, piece.speak);
+    } else {
       const from = asked.get(piece.id);
+      if (piece.speak)
+        owedResults.push({ request: from?.request ?? "", result: piece.result, speak: true });
       if (from && from.session === sessions.get(to))
         to.sendResult(piece.id, piece.result, piece.speak);
       else to.tellEarlier(from?.request ?? "", piece.result, piece.speak);
@@ -209,6 +225,7 @@ export async function openQuietVoice(input: {
     if (done) return;
     done = true;
     clearInterval(tick);
+    clearTimeout(retryTimer);
     session?.close();
     events.closed(how, detail);
   };
@@ -226,17 +243,23 @@ export async function openQuietVoice(input: {
         if (now - spokeAt >= HOLD_MS) endTurn();
         else answerOwed = false;
         if (restyled) {
-          move(true);
+          move({ cutVoice: true, restyle: true, owed: true });
           return;
         }
         events.audio(pcm);
       },
       cut: () => {
-        if (live()) events.cut();
+        if (!live()) return;
+        voiceUntil = 0;
+        answerOwed = false;
+        owedResults = [];
+        events.cut();
+        if (restyled) move({ cutVoice: false, restyle: true, owed: true });
       },
       heard: (text, item) => {
         if (!live()) return;
         active = Date.now();
+        owedResults = [];
         written(text, item);
       },
       hearing: (text, item) => {
@@ -253,24 +276,42 @@ export async function openQuietVoice(input: {
       },
       work: (call) => {
         if (!live()) return;
-        answerOwed = false;
+        const now = Date.now();
+        if (now - spokeAt >= HOLD_MS) endTurn();
+        else answerOwed = false;
         asked.set(call.id, { session: number, request: call.request });
+        if (restyled) {
+          line.hold();
+          queueMicrotask(() => {
+            if (restyled && !done && phase === "open")
+              move({ cutVoice: true, restyle: true, quiet: true });
+          });
+        }
         events.work(call);
-        if (restyled) move(true);
       },
       ...(events.press
         ? {
             press: (call: { id: string; move: string } & VoicePressArgs) => {
               if (!live()) return;
-              answerOwed = false;
+              const now = Date.now();
+              if (now - spokeAt >= HOLD_MS) endTurn();
+              else answerOwed = false;
               asked.set(call.id, { session: number, request: call.move });
+              if (restyled) {
+                line.hold();
+                queueMicrotask(() => {
+                  if (restyled && !done && phase === "open")
+                    move({ cutVoice: true, restyle: true, quiet: true });
+                });
+              }
               events.press?.(call);
-              if (restyled) move(true);
             },
           }
         : {}),
       taken: (item) => {
         if (!live()) return;
+        takenAudio = turnSpeaks ? turn : [];
+        owedResults = [];
         endTurn();
         answerOwed = true;
         if (item !== undefined) {
@@ -317,13 +358,22 @@ export async function openQuietVoice(input: {
   };
 
   /** Opens the next session; meanwhile what is said and sent waits, and then goes to it in order. */
-  const reopen = (why: Reopened) => {
+  const reopen = (
+    why: Reopened,
+    options?: {
+      speak?: string;
+      retries?: number;
+      resendResults?: { request: string; result: string; speak: boolean }[];
+    },
+  ) => {
     if (done || phase !== "closed") return;
     phase = "opening";
     const heldBytes = held.reduce((sum, pcm) => sum + pcm.length, 0);
     events.reopened?.(why, (heardBytes - heldBytes) / ((VOICE_INPUT_RATE * 2) / 1_000));
     line.hold();
     for (const pcm of held) line.send({ kind: "audio", pcm });
+    for (const item of options?.resendResults ?? [])
+      line.send({ kind: "earlier", request: item.request, result: item.result, speak: item.speak });
     turn = held;
     held = [];
     const stillResumes =
@@ -335,8 +385,10 @@ export async function openQuietVoice(input: {
       ...(note !== undefined ? { card: note } : {}),
       ...(list !== undefined ? { cards: list } : {}),
       ...(stillResumes ? { resume } : {}),
+      ...(options?.speak ? { speak: options.speak } : {}),
     };
-    const connect = () => {
+    const maxRetries = options?.retries ?? 0;
+    const connect = (retriesLeft: number) => {
       void opening(carry).then(
         (next) => {
           if (done) {
@@ -346,32 +398,59 @@ export async function openQuietVoice(input: {
           if (restyled) {
             next.close();
             restyled = false;
-            connect();
+            connect(maxRetries);
             return;
           }
           session = next;
           phase = "open";
           openedAt = active = Date.now();
           line.release(next);
+          if (carry.speak && next.sendText) next.sendText(carry.speak);
         },
-        (error: unknown) => finish("failed", { error: failureOf(error) }),
+        (error: unknown) => {
+          if (done) return;
+          if (retriesLeft > 0) {
+            retryTimer = setTimeout(() => {
+              retryTimer = undefined;
+              if (!done) connect(retriesLeft - 1);
+            }, RESTYLE_RETRY_MS);
+            return;
+          }
+          finish("failed", { error: failureOf(error) });
+        },
       );
     };
-    connect();
+    connect(maxRetries);
   };
 
-  /** Moves an open session to a fresh one, optionally cutting any audio still playing. */
-  const move = (cutVoice = false) => {
+  /** Moves an open session to a fresh one, preserving untaken speech, owed answers and spoken results. */
+  const move = (
+    options: { cutVoice?: boolean; restyle?: boolean; owed?: boolean; quiet?: boolean } = {},
+  ) => {
     if (done || phase !== "open") return;
     restyled = false;
-    if (cutVoice && Date.now() < voiceUntil) {
+    const wasSpeaking = Date.now() < voiceUntil;
+    if (options.cutVoice && wasSpeaking) {
       voiceUntil = 0;
       events.cut();
     }
-    const speaking = turnSpeaks ? turn : [];
-    sleep(turnSpeaks);
+    const missingTranscript = unwritten.size > 0 && takenAudio.length > 0;
+    const speaking = [...(missingTranscript ? takenAudio : []), ...(turnSpeaks ? turn : [])];
+    const resendResults =
+      options.restyle && (wasSpeaking || options.owed) ? owedResults.splice(0) : [];
+    const speak =
+      !options.restyle || options.quiet || speaking.length > 0 || resendResults.length > 0
+        ? undefined
+        : wasSpeaking || options.owed
+          ? RESTYLE_REPEAT_CUE
+          : RESTYLE_SILENT_CUE;
+    sleep(speaking.length > 0);
     held = speaking;
-    reopen("move");
+    reopen("move", {
+      ...(speak ? { speak } : {}),
+      ...(resendResults.length > 0 ? { resendResults } : {}),
+      ...(options.restyle ? { retries: RESTYLE_RETRIES } : {}),
+    });
   };
 
   /**
@@ -384,6 +463,8 @@ export async function openQuietVoice(input: {
     phase = "closed";
     closedAt = Date.now();
     answerOwed = false;
+    takenAudio = [];
+    owedResults = [];
     session?.close();
     session = undefined;
     // Words a closed session wrote out but never completed are all it will
@@ -398,10 +479,11 @@ export async function openQuietVoice(input: {
     if (now - last >= (times.takeMs ?? TAKE_MS)) {
       endTurn();
       if (restyled) {
-        move(true);
+        move({ cutVoice: true, restyle: true, owed: true });
         return;
       }
     }
+    if (now - last >= MOMENT_MS && !turnSpeaks && !answerOwed) owedResults = [];
     if (now - last >= times.quietMs) {
       endTurn();
       sleep();
@@ -483,12 +565,13 @@ export async function openQuietVoice(input: {
       // A closed session opens with the change when someone next speaks.
       if (done || phase === "closed") return;
       restyled = true;
-      if (phase === "open" && !answerOwed) move(true);
+      if (phase === "open" && !answerOwed) move({ cutVoice: true, restyle: true });
     },
     close() {
       if (done) return;
       done = true;
       clearInterval(tick);
+      clearTimeout(retryTimer);
       session?.close();
     },
   };

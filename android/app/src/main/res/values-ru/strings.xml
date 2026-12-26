@@ -9542,7 +9542,7 @@
     <string name="settingsLiveVoiceStateLocked">не подключён</string>
     <string name="settingsLiveVoiceStateReady">готов</string>
     <string name="settingsLiveVoiceStyleHeading">Как звучит</string>
-    <string name="settingsLiveVoiceStyleNote">Изменение сразу применяется к текущему звонку.</string>
+    <string name="settingsLiveVoiceStyleNote">Изменение сразу применяется к текущему звонку, а на компьютере без детектора речи — со следующего звонка.</string>
     <string name="settingsLiveVoiceStylePace">Темп</string>
     <string name="settingsLiveVoiceStyleRefused">Провайдер %2$s отклонил для модели %1$s настройки: %3$s, поэтому её звонки идут с вариантом «Стандартно». Измените здесь любую настройку, чтобы попробовать ещё раз.</string>
     <string name="settingsLiveVoiceStyleVoice">Голос</string>

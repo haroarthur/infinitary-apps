@@ -126,7 +126,7 @@ Lần đầu cho mỗi giọng và tốc độ dùng vài giây của một cu�
 
 Ở mức Chuẩn, cuộc gọi nghe như trước giờ vẫn vậy.
 Một giọng không có thiết lập cho tốc độ của nó sẽ được yêu cầu giữ tốc độ trong phần hướng dẫn của nó, còn một giọng không có thiết lập cho thời gian chờ sẽ cho biết điều đó bên dưới hàng của nó.
-Một thay đổi sẽ đến ngay với cuộc gọi đang diễn ra, và bạn cũng có thể nhờ thuyền phó của bạn, ví dụ “từ giờ hãy nói chậm hơn một chút trong các cuộc gọi”.
+Một thay đổi sẽ đến ngay với cuộc gọi đang diễn ra (hoặc ở cuộc gọi tiếp theo trên máy tính không có bộ phát hiện giọng nói), và bạn cũng có thể nhờ thuyền phó của bạn, ví dụ “từ giờ hãy nói chậm hơn một chút trong các cuộc gọi”.
 Khi bạn yêu cầu trong cuộc gọi, Gemini 4 Live đôi khi nói sẽ làm nhưng không thay đổi gì; với giọng đó, hãy đặt **Tốc độ nói** trong Cài đặt hoặc nhập yêu cầu cho thuyền phó của bạn.
 Nếu một nhà cung cấp từ chối một thiết lập, cuộc gọi vẫn tiếp tục ở mức Chuẩn và dòng bên dưới giọng sẽ cho biết thiết lập nào bị từ chối.
 

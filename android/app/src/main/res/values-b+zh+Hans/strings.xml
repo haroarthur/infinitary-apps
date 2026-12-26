@@ -8690,7 +8690,7 @@
     <string name="settingsLiveVoiceStateLocked">未连接</string>
     <string name="settingsLiveVoiceStateReady">就绪</string>
     <string name="settingsLiveVoiceStyleHeading">声音效果</string>
-    <string name="settingsLiveVoiceStyleNote">更改会立即应用到进行中的通话。</string>
+    <string name="settingsLiveVoiceStyleNote">更改会立即应用到进行中的通话；在没有语音检测器的电脑上，会在下一次通话生效。</string>
     <string name="settingsLiveVoiceStylePace">语速</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s 拒绝了 %1$s 的 %3$s 设置，因此其通话使用“标准”。在这里更改任一设置即可再试一次。</string>
     <string name="settingsLiveVoiceStyleVoice">声音</string>

@@ -258444,37 +258444,37 @@ var PhoneCardCatalog = (function(exports) {
   function settingsLiveVoiceStyleNote() {
     switch (currentLanguage()) {
       case "ar":
-        return `يسري التغيير على المكالمة الجارية فورًا.`;
+        return `يسري التغيير على المكالمة الجارية فورًا، أو في المكالمة التالية على جهاز لا يحتوي على كاشف الكلام.`;
       case "cs":
-        return `Změna se do probíhajícího hovoru promítne hned.`;
+        return `Změna se do probíhajícího hovoru promítne hned, a na počítači bez detektoru řeči až při dalším hovoru.`;
       case "de":
-        return `Eine Änderung erreicht einen laufenden Anruf sofort.`;
+        return `Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Computer ohne Spracherkennung.`;
       case "es":
-        return `Un cambio llega de inmediato a una llamada abierta.`;
+        return `Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una computadora sin detector de voz.`;
       case "fr":
-        return `Un changement s’applique aussitôt à un appel en cours.`;
+        return `Un changement s’applique aussitôt à un appel en cours, ou au prochain appel sur un ordinateur sans détecteur de parole.`;
       case "ja":
-        return `変更は進行中の通話にすぐ反映されます。`;
+        return `変更は進行中の通話にすぐ反映されます。音声検出がないコンピューターでは次の通話から反映されます。`;
       case "ko":
-        return `바꾼 내용은 진행 중인 통화에 바로 적용돼요.`;
+        return `바꾼 내용은 진행 중인 통화에 바로 적용되며, 음성 감지기가 없는 컴퓨터에서는 다음 통화부터 적용돼요.`;
       case "pl":
-        return `Zmiana od razu trafia do trwającego połączenia.`;
+        return `Zmiana od razu trafia do trwającego połączenia, a na komputerze bez wykrywania mowy — od następnego połączenia.`;
       case "pt-BR":
-        return `Uma mudança chega à ligação aberta na hora.`;
+        return `Uma mudança chega na hora à ligação aberta, ou na próxima ligação em um computador sem detector de fala.`;
       case "ru":
-        return `Изменение сразу применяется к текущему звонку.`;
+        return `Изменение сразу применяется к текущему звонку, а на компьютере без детектора речи — со следующего звонка.`;
       case "vi":
-        return `Thay đổi áp dụng ngay cho cuộc gọi đang mở.`;
+        return `Thay đổi áp dụng ngay cho cuộc gọi đang mở, hoặc ở cuộc gọi tiếp theo trên máy tính không có bộ phát hiện giọng nói.`;
       case "zh-Hans":
-        return `更改会立即应用到进行中的通话。`;
+        return `更改会立即应用到进行中的通话；在没有语音检测器的电脑上，会在下一次通话生效。`;
       case "zh-Hant":
-        return `變更會立即套用到進行中的通話。`;
+        return `變更會立即套用到進行中的通話；在沒有語音偵測器的電腦上，會在下一次通話生效。`;
       case "en-XA":
-        return `[Å çĥáñĝé ŕéáçĥéš áñ öþéñ çáļļ ŕîĝĥţ áŵáý. ~~~~~~~~~~~~~~]`;
+        return `[Å çĥáñĝé ŕéáçĥéš áñ öþéñ çáļļ ŕîĝĥţ áŵáý, öŕ öñ ţĥé ñéẋţ çáļļ öñ á çöɱþûţéŕ ŵîţĥöûţ ţĥé šþééçĥ ðéţéçţöŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A change reaches an open call right away.‬`;
+        return `‮A change reaches an open call right away, or on the next call on a computer without the speech detector.‬`;
     }
-    return `A change reaches an open call right away.`;
+    return `A change reaches an open call right away, or on the next call on a computer without the speech detector.`;
   }
   function settingsLiveVoiceStylePace() {
     switch (currentLanguage()) {

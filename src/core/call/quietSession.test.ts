@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RESTYLE_REPEAT_CUE, RESTYLE_SILENT_CUE } from "../prompts/liveVoiceCall";
 import { type OpenVoice, openQuietVoice, type QuietTimes, type VoiceLimits } from "./quietSession";
 import type { SpeechDetector } from "./speechDetector";
 import type { Carry, VoiceEvents, VoiceSession } from "./voiceSession";
@@ -50,6 +51,9 @@ class FakeSession implements VoiceSession {
   }
   sendResult(id: string, result: string, speak: boolean) {
     this.take(`result ${id} ${result} ${speak}`);
+  }
+  sendText(text: string) {
+    this.take(`text ${text}`);
   }
   tellEarlier(request: string, result: string, speak: boolean) {
     this.take(`earlier "${request}" ${result} ${speak}`);
@@ -434,9 +438,8 @@ describe("a session near its provider's limit", () => {
 });
 
 /**
- * Confirmed bug fix (INA-100 / SCR-1385): changing the voice or style in
- * "How it sounds" during an open call applies at once, without waiting for a
- * 1.2-second pause or dropping spoken turns.
+ * A change in how the call sounds moves the call at once, resends an untaken
+ * turn, and gives again what the old session owed.
  */
 describe("a change in how the call sounds", () => {
   async function talk(session: VoiceSession, from: number, ms: number): Promise<number> {
@@ -448,7 +451,7 @@ describe("a change in how the call sounds", () => {
     return n;
   }
 
-  it("moves an open session immediately in silence, carrying the conversation", async () => {
+  it("moves an open session immediately in silence, carrying the conversation and speaking a short phrase", async () => {
     const { session, sessions } = await harness();
     sessions[0]?.events.heard("Hello");
     sessions[0]?.events.said("Hi there.");
@@ -460,12 +463,14 @@ describe("a change in how the call sounds", () => {
       { role: "USER", text: "Hello" },
       { role: "ASSISTANT", text: "Hi there." },
     ]);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
+    expect(sessions[1]?.got).toContain(`text ${RESTYLE_SILENT_CUE}`);
     // One change moves the call once.
     await vi.advanceTimersByTimeAsync(2_000);
     expect(sessions).toHaveLength(2);
   });
 
-  it("cuts the old voice and moves immediately while the voice is speaking", async () => {
+  it("cuts the old voice, moves immediately while speaking, and asks the new session to repeat the answer", async () => {
     const { session, sessions, cuts } = await harness();
     // 8 seconds of 24 kHz audio still playing.
     sessions[0]?.events.audio(Buffer.alloc(8 * 48_000));
@@ -474,15 +479,29 @@ describe("a change in how the call sounds", () => {
     expect(cuts).toHaveLength(1);
     expect(sessions[0]?.closed).toBe(true);
     expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+    expect(sessions[1]?.got).toContain(`text ${RESTYLE_REPEAT_CUE}`);
   });
 
-  it("moves immediately while the person is speaking and resends the whole untaken turn", async () => {
+  it("re-sends a spoken first-mate result to the new session when cut mid-reply", async () => {
+    const { session, sessions } = await harness();
+    sessions[0]?.events.work({ id: "call-1", request: "check the build" });
+    session.sendResult("call-1", "The build passed.", true);
+    sessions[0]?.events.audio(Buffer.alloc(4 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.got).toContain('earlier "check the build" The build passed. true');
+  });
+
+  it("moves immediately while the person is speaking and resends the whole untaken turn without a cue", async () => {
     const { session, sessions } = await harness();
     const n = await talk(session, 1, 2_000);
     session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(sessions[0]?.closed).toBe(true);
     expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.carry?.speak).toBeUndefined();
     expect(audioOf(sessions[1])).toEqual(Array.from({ length: n - 1 }, (_, i) => i + 1));
   });
 
@@ -496,7 +515,18 @@ describe("a change in how the call sounds", () => {
     expect(audioOf(sessions[1])).toHaveLength(n - 1);
   });
 
-  it("waits only for the first work call or audio when a turn was already taken, never for a pause", async () => {
+  it("does not resend a turn that already produced a work call on a provider without taken", async () => {
+    const { session, sessions } = await harness();
+    await talk(session, 1, 1_000);
+    await vi.advanceTimersByTimeAsync(600);
+    sessions[0]?.events.work({ id: "call-1", request: "talk slower from now on" });
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(2);
+    expect(audioOf(sessions[1])).toEqual([]);
+  });
+
+  it("waits only for the first work call, audio, or provider cut when a turn was already taken", async () => {
     const times = { ...TIMES, takeMs: 60_000 };
     const workCase = await harness({ times });
     await talk(workCase.session, 1, 500);
@@ -515,15 +545,85 @@ describe("a change in how the call sounds", () => {
     const audioCase = await harness({ times });
     await talk(audioCase.session, 1, 500);
     audioCase.sessions[0]?.events.taken?.("item-2");
+    audioCase.sessions[0]?.events.heard("What is the status?", "item-2");
     audioCase.session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(audioCase.sessions).toHaveLength(1);
-    // First audio chunk triggers immediate cut and switch without waiting for a pause.
+    // First audio chunk triggers immediate cut, switch, and repeat cue.
     audioCase.sessions[0]?.events.audio(Buffer.alloc(4_800));
     await vi.advanceTimersByTimeAsync(0);
     expect(audioCase.sessions[0]?.closed).toBe(true);
     expect(audioCase.sessions).toHaveLength(2);
     expect(audioCase.cuts).toHaveLength(1);
+    expect(audioCase.sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+
+    // A taken turn whose transcript has not arrived resends its audio on provider cut.
+    const cutCase = await harness({ times });
+    const n = await talk(cutCase.session, 1, 500);
+    cutCase.sessions[0]?.events.taken?.("item-3");
+    cutCase.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cutCase.sessions).toHaveLength(1);
+    cutCase.sessions[0]?.events.cut();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cutCase.sessions[0]?.closed).toBe(true);
+    expect(cutCase.sessions).toHaveLength(2);
+    expect(audioOf(cutCase.sessions[1])).toEqual(Array.from({ length: n - 1 }, (_, i) => i + 1));
+  });
+
+  it("keeps synchronous results and a second tool call in the same provider message when moving on work", async () => {
+    const sessions: FakeSession[] = [];
+    const asked: string[] = [];
+    let quiet!: VoiceSession;
+    quiet = await openQuietVoice({
+      open: async (carry, events) => {
+        const made = new FakeSession(carry, events);
+        sessions.push(made);
+        return made;
+      },
+      limits: {},
+      detector,
+      events: {
+        audio: () => {},
+        cut: () => {},
+        heard: () => {},
+        said: () => {},
+        work: (call) => {
+          asked.push(call.id);
+          if (call.id === "c1") quiet.sendResult("c1", "Pressed.", true);
+        },
+        usage: () => {},
+        closed: () => {},
+      },
+      times: TIMES,
+    });
+    sessions[0]?.events.taken?.("item-1");
+    quiet.restyle?.();
+    // Both calls arrive in the same synchronous provider message.
+    sessions[0]?.events.work({ id: "c1", request: "first" });
+    sessions[0]?.events.work({ id: "c2", request: "second" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual(["c1", "c2"]);
+    expect(sessions[0]?.got.filter((g) => g.startsWith("result"))).toEqual([]);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.got).toContain('earlier "first" Pressed. true');
+    quiet.close();
+  });
+
+  it("retries a transient open failure during a restyle switch before ending the call", async () => {
+    const { session, sessions, waiting, heard } = await harness({ manual: true });
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting).toHaveLength(1);
+    // First attempt fails transiently.
+    waiting.shift()?.settle(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(heard).toEqual([]);
+    expect(waiting).toHaveLength(1);
+    waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toEqual([]);
+    expect(sessions).toHaveLength(2);
   });
 
   it("supersedes an in-flight reopen when changed again, without flushing speech to the stale session", async () => {

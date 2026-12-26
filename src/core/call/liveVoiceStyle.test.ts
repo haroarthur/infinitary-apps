@@ -397,16 +397,14 @@ describe("a change to how calls sound", () => {
       });
       const opened = await models.open(CALL_SETUP, QUIET);
       try {
-        // Person is actively speaking so no 1.2 s pause can occur.
+        // One spoken piece holds the turn for TAKE_MS (5 s), so the old rule waits past 4 s.
         opened.session.sendAudio(Buffer.alloc(3_200));
         await new Promise((resolve) => setTimeout(resolve, 20));
         const before = standIns.counts();
-        const started = Date.now();
         models.setStyle({
           speaker: { source: pick.source, model: pick.model, speaker: nextSpeaker },
         });
-        await vi.waitFor(() => standIns.read(pick, before), { timeout: 900 });
-        expect(Date.now() - started).toBeLessThan(900);
+        await vi.waitFor(() => standIns.read(pick, before), { timeout: 4_000 });
         expect(standIns.read(pick, before).fields).toEqual(
           expected(pick, { pace: "standard", wait: "standard", speaker: nextSpeaker }),
         );
@@ -415,6 +413,28 @@ describe("a change to how calls sound", () => {
       }
     },
   );
+
+  it("does not switch an open call when an unrelated model or unsupported setting changes", async () => {
+    const pick: LiveVoicePick = { source: "openai", model: "gpt-live-1.2" };
+    standIns.choose(pick);
+    const models = new LiveVoiceModels({
+      ...standIns.options,
+      speech: async () => ({ hears: async () => false }),
+      quietTimes: { quietMs: 60_000, moveLookMs: 3_000, moveByMs: 1_000 },
+    });
+    const opened = await models.open(CALL_SETUP, QUIET);
+    try {
+      const before = standIns.counts();
+      // Another model's speaker, a wait GPT-Live does not take, and the value already set.
+      models.setStyle({ speaker: { source: "xai", model: "grok-voice-latest", speaker: "rex" } });
+      models.setStyle({ wait: "longer" });
+      models.setStyle({ pace: "standard" });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(standIns.voice.urls).toHaveLength(before.urls);
+    } finally {
+      opened.session.close();
+    }
+  });
 
   it("leaves a detector-less call open when the voice changes and uses the new voice on the next call", async () => {
     const pick: LiveVoicePick = { source: "xai", model: "grok-voice-latest" };

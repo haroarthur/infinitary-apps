@@ -9258,7 +9258,7 @@
     <string name="settingsLiveVoiceStateLocked">sin conectar</string>
     <string name="settingsLiveVoiceStateReady">listo</string>
     <string name="settingsLiveVoiceStyleHeading">Cómo suena</string>
-    <string name="settingsLiveVoiceStyleNote">Un cambio llega de inmediato a una llamada abierta.</string>
+    <string name="settingsLiveVoiceStyleNote">Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una computadora sin detector de voz.</string>
     <string name="settingsLiveVoiceStylePace">Ritmo</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s rechazó %3$s para %1$s, así que sus llamadas usan «Estándar». Cambia cualquier ajuste de aquí para intentarlo otra vez.</string>
     <string name="settingsLiveVoiceStyleVoice">Voz</string>

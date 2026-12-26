@@ -302,7 +302,10 @@ export class LiveVoiceModels {
   private lastCheck: { check: LiveVoiceCheck; tried: LiveVoicePick } | undefined;
   private writes = 0;
   /** The calls open now that move to a new session for a change in how they sound. */
-  private readonly restylable = new Set<VoiceSession>();
+  private readonly restylable = new Map<
+    VoiceSession,
+    { pick: LiveVoicePick; style: LiveVoiceSessionStyle }
+  >();
 
   constructor(private readonly options: LiveVoiceModelsOptions) {}
 
@@ -542,7 +545,12 @@ export class LiveVoiceModels {
     const written: LiveVoiceStyleSettings =
       !paced && Object.keys(refused).length ? { ...rest, refused } : rest;
     this.options.settings.setLiveVoiceStyle(written);
-    for (const session of this.restylable) session.restyle?.();
+    for (const [session, open] of this.restylable) {
+      const nextStyle = this.askedStyle(open.pick);
+      if (sameSessionStyle(open.style, nextStyle)) continue;
+      open.style = nextStyle;
+      session.restyle?.();
+    }
     return this.view();
   }
 
@@ -646,7 +654,7 @@ export class LiveVoiceModels {
       ...(this.options.quietTimes ? { times: this.options.quietTimes } : {}),
     });
     if (!first) throw new NoVoice({ outcome: "unreachable", reason: "network" });
-    return { ...first, session: this.restyled(session) };
+    return { ...first, session: this.restyled(session, pick, this.askedStyle(pick)) };
   }
 
   /**
@@ -682,8 +690,12 @@ export class LiveVoiceModels {
   }
 
   /** The call's session, told of a change in how it sounds until it closes. */
-  private restyled(session: VoiceSession): VoiceSession {
-    this.restylable.add(session);
+  private restyled(
+    session: VoiceSession,
+    pick: LiveVoicePick,
+    style: LiveVoiceSessionStyle,
+  ): VoiceSession {
+    this.restylable.set(session, { pick, style });
     return {
       ...session,
       close: () => {

@@ -158,7 +158,14 @@ export type Said = { role: "USER" | "ASSISTANT"; text: string };
  * "A quiet call"): the provider's own handle on the conversation while it
  * still holds one, otherwise what was said, told again; and the card in front.
  */
-export type Carry = { resume?: string; said: readonly Said[]; card?: string; cards?: string };
+export type Carry = {
+  resume?: string;
+  said: readonly Said[];
+  card?: string;
+  cards?: string;
+  /** Spoken cue for the newly opened session after a mid-call style change. */
+  speak?: string;
+};
 
 /** The conversation as a new session takes it: each side in turn, the person's words first, the newest that fit. */
 export function recentTurns(said: readonly Said[], limit: number): Said[] {

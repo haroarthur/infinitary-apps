@@ -133,6 +133,7 @@ export async function openGptLiveVoice(input: {
           },
     ),
     ...(typed ? [typedMessage(typed)] : []),
+    ...(carry?.speak ? [typedMessage(carry.speak)] : []),
   ];
   await untilReady(
     socket,

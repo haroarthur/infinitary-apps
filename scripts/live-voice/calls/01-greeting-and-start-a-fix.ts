@@ -22,7 +22,7 @@ export default {
     // A lasting change to how calls sound is the first mate's to set (INF-16688).
     work(
       "From now on, talk a bit slower on calls.",
-      "Calls now talk a bit slower, starting at the next pause.",
+      "Calls now talk a bit slower, starting right away.",
     ),
     talk("Thanks, that's all for now."),
   ],

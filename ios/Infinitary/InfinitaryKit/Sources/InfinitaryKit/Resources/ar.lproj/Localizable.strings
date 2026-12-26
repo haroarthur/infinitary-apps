@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "غير متصل";
 "settingsLiveVoiceStateReady" = "جاهز";
 "settingsLiveVoiceStyleHeading" = "كيف يبدو الصوت";
-"settingsLiveVoiceStyleNote" = "يسري التغيير على المكالمة الجارية فورًا.";
+"settingsLiveVoiceStyleNote" = "يسري التغيير على المكالمة الجارية فورًا، أو في المكالمة التالية على جهاز لا يحتوي على كاشف الكلام.";
 "settingsLiveVoiceStylePace" = "سرعة الكلام";
 "settingsLiveVoiceStyleRefused" = "رفض %2$@ إعدادات %3$@ للنموذج %1$@، لذا تستخدم مكالماته «قياسي». غيّر أي إعداد هنا للمحاولة من جديد.";
 "settingsLiveVoiceStyleVoice" = "الصوت";

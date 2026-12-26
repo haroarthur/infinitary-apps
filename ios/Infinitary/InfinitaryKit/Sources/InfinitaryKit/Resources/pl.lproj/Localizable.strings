@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "niepołączony";
 "settingsLiveVoiceStateReady" = "gotowy";
 "settingsLiveVoiceStyleHeading" = "Jak brzmi";
-"settingsLiveVoiceStyleNote" = "Zmiana od razu trafia do trwającego połączenia.";
+"settingsLiveVoiceStyleNote" = "Zmiana od razu trafia do trwającego połączenia, a na komputerze bez wykrywania mowy — od następnego połączenia.";
 "settingsLiveVoiceStylePace" = "Tempo";
 "settingsLiveVoiceStyleRefused" = "Dostawca %2$@ odrzucił dla modelu %1$@ ustawienia: %3$@, więc jego połączenia używają opcji „Standardowo”. Zmień tu dowolne ustawienie, aby spróbować jeszcze raz.";
 "settingsLiveVoiceStyleVoice" = "Głos";

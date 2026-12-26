@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "chưa kết nối";
 "settingsLiveVoiceStateReady" = "sẵn sàng";
 "settingsLiveVoiceStyleHeading" = "Âm sắc giọng nói";
-"settingsLiveVoiceStyleNote" = "Thay đổi áp dụng ngay cho cuộc gọi đang mở.";
+"settingsLiveVoiceStyleNote" = "Thay đổi áp dụng ngay cho cuộc gọi đang mở, hoặc ở cuộc gọi tiếp theo trên máy tính không có bộ phát hiện giọng nói.";
 "settingsLiveVoiceStylePace" = "Tốc độ nói";
 "settingsLiveVoiceStyleRefused" = "%2$@ đã từ chối %3$@ cho %1$@, nên các cuộc gọi với nó dùng “Chuẩn”. Đổi bất kỳ thiết lập nào ở đây để thử lại.";
 "settingsLiveVoiceStyleVoice" = "Giọng";
