@@ -1937,7 +1937,7 @@
   "settingsLiveVoiceStateLocked": "не подключён",
   "settingsLiveVoiceStateReady": "готов",
   "settingsLiveVoiceStyleHeading": "Как звучит",
-  "settingsLiveVoiceStyleNote": "Изменение сразу применяется к текущему звонку, а на компьютере без детектора речи — со следующего звонка.",
+  "settingsLiveVoiceStyleNote": "Изменение сразу применяется к текущему звонку, а на Mac с процессором Intel — со следующего звонка.",
   "settingsLiveVoiceStylePace": "Темп",
   "settingsLiveVoiceStyleRefused": "Провайдер {provider} отклонил для модели {model} настройки: {settings}, поэтому её звонки идут с вариантом «Стандартно». Измените здесь любую настройку, чтобы попробовать ещё раз.",
   "settingsLiveVoiceStyleVoice": "Голос",

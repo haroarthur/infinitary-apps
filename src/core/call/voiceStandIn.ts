@@ -3,6 +3,7 @@ import { type WebSocket, WebSocketServer } from "ws";
 import {
   earlierResultNote,
   FINISHES_LAST,
+  RESTYLE_CUES,
   SAMPLE_LINE,
   SAMPLE_WORDS,
 } from "../prompts/liveVoiceCall";
@@ -344,7 +345,16 @@ export class VoiceStandIn {
       const { input } = message.session as { input?: unknown[] };
       this.unsaid.length = 0;
       this.liveSample = JSON.stringify(input ?? []).includes(JSON.stringify(SAMPLE_WORDS));
-      this.typed = this.live && Boolean(input?.length) && this.silentOpenings === 0;
+      const lastInputText = (() => {
+        const tail = input?.at(-1) as { content?: { text?: unknown }[] } | undefined;
+        return typeof tail?.content?.[0]?.text === "string" ? tail.content[0].text : "";
+      })();
+      this.typed =
+        this.live &&
+        Boolean(input?.length) &&
+        !RESTYLE_CUES.has(lastInputText) &&
+        this.silentOpenings === 0;
+      if (this.live && RESTYLE_CUES.has(lastInputText)) this.say("Got it.");
       if (this.live && !this.typed && this.silentOpenings > 0) this.silentOpenings -= 1;
       socket.send(JSON.stringify({ type: this.live ? "session.started" : "session.updated" }));
       return;
@@ -364,8 +374,9 @@ export class VoiceStandIn {
         this.readSample();
         return;
       }
-      // An earlier request's result, told to a quiet call's next session, is the voice's to say.
-      if (!this.speaksWithoutWork && !text.startsWith(EARLIER_RESULT)) this.askForWork(text);
+      // An earlier request's result or a restyle cue is the voice's to say, never a work request.
+      if (!this.speaksWithoutWork && !text.startsWith(EARLIER_RESULT) && !RESTYLE_CUES.has(text))
+        this.askForWork(text);
       this.speak([
         { type: "response.created" },
         { type: "response.output_audio.delta", delta: SPEECH },

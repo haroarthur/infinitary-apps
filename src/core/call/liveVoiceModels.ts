@@ -641,7 +641,7 @@ export class LiveVoiceModels {
     if (!liveVoiceApproved(settings, pick.source)) throw new NoVoice("unavailable");
     const detector = await this.options.speech?.().catch(() => undefined);
     if (!detector) return this.openOn(pick, setup, events);
-    let first: OpenedVoice | undefined;
+    let first: StyledVoice | undefined;
     const session = await openQuietVoice({
       open: async (carry, sessionEvents) => {
         const opened = await this.openOn(pick, setup, sessionEvents, carry);
@@ -654,7 +654,14 @@ export class LiveVoiceModels {
       ...(this.options.quietTimes ? { times: this.options.quietTimes } : {}),
     });
     if (!first) throw new NoVoice({ outcome: "unreachable", reason: "network" });
-    return { ...first, session: this.restyled(session, pick, this.askedStyle(pick)) };
+    const wrapped = this.restyled(session, pick, first.style);
+    const current = this.askedStyle(pick);
+    if (!sameSessionStyle(first.style, current)) {
+      const open = this.restylable.get(session);
+      if (open) open.style = current;
+      session.restyle?.();
+    }
+    return { ...first, session: wrapped };
   }
 
   /**

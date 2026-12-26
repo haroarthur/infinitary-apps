@@ -1899,7 +1899,7 @@
   "settingsLiveVoiceStateLocked": "não conectado",
   "settingsLiveVoiceStateReady": "pronto",
   "settingsLiveVoiceStyleHeading": "Como soa",
-  "settingsLiveVoiceStyleNote": "Uma mudança chega na hora à ligação aberta, ou na próxima ligação em um computador sem detector de fala.",
+  "settingsLiveVoiceStyleNote": "Uma mudança chega na hora à ligação aberta, ou na próxima ligação em um Mac Intel.",
   "settingsLiveVoiceStylePace": "Ritmo",
   "settingsLiveVoiceStyleRefused": "{provider} recusou {settings} para {model}, então as ligações com ele usam “Padrão”. Mude qualquer ajuste aqui para tentar de novo.",
   "settingsLiveVoiceStyleVoice": "Voz",

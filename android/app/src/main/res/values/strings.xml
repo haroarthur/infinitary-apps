@@ -8974,7 +8974,7 @@
     <string name="settingsLiveVoiceStateLocked">not connected</string>
     <string name="settingsLiveVoiceStateReady">ready</string>
     <string name="settingsLiveVoiceStyleHeading">How it sounds</string>
-    <string name="settingsLiveVoiceStyleNote">A change reaches an open call right away, or on the next call on a computer without the speech detector.</string>
+    <string name="settingsLiveVoiceStyleNote">A change reaches an open call right away, or on the next call on an Intel Mac.</string>
     <string name="settingsLiveVoiceStylePace">Pace</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s refused %3$s for %1$s, so its calls use Standard. Change any setting here to try it again.</string>
     <string name="settingsLiveVoiceStyleVoice">Voice</string>

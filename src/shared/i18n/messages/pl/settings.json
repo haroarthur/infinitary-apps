@@ -1937,7 +1937,7 @@
   "settingsLiveVoiceStateLocked": "niepołączony",
   "settingsLiveVoiceStateReady": "gotowy",
   "settingsLiveVoiceStyleHeading": "Jak brzmi",
-  "settingsLiveVoiceStyleNote": "Zmiana od razu trafia do trwającego połączenia, a na komputerze bez wykrywania mowy — od następnego połączenia.",
+  "settingsLiveVoiceStyleNote": "Zmiana od razu trafia do trwającego połączenia, a na Macu z procesorem Intel — od następnego połączenia.",
   "settingsLiveVoiceStylePace": "Tempo",
   "settingsLiveVoiceStyleRefused": "Dostawca {provider} odrzucił dla modelu {model} ustawienia: {settings}, więc jego połączenia używają opcji „Standardowo”. Zmień tu dowolne ustawienie, aby spróbować jeszcze raz.",
   "settingsLiveVoiceStyleVoice": "Głos",

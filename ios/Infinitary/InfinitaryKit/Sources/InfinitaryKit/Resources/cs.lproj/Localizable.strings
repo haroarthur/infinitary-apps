@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "nepřipojeno";
 "settingsLiveVoiceStateReady" = "připraveno";
 "settingsLiveVoiceStyleHeading" = "Jak zní";
-"settingsLiveVoiceStyleNote" = "Změna se do probíhajícího hovoru promítne hned, a na počítači bez detektoru řeči až při dalším hovoru.";
+"settingsLiveVoiceStyleNote" = "Změna se do probíhajícího hovoru promítne hned, a na Macu s procesorem Intel až při dalším hovoru.";
 "settingsLiveVoiceStylePace" = "Tempo";
 "settingsLiveVoiceStyleRefused" = "Poskytovatel %2$@ pro model %1$@ odmítl nastavení: %3$@, takže jeho hovory používají „Standardně“. Změňte tu libovolné nastavení a zkusí se to znovu.";
 "settingsLiveVoiceStyleVoice" = "Hlas";

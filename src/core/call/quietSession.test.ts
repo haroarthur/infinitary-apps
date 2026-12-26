@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RESTYLE_REPEAT_CUE, RESTYLE_SILENT_CUE } from "../prompts/liveVoiceCall";
+import {
+  RESTYLE_ANSWER_CUE,
+  RESTYLE_REPEAT_CUE,
+  RESTYLE_SILENT_CUE,
+} from "../prompts/liveVoiceCall";
 import { type OpenVoice, openQuietVoice, type QuietTimes, type VoiceLimits } from "./quietSession";
 import type { SpeechDetector } from "./speechDetector";
 import type { Carry, VoiceEvents, VoiceSession } from "./voiceSession";
@@ -483,15 +487,89 @@ describe("a change in how the call sounds", () => {
     expect(sessions[1]?.got).toContain(`text ${RESTYLE_REPEAT_CUE}`);
   });
 
-  it("re-sends a spoken first-mate result to the new session when cut mid-reply", async () => {
+  it("re-sends a spoken first-mate result even before the voice begins speaking, and across a second voice change", async () => {
     const { session, sessions } = await harness();
     sessions[0]?.events.work({ id: "call-1", request: "check the build" });
     session.sendResult("call-1", "The build passed.", true);
-    sessions[0]?.events.audio(Buffer.alloc(4 * 48_000));
+    // Voice has not emitted audio yet; even after 2 s, the unspoken result must not be forgotten.
+    await vi.advanceTimersByTimeAsync(2_000);
     session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(sessions).toHaveLength(2);
     expect(sessions[1]?.got).toContain('earlier "check the build" The build passed. true');
+    // A second voice change before the new voice begins speaking passes the result on again.
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(3);
+    expect(sessions[2]?.got).toContain('earlier "check the build" The build passed. true');
+  });
+
+  it("carries a repeated answer across a second voice change before the new voice speaks", async () => {
+    const { session, sessions } = await harness();
+    sessions[0]?.events.audio(Buffer.alloc(4 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+    // Second change arrives before session 2 starts speaking.
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(3);
+    expect(sessions[2]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+  });
+
+  it("does not resend a taken turn's audio when a tool call arrives before its transcript", async () => {
+    const { session, sessions } = await harness();
+    await talk(session, 1, 1_000);
+    sessions[0]?.events.taken?.("item-late");
+    sessions[0]?.events.work({ id: "call-late", request: "open settings" });
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(2);
+    expect(audioOf(sessions[1])).toEqual([]);
+  });
+
+  it("skips the silent short-phrase cue when speech or a spoken result arrives while opening", async () => {
+    const speechCase = await harness({ manual: true });
+    speechCase.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    speechCase.session.sendAudio(piece(1, true));
+    await vi.advanceTimersByTimeAsync(0);
+    speechCase.waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(speechCase.sessions[1]?.got).not.toContain(`text ${RESTYLE_SILENT_CUE}`);
+
+    const resultCase = await harness({ manual: true });
+    resultCase.sessions[0]?.events.work({ id: "c1", request: "talk slower" });
+    resultCase.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    resultCase.session.sendResult("c1", "Calls now talk slower.", true);
+    resultCase.waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resultCase.sessions[1]?.got).not.toContain(`text ${RESTYLE_SILENT_CUE}`);
+    expect(resultCase.sessions[1]?.got).toContain(
+      'earlier "talk slower" Calls now talk slower. true',
+    );
+  });
+
+  it("retries a superseded speech reopen on failure before ending the call", async () => {
+    const { session, sessions, waiting, heard } = await harness({ manual: true });
+    await vi.advanceTimersByTimeAsync(TIMES.quietMs + TICK);
+    session.sendAudio(piece(1, true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting).toHaveLength(1);
+    session.restyle?.();
+    // Stale speech reopen resolves and is superseded by a restyle open that fails once transiently.
+    waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting).toHaveLength(1);
+    waiting.shift()?.settle(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(heard).toEqual([]);
+    expect(waiting).toHaveLength(1);
+    waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toEqual([]);
+    expect(sessions).toHaveLength(3);
   });
 
   it("moves immediately while the person is speaking and resends the whole untaken turn without a cue", async () => {
@@ -539,6 +617,7 @@ describe("a change in how the call sounds", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(workCase.sessions[0]?.closed).toBe(true);
     expect(workCase.sessions).toHaveLength(2);
+    expect(audioOf(workCase.sessions[1])).toEqual([]);
     workCase.session.sendResult("call-1", "All green.", true);
     expect(workCase.sessions[1]?.got).toContain('earlier "check status" All green. true');
 
@@ -549,13 +628,13 @@ describe("a change in how the call sounds", () => {
     audioCase.session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(audioCase.sessions).toHaveLength(1);
-    // First audio chunk triggers immediate cut, switch, and repeat cue.
+    // First audio chunk triggers immediate cut, switch, and answer cue (no answer was heard yet).
     audioCase.sessions[0]?.events.audio(Buffer.alloc(4_800));
     await vi.advanceTimersByTimeAsync(0);
     expect(audioCase.sessions[0]?.closed).toBe(true);
     expect(audioCase.sessions).toHaveLength(2);
     expect(audioCase.cuts).toHaveLength(1);
-    expect(audioCase.sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+    expect(audioCase.sessions[1]?.carry?.speak).toBe(RESTYLE_ANSWER_CUE);
 
     // A taken turn whose transcript has not arrived resends its audio on provider cut.
     const cutCase = await harness({ times });

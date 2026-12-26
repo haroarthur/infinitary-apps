@@ -8974,7 +8974,7 @@
     <string name="settingsLiveVoiceStateLocked">nicht verbunden</string>
     <string name="settingsLiveVoiceStateReady">bereit</string>
     <string name="settingsLiveVoiceStyleHeading">So klingt es</string>
-    <string name="settingsLiveVoiceStyleNote">Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Computer ohne Spracherkennung.</string>
+    <string name="settingsLiveVoiceStyleNote">Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Intel-Mac.</string>
     <string name="settingsLiveVoiceStylePace">Tempo</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s hat %3$s für %1$s abgelehnt, daher nutzen Anrufe damit „Standard“. Ändere hier eine beliebige Einstellung, um es noch einmal zu versuchen.</string>
     <string name="settingsLiveVoiceStyleVoice">Stimme</string>

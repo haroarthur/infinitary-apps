@@ -14,8 +14,8 @@ import { focusOn, pressKey, pressWindowKey } from "./windowKeys";
  * INF-16688's approved plan, from the captain's ask that people set "how fast
  * it talks and which voice it uses": How it sounds under the picked voice
  * sets a voice and a pace, the choice is saved apart from the pick, a call
- * opens with them in xAI's own fields, a change reaches a call under way at
- * its next pause, and a setup the provider refuses opens the call at
+ * opens with them in xAI's own fields, a change reaches a call under way right
+ * away, and a setup the provider refuses opens the call at
  * Standard with Settings naming the refused setting
  * (docs/live-voice/how-it-sounds.md). The voice is the stand-in for xAI's
  * realtime address.

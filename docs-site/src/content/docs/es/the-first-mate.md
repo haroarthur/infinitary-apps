@@ -126,7 +126,7 @@ La primera vez con cada voz y ritmo usa unos segundos de una llamada; la muestra
 
 En Estándar, las llamadas suenan como siempre.
 A una voz que no tiene ajuste para su velocidad se le pide en sus instrucciones que mantenga el ritmo, y una voz sin ajuste para cuánto espera lo indica debajo de su fila.
-Un cambio llega de inmediato a una llamada en curso (o en la próxima llamada en una computadora sin detector de voz), y también puedes pedírselo a tu primer oficial, por ejemplo «a partir de ahora, habla un poco más despacio en las llamadas».
+Un cambio llega de inmediato a una llamada en curso (o en la próxima llamada en una Mac con Intel), y también puedes pedírselo a tu primer oficial, por ejemplo «a partir de ahora, habla un poco más despacio en las llamadas».
 Cuando lo pides en una llamada, Gemini 4 Live a veces dice que lo hará y no cambia nada; con esa voz, ajusta **Ritmo** en Ajustes o escríbele la petición a tu primer oficial.
 Si un proveedor rechaza un ajuste, la llamada sigue en Estándar y la línea debajo de la voz dice qué ajuste rechazó.
 

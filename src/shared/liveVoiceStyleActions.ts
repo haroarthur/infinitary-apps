@@ -65,7 +65,7 @@ export const liveVoiceStyleLines = {
     current: "inf:settings:live-voice",
     value: liveVoiceStyleSetSchema,
     // i18n-exempt: served to the first mate, a model, never shown
-    line: 'Set how calls with the captain sound when asked, such as "talk slower on calls from now on": pace "slower", "standard" or "faster"; wait "standard" or "longer" (more time before the voice answers, for someone who pauses mid-thought); or speaker { source, model, speaker } for one live voice model, with an id from that model\'s speakers or null for its standard one. Every model shares pace and wait. The current value lists the picked model\'s speakers and says which settings it takes; a call open now changes right away.',
+    line: 'Set how calls with the captain sound when asked, such as "talk slower on calls from now on": pace "slower", "standard" or "faster"; wait "standard" or "longer" (more time before the voice answers, for someone who pauses mid-thought); or speaker { source, model, speaker } for one live voice model, with an id from that model\'s speakers or null for its standard one. Every model shares pace and wait. The current value lists the picked model\'s speakers and says which settings it takes; a call open now changes right away (on an Intel Mac, on the next call).',
     toRequest: (v) => [v],
     readValue: (c) => {
       const view = c as LiveVoiceView;

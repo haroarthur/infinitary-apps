@@ -1861,7 +1861,7 @@
   "settingsLiveVoiceStateLocked": "nicht verbunden",
   "settingsLiveVoiceStateReady": "bereit",
   "settingsLiveVoiceStyleHeading": "So klingt es",
-  "settingsLiveVoiceStyleNote": "Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Computer ohne Spracherkennung.",
+  "settingsLiveVoiceStyleNote": "Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Intel-Mac.",
   "settingsLiveVoiceStylePace": "Tempo",
   "settingsLiveVoiceStyleRefused": "{provider} hat {settings} für {model} abgelehnt, daher nutzen Anrufe damit „Standard“. Ändere hier eine beliebige Einstellung, um es noch einmal zu versuchen.",
   "settingsLiveVoiceStyleVoice": "Stimme",

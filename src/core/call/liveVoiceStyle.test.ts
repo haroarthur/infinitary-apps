@@ -414,6 +414,39 @@ describe("a change to how calls sound", () => {
     },
   );
 
+  it("applies a voice chosen while the call is still connecting", async () => {
+    const pick: LiveVoicePick = { source: "xai", model: "grok-voice-latest" };
+    standIns.choose(pick);
+    const models = new LiveVoiceModels({
+      ...standIns.options,
+      speech: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        return { hears: async () => false };
+      },
+      quietTimes: { quietMs: 60_000, moveLookMs: 3_000, moveByMs: 1_000 },
+    });
+    const openingCall = models.open(CALL_SETUP, QUIET);
+    // Change the voice while the first session is still connecting.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const before = standIns.counts();
+    models.setStyle({ speaker: { ...pick, speaker: "rex" } });
+    const opened = await openingCall;
+    try {
+      await vi.waitFor(
+        () => {
+          const setups = standIns.voice.received
+            .slice(before.voice)
+            .filter((m) => m.type === "session.update");
+          const latest = setups.at(-1)?.session as Record<string, unknown> | undefined;
+          expect(latest?.voice).toBe("rex");
+        },
+        { timeout: 4_000 },
+      );
+    } finally {
+      opened.session.close();
+    }
+  });
+
   it("does not switch an open call when an unrelated model or unsupported setting changes", async () => {
     const pick: LiveVoicePick = { source: "openai", model: "gpt-live-1.2" };
     standIns.choose(pick);

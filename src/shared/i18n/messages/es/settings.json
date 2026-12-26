@@ -1899,7 +1899,7 @@
   "settingsLiveVoiceStateLocked": "sin conectar",
   "settingsLiveVoiceStateReady": "listo",
   "settingsLiveVoiceStyleHeading": "Cómo suena",
-  "settingsLiveVoiceStyleNote": "Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una computadora sin detector de voz.",
+  "settingsLiveVoiceStyleNote": "Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una Mac con Intel.",
   "settingsLiveVoiceStylePace": "Ritmo",
   "settingsLiveVoiceStyleRefused": "{provider} rechazó {settings} para {model}, así que sus llamadas usan «Estándar». Cambia cualquier ajuste de aquí para intentarlo otra vez.",
   "settingsLiveVoiceStyleVoice": "Voz",

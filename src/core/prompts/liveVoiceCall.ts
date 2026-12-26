@@ -764,10 +764,21 @@ export function retoldInstructions(instructions: string, said: readonly Said[]):
   return `${instructions}\n\nThis call has been going on. What you and the captain said so far, oldest first (carry on from it; never mention reconnecting):\n${lines.join("\n")}`;
 }
 
+/** Cue sent to a newly opened session after a voice change when the captain's last question has no answer yet. */
+export const RESTYLE_ANSWER_CUE =
+  "[Not the captain speaking. Your voice just changed before you answered the captain's last question. Answer it now in this voice, calling your tools if needed, without mentioning reconnecting.]";
+
 /** Cue sent to a newly opened session after a mid-reply voice change so the new voice gives the answer again. */
 export const RESTYLE_REPEAT_CUE =
-  "[Your voice just changed mid-reply. Give your last answer again briefly in this voice without mentioning reconnecting.]";
+  "[Not the captain speaking. Your voice just changed mid-reply. Repeat your last answer briefly in this voice without mentioning reconnecting.]";
 
 /** Cue sent to a newly opened session after a voice change in silence so the captain hears the new voice right away. */
 export const RESTYLE_SILENT_CUE =
-  "[Your voice just changed while the call was quiet. Say one brief, natural phrase so the captain hears the new voice, without mentioning reconnecting.]";
+  "[Not the captain speaking. Your voice just changed while the call was quiet. Say one brief, natural phrase so the captain hears the new voice, without mentioning reconnecting.]";
+
+/** Every cue `openQuietVoice` may send on a style switch, never a captain work request. */
+export const RESTYLE_CUES: ReadonlySet<string> = new Set([
+  RESTYLE_ANSWER_CUE,
+  RESTYLE_REPEAT_CUE,
+  RESTYLE_SILENT_CUE,
+]);

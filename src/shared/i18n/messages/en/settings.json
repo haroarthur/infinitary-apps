@@ -1861,7 +1861,7 @@
   "settingsLiveVoiceStateLocked": "not connected",
   "settingsLiveVoiceStateReady": "ready",
   "settingsLiveVoiceStyleHeading": "How it sounds",
-  "settingsLiveVoiceStyleNote": "A change reaches an open call right away, or on the next call on a computer without the speech detector.",
+  "settingsLiveVoiceStyleNote": "A change reaches an open call right away, or on the next call on an Intel Mac.",
   "settingsLiveVoiceStylePace": "Pace",
   "settingsLiveVoiceStyleRefused": "{provider} refused {settings} for {model}, so its calls use Standard. Change any setting here to try it again.",
   "settingsLiveVoiceStyleVoice": "Voice",

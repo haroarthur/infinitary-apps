@@ -258444,37 +258444,37 @@ var PhoneCardCatalog = (function(exports) {
   function settingsLiveVoiceStyleNote() {
     switch (currentLanguage()) {
       case "ar":
-        return `يسري التغيير على المكالمة الجارية فورًا، أو في المكالمة التالية على جهاز لا يحتوي على كاشف الكلام.`;
+        return `يسري التغيير على المكالمة الجارية فورًا، أو في المكالمة التالية على جهاز Mac بمعالج Intel.`;
       case "cs":
-        return `Změna se do probíhajícího hovoru promítne hned, a na počítači bez detektoru řeči až při dalším hovoru.`;
+        return `Změna se do probíhajícího hovoru promítne hned, a na Macu s procesorem Intel až při dalším hovoru.`;
       case "de":
-        return `Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Computer ohne Spracherkennung.`;
+        return `Eine Änderung erreicht einen laufenden Anruf sofort, oder beim nächsten Anruf auf einem Intel-Mac.`;
       case "es":
-        return `Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una computadora sin detector de voz.`;
+        return `Un cambio llega de inmediato a una llamada abierta, o en la próxima llamada en una Mac con Intel.`;
       case "fr":
-        return `Un changement s’applique aussitôt à un appel en cours, ou au prochain appel sur un ordinateur sans détecteur de parole.`;
+        return `Un changement s’applique aussitôt à un appel en cours, ou au prochain appel sur un Mac Intel.`;
       case "ja":
-        return `変更は進行中の通話にすぐ反映されます。音声検出がないコンピューターでは次の通話から反映されます。`;
+        return `変更は進行中の通話にすぐ反映されます。Intel Mac では次の通話から反映されます。`;
       case "ko":
-        return `바꾼 내용은 진행 중인 통화에 바로 적용되며, 음성 감지기가 없는 컴퓨터에서는 다음 통화부터 적용돼요.`;
+        return `바꾼 내용은 진행 중인 통화에 바로 적용되며, Intel Mac에서는 다음 통화부터 적용돼요.`;
       case "pl":
-        return `Zmiana od razu trafia do trwającego połączenia, a na komputerze bez wykrywania mowy — od następnego połączenia.`;
+        return `Zmiana od razu trafia do trwającego połączenia, a na Macu z procesorem Intel — od następnego połączenia.`;
       case "pt-BR":
-        return `Uma mudança chega na hora à ligação aberta, ou na próxima ligação em um computador sem detector de fala.`;
+        return `Uma mudança chega na hora à ligação aberta, ou na próxima ligação em um Mac Intel.`;
       case "ru":
-        return `Изменение сразу применяется к текущему звонку, а на компьютере без детектора речи — со следующего звонка.`;
+        return `Изменение сразу применяется к текущему звонку, а на Mac с процессором Intel — со следующего звонка.`;
       case "vi":
-        return `Thay đổi áp dụng ngay cho cuộc gọi đang mở, hoặc ở cuộc gọi tiếp theo trên máy tính không có bộ phát hiện giọng nói.`;
+        return `Thay đổi áp dụng ngay cho cuộc gọi đang mở, hoặc ở cuộc gọi tiếp theo trên máy Mac Intel.`;
       case "zh-Hans":
-        return `更改会立即应用到进行中的通话；在没有语音检测器的电脑上，会在下一次通话生效。`;
+        return `更改会立即应用到进行中的通话；在 Intel Mac 上会在下一次通话生效。`;
       case "zh-Hant":
-        return `變更會立即套用到進行中的通話；在沒有語音偵測器的電腦上，會在下一次通話生效。`;
+        return `變更會立即套用到進行中的通話；在 Intel Mac 上會在下一次通話生效。`;
       case "en-XA":
-        return `[Å çĥáñĝé ŕéáçĥéš áñ öþéñ çáļļ ŕîĝĥţ áŵáý, öŕ öñ ţĥé ñéẋţ çáļļ öñ á çöɱþûţéŕ ŵîţĥöûţ ţĥé šþééçĥ ðéţéçţöŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Å çĥáñĝé ŕéáçĥéš áñ öþéñ çáļļ ŕîĝĥţ áŵáý, öŕ öñ ţĥé ñéẋţ çáļļ öñ áñ Îñţéļ Ṁáç. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A change reaches an open call right away, or on the next call on a computer without the speech detector.‬`;
+        return `‮A change reaches an open call right away, or on the next call on an Intel Mac.‬`;
     }
-    return `A change reaches an open call right away, or on the next call on a computer without the speech detector.`;
+    return `A change reaches an open call right away, or on the next call on an Intel Mac.`;
   }
   function settingsLiveVoiceStylePace() {
     switch (currentLanguage()) {
