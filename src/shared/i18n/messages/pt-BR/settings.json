@@ -1899,7 +1899,7 @@
   "settingsLiveVoiceStateLocked": "não conectado",
   "settingsLiveVoiceStateReady": "pronto",
   "settingsLiveVoiceStyleHeading": "Como soa",
-  "settingsLiveVoiceStyleNote": "Uma mudança chega à ligação na próxima pausa.",
+  "settingsLiveVoiceStyleNote": "Uma mudança chega à ligação aberta na hora.",
   "settingsLiveVoiceStylePace": "Ritmo",
   "settingsLiveVoiceStyleRefused": "{provider} recusou {settings} para {model}, então as ligações com ele usam “Padrão”. Mude qualquer ajuste aqui para tentar de novo.",
   "settingsLiveVoiceStyleVoice": "Voz",

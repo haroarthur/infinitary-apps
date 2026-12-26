@@ -1937,7 +1937,7 @@
   "settingsLiveVoiceStateLocked": "niepołączony",
   "settingsLiveVoiceStateReady": "gotowy",
   "settingsLiveVoiceStyleHeading": "Jak brzmi",
-  "settingsLiveVoiceStyleNote": "Zmiana trafia do połączenia przy jego najbliższej pauzie.",
+  "settingsLiveVoiceStyleNote": "Zmiana od razu trafia do trwającego połączenia.",
   "settingsLiveVoiceStylePace": "Tempo",
   "settingsLiveVoiceStyleRefused": "Dostawca {provider} odrzucił dla modelu {model} ustawienia: {settings}, więc jego połączenia używają opcji „Standardowo”. Zmień tu dowolne ustawienie, aby spróbować jeszcze raz.",
   "settingsLiveVoiceStyleVoice": "Głos",

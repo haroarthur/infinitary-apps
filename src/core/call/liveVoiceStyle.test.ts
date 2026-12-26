@@ -383,25 +383,58 @@ describe("a change to how calls sound", () => {
     });
   });
 
-  it("reaches a call already open at its next quiet moment, whose new session opens at the new pace", async () => {
+  it.each(STYLE_VOICES)(
+    "applies a new voice immediately in an open $source/$model call without waiting for a pause",
+    async (pick) => {
+      standIns.choose(pick);
+      const { speakers, standard } = liveVoiceStyleAbilities(pick);
+      const nextSpeaker = speakers.find((row) => row.id !== standard)?.id;
+      if (!nextSpeaker) throw new Error(`no alternate speaker for ${pick.model}`);
+      const models = new LiveVoiceModels({
+        ...standIns.options,
+        speech: async () => ({ hears: async () => true }),
+        quietTimes: { quietMs: 60_000, moveLookMs: 3_000, moveByMs: 1_000 },
+      });
+      const opened = await models.open(CALL_SETUP, QUIET);
+      try {
+        // Person is actively speaking so no 1.2 s pause can occur.
+        opened.session.sendAudio(Buffer.alloc(3_200));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const before = standIns.counts();
+        const started = Date.now();
+        models.setStyle({
+          speaker: { source: pick.source, model: pick.model, speaker: nextSpeaker },
+        });
+        await vi.waitFor(() => standIns.read(pick, before), { timeout: 900 });
+        expect(Date.now() - started).toBeLessThan(900);
+        expect(standIns.read(pick, before).fields).toEqual(
+          expected(pick, { pace: "standard", wait: "standard", speaker: nextSpeaker }),
+        );
+      } finally {
+        opened.session.close();
+      }
+    },
+  );
+
+  it("leaves a detector-less call open when the voice changes and uses the new voice on the next call", async () => {
     const pick: LiveVoicePick = { source: "xai", model: "grok-voice-latest" };
     standIns.choose(pick);
-    // A quiet call: nobody speaks, so the moment comes 1.2 s after the
-    // change, well before the quiet stretch would close the session.
     const models = new LiveVoiceModels({
       ...standIns.options,
-      speech: async () => ({ hears: async () => false }),
-      quietTimes: { quietMs: 60_000, moveLookMs: 3_000, moveByMs: 1_000 },
+      speech: async () => undefined,
     });
     const opened = await models.open(CALL_SETUP, QUIET);
     const before = standIns.counts();
-    models.setStyle({ pace: "slower" });
-    await vi.waitFor(() => standIns.read(pick, before), { timeout: 4_000 });
-    expect(standIns.read(pick, before).fields).toEqual(
-      expected(pick, { pace: "slower", wait: "standard", speaker: undefined }),
-    );
-    expect(standIns.voice.urls).toHaveLength(before.urls + 1);
+    models.setStyle({ speaker: { ...pick, speaker: "rex" } });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(standIns.voice.urls).toHaveLength(before.urls);
     opened.session.close();
+    const nextCounts = standIns.counts();
+    const next = await models.open(CALL_SETUP, QUIET);
+    expect(standIns.read(pick, nextCounts).fields).toEqual(
+      expected(pick, { pace: "standard", wait: "standard", speaker: "rex" }),
+    );
+    next.session.close();
   });
 });
 

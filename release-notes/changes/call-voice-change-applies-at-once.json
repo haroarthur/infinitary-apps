@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "call-voice-change-applies-at-once",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Changing a call's voice applies right away",
+      "body": "When you changed the voice, pace or wait under How it sounds during a live call, Infinitary waited for a 1.2-second silence before switching, and a choice replaced before that pause never played. An open call now switches to the new setting right away, cutting in-progress playback and keeping what you were saying. On a computer without the speech detector, the change still applies on your next call.",
+      "noPicture": "Settings keeps the same layout; what changes is that the live call switches immediately instead of waiting for a pause.",
+      "docsSite": ["the-first-mate"],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

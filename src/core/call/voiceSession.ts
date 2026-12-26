@@ -196,9 +196,10 @@ export type VoiceSession = {
   /** A result for a request an earlier session of the call asked, told in words. */
   tellEarlier(request: string, result: string, speak: boolean): void;
   /**
-   * How the call sounds changed: a quiet call moves to a new session at its
-   * next quiet moment, and that session opens with the change. A call that
-   * keeps one session hears the change at its next call.
+   * How the call sounds changed: a quiet call moves to a new session right
+   * away (cutting in-progress playback and carrying any untaken speech, or
+   * waiting only for the first audio or tool call when a turn was already
+   * taken). A call that keeps one session hears the change at its next call.
    */
   restyle?(): void;
   close(): void;

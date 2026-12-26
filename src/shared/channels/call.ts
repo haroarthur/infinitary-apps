@@ -40,7 +40,7 @@ export const callChannels = {
   /**
    * How calls sound: the pace, the wait or one model's speaker
    * (`src/shared/contract-changes/live-voice-style.md`). It changes no pick or
-   * approval, so it holds no test call; a call open now moves to it at its next pause.
+   * approval, so it holds no test call; a call open now moves to it right away.
    */
   "inf:settings:live-voice:style": {
     effect: "change",

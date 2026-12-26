@@ -8690,7 +8690,7 @@
     <string name="settingsLiveVoiceStateLocked">chưa kết nối</string>
     <string name="settingsLiveVoiceStateReady">sẵn sàng</string>
     <string name="settingsLiveVoiceStyleHeading">Âm sắc giọng nói</string>
-    <string name="settingsLiveVoiceStyleNote">Thay đổi áp dụng cho cuộc gọi ở lần ngắt nghỉ tiếp theo.</string>
+    <string name="settingsLiveVoiceStyleNote">Thay đổi áp dụng ngay cho cuộc gọi đang mở.</string>
     <string name="settingsLiveVoiceStylePace">Tốc độ nói</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s đã từ chối %3$s cho %1$s, nên các cuộc gọi với nó dùng “Chuẩn”. Đổi bất kỳ thiết lập nào ở đây để thử lại.</string>
     <string name="settingsLiveVoiceStyleVoice">Giọng</string>

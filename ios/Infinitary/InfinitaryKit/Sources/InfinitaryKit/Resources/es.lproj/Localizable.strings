@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "sin conectar";
 "settingsLiveVoiceStateReady" = "listo";
 "settingsLiveVoiceStyleHeading" = "Cómo suena";
-"settingsLiveVoiceStyleNote" = "Un cambio llega a una llamada en su próxima pausa.";
+"settingsLiveVoiceStyleNote" = "Un cambio llega de inmediato a una llamada abierta.";
 "settingsLiveVoiceStylePace" = "Ritmo";
 "settingsLiveVoiceStyleRefused" = "%2$@ rechazó %3$@ para %1$@, así que sus llamadas usan «Estándar». Cambia cualquier ajuste de aquí para intentarlo otra vez.";
 "settingsLiveVoiceStyleVoice" = "Voz";

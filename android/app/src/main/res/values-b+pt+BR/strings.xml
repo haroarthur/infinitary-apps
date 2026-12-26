@@ -9258,7 +9258,7 @@
     <string name="settingsLiveVoiceStateLocked">não conectado</string>
     <string name="settingsLiveVoiceStateReady">pronto</string>
     <string name="settingsLiveVoiceStyleHeading">Como soa</string>
-    <string name="settingsLiveVoiceStyleNote">Uma mudança chega à ligação na próxima pausa.</string>
+    <string name="settingsLiveVoiceStyleNote">Uma mudança chega à ligação aberta na hora.</string>
     <string name="settingsLiveVoiceStylePace">Ritmo</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s recusou %3$s para %1$s, então as ligações com ele usam “Padrão”. Mude qualquer ajuste aqui para tentar de novo.</string>
     <string name="settingsLiveVoiceStyleVoice">Voz</string>

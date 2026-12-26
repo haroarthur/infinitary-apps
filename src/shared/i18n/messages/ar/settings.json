@@ -2013,7 +2013,7 @@
   "settingsLiveVoiceStateLocked": "غير متصل",
   "settingsLiveVoiceStateReady": "جاهز",
   "settingsLiveVoiceStyleHeading": "كيف يبدو الصوت",
-  "settingsLiveVoiceStyleNote": "يسري التغيير على المكالمة عند وقفتها التالية.",
+  "settingsLiveVoiceStyleNote": "يسري التغيير على المكالمة الجارية فورًا.",
   "settingsLiveVoiceStylePace": "سرعة الكلام",
   "settingsLiveVoiceStyleRefused": "رفض {provider} إعدادات {settings} للنموذج {model}، لذا تستخدم مكالماته «قياسي». غيّر أي إعداد هنا للمحاولة من جديد.",
   "settingsLiveVoiceStyleVoice": "الصوت",

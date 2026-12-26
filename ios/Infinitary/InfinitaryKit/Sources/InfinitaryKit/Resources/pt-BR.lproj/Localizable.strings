@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "não conectado";
 "settingsLiveVoiceStateReady" = "pronto";
 "settingsLiveVoiceStyleHeading" = "Como soa";
-"settingsLiveVoiceStyleNote" = "Uma mudança chega à ligação na próxima pausa.";
+"settingsLiveVoiceStyleNote" = "Uma mudança chega à ligação aberta na hora.";
 "settingsLiveVoiceStylePace" = "Ritmo";
 "settingsLiveVoiceStyleRefused" = "%2$@ recusou %3$@ para %1$@, então as ligações com ele usam “Padrão”. Mude qualquer ajuste aqui para tentar de novo.";
 "settingsLiveVoiceStyleVoice" = "Voz";

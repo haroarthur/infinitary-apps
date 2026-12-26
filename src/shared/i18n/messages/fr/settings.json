@@ -1899,7 +1899,7 @@
   "settingsLiveVoiceStateLocked": "non connecté",
   "settingsLiveVoiceStateReady": "prêt",
   "settingsLiveVoiceStyleHeading": "Le son de la voix",
-  "settingsLiveVoiceStyleNote": "Un changement s’applique à un appel à sa prochaine pause.",
+  "settingsLiveVoiceStyleNote": "Un changement s’applique aussitôt à un appel en cours.",
   "settingsLiveVoiceStylePace": "Débit",
   "settingsLiveVoiceStyleRefused": "{provider} a refusé {settings} pour {model} : ses appels utilisent donc « Standard ». Modifiez n’importe quel réglage ici pour réessayer.",
   "settingsLiveVoiceStyleVoice": "Voix",

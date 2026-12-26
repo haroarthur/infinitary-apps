@@ -515,7 +515,7 @@ export class LiveVoiceModels {
   /**
    * A change to how calls sound, from Settings or the first mate. It writes
    * only the style row, so the pick, its approvals and the provider a call
-   * reaches stay as they were; a call open now moves to it at its next pause.
+   * reaches stay as they were; a call open now moves to it right away.
    * Choosing any setting clears the refusals it touches, so the next session
    * tries it again.
    */

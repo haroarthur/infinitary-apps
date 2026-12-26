@@ -66,6 +66,8 @@ type Harness = {
   /** Opens still waiting on the provider; `settle` lets the first through. */
   waiting: { settle(ok: boolean): void }[];
   heard: string[];
+  /** Timestamps when the layer cut the voice's playback. */
+  cuts: number[];
   /** Each speaking edge the layer sent, on as true. */
   spoke: boolean[];
   /** The person's words the call was told, each with its item and whether still being written out. */
@@ -84,6 +86,7 @@ async function harness(
   const sessions: FakeSession[] = [];
   const waiting: Harness["waiting"] = [];
   const heard: string[] = [];
+  const cuts: number[] = [];
   const spoke: boolean[] = [];
   const words: Harness["words"] = [];
   let first = true;
@@ -105,7 +108,7 @@ async function harness(
     });
   const events: VoiceEvents = {
     audio: () => {},
-    cut: () => {},
+    cut: () => cuts.push(Date.now()),
     heard: (text, item) => words.push([text, item, "heard"]),
     hearing: (text, item) => words.push([text, item, "hearing"]),
     said: () => {},
@@ -121,7 +124,7 @@ async function harness(
     events,
     times: options.times ?? TIMES,
   });
-  return { session, sessions, waiting, heard, spoke, words };
+  return { session, sessions, waiting, heard, cuts, spoke, words };
 }
 
 const audioOf = (session: FakeSession | undefined) =>
@@ -431,9 +434,9 @@ describe("a session near its provider's limit", () => {
 });
 
 /**
- * The approved plan for how calls sound: a change applies at the call's next
- * pause, so the session moves to one that opens with the change at its next
- * quiet moment, and never while the person speaks or waits for an answer.
+ * Confirmed bug fix (INA-100 / SCR-1385): changing the voice or style in
+ * "How it sounds" during an open call applies at once, without waiting for a
+ * 1.2-second pause or dropping spoken turns.
  */
 describe("a change in how the call sounds", () => {
   async function talk(session: VoiceSession, from: number, ms: number): Promise<number> {
@@ -445,31 +448,105 @@ describe("a change in how the call sounds", () => {
     return n;
   }
 
-  it("moves a session with no limit to a new one at its next quiet moment, carrying the conversation", async () => {
+  it("moves an open session immediately in silence, carrying the conversation", async () => {
     const { session, sessions } = await harness();
-    const n = await talk(session, 1, 1_000);
+    sessions[0]?.events.heard("Hello");
+    sessions[0]?.events.said("Hi there.");
     session.restyle?.();
-    // The turn waits for its answer until the take stretch passes, so nothing moves yet.
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(sessions).toHaveLength(1);
-    sessions[0]?.events.audio(Buffer.alloc(4_800));
-    await vi.advanceTimersByTimeAsync(1_200 + TICK);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sessions[0]?.closed).toBe(true);
     expect(sessions).toHaveLength(2);
-    expect(sessions[1]?.carry).toBeDefined();
-    session.sendAudio(piece(n, true));
-    expect(audioOf(sessions[1])).toEqual([n]);
+    expect(sessions[1]?.carry?.said).toEqual([
+      { role: "USER", text: "Hello" },
+      { role: "ASSISTANT", text: "Hi there." },
+    ]);
     // One change moves the call once.
     await vi.advanceTimersByTimeAsync(2_000);
     expect(sessions).toHaveLength(2);
   });
 
-  it("never moves while the person is speaking", async () => {
-    const { session, sessions } = await harness();
+  it("cuts the old voice and moves immediately while the voice is speaking", async () => {
+    const { session, sessions, cuts } = await harness();
+    // 8 seconds of 24 kHz audio still playing.
+    sessions[0]?.events.audio(Buffer.alloc(8 * 48_000));
     session.restyle?.();
-    await talk(session, 1, 3_000);
-    expect(sessions).toHaveLength(1);
-    expect(sessions[0]?.closed).toBe(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cuts).toHaveLength(1);
+    expect(sessions[0]?.closed).toBe(true);
+    expect(sessions).toHaveLength(2);
+  });
+
+  it("moves immediately while the person is speaking and resends the whole untaken turn", async () => {
+    const { session, sessions } = await harness();
+    const n = await talk(session, 1, 2_000);
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions[0]?.closed).toBe(true);
+    expect(sessions).toHaveLength(2);
+    expect(audioOf(sessions[1])).toEqual(Array.from({ length: n - 1 }, (_, i) => i + 1));
+  });
+
+  it("keeps more than a minute of continuous speech when restyling mid-turn", async () => {
+    const { session, sessions } = await harness();
+    const n = await talk(session, 1, 90_000);
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(2);
+    expect(audioOf(sessions[1])[0]).toBe(1);
+    expect(audioOf(sessions[1])).toHaveLength(n - 1);
+  });
+
+  it("waits only for the first work call or audio when a turn was already taken, never for a pause", async () => {
+    const times = { ...TIMES, takeMs: 60_000 };
+    const workCase = await harness({ times });
+    await talk(workCase.session, 1, 500);
+    workCase.sessions[0]?.events.taken?.("item-1");
+    workCase.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    // Committed turn has not been answered or delegated yet.
+    expect(workCase.sessions).toHaveLength(1);
+    workCase.sessions[0]?.events.work({ id: "call-1", request: "check status" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workCase.sessions[0]?.closed).toBe(true);
+    expect(workCase.sessions).toHaveLength(2);
+    workCase.session.sendResult("call-1", "All green.", true);
+    expect(workCase.sessions[1]?.got).toContain('earlier "check status" All green. true');
+
+    const audioCase = await harness({ times });
+    await talk(audioCase.session, 1, 500);
+    audioCase.sessions[0]?.events.taken?.("item-2");
+    audioCase.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(audioCase.sessions).toHaveLength(1);
+    // First audio chunk triggers immediate cut and switch without waiting for a pause.
+    audioCase.sessions[0]?.events.audio(Buffer.alloc(4_800));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(audioCase.sessions[0]?.closed).toBe(true);
+    expect(audioCase.sessions).toHaveLength(2);
+    expect(audioCase.cuts).toHaveLength(1);
+  });
+
+  it("supersedes an in-flight reopen when changed again, without flushing speech to the stale session", async () => {
+    const { session, sessions, waiting } = await harness({ manual: true });
+    session.sendAudio(piece(1, true));
+    await vi.advanceTimersByTimeAsync(0);
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting).toHaveLength(1);
+    session.sendAudio(piece(2, true));
+    await vi.advanceTimersByTimeAsync(0);
+    // Second voice choice arrives before the first replacement opens.
+    session.restyle?.();
+    waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    // Stale replacement is closed with no audio sent to it; a fresh reopen starts at once.
+    expect(sessions[1]?.closed).toBe(true);
+    expect(audioOf(sessions[1])).toEqual([]);
+    expect(waiting).toHaveLength(1);
+    waiting.shift()?.settle(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions[2]?.closed).toBe(false);
+    expect(audioOf(sessions[2])).toEqual([1, 2]);
   });
 
   it("opens nothing for a session already closed by the quiet, whose next one opens with the change", async () => {

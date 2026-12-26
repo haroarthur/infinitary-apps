@@ -38,9 +38,9 @@ A voice with no wait field says so under its row, and Settings never sends it on
 The settings sit in their own saved row, `live-voice-style`, apart from `live-voice`, whose strict schema in older builds would read an extra key as no pick (`docs/saved-data/how-calls-sound.md`).
 A style change never touches the pick, its approvals or where a call goes.
 Every session reads the row as it opens,
-so a quiet call takes a change at its next pause:
-setting it asks each call open now to move to a new session at its next quiet moment (`restyle`,
-`src/core/call/quietSession.ts`).
+so a quiet call takes a change right away:
+setting it asks each call open now to move immediately to a new session (`restyle`,
+`src/core/call/quietSession.ts`), cutting in-progress playback and resending any untaken turn (or waiting only for the first audio or tool call when the provider already committed a turn).
 A call that keeps one session, on a computer that cannot load the speech detector, takes the change at its next call.
 The test call opens at Standard, since it checks the model, not the style.
 

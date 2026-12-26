@@ -8690,7 +8690,7 @@
     <string name="settingsLiveVoiceStateLocked">연결 안 됨</string>
     <string name="settingsLiveVoiceStateReady">준비됨</string>
     <string name="settingsLiveVoiceStyleHeading">들리는 방식</string>
-    <string name="settingsLiveVoiceStyleNote">바꾼 내용은 통화의 다음 쉬는 틈에 적용돼요.</string>
+    <string name="settingsLiveVoiceStyleNote">바꾼 내용은 진행 중인 통화에 바로 적용돼요.</string>
     <string name="settingsLiveVoiceStylePace">말하는 속도</string>
     <string name="settingsLiveVoiceStyleRefused">%2$s에서 %1$s의 %3$s 설정을 거부해서 통화에 ‘기본’을 써요. 여기서 아무 설정이나 바꾸면 다시 시도해요.</string>
     <string name="settingsLiveVoiceStyleVoice">목소리</string>

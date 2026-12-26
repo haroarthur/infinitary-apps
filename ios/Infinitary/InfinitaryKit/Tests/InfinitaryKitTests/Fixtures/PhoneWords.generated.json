@@ -7325,7 +7325,7 @@
   {"said":{"m":"settingsLiveVoiceStateLocked"},"words":"not connected"},
   {"said":{"m":"settingsLiveVoiceStateReady"},"words":"ready"},
   {"said":{"m":"settingsLiveVoiceStyleHeading"},"words":"How it sounds"},
-  {"said":{"m":"settingsLiveVoiceStyleNote"},"words":"A change reaches a call at its next pause."},
+  {"said":{"m":"settingsLiveVoiceStyleNote"},"words":"A change reaches an open call right away."},
   {"said":{"m":"settingsLiveVoiceStylePace"},"words":"Pace"},
   {"said":{"m":"settingsLiveVoiceStyleRefused","a":{"model":"‹model›","provider":"‹provider›","settings":"‹settings›"}},"words":"‹provider› refused ‹settings› for ‹model›, so its calls use Standard. Change any setting here to try it again."},
   {"said":{"m":"settingsLiveVoiceStyleVoice"},"words":"Voice"},

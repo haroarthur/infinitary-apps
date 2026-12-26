@@ -126,7 +126,7 @@ A primeira vez de cada voz e ritmo usa alguns segundos de uma ligação; a amost
 
 No Padrão, as ligações soam como sempre soaram.
 Uma voz que não tem um ajuste para a sua velocidade recebe nas instruções o pedido de manter o ritmo, e uma voz sem ajuste para quanto tempo espera avisa isso abaixo da sua linha.
-Uma mudança chega a uma ligação já em andamento na próxima pausa, e você também pode pedir ao seu imediato, por exemplo “fale um pouco mais devagar nas ligações daqui para a frente”.
+Uma mudança chega na hora a uma ligação já em andamento, e você também pode pedir ao seu imediato, por exemplo “fale um pouco mais devagar nas ligações daqui para a frente”.
 Quando você pede isso em uma ligação, o Gemini 4 Live às vezes diz que vai fazer e não muda nada; com essa voz, ajuste **Ritmo** nos Ajustes ou escreva o pedido ao seu imediato.
 Se um provedor recusar um ajuste, a ligação continua no Padrão e a linha abaixo da voz diz qual ajuste ele recusou.
 

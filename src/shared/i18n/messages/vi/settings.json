@@ -1823,7 +1823,7 @@
   "settingsLiveVoiceStateLocked": "chưa kết nối",
   "settingsLiveVoiceStateReady": "sẵn sàng",
   "settingsLiveVoiceStyleHeading": "Âm sắc giọng nói",
-  "settingsLiveVoiceStyleNote": "Thay đổi áp dụng cho cuộc gọi ở lần ngắt nghỉ tiếp theo.",
+  "settingsLiveVoiceStyleNote": "Thay đổi áp dụng ngay cho cuộc gọi đang mở.",
   "settingsLiveVoiceStylePace": "Tốc độ nói",
   "settingsLiveVoiceStyleRefused": "{provider} đã từ chối {settings} cho {model}, nên các cuộc gọi với nó dùng “Chuẩn”. Đổi bất kỳ thiết lập nào ở đây để thử lại.",
   "settingsLiveVoiceStyleVoice": "Giọng",

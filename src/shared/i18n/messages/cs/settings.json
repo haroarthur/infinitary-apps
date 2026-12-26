@@ -1937,7 +1937,7 @@
   "settingsLiveVoiceStateLocked": "nepřipojeno",
   "settingsLiveVoiceStateReady": "připraveno",
   "settingsLiveVoiceStyleHeading": "Jak zní",
-  "settingsLiveVoiceStyleNote": "Změna se do hovoru promítne při jeho nejbližší pauze.",
+  "settingsLiveVoiceStyleNote": "Změna se do probíhajícího hovoru promítne hned.",
   "settingsLiveVoiceStylePace": "Tempo",
   "settingsLiveVoiceStyleRefused": "Poskytovatel {provider} pro model {model} odmítl nastavení: {settings}, takže jeho hovory používají „Standardně“. Změňte tu libovolné nastavení a zkusí se to znovu.",
   "settingsLiveVoiceStyleVoice": "Hlas",

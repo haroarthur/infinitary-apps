@@ -1823,7 +1823,7 @@
   "settingsLiveVoiceStateLocked": "未連線",
   "settingsLiveVoiceStateReady": "就緒",
   "settingsLiveVoiceStyleHeading": "聲音效果",
-  "settingsLiveVoiceStyleNote": "變更會在通話的下一次停頓時生效。",
+  "settingsLiveVoiceStyleNote": "變更會立即套用到進行中的通話。",
   "settingsLiveVoiceStylePace": "語速",
   "settingsLiveVoiceStyleRefused": "{provider} 拒絕了 {model} 的 {settings} 設定，因此其通話使用「標準」。在這裡變更任一設定即可再試一次。",
   "settingsLiveVoiceStyleVoice": "聲音",

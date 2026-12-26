@@ -50,8 +50,8 @@ const SAID_BYTES = 40_000;
 /** The voice's speech is 24 kHz 16-bit mono: bytes a millisecond. */
 const VOICE_BYTES_MS = 48;
 const HOLD_BYTES = (VOICE_INPUT_RATE * 2 * HOLD_MS) / 1_000;
-/** The most of one turn a move sends again: a minute of speech. */
-const TURN_BYTES = VOICE_INPUT_RATE * 2 * 60;
+/** The most of one turn a move sends again: five minutes of speech. */
+const TURN_BYTES = VOICE_INPUT_RATE * 2 * 300;
 
 /** Keeps the newest pieces within `limit` bytes, always the newest one. */
 function trim(pieces: Buffer[], limit: number): void {
@@ -160,7 +160,7 @@ export async function openQuietVoice(input: {
   let active = 0;
   let voiceUntil = 0;
   let ending = false;
-  /** How the call sounds changed: the next quiet moment moves it to a session that opens with the change. */
+  /** How the call sounds changed: applied immediately unless waiting on a committed turn or an in-flight reopen. */
   let restyled = false;
   let done = false;
   let held: Buffer[] = [];
@@ -224,6 +224,11 @@ export async function openQuietVoice(input: {
         // A voice answering a turn that ended took it; one the person talks
         // over is still talking while their new turn starts.
         if (now - spokeAt >= HOLD_MS) endTurn();
+        else answerOwed = false;
+        if (restyled) {
+          move(true);
+          return;
+        }
         events.audio(pcm);
       },
       cut: () => {
@@ -248,15 +253,19 @@ export async function openQuietVoice(input: {
       },
       work: (call) => {
         if (!live()) return;
+        answerOwed = false;
         asked.set(call.id, { session: number, request: call.request });
         events.work(call);
+        if (restyled) move(true);
       },
       ...(events.press
         ? {
             press: (call: { id: string; move: string } & VoicePressArgs) => {
               if (!live()) return;
+              answerOwed = false;
               asked.set(call.id, { session: number, request: call.move });
               events.press?.(call);
+              if (restyled) move(true);
             },
           }
         : {}),
@@ -327,19 +336,42 @@ export async function openQuietVoice(input: {
       ...(list !== undefined ? { cards: list } : {}),
       ...(stillResumes ? { resume } : {}),
     };
-    void opening(carry).then(
-      (next) => {
-        if (done) {
-          next.close();
-          return;
-        }
-        session = next;
-        phase = "open";
-        openedAt = active = Date.now();
-        line.release(next);
-      },
-      (error: unknown) => finish("failed", { error: failureOf(error) }),
-    );
+    const connect = () => {
+      void opening(carry).then(
+        (next) => {
+          if (done) {
+            next.close();
+            return;
+          }
+          if (restyled) {
+            next.close();
+            restyled = false;
+            connect();
+            return;
+          }
+          session = next;
+          phase = "open";
+          openedAt = active = Date.now();
+          line.release(next);
+        },
+        (error: unknown) => finish("failed", { error: failureOf(error) }),
+      );
+    };
+    connect();
+  };
+
+  /** Moves an open session to a fresh one, optionally cutting any audio still playing. */
+  const move = (cutVoice = false) => {
+    if (done || phase !== "open") return;
+    restyled = false;
+    if (cutVoice && Date.now() < voiceUntil) {
+      voiceUntil = 0;
+      events.cut();
+    }
+    const speaking = turnSpeaks ? turn : [];
+    sleep(turnSpeaks);
+    held = speaking;
+    reopen("move");
   };
 
   /**
@@ -363,26 +395,22 @@ export async function openQuietVoice(input: {
     if (done || phase !== "open") return;
     const now = Date.now();
     const last = Math.max(active, voiceUntil);
-    if (now - last >= (times.takeMs ?? TAKE_MS)) endTurn();
+    if (now - last >= (times.takeMs ?? TAKE_MS)) {
+      endTurn();
+      if (restyled) {
+        move(true);
+        return;
+      }
+    }
     if (now - last >= times.quietMs) {
       endTurn();
       sleep();
       return;
     }
-    if (limits.sessionMs === undefined && !ending && !restyled) return;
+    if (limits.sessionMs === undefined && !ending) return;
     const left = (limits.sessionMs ?? Number.POSITIVE_INFINITY) - (now - openedAt);
     const quietMoment = now - last >= MOMENT_MS && !turnSpeaks && !answerOwed;
-    if (
-      ending ||
-      left <= times.moveByMs ||
-      ((left <= times.moveLookMs || restyled) && quietMoment)
-    ) {
-      restyled = false;
-      const speaking = turnSpeaks ? turn : [];
-      sleep(turnSpeaks);
-      held = speaking;
-      reopen("move");
-    }
+    if (ending || left <= times.moveByMs || (left <= times.moveLookMs && quietMoment)) move();
   }, TICK_MS);
 
   try {
@@ -453,7 +481,9 @@ export async function openQuietVoice(input: {
     },
     restyle() {
       // A closed session opens with the change when someone next speaks.
-      if (!done && phase !== "closed") restyled = true;
+      if (done || phase === "closed") return;
+      restyled = true;
+      if (phase === "open" && !answerOwed) move(true);
     },
     close() {
       if (done) return;

@@ -258444,37 +258444,37 @@ var PhoneCardCatalog = (function(exports) {
   function settingsLiveVoiceStyleNote() {
     switch (currentLanguage()) {
       case "ar":
-        return `يسري التغيير على المكالمة عند وقفتها التالية.`;
+        return `يسري التغيير على المكالمة الجارية فورًا.`;
       case "cs":
-        return `Změna se do hovoru promítne při jeho nejbližší pauze.`;
+        return `Změna se do probíhajícího hovoru promítne hned.`;
       case "de":
-        return `Eine Änderung erreicht einen Anruf bei seiner nächsten Pause.`;
+        return `Eine Änderung erreicht einen laufenden Anruf sofort.`;
       case "es":
-        return `Un cambio llega a una llamada en su próxima pausa.`;
+        return `Un cambio llega de inmediato a una llamada abierta.`;
       case "fr":
-        return `Un changement s’applique à un appel à sa prochaine pause.`;
+        return `Un changement s’applique aussitôt à un appel en cours.`;
       case "ja":
-        return `変更は、通話の次の間合いで反映されます。`;
+        return `変更は進行中の通話にすぐ反映されます。`;
       case "ko":
-        return `바꾼 내용은 통화의 다음 쉬는 틈에 적용돼요.`;
+        return `바꾼 내용은 진행 중인 통화에 바로 적용돼요.`;
       case "pl":
-        return `Zmiana trafia do połączenia przy jego najbliższej pauzie.`;
+        return `Zmiana od razu trafia do trwającego połączenia.`;
       case "pt-BR":
-        return `Uma mudança chega à ligação na próxima pausa.`;
+        return `Uma mudança chega à ligação aberta na hora.`;
       case "ru":
-        return `Изменение доходит до звонка на его следующей паузе.`;
+        return `Изменение сразу применяется к текущему звонку.`;
       case "vi":
-        return `Thay đổi áp dụng cho cuộc gọi ở lần ngắt nghỉ tiếp theo.`;
+        return `Thay đổi áp dụng ngay cho cuộc gọi đang mở.`;
       case "zh-Hans":
-        return `更改会在通话的下一次停顿时生效。`;
+        return `更改会立即应用到进行中的通话。`;
       case "zh-Hant":
-        return `變更會在通話的下一次停頓時生效。`;
+        return `變更會立即套用到進行中的通話。`;
       case "en-XA":
-        return `[Å çĥáñĝé ŕéáçĥéš á çáļļ áţ îţš ñéẋţ þáûšé. ~~~~~~~~~~~~~~]`;
+        return `[Å çĥáñĝé ŕéáçĥéš áñ öþéñ çáļļ ŕîĝĥţ áŵáý. ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A change reaches a call at its next pause.‬`;
+        return `‮A change reaches an open call right away.‬`;
     }
-    return `A change reaches a call at its next pause.`;
+    return `A change reaches an open call right away.`;
   }
   function settingsLiveVoiceStylePace() {
     switch (currentLanguage()) {

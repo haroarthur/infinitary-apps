@@ -7835,7 +7835,7 @@
 "settingsLiveVoiceStateLocked" = "연결 안 됨";
 "settingsLiveVoiceStateReady" = "준비됨";
 "settingsLiveVoiceStyleHeading" = "들리는 방식";
-"settingsLiveVoiceStyleNote" = "바꾼 내용은 통화의 다음 쉬는 틈에 적용돼요.";
+"settingsLiveVoiceStyleNote" = "바꾼 내용은 진행 중인 통화에 바로 적용돼요.";
 "settingsLiveVoiceStylePace" = "말하는 속도";
 "settingsLiveVoiceStyleRefused" = "%2$@에서 %1$@의 %3$@ 설정을 거부해서 통화에 ‘기본’을 써요. 여기서 아무 설정이나 바꾸면 다시 시도해요.";
 "settingsLiveVoiceStyleVoice" = "목소리";
