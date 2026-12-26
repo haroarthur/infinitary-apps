@@ -123267,6 +123267,13 @@
                         "provider"
                       ]
                     },
+                    "costWait": {
+                      "type": "string",
+                      "enum": [
+                        "start",
+                        "answer"
+                      ]
+                    },
                     "atProvider": {
                       "type": "string",
                       "enum": [
