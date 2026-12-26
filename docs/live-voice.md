@@ -525,7 +525,7 @@ The call itself stays on: the person sees no change, and only the provider's ses
 - **Reopening.**
   While closed, the last `HOLD_MS` (0.5 s) of audio is held, which includes the start of the first word.
   On speech a new session opens with the conversation carried over; the held audio, then everything said while it opens, goes to it in order through `OneStream`.
-  A first mate result or a typed message that arrives while closed opens the session first and is then spoken.
+  A first mate result or a typed message that arrives while closed opens the session first and is then spoken; a style change while closed opens it with a short phrase.
   A session that cannot reopen ends the call with the failed line.
 - **The card in front** rides each new session's instructions, and mute works as before: muted audio is silence, which opens nothing.
 
