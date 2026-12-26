@@ -543,9 +543,20 @@ How each voice carries the conversation over, and when a long call moves to a ne
 Retold turns are the newest 8 KB (`RETOLD_BYTES`), told as what was said so far, never as a reconnect.
 They keep the order the turns were spoken: a realtime transcript of the person can come after the voice's reply, so the turn takes its place when `input_audio_buffer.committed` names its `item_id`, and the transcript with that id fills it.
 A voice moves in a quiet moment once `MOVE_LOOK_MS` (5 minutes) or less is left, and at `MOVE_BY_MS` (1 minute) whatever is being said, so a call that never goes quiet still moves in time.
-A provider keeps a turn only once it takes it: a realtime voice says so with `input_audio_buffer.committed`, and a turn followed by `TAKE_MS` (5 seconds) of quiet or by the voice's answer or tool call counts as taken for any voice.
+A provider keeps a turn only once it takes it:
+a realtime voice says so with `input_audio_buffer.committed`,
+and a turn followed by `TAKE_MS` (5 seconds) of quiet or by the voice's answer or tool call counts as taken for any voice.
 A quiet moment moves only once the turn was taken and the voice answered it, or `TAKE_MS` passed, so only an answer slower than that or a forced move can be cut off.
-A move before the turn is taken - at `MOVE_BY_MS`, a provider's end notice, or a voice/style change (`restyle`, `docs/live-voice/how-it-sounds.md`), which moves at once, cuts playback, repeats owed answers or speaks in silence (waking a sleeping call), and retries a failed open - sends the new session the whole turn so far, from half a second before its first word, up to five minutes of it.
+A move before the turn is taken - at `MOVE_BY_MS`,
+a provider's end notice,
+or a voice/style change (`restyle`,
+`docs/live-voice/how-it-sounds.md`),
+which moves at once,
+cuts playback,
+repeats owed answers or speaks in silence (waking a sleeping call),
+and retries a failed open - sends the new session the whole turn so far,
+from half a second before its first word,
+up to five minutes of it.
 The old session closes before the new one opens, since Gemini refuses a handle a live session still holds.
 A result for a request the old session made is told to the new one in words (`tellEarlier`).
 `src/core/call/quietSession.test.ts` checks over every order of up to five events from speech, sound, a quiet moment, quiet, the provider taking the turn, the voice answering, openings, a provider's notice that it will end the session and results, with a time limit that forces moves, that the session taking a turn was sent every piece of it once and in order, that no later session gets a piece an earlier one took, that a session that took a turn stays open until its voice answers unless the take stretch passes or its limit, its end notice or a quiet stretch closes it (the check sets the take stretch out of reach), that each result reaches one session, and that nothing reaches a closed session.
