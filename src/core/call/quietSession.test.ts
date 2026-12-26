@@ -487,6 +487,61 @@ describe("a change in how the call sounds", () => {
     expect(sessions[1]?.got).toContain(`text ${RESTYLE_REPEAT_CUE}`);
   });
 
+  it("repeats a cut reply after a realtime taken turn without resending the question audio", async () => {
+    const { session, sessions, cuts } = await harness();
+    await talk(session, 1, 500);
+    sessions[0]?.events.taken?.("item-rt");
+    // Voice starts answering before the late transcript arrives.
+    sessions[0]?.events.audio(Buffer.alloc(4 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cuts).toHaveLength(1);
+    expect(sessions).toHaveLength(2);
+    expect(audioOf(sessions[1])).toEqual([]);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+  });
+
+  it("uses the short phrase when cutting a spoken acknowledgement after work is already under way", async () => {
+    const { session, sessions, cuts } = await harness();
+    sessions[0]?.events.work({ id: "call-1", request: "check status" });
+    sessions[0]?.events.audio(Buffer.alloc(2 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cuts).toHaveLength(1);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
+  });
+
+  it("keeps both a spoken result and an owed question or cut reply when a result arrives mid-turn", async () => {
+    // Result arrives while a taken question is still unanswered, then voice changes on first audio.
+    const q = await harness({ times: { ...TIMES, takeMs: 60_000 } });
+    q.sessions[0]?.events.work({ id: "w1", request: "check build" });
+    await talk(q.session, 1, 500);
+    q.sessions[0]?.events.taken?.("item-q");
+    q.sessions[0]?.events.heard("What is next?", "item-q");
+    q.session.sendResult("w1", "Build is green.", true);
+    q.session.restyle?.();
+    q.sessions[0]?.events.audio(Buffer.alloc(4_800));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(q.sessions).toHaveLength(2);
+    expect(q.sessions[1]?.got).toContain('earlier "check build" Build is green. true');
+    expect(q.sessions[1]?.carry?.speak).toBe(RESTYLE_ANSWER_CUE);
+
+    // Result arrives while the voice is already speaking a reply, then voice changes.
+    const r = await harness();
+    r.sessions[0]?.events.work({ id: "w2", request: "check tests" });
+    r.sessions[0]?.events.taken?.("item-r");
+    r.sessions[0]?.events.audio(Buffer.alloc(4 * 48_000));
+    r.session.sendResult("w2", "Tests passed.", true);
+    // Late transcript of item-r must not clear the unspoken result.
+    r.sessions[0]?.events.heard("Tell me more.", "item-r");
+    r.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(r.sessions).toHaveLength(2);
+    expect(r.sessions[1]?.got).toContain('earlier "check tests" Tests passed. true');
+    expect(r.sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
+  });
+
   it("re-sends a spoken first-mate result even before the voice begins speaking, and across a second voice change", async () => {
     const { session, sessions } = await harness();
     sessions[0]?.events.work({ id: "call-1", request: "check the build" });

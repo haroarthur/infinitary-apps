@@ -95,11 +95,9 @@ type Piece =
   | { kind: "card"; note: string | undefined; cards?: string }
   | { kind: "text"; text: string };
 
-type Owed =
-  | { kind: "none" }
-  | { kind: "question"; audio: Buffer[] }
-  | { kind: "answer" }
-  | { kind: "results"; items: { request: string; result: string; speak: boolean }[] };
+type OwedTurn = { kind: "none" } | { kind: "question"; audio: Buffer[] } | { kind: "answer" };
+
+type OwedResult = { request: string; result: string; speak: boolean };
 
 /**
  * Adds one side's words to what was said, joining a side's pieces into one
@@ -158,7 +156,8 @@ export async function openQuietVoice(input: {
       place.text = text.trim();
       trimSaid(said);
     } else if (text) addSaid(said, "USER", text);
-    if (unwritten.size === 0 && owed.kind === "question") owed = { kind: "question", audio: [] };
+    if (unwritten.size === 0 && owedTurn.kind === "question")
+      owedTurn = { kind: "question", audio: [] };
     events.heard(text, item);
   };
   /** Which session asked each request, and in what words. */
@@ -190,10 +189,15 @@ export async function openQuietVoice(input: {
    */
   let turn: Buffer[] = [];
   let turnSpeaks = false;
-  /** What the current session still owes the captain: an unanswered question, a spoken answer, or spoken results. */
-  let owed: Owed = { kind: "none" };
-  /** Whether the current session has emitted audio since `owed` was set. */
-  let owedSpoken = false;
+  /** The captain's question or the voice's reply that the current session still owes. */
+  let owedTurn: OwedTurn = { kind: "none" };
+  /** Spoken first-mate results handed to the current session that may not have finished playing. */
+  let owedResults: OwedResult[] = [];
+  /** Whether the current session has played audio since `owedTurn` or `owedResults` were set. */
+  let turnSpoken = false;
+  let resultsSpoken = false;
+  /** True after a tool call starts work until a new turn or result arrives, so a cut "let me check" uses the short phrase. */
+  let workUnderWay = false;
   /** Whether speech or a spoken result arrived while a replacement session was opening. */
   let activityWhileOpening = false;
   let retryTimer: NodeJS.Timeout | undefined;
@@ -215,12 +219,9 @@ export async function openQuietVoice(input: {
   const put = (to: VoiceSession | undefined, piece: Piece) => {
     if (!to) return;
     const recordResult = (request: string, result: string) => {
-      const item = { request, result, speak: true };
-      owed =
-        owed.kind === "results"
-          ? { kind: "results", items: [...owed.items, item] }
-          : { kind: "results", items: [item] };
-      owedSpoken = false;
+      owedResults.push({ request, result, speak: true });
+      resultsSpoken = false;
+      workUnderWay = false;
     };
     if (piece.kind === "audio") to.sendAudio(piece.pcm);
     else if (piece.kind === "card") to.setCard(piece.note, piece.cards);
@@ -254,8 +255,9 @@ export async function openQuietVoice(input: {
     const now = Date.now();
     if (now - spokeAt >= HOLD_MS) endTurn();
     else answerOwed = false;
-    owed = { kind: "none" };
-    owedSpoken = false;
+    owedTurn = { kind: "none" };
+    turnSpoken = false;
+    workUnderWay = true;
     asked.set(id, { session: sessionNumber, request });
     if (restyled) {
       line.hold();
@@ -278,21 +280,29 @@ export async function openQuietVoice(input: {
         // over is still talking while their new turn starts.
         if (now - spokeAt >= HOLD_MS) endTurn();
         else answerOwed = false;
-        owedSpoken = true;
-        if (owed.kind === "none") owed = { kind: "answer" };
         if (restyled) {
+          // Cut before playing: keep an unanswered question as `question` so it is answered, not repeated.
           move(true);
           return;
         }
+        if (owedTurn.kind === "question") owedTurn = { kind: "answer" };
+        else if (owedTurn.kind === "none" && !workUnderWay && owedResults.length === 0)
+          owedTurn = { kind: "answer" };
+        if (owedTurn.kind === "answer") turnSpoken = true;
+        if (owedResults.length > 0) resultsSpoken = true;
         events.audio(pcm);
       },
       cut: () => {
         if (!live()) return;
         voiceUntil = 0;
         answerOwed = false;
-        if (owed.kind !== "question") {
-          owed = { kind: "none" };
-          owedSpoken = false;
+        if (owedTurn.kind === "answer") {
+          owedTurn = { kind: "none" };
+          turnSpoken = false;
+        }
+        if (resultsSpoken) {
+          owedResults = [];
+          resultsSpoken = false;
         }
         events.cut();
         if (restyled) move(true);
@@ -300,9 +310,18 @@ export async function openQuietVoice(input: {
       heard: (text, item) => {
         if (!live()) return;
         active = Date.now();
-        if (owedSpoken && owed.kind !== "question") {
-          owed = { kind: "none" };
-          owedSpoken = false;
+        // A late transcript of a turn already in `unwritten` belongs to the current turn, never clearing owed state.
+        const lateTranscript = item !== undefined && unwritten.has(item);
+        if (!lateTranscript) {
+          workUnderWay = false;
+          if (turnSpoken && owedTurn.kind === "answer") {
+            owedTurn = { kind: "none" };
+            turnSpoken = false;
+          }
+          if (resultsSpoken) {
+            owedResults = [];
+            resultsSpoken = false;
+          }
         }
         written(text, item);
       },
@@ -327,8 +346,9 @@ export async function openQuietVoice(input: {
         : {}),
       taken: (item) => {
         if (!live()) return;
-        owed = { kind: "question", audio: turnSpeaks ? turn : [] };
-        owedSpoken = false;
+        owedTurn = { kind: "question", audio: turnSpeaks ? turn : [] };
+        turnSpoken = false;
+        workUnderWay = false;
         endTurn();
         answerOwed = true;
         if (item !== undefined) {
@@ -450,29 +470,32 @@ export async function openQuietVoice(input: {
       voiceUntil = 0;
       events.cut();
     }
-    const questionAudio = owed.kind === "question" && unwritten.size > 0 ? owed.audio : [];
+    const questionAudio = owedTurn.kind === "question" && unwritten.size > 0 ? owedTurn.audio : [];
     const speaking = [...questionAudio, ...(turnSpeaks ? turn : [])];
-    const resendResults = restyle && owed.kind === "results" ? owed.items : [];
+    const resendResults = restyle ? [...owedResults] : [];
     const speak =
-      !restyle || afterTool || speaking.length > 0 || resendResults.length > 0
+      !restyle || afterTool || speaking.length > 0
         ? undefined
-        : owed.kind === "question"
+        : owedTurn.kind === "question"
           ? RESTYLE_ANSWER_CUE
-          : owed.kind === "answer" || wasSpeaking
+          : owedTurn.kind === "answer"
             ? RESTYLE_REPEAT_CUE
-            : RESTYLE_SILENT_CUE;
-    const nextOwed: Owed = !restyle
+            : resendResults.length > 0
+              ? undefined
+              : RESTYLE_SILENT_CUE;
+    const nextTurn: OwedTurn = !restyle
       ? { kind: "none" }
-      : resendResults.length > 0
-        ? { kind: "results", items: resendResults }
-        : speak === RESTYLE_ANSWER_CUE
-          ? { kind: "question", audio: [] }
-          : speak === RESTYLE_REPEAT_CUE
-            ? { kind: "answer" }
-            : { kind: "none" };
+      : speak === RESTYLE_ANSWER_CUE
+        ? { kind: "question", audio: [] }
+        : speak === RESTYLE_REPEAT_CUE
+          ? { kind: "answer" }
+          : { kind: "none" };
+    const nextResults = restyle ? resendResults : [];
     sleep(speaking.length > 0, questionAudio.length > 0);
-    owed = nextOwed;
-    owedSpoken = false;
+    owedTurn = nextTurn;
+    owedResults = nextResults;
+    turnSpoken = false;
+    resultsSpoken = false;
     held = speaking;
     reopen("move", {
       ...(speak ? { speak } : {}),
@@ -491,8 +514,11 @@ export async function openQuietVoice(input: {
     phase = "closed";
     closedAt = Date.now();
     answerOwed = false;
-    owed = { kind: "none" };
-    owedSpoken = false;
+    owedTurn = { kind: "none" };
+    owedResults = [];
+    turnSpoken = false;
+    resultsSpoken = false;
+    workUnderWay = false;
     session?.close();
     session = undefined;
     // Words a closed session wrote out but never completed are all it will
@@ -512,9 +538,15 @@ export async function openQuietVoice(input: {
         return;
       }
     }
-    if (owedSpoken && now - last >= MOMENT_MS && !turnSpeaks && !answerOwed) {
-      owed = { kind: "none" };
-      owedSpoken = false;
+    if (now - last >= MOMENT_MS && !turnSpeaks && !answerOwed) {
+      if (turnSpoken) {
+        owedTurn = { kind: "none" };
+        turnSpoken = false;
+      }
+      if (resultsSpoken) {
+        owedResults = [];
+        resultsSpoken = false;
+      }
     }
     if (now - last >= times.quietMs) {
       endTurn();

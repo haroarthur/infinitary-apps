@@ -14,6 +14,7 @@ import {
   liveVoiceStyleSetSchema,
 } from "@shared/liveVoiceStyle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WebSocket } from "ws";
 import type { CoreDispatch } from "../dispatcher";
 import { createAppTools } from "../pi/appTools";
 import { CALL_SETUP, PACE_WORDS } from "../prompts/liveVoiceCall";
@@ -419,26 +420,34 @@ describe("a change to how calls sound", () => {
     standIns.choose(pick);
     const models = new LiveVoiceModels({
       ...standIns.options,
-      speech: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 40));
-        return { hears: async () => false };
-      },
+      speech: async () => ({ hears: async () => false }),
       quietTimes: { quietMs: 60_000, moveLookMs: 3_000, moveByMs: 1_000 },
+      // Intercept the first socket so we change the voice after the first session.update
+      // has already been sent with the old voice ("eve") and before session.updated arrives.
+      openSocket: (url, headers) => {
+        const real = new WebSocket(url, { headers });
+        const origSend = real.send.bind(real);
+        let firstSetup = standIns.voice.urls.length === 0;
+        real.send = ((data: Parameters<WebSocket["send"]>[0]) => {
+          origSend(data);
+          if (firstSetup && String(data).includes("session.update")) {
+            firstSetup = false;
+            models.setStyle({ speaker: { ...pick, speaker: "rex" } });
+          }
+        }) as WebSocket["send"];
+        return real;
+      },
     });
-    const openingCall = models.open(CALL_SETUP, QUIET);
-    // Change the voice while the first session is still connecting.
-    await new Promise((resolve) => setTimeout(resolve, 10));
     const before = standIns.counts();
-    models.setStyle({ speaker: { ...pick, speaker: "rex" } });
-    const opened = await openingCall;
+    const opened = await models.open(CALL_SETUP, QUIET);
     try {
       await vi.waitFor(
         () => {
           const setups = standIns.voice.received
             .slice(before.voice)
-            .filter((m) => m.type === "session.update");
-          const latest = setups.at(-1)?.session as Record<string, unknown> | undefined;
-          expect(latest?.voice).toBe("rex");
+            .filter((m) => m.type === "session.update")
+            .map((m) => (m.session as Record<string, unknown>).voice);
+          expect(setups).toEqual(["eve", "rex"]);
         },
         { timeout: 4_000 },
       );
