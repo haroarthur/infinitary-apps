@@ -475,7 +475,10 @@ describe("a change in how the call sounds", () => {
   });
 
   it("cuts the old voice, moves immediately while speaking, and asks the new session to repeat the answer", async () => {
-    const { session, sessions, cuts } = await harness();
+    const { session, sessions, cuts } = await harness({ limits: { resumeMs: 60_000 } });
+    sessions[0]?.events.resumable?.("conv-1");
+    sessions[0]?.events.heard("What does a lighthouse do?");
+    sessions[0]?.events.said("A lighthouse sends out a bright beam");
     // 8 seconds of 24 kHz audio still playing.
     sessions[0]?.events.audio(Buffer.alloc(8 * 48_000));
     session.restyle?.();
@@ -483,6 +486,11 @@ describe("a change in how the call sounds", () => {
     expect(cuts).toHaveLength(1);
     expect(sessions[0]?.closed).toBe(true);
     expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.carry?.resume).toBeUndefined();
+    expect(sessions[1]?.carry?.said).toEqual([
+      { role: "USER", text: "What does a lighthouse do?" },
+      { role: "ASSISTANT", text: "A lighthouse sends out a bright beam" },
+    ]);
     expect(sessions[1]?.carry?.speak).toBe(RESTYLE_REPEAT_CUE);
     expect(sessions[1]?.got).toContain(`text ${RESTYLE_REPEAT_CUE}`);
   });

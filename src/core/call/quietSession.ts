@@ -414,7 +414,13 @@ export async function openQuietVoice(input: {
       line.send({ kind: "earlier", request: item.request, result: item.result, speak: item.speak });
     turn = held;
     held = [];
+    // Mid-reply and unanswered-question restyles close the old session mid-turn, where
+    // server-side resumption (such as xAI's conversation_id) can drop the interrupted turn;
+    // retell the conversation instead so the new voice has the question and partial reply.
+    const retellForRestyle =
+      options?.speak === RESTYLE_REPEAT_CUE || options?.speak === RESTYLE_ANSWER_CUE;
     const stillResumes =
+      !retellForRestyle &&
       resume !== undefined &&
       limits.resumeMs !== undefined &&
       Date.now() - closedAt < limits.resumeMs;
