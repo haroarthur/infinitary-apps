@@ -354,6 +354,7 @@ export class VoiceStandIn {
         Boolean(input?.length) &&
         !RESTYLE_CUES.has(lastInputText) &&
         this.silentOpenings === 0;
+      // i18n-exempt: a stand-in's fixed words
       if (this.live && RESTYLE_CUES.has(lastInputText)) this.say("Got it.");
       if (this.live && !this.typed && this.silentOpenings > 0) this.silentOpenings -= 1;
       socket.send(JSON.stringify({ type: this.live ? "session.started" : "session.updated" }));
