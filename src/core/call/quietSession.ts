@@ -470,7 +470,8 @@ export async function openQuietVoice(input: {
       voiceUntil = 0;
       events.cut();
     }
-    const questionAudio = owedTurn.kind === "question" && unwritten.size > 0 ? owedTurn.audio : [];
+    const questionAudio =
+      restyle && owedTurn.kind === "question" && unwritten.size > 0 ? owedTurn.audio : [];
     const speaking = [...questionAudio, ...(turnSpeaks ? turn : [])];
     const resendResults = restyle ? [...owedResults] : [];
     const speak =
