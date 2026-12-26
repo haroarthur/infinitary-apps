@@ -740,7 +740,8 @@ describe("a change in how the call sounds", () => {
     workCase.session.sendResult("call-1", "All green.", true);
     expect(workCase.sessions[1]?.got).toContain('earlier "check status" All green. true');
 
-    const audioCase = await harness({ times });
+    const audioCase = await harness({ times, limits: { resumeMs: 60_000 } });
+    audioCase.sessions[0]?.events.resumable?.("conv-q");
     await talk(audioCase.session, 1, 500);
     audioCase.sessions[0]?.events.taken?.("item-2");
     audioCase.sessions[0]?.events.heard("What is the status?", "item-2");
@@ -753,6 +754,10 @@ describe("a change in how the call sounds", () => {
     expect(audioCase.sessions[0]?.closed).toBe(true);
     expect(audioCase.sessions).toHaveLength(2);
     expect(audioCase.cuts).toHaveLength(1);
+    expect(audioCase.sessions[1]?.carry?.resume).toBeUndefined();
+    expect(audioCase.sessions[1]?.carry?.said).toEqual([
+      { role: "USER", text: "What is the status?" },
+    ]);
     expect(audioCase.sessions[1]?.carry?.speak).toBe(RESTYLE_ANSWER_CUE);
 
     // A taken turn whose transcript has not arrived resends its audio on provider cut.
