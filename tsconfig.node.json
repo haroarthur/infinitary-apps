@@ -170,6 +170,7 @@
     "src/renderer/src/plugins/frames/frameController.ts",
     "src/renderer/src/app/draftSync.ts",
     "src/renderer/src/plugins/frames/frameLink.ts",
+    "src/renderer/src/plugins/frames/frameMountSpec.ts",
     "src/renderer/src/plugins/frames/frameSubscriptions.ts",
     "src/renderer/src/plugins/frames/namedCardFile.ts",
     "src/renderer/src/plugins/frames/storeSeen.ts",
