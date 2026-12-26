@@ -770,7 +770,7 @@ export const RESTYLE_ANSWER_CUE =
 
 /** Cue sent to a newly opened session after a mid-reply voice change so the new voice gives the answer again. */
 export const RESTYLE_REPEAT_CUE =
-  "[Not the captain speaking. Your voice just changed mid-reply. Repeat your last answer briefly in this voice without mentioning reconnecting.]";
+  "[Not the captain speaking. Your voice just changed mid-reply. Give that reply again briefly in this voice, and if the captain's request was not carried out yet, finish it with your tools, without mentioning reconnecting.]";
 
 /** Cue sent to a newly opened session after a voice change in silence so the captain hears the new voice right away. */
 export const RESTYLE_SILENT_CUE =

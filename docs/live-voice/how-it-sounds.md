@@ -41,7 +41,7 @@ Every session reads the row as it opens,
 so a quiet call takes a change right away:
 setting it asks each call open now to move immediately to a new session (`restyle`,
 `src/core/call/quietSession.ts`).
-In silence the new session speaks a short phrase so the person hears the new voice (skipped if speech or a spoken result arrives while opening);
+In silence (including a call that went to sleep after quiet) the new session speaks a short phrase so the person hears the new voice (skipped if speech or a spoken result arrives while opening);
 while the voice speaks it cuts playback and asks the new session to repeat the answer or spoken result;
 while the person speaks it resends up to five minutes of the untaken turn;
 when a turn was already taken it waits only for the first audio,

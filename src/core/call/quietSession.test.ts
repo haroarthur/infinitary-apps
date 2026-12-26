@@ -551,12 +551,68 @@ describe("a change in how the call sounds", () => {
     session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(sessions).toHaveLength(2);
-    expect(sessions[1]?.got).toContain('earlier "check the build" The build passed. true');
-    // A second voice change before the new voice begins speaking passes the result on again.
+    expect(
+      sessions[1]?.got.filter((g) => g === 'earlier "check the build" The build passed. true'),
+    ).toHaveLength(1);
+    // A second voice change before the new voice begins speaking passes the result on once.
     session.restyle?.();
     await vi.advanceTimersByTimeAsync(0);
     expect(sessions).toHaveLength(3);
-    expect(sessions[2]?.got).toContain('earlier "check the build" The build passed. true');
+    expect(
+      sessions[2]?.got.filter((g) => g === 'earlier "check the build" The build passed. true'),
+    ).toHaveLength(1);
+  });
+
+  it("keeps a resent question's audio across a second voice change before and after it is taken", async () => {
+    const times = { ...TIMES, takeMs: 60_000 };
+    // Second change before the new session takes the resent audio.
+    const beforeTaken = await harness({ times });
+    const n1 = await talk(beforeTaken.session, 1, 500);
+    beforeTaken.sessions[0]?.events.taken?.("item-a");
+    beforeTaken.session.restyle?.();
+    beforeTaken.sessions[0]?.events.cut();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(beforeTaken.sessions).toHaveLength(2);
+    expect(audioOf(beforeTaken.sessions[1])).toEqual(
+      Array.from({ length: n1 - 1 }, (_, i) => i + 1),
+    );
+    beforeTaken.session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(beforeTaken.sessions).toHaveLength(3);
+    expect(audioOf(beforeTaken.sessions[2])).toEqual(
+      Array.from({ length: n1 - 1 }, (_, i) => i + 1),
+    );
+
+    // Second change after the new session takes the resent audio (still with no transcript).
+    const afterTaken = await harness({ times });
+    const n2 = await talk(afterTaken.session, 1, 500);
+    afterTaken.sessions[0]?.events.taken?.("item-b1");
+    afterTaken.session.restyle?.();
+    afterTaken.sessions[0]?.events.cut();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(afterTaken.sessions).toHaveLength(2);
+    afterTaken.sessions[1]?.events.taken?.("item-b2");
+    afterTaken.session.restyle?.();
+    afterTaken.sessions[1]?.events.cut();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(afterTaken.sessions).toHaveLength(3);
+    expect(audioOf(afterTaken.sessions[2])).toEqual(
+      Array.from({ length: n2 - 1 }, (_, i) => i + 1),
+    );
+  });
+
+  it("sends the short phrase again when changed a second time while the short phrase is playing", async () => {
+    const { session, sessions, cuts } = await harness();
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
+    // New session starts playing the short phrase.
+    sessions[1]?.events.audio(Buffer.alloc(2 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cuts).toHaveLength(1);
+    expect(sessions).toHaveLength(3);
+    expect(sessions[2]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
   });
 
   it("carries a repeated answer across a second voice change before the new voice speaks", async () => {
@@ -783,20 +839,24 @@ describe("a change in how the call sounds", () => {
     expect(audioOf(sessions[2])).toEqual([1, 2]);
   });
 
-  it("opens nothing for a session already closed by the quiet, whose next one opens with the change", async () => {
+  it("wakes a session closed by the quiet with a short phrase, then closes again after quiet", async () => {
     const { session, sessions } = await harness();
     await vi.advanceTimersByTimeAsync(TIMES.quietMs + TICK);
     expect(sessions[0]?.closed).toBe(true);
     session.restyle?.();
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(sessions).toHaveLength(1);
-    session.sendAudio(piece(1, true));
-    await vi.advanceTimersByTimeAsync(TICK);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sessions).toHaveLength(2);
-    // Past the take stretch and a quiet moment, short of the quiet stretch:
-    // the new session already has the change, so nothing moves it.
-    await vi.advanceTimersByTimeAsync(3_000);
-    expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
+    expect(sessions[1]?.got).toContain(`text ${RESTYLE_SILENT_CUE}`);
+    // A second change while that short phrase plays sends the short phrase again, not a repeat cue.
+    sessions[1]?.events.audio(Buffer.alloc(2 * 48_000));
+    session.restyle?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(3);
+    expect(sessions[2]?.carry?.speak).toBe(RESTYLE_SILENT_CUE);
+    // Once quiet returns, the woken session closes again.
+    await vi.advanceTimersByTimeAsync(TIMES.quietMs + TICK);
+    expect(sessions[2]?.closed).toBe(true);
   });
 });
 

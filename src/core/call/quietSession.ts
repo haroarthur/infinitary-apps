@@ -196,8 +196,8 @@ export async function openQuietVoice(input: {
   /** Whether the current session has played audio since `owedTurn` or `owedResults` were set. */
   let turnSpoken = false;
   let resultsSpoken = false;
-  /** True after a tool call starts work until a new turn or result arrives, so a cut "let me check" uses the short phrase. */
-  let workUnderWay = false;
+  /** True while audio should not be repeated as an answer (after a tool call or a silent-restyle short phrase). */
+  let skipRepeat = false;
   /** Whether speech or a spoken result arrived while a replacement session was opening. */
   let activityWhileOpening = false;
   let retryTimer: NodeJS.Timeout | undefined;
@@ -221,7 +221,7 @@ export async function openQuietVoice(input: {
     const recordResult = (request: string, result: string) => {
       owedResults.push({ request, result, speak: true });
       resultsSpoken = false;
-      workUnderWay = false;
+      skipRepeat = false;
     };
     if (piece.kind === "audio") to.sendAudio(piece.pcm);
     else if (piece.kind === "card") to.setCard(piece.note, piece.cards);
@@ -257,7 +257,7 @@ export async function openQuietVoice(input: {
     else answerOwed = false;
     owedTurn = { kind: "none" };
     turnSpoken = false;
-    workUnderWay = true;
+    skipRepeat = true;
     asked.set(id, { session: sessionNumber, request });
     if (restyled) {
       line.hold();
@@ -286,7 +286,7 @@ export async function openQuietVoice(input: {
           return;
         }
         if (owedTurn.kind === "question") owedTurn = { kind: "answer" };
-        else if (owedTurn.kind === "none" && !workUnderWay && owedResults.length === 0)
+        else if (owedTurn.kind === "none" && !skipRepeat && owedResults.length === 0)
           owedTurn = { kind: "answer" };
         if (owedTurn.kind === "answer") turnSpoken = true;
         if (owedResults.length > 0) resultsSpoken = true;
@@ -313,7 +313,7 @@ export async function openQuietVoice(input: {
         // A late transcript of a turn already in `unwritten` belongs to the current turn, never clearing owed state.
         const lateTranscript = item !== undefined && unwritten.has(item);
         if (!lateTranscript) {
-          workUnderWay = false;
+          skipRepeat = false;
           if (turnSpoken && owedTurn.kind === "answer") {
             owedTurn = { kind: "none" };
             turnSpoken = false;
@@ -348,7 +348,7 @@ export async function openQuietVoice(input: {
         if (!live()) return;
         owedTurn = { kind: "question", audio: turnSpeaks ? turn : [] };
         turnSpoken = false;
-        workUnderWay = false;
+        skipRepeat = false;
         endTurn();
         answerOwed = true;
         if (item !== undefined) {
@@ -443,6 +443,7 @@ export async function openQuietVoice(input: {
           openedAt = active = Date.now();
           line.release(next);
           const skipSilentCue = carry.speak === RESTYLE_SILENT_CUE && activityWhileOpening;
+          if (skipSilentCue && next.sendText) skipRepeat = false;
           if (carry.speak && !skipSilentCue && next.sendText) next.sendText(carry.speak);
         },
         (error: unknown) => {
@@ -491,12 +492,10 @@ export async function openQuietVoice(input: {
         : speak === RESTYLE_REPEAT_CUE
           ? { kind: "answer" }
           : { kind: "none" };
-    const nextResults = restyle ? resendResults : [];
     sleep(speaking.length > 0, questionAudio.length > 0);
     owedTurn = nextTurn;
-    owedResults = nextResults;
-    turnSpoken = false;
-    resultsSpoken = false;
+    if (questionAudio.length > 0) turnSpeaks = true;
+    if (speak === RESTYLE_SILENT_CUE) skipRepeat = true;
     held = speaking;
     reopen("move", {
       ...(speak ? { speak } : {}),
@@ -519,7 +518,7 @@ export async function openQuietVoice(input: {
     owedResults = [];
     turnSpoken = false;
     resultsSpoken = false;
-    workUnderWay = false;
+    skipRepeat = false;
     session?.close();
     session = undefined;
     // Words a closed session wrote out but never completed are all it will
@@ -631,8 +630,12 @@ export async function openQuietVoice(input: {
       line.send({ kind: "earlier", request, result, speak });
     },
     restyle() {
-      // A closed session opens with the change when someone next speaks.
-      if (done || phase === "closed") return;
+      if (done) return;
+      if (phase === "closed") {
+        skipRepeat = true;
+        reopen("move", { speak: RESTYLE_SILENT_CUE, retries: RESTYLE_RETRIES });
+        return;
+      }
       restyled = true;
       if (phase === "open" && !answerOwed) move(true);
     },
