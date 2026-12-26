@@ -40,8 +40,14 @@ A style change never touches the pick, its approvals or where a call goes.
 Every session reads the row as it opens,
 so a quiet call takes a change right away:
 setting it asks each call open now to move immediately to a new session (`restyle`,
-`src/core/call/quietSession.ts`), cutting in-progress playback and resending any untaken turn (or waiting only for the first audio or tool call when the provider already committed a turn).
-A call that keeps one session, on a computer that cannot load the speech detector, takes the change at its next call.
+`src/core/call/quietSession.ts`).
+In silence the new session speaks a short phrase so the person hears the new voice (skipped if speech or a spoken result arrives while opening);
+while the voice speaks it cuts playback and asks the new session to repeat the answer or spoken result;
+while the person speaks it resends up to five minutes of the untaken turn;
+when a turn was already taken it waits only for the first audio,
+tool call or cut;
+and a transient open failure retries before ending the call.
+A call that keeps one session, on an Intel Mac (where the speech detector cannot load), takes the change at its next call.
 The test call opens at Standard, since it checks the model, not the style.
 
 A provider that refuses a setup carrying a setting away from Standard gets one more try at Standard, and the call goes on (`LiveVoiceModels.openOn`, `src/core/call/liveVoiceModels.ts`).
