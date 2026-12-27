@@ -38,6 +38,7 @@ import { createManagedPolicy, type ManagedPolicyOwner } from "../policy/managedP
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "../policy/policyAddress";
 import { policyChangeRecordPath } from "../policy/policyChangeRecord";
 import { appCommandFolders } from "../secrets/commandFolders";
+import type { SilenceGuardHost } from "../silence/serverSide";
 import type { StandbyLockHost } from "../standby/lock";
 import { readStandIns } from "../standIns";
 import { createClientTailscaleDialer, isTailscaleEnabledInDir } from "../tailscale/clientDialer";
@@ -53,6 +54,7 @@ import {
   readInstalled,
   resumeInBackground,
   type ServiceManager,
+  startAgainAfter,
   startInBackground,
   stopUnjoinedTask,
 } from "./background";
@@ -61,6 +63,7 @@ import { connectFromHome } from "./connect";
 import { findTools } from "./found";
 import {
   askUpdateFromHome,
+  backgroundAnswer,
   removeFromHome,
   restartFromHome,
   restartInstalled,
@@ -81,6 +84,7 @@ import {
 } from "./runAgent";
 import { type Launcher, userUnitsDir } from "./serviceLifecycle";
 import { runsSourceBuild } from "./sourceBuild";
+import { startsBesideTask, waitBesideHeldStart } from "./windowsHeldTask";
 import { markLegacyWorkTask } from "./windowsTask";
 import { helperWords } from "./words";
 
@@ -101,6 +105,10 @@ export type CliContext = Pick<
   "mediaProbe" | "typefaceProbe" | "resourceMemory" | "diskDiscovery" | "setAsideProcess"
 > &
   Partial<Pick<HostCapabilities, "keychain" | "processesGone" | "someoneUsing">> & {
+    /** The guard outside a run (docs/run.md, "When the system pauses it"). */
+    silenceGuard?: SilenceGuardHost;
+    /** Whether the background started this run, and so starts it again once it ends (`runCli`). */
+    byBackground?: boolean;
     /** The desktop notification that asks for the yes at this computer (docs/managed-policy.md, "A yes on this computer"). */
     notifications?: Pick<HostCapabilities["notifications"], "ask">;
     source?: import("../selfSource/resolve").SelfSourceReader;
@@ -130,7 +138,13 @@ export type CliContext = Pick<
      * and the launcher's folder: its tasks' own browsers run here
      * (docs/task-browser.md, "On another computer"). Absent, it keeps none.
      */
-    browser?: { host: HostTaskBrowser; spawner: HostChildSpawner; binDir: string };
+    browser?: {
+      host: HostTaskBrowser;
+      spawner: HostChildSpawner;
+      /** Holds a page's connections to this computer's own servers (`HostCapabilities.localDialProcess`). */
+      localDialProcess?: HostChildSpawner;
+      binDir: string;
+    };
     /** How this app starts itself, which the background starts again at each login. */
     launcher: Launcher;
     /**
@@ -409,7 +423,11 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
     }
     if (!installed) return await runCommand(args, context, owner);
     const stop = context.stopSignal().then(() => true);
-    const wrapped = { ...context, stopSignal: () => stop.then(() => {}) };
+    const wrapped = {
+      ...context,
+      byBackground: true,
+      stopSignal: () => stop.then(() => {}),
+    };
     let code = 0;
     for (;;) {
       if (!someRemoteAllowed(owner.current().effective, workKinds())) {
@@ -425,7 +443,12 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
       }
       const runPolicy = owner.remoteAccessSignal(workKinds());
       code = await runCommand(["run"], wrapped, owner);
-      if (!runPolicy.aborted) return code;
+      if (!runPolicy.aborted) {
+        // The folder may be busy, as with a run the app started while Windows held this task back.
+        if (code === 1 && manager && "schtasks" in manager)
+          await waitBesideHeldStart(context.place.dataDir, stop);
+        return code;
+      }
     }
   } finally {
     owner.stop();
@@ -557,7 +580,7 @@ async function runCommand(
           outcome.ok
             ? {
                 firstmate: "joined",
-                background: outcome.background,
+                background: backgroundAnswer(outcome.background),
                 ...(outcome.left ? { left: outcome.left } : {}),
               }
             : { firstmate: "refused", reason: outcome.reason },
@@ -791,6 +814,14 @@ async function runCommand(
           : {}),
         diskDiscovery: context.diskDiscovery,
         ...(context.setAsideProcess ? { setAsideProcess: context.setAsideProcess } : {}),
+        ...(context.silenceGuard
+          ? {
+              silenceGuard: {
+                ...context.silenceGuard,
+                startsAgain: context.byBackground === true && inBackground !== null,
+              },
+            }
+          : {}),
         signOutClaude,
         cleanUp: removing,
         ...(serviceManager
@@ -828,9 +859,13 @@ async function runCommand(
         if (started.reason === "newer" && inBackground) await pauseNewerWork(inBackground);
         return 1;
       }
+      // Windows held the work's task back when this run was started: what starts it again is there.
+      if (inBackground && (await startsBesideTask(dataDir))) void startAgainAfter(inBackground);
       // Updated by its home, the run ends and the background starts the
       // version kept here again (docs/helper.md, "Updated by its home").
       const how = await Promise.race([started.run.ended, context.stopSignal()]);
+      if (inBackground && (how === "restarted" || how === "updated"))
+        await startAgainAfter(inBackground, process.pid);
       // Restarted by its home: its end may be the part that hung, so it is
       // not waited for again, and the run exits with "try again"
       // (`EX_TEMPFAIL`), which every service manager here starts again on

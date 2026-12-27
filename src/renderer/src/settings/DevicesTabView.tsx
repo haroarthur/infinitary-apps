@@ -1,4 +1,4 @@
-import { anotherUserHere, HERE } from "@shared/deviceNames";
+import { anotherUserHere } from "@shared/deviceNames";
 import {
   type DeviceView,
   deviceRunsWork,
@@ -12,14 +12,14 @@ import * as m from "@shared/i18n/messages.generated";
 import type { RemoteKind } from "@shared/remoteAccess";
 import { remoteAllowsLine } from "@shared/remoteAccessWords";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { MacPrompt } from "../devices/MacPrompt";
+import { MacPrompt, MacQuestions } from "../devices/MacPrompt";
 import { addOpen, RemoteAllowsNotice } from "./remoteAllows";
 import "../accounts/connectChips.css";
 import { useShellStore } from "../app/store";
 import { RowMenu } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { AdminStep } from "../devices/AdminStep";
-import { useHereAs } from "../devices/useFirstMatePlace";
+import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import { changesOff, isView } from "../devices/viewWords";
 import { DeviceAbilities, type FirstMateSwitches, HOME_ABILITIES } from "./DeviceAbilities";
 import { RenameQuestion, THIS_ROW } from "./DeviceRename";
@@ -98,6 +98,7 @@ export function DevicesTabView(
     .filter((device) => device.updating && !given.updating.includes(device.id))
     .map((device) => device.id);
   const here = useHereAs();
+  const firstMateName = useFirstMateName();
   const thisMac = useShellStore((s) => s.thisMac);
   const fromAView = isView(thisMac);
   const canMove = !fromAView || (thisMac.moveFromView === true && !changesOff(thisMac));
@@ -109,7 +110,7 @@ export function DevicesTabView(
       given.addresses?.addresses.some((entry) => entry.network === "private") ?? false,
       given.deviceTailscales,
     ),
-    homePlace: fromAView ? here(HERE.this) : m.placeThisComputer(),
+    homePlace: firstMateName ?? m.placeThisComputer(),
   };
   const { addresses, busy, problem } = props;
   const devices = props.devices;
@@ -129,7 +130,7 @@ export function DevicesTabView(
     );
   }, [devices]);
   const [ownNames, readOwnNames] = useOwnComputerNames(devices);
-  const home = here(HERE.This);
+  const home = firstMateName ?? m.settingsDevicesThisComputerAlone();
   const localUsers = devices.filter((device) => deviceRunsWork(device.kind) && device.onThisMac);
   const peers = devices.filter((device) => !localUsers.includes(device));
   const changing = devices.find(
@@ -250,7 +251,11 @@ export function DevicesTabView(
         {ownNames && (
           <RowMenu
             className="fm-devices-more"
-            label={m.settingsDevicesRowActions({ device: home })}
+            label={
+              firstMateName
+                ? m.settingsDevicesRowActions({ device: firstMateName })
+                : m.settingsDevicesRowActionsHere()
+            }
             items={[
               {
                 id: "rename",
@@ -325,6 +330,7 @@ export function DevicesTabView(
         {here(devicesIntro(fromAView))}
       </div>
       <MacPrompt />
+      <MacQuestions />
       <DeviceTopology
         home={home}
         peers={peers}
@@ -391,11 +397,7 @@ export function DevicesTabView(
             <>
               {ownRow}
               {renaming !== THIS_ROW && (
-                <DeviceAbilities
-                  abilities={HOME_ABILITIES}
-                  firstMate={homeFirstMate}
-                  homeLabel={home}
-                />
+                <DeviceAbilities abilities={HOME_ABILITIES} firstMate={homeFirstMate} />
               )}
               {renaming !== THIS_ROW && (
                 <WorkHoursLine

@@ -36,15 +36,15 @@ description: ما المهمة، وكيف تنتقل من المهام المؤ�
 يبدأ كل صف في «المهام» بعلامة صغيرة.
 شكلها يدل على حال المهمة، ولونها يؤكد ذلك.
 
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **المؤجلة**: تنتظر أن تضغط **بدء**.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **المهام المؤجلة**: تنتظر أن تضغط **بدء**.
   المهمة التي أنشأها أحد أفراد الطاقم أثناء عمله على مهمة أخرى تُخبرك، عندما تمرّر المؤشر عليها أو على بطاقتها في لوحة المهام، هل اطّلع عليها نائب القبطان بعد، وبعد أن يطّلع عليها، لماذا تنتظرك.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **في قائمة الانتظار**: تبدأ تلقائيًا حين يمكنها ذلك.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **جارٍ البدء**: يجهّز Infinitary فرد الطاقم الخاص بها.
-- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **قيد العمل**: فرد طاقم يعمل عليها الآن.
-- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **قيد العمل، مع عمل في الخلفية**: شيء بدأه فرد الطاقم، مثل بناء طويل أو تشغيل للاختبارات، لا يزال يعمل.
-- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **قيد العمل، في انتظار الفحوصات**: ينتظر فرد الطاقم انتهاء الفحوصات على تغييره.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **قيد البدء**: يجهّز Infinitary فرد الطاقم الخاص بها.
+- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **يعمل**: فرد طاقم يعمل عليها الآن.
+- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **يعمل، مع عمل في الخلفية**: شيء بدأه فرد الطاقم، مثل بناء طويل أو تشغيل للاختبارات، لا يزال يعمل.
+- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **يعمل، في انتظار الفحوصات**: ينتظر فرد الطاقم انتهاء الفحوصات على تغييره.
   يضيف الصف «الفحوصات».
-- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.441 3.085 A6 6 0 0 1 11.441 12.915 M4.559 12.915 A6 6 0 0 1 4.559 3.085" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **قيد العمل، في انتظار الدفعة**: ينتظر تغييرها المعتمد الفحوصات على الدفعة التي انضم إليها.
+- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.441 3.085 A6 6 0 0 1 11.441 12.915 M4.559 12.915 A6 6 0 0 1 4.559 3.085" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **يعمل، في انتظار الدفعة**: ينتظر تغييرها المعتمد الفحوصات على الدفعة التي انضم إليها.
   يضيف الصف «الدفعة».
 - <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **خامل**: بدأت، لكن فرد الطاقم لا يعمل الآن، وعملها محفوظ.
   حين تنتظر مهمة أخرى، يضيف الصف «تنتظر».
@@ -84,6 +84,8 @@ description: ما المهمة، وكيف تنتقل من المهام المؤ�
 <img class="picture-light" src="/pictures/task-board-light.webp" alt="لوح المهام: صف من وسوم المشروع، ومهمة واحدة بانتظارك في الأعلى، ثم أعمدة المهام المؤجلة وفي قائمة الانتظار وقيد العمل." width="876" height="493" />
 
 تعرض طرق عرضه أيضًا المهام المؤجلة كلها، و«تمّت · 7 أيام»، والعمل المُسقط هذا الأسبوع.
+تعرض **طلباتك** كل رسالة منك بدأت عملًا على اللوحة، الأحدث أولًا، مع المهام التي بدأتها.
+تقول المهمة المدمجة هل وصلت إلى تطبيقك بعد، وتُطوى المهام المنتهية في سطر واحد يمكنك فتحه.
 اكتب رمزًا أو عنوانًا في **البحث عن مهمة** لتضييق كل مسار، بما في ذلك العمل المكتمل الأقدم.
 حين تكون لمشروعك وسوم، يعرض اللوح صفًّا منها، والضغط على أحدها يحصر اللوح في مهامه؛ راجع [الوسوم](#tags).
 
@@ -202,6 +204,13 @@ description: ما المهمة، وكيف تنتقل من المهام المؤ�
 ويذكر سطر جولة المراجعة أيضًا حجم التغيير على تلك النسخة، مثل «يضم التغيير على النسخة 7551832: +4,621 −0 سطر.»، مع عدّ الملفات التي يعلّمها المشروع بأنها مولّدة على حدة، فترى كيف يكبر التغيير من جولة إلى التالية.
 عندما يكبر التغيير كثيرًا عبر جولات المراجعة متجاوزًا خطته المعتمدة، يتوقف المراجع، أو فرد الطاقم إن لم تكن هناك مراجعة مفتوحة، عن الإضافة إلى التصميم نفسه ويسألك في بطاقة واحدة: خطوة أصغر تعمل وحدها، أو تصميم أبسط يحفظ كل الضمانات، أو المتابعة كما بُني. ويبقى جوابك قائمًا حتى يتجاوز التغيير ما قبلته.
 
+### عندما يحتاج فحص حي إلى موافقتك {#when-a-live-check-needs-your-yes}
+
+عندما تستخدم فحوص الإثبات حساباتك أو اشتراكاتك أو أجهزتك، يطلب فرد الطاقم موافقتك في بطاقة واحدة، بصف لكل فحص: ما يفعله وما يستخدمه وتكلفة التشغيل الواحد.
+تأتي كل الصفوف محددة، فتوافق نقرة واحدة عليها كلها؛ ألغِ تحديد ما ترفضه.
+تشمل موافقتك عمليات التشغيل اللاحقة للفحوص التي أبقيتها محددة، وأي فحص آخر يسألك في بطاقة جديدة.
+وتذكر البطاقة أيضًا فحصًا مخططًا ما زال يحتاج إلى موافقتك وليس فيها.
+
 ### عندما لا يمكن تشغيل فحص حي {#when-a-live-check-cannot-run}
 
 عندما لا يمكن تشغيل فحص في الإثبات، مثل فحص يحتاج إلى حاسوب ثانٍ، يسألك فرد الطاقم في بطاقة واحدة أي الفحوص يمكن أن تمضي دون إثبات حي؛ ويبقى الباقي معلّقًا.
@@ -272,6 +281,7 @@ description: ما المهمة، وكيف تنتقل من المهام المؤ�
 يضبط ذلك مفتاح **السؤال قبل الدمج** في الإعدادات ← المشاريع.
 حين يكون مفعّلًا، ينتظر العمل المكتمل بطاقة الدمج الخاصة بك.
 حين يكون متوقفًا، قد يُدمج العمل الذي ينجح في الفحوصات دون سؤالك، وتصلك بعد ذلك بطاقة بقصته.
+أوقف **إظهار ملاحظة عندما يُدمج العمل تلقائيًا** أسفله، فلا تصلك تلك البطاقة.
 لتغيير ذلك لمهمة واحدة، أخبر نائب القبطان.
 
 ## خطوة تنتظر العمل {#a-step-that-waits-on-work}

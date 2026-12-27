@@ -16,7 +16,10 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { buildFseventsdRestartHelper } from "../scripts/build-load-supervisor.ts";
+import {
+  buildFolderWatchHelper,
+  buildFseventsdRestartHelper,
+} from "../scripts/build-load-supervisor.ts";
 import { ARCHES, manifestEntry } from "../scripts/ensure-bundled-git.ts";
 import { SIGNING_TEAMS } from "../scripts/release-signing-team.ts";
 import { speechModelPath } from "../src/core/call/speechDetector";
@@ -123,6 +126,10 @@ describe("version pins", () => {
         `git ${release?.[2]} from the dugite-native ${release?.[1]} release`,
       );
       expect(notice).toContain(`https://github.com/git/git/tree/v${release?.[2]}`);
+      // The app's own steps turn a person's configured hooks off by event, which
+      // git reads from 2.55 on (src/core/workspace/gitHooksOff.ts).
+      const [major = 0, minor = 0] = (release?.[2] ?? "").split(".").map(Number);
+      expect(major > 2 || (major === 2 && minor >= 55), url).toBe(true);
     }
     expect(notice).toContain("GNU General Public");
     expect(notice).toContain("dugite (https://github.com/desktop/dugite)");
@@ -516,6 +523,8 @@ describe("electron-builder configuration", () => {
       "infinitary-files-axi",
       // INF-6172's feedback command, which drafts a /feedback report for the captain's click.
       "infinitary-feedback-axi",
+      // The share command, which keeps a panel or runbook drafted for others for the captain's click.
+      "infinitary-share-axi",
       // INF-1214's inbox command, now infinitary-axi's old name for one release (INF-1894).
       "infinitary-inbox-axi",
       "infinitary-secrets-axi",
@@ -554,6 +563,7 @@ describe("electron-builder configuration", () => {
       "infinitary-load-axi",
       "infinitary-panel-axi",
       "infinitary-secrets-axi",
+      "infinitary-share-axi",
       "infinitary-stops-axi",
       "infinitary-task-axi",
     ]) {
@@ -616,14 +626,29 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
    * the one it `extends`, so the local app keeps the release's sentence
    * unless it names its own.
    */
-  it("asks for the microphone in our own words, naming dictation and calls, in the release and the local app", () => {
+  it("asks for the microphone in our own words, naming dictation, calls and cards, in the release and the local app", () => {
     const release = loadYamlFile("electron-builder.yml").mac as Record<string, unknown>;
     expect((release.extendInfo as Record<string, unknown>).NSMicrophoneUsageDescription).toBe(
-      "Infinitary hears you only while you dictate or are on a call with your first mate. Dictation turns what you say into text on this computer, and a call sends it to the live voice model you picked. Infinitary never keeps the sound.",
+      "Infinitary hears you only while you dictate, are on a call with your first mate, or let a card use the microphone. Dictation turns what you say into text on this computer, a call sends it to the live voice model you picked, and a card sends what it hears only when you press something in it. Infinitary never keeps the sound.",
     );
     expect(dev.extends).toBe("./electron-builder.yml");
     expect(mac.extendInfo as Record<string, unknown>).not.toHaveProperty(
       "NSMicrophoneUsageDescription",
+    );
+  });
+
+  /**
+   * The approved plan for a card's camera (INF-17658, "Infinitary itself"):
+   * macOS asks in the app's name at the first Allow, and says what a card may
+   * do with the picture.
+   */
+  it("asks for the camera in our own words, naming cards and websites, in the release and the local app", () => {
+    const release = loadYamlFile("electron-builder.yml").mac as Record<string, unknown>;
+    expect((release.extendInfo as Record<string, unknown>).NSCameraUsageDescription).toBe(
+      "Infinitary uses the camera only for a card or a website you allow. A card gets the picture on this computer, only while it is open in front of you, and sends what it sees only when you press something in it. A website you allow in your crew's browser gets the picture itself. Infinitary never keeps the picture.",
+    );
+    expect(mac.extendInfo as Record<string, unknown>).not.toHaveProperty(
+      "NSCameraUsageDescription",
     );
   });
 
@@ -831,13 +856,13 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
     plantAppGit(contents);
     plantAppTailscale(contents);
     buildFseventsdRestartHelper();
+    buildFolderWatchHelper();
     mkdirSync(join(contents, "Resources", "load-bin"));
-    const helper = join(contents, "Resources", "load-bin", "infinitary-fseventsd-restart");
-    writeFileSync(
-      helper,
-      readFileSync(join(root, "vendor", "load-bin", "infinitary-fseventsd-restart")),
-    );
-    chmodSync(helper, 0o755);
+    for (const name of ["infinitary-fseventsd-restart", "infinitary-folder-watch"]) {
+      const helper = join(contents, "Resources", "load-bin", name);
+      writeFileSync(helper, readFileSync(join(root, "vendor", "load-bin", name)));
+      chmodSync(helper, 0o755);
+    }
     const koffi = createRequire(require.resolve("koffi"));
     const addons: string[] = [];
     for (const name of koffiDarwinPackages()) {
@@ -867,7 +892,7 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       const result = verifyApp(fixtureApp());
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("10 Mach-O files, 6 single-arch under mac.x64ArchFiles");
+      expect(result.stdout).toContain("11 Mach-O files, 6 single-arch under mac.x64ArchFiles");
       expect(result.stdout).toMatch(/, git version \d+\.\d+\.\d+\)$/m);
     },
   );
@@ -911,6 +936,18 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       );
     },
   );
+
+  it.skipIf(!darwin)("fails a bundle without the folder watch program, naming it", () => {
+    // docs/fseventsd.md, "The app's own folder watches": without it the app watches by itself,
+    // which froze it for 58 seconds when the file change service restarted (INF-18705).
+    const app = fixtureApp();
+    rmSync(join(app, "Contents/Resources/load-bin/infinitary-folder-watch"));
+    const result = verifyApp(app);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "the folder watch program (Contents/Resources/load-bin/infinitary-folder-watch) is missing or not executable",
+    );
+  });
 
   it.skipIf(!darwin)("fails a background file built for one chip only", () => {
     const app = fixtureApp();
@@ -1044,14 +1081,16 @@ describe("verify-app and the git helper", () => {
 });
 
 describe("entitlements", () => {
-  it("allows exactly jit and microphone, nothing else", () => {
+  // The camera is the approved plan's (INF-17658): without its entitlement macOS refuses unasked.
+  it("allows exactly jit, microphone and camera, nothing else", () => {
     const plist = read("packaging/entitlements.plist");
     const keys = [...plist.matchAll(/<key>([^<]+)<\/key>/g)].map((match) => match[1]);
     expect(keys.sort()).toEqual([
       "com.apple.security.cs.allow-jit",
       "com.apple.security.device.audio-input",
+      "com.apple.security.device.camera",
     ]);
-    expect(plist.match(/<true\/>/g)).toHaveLength(2);
+    expect(plist.match(/<true\/>/g)).toHaveLength(3);
     expect(plist).not.toContain("<false/>");
   });
 });

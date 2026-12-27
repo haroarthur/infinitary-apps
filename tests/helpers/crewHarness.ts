@@ -285,9 +285,7 @@ export type SetupExtras = {
    * computers that run work on the list (docs/helper.md,
    * "Automatic starts"); nothing asks those computers anything here.
    */
-  automatic?: Pick<AutomaticPlacement, "choose">;
-  /** Whether Automatic follows a direction's hours now; absent, not. */
-  automaticReadsHours?: () => boolean;
+  automatic?: Pick<AutomaticPlacement, "choose"> & Partial<Pick<AutomaticPlacement, "startRan">>;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
   /** The level a session opens at for an asked one; absent, the stand-in router cannot say. */
   servedReasoning?: import("@core/routing/router").Router["servedReasoning"];
@@ -322,11 +320,15 @@ export type SetupExtras = {
   ) => import("@core/orchestrator/costLimits").CostLimitFacts;
   /**
    * What the router evaluates for a move (INF-849): the model it would pick
-   * for the shape with `withoutProvider` left out. Absent, nothing serves.
+   * for the shape with `withoutProvider` left out, or among the models `only`
+   * admits. Absent, nothing serves.
    */
   movePick?: (
     shape: WorkShape,
-    options: { withoutProvider?: string; pool?: import("@core/routing/router").RoutingPool },
+    options: Pick<
+      import("@core/routing/router").PreparedRouteOptions,
+      "withoutProvider" | "only" | "pool"
+    >,
   ) => { provider: string; id: string } | undefined;
   noteCutOff?: (accountId: string, cutOff: import("@shared/authFailure").CutOff) => void;
   /** A model's Settings name (`ModelSlots.nameOf`). */
@@ -684,10 +686,10 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           preview: (
             _prompt: string,
             shape: WorkShape,
-            options: {
-              withoutProvider?: string;
-              pool?: import("@core/routing/router").RoutingPool;
-            },
+            options: Pick<
+              import("@core/routing/router").PreparedRouteOptions,
+              "withoutProvider" | "only" | "pool"
+            >,
           ) => {
             const choice = extras.movePick?.(shape, options);
             return {
@@ -741,10 +743,12 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.agentSql ? { agentSql: extras.agentSql } : {}),
     ...(extras.reviewerChooser ? { reviewerChooser: extras.reviewerChooser } : {}),
     ...(router ? { router: router as unknown as import("@core/routing/router").Router } : {}),
-    ...(extras.automaticReadsHours ? { automaticReadsHours: extras.automaticReadsHours } : {}),
     ...(extras.automatic
       ? {
-          automaticPlacement: extras.automatic as AutomaticPlacement,
+          automaticPlacement: {
+            startRan: () => {},
+            ...extras.automatic,
+          } as unknown as AutomaticPlacement,
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
         }

@@ -9,7 +9,7 @@ import { gitHub } from "../../scripts/registry/github.mjs";
 
 const BOT = "github-actions[bot]";
 type Files = Record<string, { content: string; mode: string }>;
-type Commit = { sha: string; parents: string[]; files: Files };
+type Commit = { sha: string; parents: string[]; files: Files; message?: string };
 export type Pull = {
   number: number;
   state: string;
@@ -77,9 +77,9 @@ export class FakeRegistry {
     });
   }
 
-  commit(parents: string[], files: Files) {
+  commit(parents: string[], files: Files, message?: string) {
     const id = sha(`commit ${this.next++} ${parents.join(" ")} ${JSON.stringify(files)}`);
-    this.commits.set(id, { sha: id, parents, files });
+    this.commits.set(id, { sha: id, parents, files, message });
     this.trees.set(sha(`tree ${id}`), files);
     for (const file of Object.values(files)) this.blobs.set(sha(file.content), file.content);
     return id;
@@ -87,6 +87,11 @@ export class FakeRegistry {
 
   private at(ref: string) {
     return this.commits.get(this.refs[ref] ?? ref);
+  }
+
+  /** The message of the commit `ref` points at. */
+  message(ref = "registry") {
+    return this.at(ref)?.message;
   }
 
   files(ref = "registry") {
@@ -317,7 +322,7 @@ export class FakeRegistry {
       return { sha: id };
     }
     if (route === "POST /git/commits")
-      return { sha: this.commit(body.parents, this.trees.get(body.tree) as Files) };
+      return { sha: this.commit(body.parents, this.trees.get(body.tree) as Files, body.message) };
     if (method === "POST" && path.endsWith("/dispatches")) {
       this.dispatches.push(body.inputs);
       return {};

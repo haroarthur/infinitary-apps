@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LISTING_WITHDRAWN_REASONS } from "./addedItems";
 import { PERSONAL_ID_MAX_LENGTH, PERSONAL_ID_PATTERN } from "./personal/manifest";
 
 /**
@@ -54,12 +55,6 @@ const listingVersionSchema = z.strictObject({
   listedOn: z.iso.date(),
 });
 
-/**
- * Why a listing was withdrawn: it did harm, its author took it back, or its
- * repository or commit is gone.
- */
-export const LISTING_WITHDRAWN_REASONS = ["harmful", "author", "gone"] as const;
-
 export const listingSchema = z.strictObject({
   id: z
     .string()
@@ -106,3 +101,137 @@ export const listingIndexSchema = z.strictObject({
   version: z.literal(1),
   listings: z.array(listingSchema),
 });
+
+/**
+ * What an index holds for this version of the app: each listing it can read, or null for an index
+ * of a version it does not know. One listing written some later way hides no other, and an id two
+ * listings claim names neither, since nothing says which was meant.
+ */
+export function readListingIndex(value: unknown): Listing[] | null {
+  const index = z
+    .looseObject({ version: z.literal(1), listings: z.array(z.unknown()) })
+    .safeParse(value);
+  if (!index.success) return null;
+  const read = index.data.listings.flatMap((one) => {
+    const listing = listingSchema.safeParse(one);
+    return listing.success ? [listing.data] : [];
+  });
+  const claims = new Map<string, number>();
+  for (const { id } of read) claims.set(id, (claims.get(id) ?? 0) + 1);
+  return read.filter(({ id }) => claims.get(id) === 1);
+}
+
+/** The version an add takes: the registry only ever adds one after the last (scripts/registry/rules.mjs). */
+export function newestListed(listing: Listing): Listing["versions"][number] {
+  return listing.versions[listing.versions.length - 1] as Listing["versions"][number];
+}
+
+/**
+ * The newest version listed after `version`, or undefined when that is the newest. An index that
+ * does not hold `version` is older than the add that took it, so nothing in it is newer.
+ */
+export function newerListed(listing: Listing, version: string): string | undefined {
+  const newest = newestListed(listing).version;
+  return newest !== version && listing.versions.some((one) => one.version === version)
+    ? newest
+    : undefined;
+}
+
+/**
+ * How the last ask of the public index went: `ready`; `out-of-reach`, no answer; `unreadable`, an
+ * answer this version of the app cannot read. Either of the last two keeps the listings read before.
+ */
+export const LISTINGS_STATES = ["ready", "out-of-reach", "unreadable"] as const;
+
+export const listingsViewSchema = z.object({
+  state: z.enum(LISTINGS_STATES),
+  /** When the listings here were read, or null when none ever were. */
+  readAt: z.number().nullable(),
+  listings: z.array(listingSchema),
+  /** The ids of listings added on the first mate's computer. */
+  added: z.array(z.string()).optional(),
+  /** The ids of listings whose repository the organization's install sources do not allow. */
+  blocked: z.array(z.string()).optional(),
+});
+
+export type ListingsView = z.infer<typeof listingsViewSchema>;
+
+/**
+ * Why a listed item is not shown or added: how the list was read or what it says of the item
+ * (`out-of-reach` to `moved`), `blocked` by the organization's install sources, `unfetched` when its
+ * files did not come, `taken` when its id is already something else's here, and `unusable` when its
+ * files are not what this version of the app adds.
+ */
+export const LISTED_REFUSALS = [
+  "out-of-reach",
+  "unreadable",
+  "unlisted",
+  "withdrawn",
+  "moved",
+  "blocked",
+  "unfetched",
+  "taken",
+  "unusable",
+] as const;
+
+export type ListedRefusal = (typeof LISTED_REFUSALS)[number];
+
+const refusedSchema = z.object({ state: z.literal("refused"), why: z.enum(LISTED_REFUSALS) });
+
+/** What a panel's files ask for, as its consent card words it (`consentSummary`). */
+export const listedReachSchema = z.object({
+  reads: z.array(z.string()),
+  views: z.array(z.string()),
+  integrations: z.array(
+    z.object({
+      integration: z.string(),
+      actions: z.array(z.string()).optional(),
+      events: z.array(z.string()).optional(),
+      why: z.string(),
+    }),
+  ),
+  storageBytes: z.number().nullable(),
+  moves: z.boolean(),
+  actions: z.array(z.string()),
+});
+
+/** One file of a listed runbook; `text` is absent for a file that is not text, such as a picture. */
+export const listedFileSchema = z.object({
+  name: z.string(),
+  size: z.number(),
+  text: z.string().optional(),
+});
+
+/** A listed item's details, read from its files at the commit its listing names. Looking adds nothing. */
+export const listedLookSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("runbook"), files: z.array(listedFileSchema) }),
+  z.object({ state: z.literal("panel"), reach: listedReachSchema }),
+  refusedSchema,
+]);
+
+export type ListedLook = z.infer<typeof listedLookSchema>;
+
+/** What pressing Add came to: `asking` names the consent card that now waits, `added` needed none. */
+export const listedAddAnswerSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("asking"), cardId: z.string() }),
+  z.object({ state: z.literal("added") }),
+  refusedSchema,
+]);
+
+export type ListedAddAnswer = z.infer<typeof listedAddAnswerSchema>;
+
+/** The window's requests about the public list (`FirstmateApi.listings`). */
+export type ListingsApi = {
+  get: (fresh?: boolean) => Promise<ListingsView>;
+  /** What a listed runbook's files say or a listed panel reaches, read there and added nowhere. */
+  look: (id: string) => Promise<ListedLook>;
+  /** Ask to add a listed item: its consent card comes up, as when asking the first mate. */
+  add: (id: string) => Promise<ListedAddAnswer>;
+};
+
+/** GitHub's page of exactly the files a version lists. */
+export function listedFilesPage(repository: string, commit: string, folder?: string): string {
+  // Its author names the folder, so "%2e%2e" in one is a name, never a way to another page.
+  const parts = folder?.split("/").map(encodeURIComponent) ?? [];
+  return [`${repository}/tree/${commit}`, ...parts].join("/");
+}

@@ -161,6 +161,13 @@ It works on Linux without a display or Xvfb.
 An ordinary result, running or stopped, exits 0; an unreadable record or unconfirmed lock holder exits 1, and any arguments other than the optional `--json` exit 2.
 
 The JSON's `schemaVersion` is 1, `running` is true, false or null (unknown), `run` names the live command or is null, `lastStop` holds the last recorded stop or is null, `environment` holds the last command's dated reading or is null, and `problems` lists unreadable evidence.
+`memoryStop` is null,
+or says that Linux stopped the last run for memory:
+its `pid`,
+`stoppedAt`,
+and `by`,
+`pressure` for systemd-oomd or `limit` where the memory it may use ran out (`docs/helper/memory-guard.md`).
+That one fact covers a run with a window too, since it is read from the person's own journal as status is asked, and never from the command's record.
 This is the status of `run`, not a health check of the first mate, its subscriptions or its crew.
 A live lock without a command marker answers unknown rather than guessing that the window is a command.
 A command's marker left after its process disappeared or lost the lock reports an unrecorded stop, with null stop time and exit code; it never claims the preceding clean stop explains this one.
@@ -253,7 +260,11 @@ The window asks this account's own service manager, as a computer that runs work
   The agent runs `<app> run` at once, at the priority of an app the person started, starts it again after a failed exit and never after a clean one, and writes what the run says to `run.log` in the data folder (`runAgentPlist`).
   Its file is `run-agent.plist` in the data folder, which launchd never reads by itself, so the agent lasts until the person logs out.
 - **On Linux** it starts the same user service `<app> start-at-boot` writes, writing it first where none is ("Starting at boot" below), with `systemctl --user restart`, so a run going under an earlier service stops first, as a Mac's load lets its job go first.
-- **On Windows** it registers the same Task Scheduler task `<app> start-at-boot` registers, with its sign-in trigger off until Start at login turns it on, and asks Task Scheduler to run it now ("On Windows" below).
+- **On Windows** it registers the same Task Scheduler task `<app> start-at-boot` registers,
+  with its sign-in trigger off until Start at login turns it on,
+  and asks Task Scheduler to run it now ("On Windows" below);
+  where Windows takes that start and holds it back,
+  the window runs its first mate itself (`docs/helper/a-start-windows-holds-back.md`).
 
 Each start writes the Mac agent's file anew, so it starts the program this window is, keeping the settings file and log a `start-at-boot` agent names (`macAgentKept`).
 On Linux each start writes the service again wherever it differs from the one this window would write, such as a moved program or another data folder's settings, keeping the settings file a `start-at-boot` service names.
@@ -328,6 +339,11 @@ The first mate stores each setting once and tells the window, the window applies
   A page of a task's browser that asks for a file gets this window's file picker, and with no window open it gets no file, as when the captain chooses none.
   Settings → Secrets' Save encrypted backup and Restore from backup open this window's own file pickers: the first mate asks the window for the two files, only their paths come back, and the first mate writes or reads them itself; with no window open, or one from before it could, Settings says so and nothing changes (`docs/secrets.md`, "Recovery boundary").
   On Linux, Settings → Secrets' Copy value puts the value on this window's clipboard: the run draws on a hidden display of its own, so the window writes it with its own writer and clears it, and with no window open the run writes it itself (`docs/secrets.md`, "Copying a value").
+  On a Windows PC,
+  a Secrets confirmation the run asks belongs to this window,
+  which lends its handle and lets the prompt come in front;
+  with no window open the prompt stands on its own (`docs/secrets.md`,
+  "Trusted approvals").
   A crewmate's `capture_panel` is photographed by this window's program, which draws the panels, and with no window open the capture says no window was found (`docs/personal-panels.md`, "Placed on the rail").
   The window tells the first mate when it comes to the front, which refreshes a stale reading of the plan's allowance (`inf:own-window:focused`), and when dictation's first-use microphone step is done (`inf:voice:primed`).
   It also says when it comes to the front and when it leaves it (`inf:window:front`), and whether someone is at this computer (`inf:window:someone-here`), at each change and again at each welcome: the first mate's program has no window of its own, so this is how its phone sender knows the captain is here and holds a card's push until they leave (`docs/phone-push.md`, "When the computer sends").
@@ -502,7 +518,7 @@ While the first mate is out of reach the window reads the command's own records 
 
 ## Never paused by macOS
 
-When a Mac runs out of memory and swap, macOS may pause or end programs that allow it, and nothing resumes a paused one but the person.
+When a Mac runs out of memory and swap, macOS may pause or end programs that allow it, and macOS itself never resumes a paused one.
 An Electron app allows a pause from its start, before any of Infinitary's code runs, so a first mate short of memory and disk could stop answering every window, phone and crewmate at once.
 Once Electron is ready,
 `<app> run` and `<app> work run` withdraw that permission on a Mac (`keepServerUnpaused`,
@@ -518,6 +534,61 @@ and the server runs on as before.
 - **The window keeps the permission**, as other Mac apps do, also while it runs the first mate itself.
 - **macOS then picks another program that allows a pause**, such as a browser, since the memory still has to come from somewhere.
 - Linux and Windows have no such mark, so nothing is asked there.
+
+## When the system pauses it
+
+macOS can pause a whole program by itself, as it did to a first mate while the disk was full: its state still reads running, it uses no processor time, and nothing inside it can notice.
+A server on a Mac withdraws its permission for that ("Never paused by macOS"); where the withdrawal fails, or something else pauses the server, only a program outside it can help.
+A guard outside the server (`src/core/silence/`) wakes it,
+and restarts it only when nothing in it runs (the captain on INF-17278:
+"this should only happen when we're 100% sure the app is indeed bricked").
+Every installed app starts one beside `<app> run` and beside `<app> work run`, on Mac, Linux and Windows; a window that runs its own first mate has none, since the person sits before it.
+
+- **Its own process.**
+  The guard is a utility process (`src/main/host/silenceGuardProcess.ts` starts `guardProcess.ts`), which the system leaves running when it pauses the server, and it ends with the server.
+  One that ends by itself is started again a minute later.
+- **What it hears.**
+  The server's main thread sends a beat every 5 seconds, with the count of a second thread that does nothing but tick, so a stuck main thread still uses processor time.
+  At rest the guard only moves a timer at each beat; 10 seconds without one, it looks at the server every 5 seconds until it answers.
+- **What it reads.**
+  Processor time at the system's full precision:
+  nanoseconds on a Mac (`proc_pid_rusage`) and per thread on Linux (`schedstat`),
+  and processor cycles on Windows (`QueryProcessCycleTime`),
+  compared only for equality.
+  A reading that was never seen to move while the server ran is not trusted, and then nothing is done.
+  Every reading, wake and end first checks the process by its birth, so a later program under its number is never touched.
+- **A wake** (`nextSilence` in `rule.ts`): after 60 seconds without a beat, the last 10 with no processor time, and again each minute.
+  Only the last 10 count because a wait that falls due inside a paused program on a Mac still moves its processor time once, however late in the pause that is.
+  It is a continue signal on a Mac and Linux, and a resume on Windows.
+  On Linux it lifts no pause: Linux pauses no single program by itself, so the guard there only restarts a server in which nothing runs.
+  It does nothing to a server that runs, and a server stopped by a signal or held by a debugger is left as the person put it.
+- **A restart** needs every one of these at every look for 5 minutes:
+  no processor time used,
+  not stopped by a signal,
+  the guard's own looks on time,
+  the data folder taking a file and giving it back,
+  the second thread ticking before the silence,
+  and three wakes that changed nothing.
+  A look that comes late, as after the computer slept, starts the 5 minutes again.
+  So does a wait that falls due inside a paused program, so on a Mac a restart can take about 10 minutes.
+  The guard writes the restart down first, makes sure something will start the server again, notes the end in its own log, looks once more, and then ends the process itself.
+  It neither wakes the server again nor asks it to stop first:
+  another wake could bring it back just as it is ended,
+  and only a server that runs again could answer a request to stop.
+  Both launchd and systemd start the server again by themselves;
+  on Windows,
+  which ends every program of a Task Scheduler entry with its run,
+  a program outside the entry waits for the server to be gone and then runs the entry (`src/core/silence/taskStart.ts`).
+  After one restart, the next within the hour is left to the person, under the notice's Restart it.
+- **Never restarted**: a server whose main thread is stuck or busy, since it uses processor time, and one started by hand, which nothing would start again.
+- **What Activity says.**
+  Each silence that a wake ended, and each restart, is one line with how long it lasted (`server_silent`).
+  The guard keeps it in `silence-guard.json` in the data folder until the server, or for a computer that runs work its home (`inf:work:silent`), has it; its own notes go to `guard.log` there.
+- **What it cannot tell.**
+  A program that suspends the server through the system's own call, as Process Explorer's Suspend does, looks the same as the system's pause.
+  Linux freezes only a whole control group, and the app's systemd service has the guard in the server's own: a frozen service stays frozen, guard and all, until it is let go.
+
+A development run has no guard unless `INFINITARY_SILENCE_GUARD` says how many times faster than real it counts, 1 for real time.
 
 ## Starting at boot
 
@@ -634,3 +705,24 @@ Its second test, against a first mate with its window, also opens that computer'
 `src/main/runStatus.test.ts` holds the account path a run hands to its host and the status it returns without guessing.
 `src/main/host/claudeKeychainAccess.integration.test.ts` checks real unlocked, locked and missing disposable stores through the child process; `keychainProcess.integration.test.ts` proves a blocked status call leaves its parent responsive.
 `src/core/connection/connection.reach.test.ts`, `src/shared/ipc.test.ts`, `src/core/devices/homeLink.test.ts`, `src/main/shell.test.ts` and `src/core/core.connection.test.ts` hold what such a view may ask and is refused, the welcome's field, a replayed page left unopened, and the page the real core sends instead of opening it; `src/renderer/src/devices/viewWords.test.tsx`, `src/renderer/src/settings/SettingsScreen.test.tsx` and `src/renderer/src/app/commandRefusals.test.ts` hold the sections, words and commands.
+`tests/e2e/silence-guard.spec.ts` pauses the built app's own run,
+with the guard counting ten times as fast:
+on a Mac through macOS' own pause,
+and on Linux in a frozen control group without its guard,
+a stand-in for a run in which nothing runs.
+Paused once,
+on a Mac only,
+it goes on in the same process with the turn it was in;
+paused past every wake,
+it is ended once and its service manager starts it again,
+and within the hour it is not;
+stuck,
+busy or stopped with a signal,
+it is left alone;
+and a computer that runs work is ended once and started again the same way,
+with its name in the home's Activity.
+`src/core/silence/guardProcess.integration.test.ts` does it to small real programs,
+woken on a Mac and Windows,
+and ended or left alone on a Mac,
+Linux and Windows;
+`src/core/silence/rule.bounded.test.ts` tries the rule in every order of up to 7 looks.

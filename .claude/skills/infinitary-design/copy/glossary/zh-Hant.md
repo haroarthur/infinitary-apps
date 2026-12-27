@@ -49,9 +49,11 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | budget (an account's spending budget) | 預算 / 支出預算 | An amount in US dollars per day, week or month; kept apart from 額度 (a plan's allowance). |
 | builder (the crewmate whose change a review reads) | 建置者 | The crewmate whose change a review reads; 建置者的供應商. |
 | built in place | 就地建置 | Taiwan writes 建置 for build, not 構建. |
+| cache mark (what Short adds to a prompt so Claude behind a gateway caches it) | 快取標記 | |
 | Calendar, Drive, Docs, Sheets (Google's products) | 日曆、雲端硬碟、文件、試算表 | Google's own Taiwan names; Gmail stays Gmail. |
 | call (a voice call with the first mate) | 通話 | Kept apart from 呼叫, one request an integration sends. |
 | call (one request an integration action sends) | 呼叫 | 「停止了這次呼叫」. |
+| camera (a computer's own, which a card may ask for) | 攝影機 | |
 | Can run your first mate, Runs your first mate (a computer's switches) | 可以執行你的大副; 執行你的大副 | Same verb as the runner's fixed reason. |
 | Cancel move (a task's move that waits) | 取消移動 | The record's button while the move waits. |
 | captain | 船長 | The usual title a crew uses for a ship's captain; also the welcome's form of address. |
@@ -121,6 +123,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | From your projects (Settings, Runbooks group) | 來自你的專案 | Runbooks a repository keeps in its own `.infinitary/runbooks` folder. |
 | Full access | 完整存取 | a Crew actions mode |
 | gate (the checks work passes before it merges) | 把關 | As in 不經過把關; 閘門 and 關卡 are avoided. |
+| Graphics chip | 圖形晶片 | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | 群組原則 | Microsoft's own Taiwan name. |
 | guest (an anonymous viewer of a shared card) | 訪客 | 「訪客 3」. |
 | guidance (words held for a crewmate) | 引導訊息 |  |
@@ -154,6 +157,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | land, ship (never said) | 合併 | Never 落地 or 上線. |
 | Leave (a device) | 退出 | As in {name} 已退出. |
 | level (a model's level; also "slot") | 等級 | The Models board's On demand / Hard / Normal / Simple; "slot" and "slotted model" say the same thing. |
+| license (a shared runbook's or panel's) | 授權條款 | |
 | link (to add a device) | 連結 | The one-time link that adds a computer or phone. |
 | live validation | 實際驗證 | Trying the change for real; kept apart from the checks. |
 | live voice / live voice model | 即時語音 / 即時語音模型 | Settings → Intelligence's section for speech-to-speech models such as Grok Voice and Gemini Live. |
@@ -174,6 +178,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Merges on its own | 自行合併 | Short label. |
 | message box / main message | 訊息框 / 主要訊息 | Taiwan writes 訊息, not 信息 or 消息. |
 | metric (a reported measure) | 指標 | A log record is 日誌紀錄, counted with 筆. |
+| microphone | 麥克風 | |
 | middle half (Usage, Cost per task) | 中間一半 | The band between the quarter and three-quarter marks of a week's tasks. |
 | model | 模型 | Standard. |
 | mount (a FUSE file system's, on Linux) | 掛載 | |
@@ -187,6 +192,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | On demand / Hard / Normal / Simple (a task's level), Difficulty | 隨需 / 困難 / 普通 / 簡單, 難度 | How hard the task is, never a reasoning word; On demand is the level the person asks for. |
 | Only this time (secrets approval button) | 僅此一次 | Gives the secret to one run. |
 | out of reach | 連絡不上 | Avoids 離線 (offline) and 斷線 (disconnected). |
+| Override (a merge card's state where your words pass a hold) | 越過暫緩 | Names what your words do: pass a hold (暫緩). |
 | Overruled (the Wrapped number) | 推翻建議 | |
 | pace (the crew's work, to a budget) | 控制工作節奏 | 依你設定的金額控制工作節奏. |
 | panel | 面板 | Counter 個. |
@@ -252,12 +258,14 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Run over SSH | 透過 SSH 執行 | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | 作業手冊 | Plain word for the guidance folder. |
 | runner (a CI's machine that runs checks) | 執行器 | GitHub's Traditional Chinese docs. |
+| sample (a voice's, under Hear it) | 試聽 | "試聽" is Hear it. |
 | save point (never said) | 提交 | Never 存檔點. |
 | Save secret / Don't save (an ask for a secret) | 儲存機密 / 不儲存 | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 已儲存的重設 | ChatGPT's saved resets for Codex, counted with 次; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | schedule (an automation's) | 排程 | As in 依排程. |
 | Secrets | 機密 | The Settings tab; 密鑰 and 秘密 are avoided. |
 | Secrets approvals (the phone's Settings row) | 機密核准 | Under This phone. |
+| section (of a card) | 部分 | A heading, folded section, question or figure of a card, as Go to a section lists them. |
 | send back (a change out of a batch) | 退回 | |
 | server (a custom API's) | 伺服器 | Taiwan's word; 服務器 is mainland. |
 | server (a Discord server) | 伺服器 | Discord's own word for a community, never a computer of the person's. |
@@ -270,6 +278,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | sign-in / sign in | 登入 | Taiwan's word; 登錄 is mainland. |
 | skills (an agent's) | 技能 | |
 | squash (the host's merge method) | 壓縮合併 | |
+| Stable, Alpha (the update channels) | 穩定版、Alpha 版 | Quoted in a sentence: 「穩定版」管道. |
 | standing direction | 長期指引 | A direction meant to last; 指引 alone where the context is clear. |
 | standing reply (your words kept on a task, which pass its holds) | 有效回覆 | |
 | start | 開始 | Standard. |
@@ -289,6 +298,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | task | 任務 | Counter 項, as in 另一項任務. |
 | task board | 任務看板 | 看板 alone for the Board view. |
 | task key | 任務編號前綴 | The letters tasks are numbered with, such as {key}-1; 鍵 alone would read as a keyboard key. |
+| task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | 待辦清單 / 排入佇列 / 啟動中 / 工作中 / 閒置 / 已中斷 / 等你處理 / 已完成 / 已放棄 | The word beside a task's status mark, on the desktop and the phone alike. |
 | tenant (a Microsoft Entra tenant) | 租用戶 | Microsoft Taiwan's word; in the administrator guide's section on the crew's browser. |
 | test call (when a live voice model is picked) | 測試通話 | One short call that sends fixed words, not the person's voice. |
 | Text size; Text Size, Control Center (iOS's own names) | 文字大小; 文字大小, 控制中心 | iOS's own Chinese names for the control. |
@@ -327,5 +337,6 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | worktree (never said) | 工作副本 | Never 工作樹. |
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | 許可 | Pairs with the 允許 button; 正在等待許可 for Waiting for a yes, 結束全部許可 for End every yes. |
+| Your asks (the task board view of your messages that started work) | 你的請求 | |
 | your plan's allowance | 方案額度 | Avoids 配額 and 速率限制 (quota, rate limit). |
 | your project | 你的專案 / 你專案的 | Possessive kept wherever English has "your". |

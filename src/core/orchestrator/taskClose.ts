@@ -9,7 +9,8 @@ import { plainProblemSaid, type TypedFailure } from "@shared/plainProblem";
 import { isPlanCritique } from "@shared/planCritique";
 import { opensPullRequest } from "@shared/repos";
 import type { TaskDeliveryMode } from "@shared/tasks";
-import { recordsCopy, retireClosedCopy } from "../computers/copyClose";
+import { retireClosedCopy } from "../computers/copyClose";
+import { recordsCopy } from "../computers/recordsCopy";
 import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
@@ -275,6 +276,9 @@ export class TaskClosing {
       this.host.cards.closedByCaptain(record.id).some(toldOutcome)
     )
       return;
+    // Its repository's merge notes are off (docs/card-authoring.md, "Merge
+    // notes turned off"): the sentence stays on the task's record.
+    if (outcome === "merged" && this.host.askEnding.leavesNoNote(record.id)) return;
     const closed = this.host.tasks.get(record.id) ?? record;
     const prUrl = closed.delivery?.prUrl;
     const prNumber = closed.delivery?.prNumber;

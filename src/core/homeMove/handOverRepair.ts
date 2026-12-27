@@ -1,12 +1,23 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { writePrivate } from "../devices/identity";
-import { worktreeAdmin } from "./handOverCopies";
+import { worktreeAdmin } from "../workspace/worktreeLink";
 import { bringObjects, lacking, namedObjects } from "./handOverObjects";
 import { MOVED_AWAY_DIR } from "./record";
 
 /** In a move's folder of `moved-away/`, once the copies it handed over were looked at. */
 export const COPIES_CHECKED_FILE = "copies-checked.json";
+
+const reposOf = (homeData: string, move: string) =>
+  join(homeData, MOVED_AWAY_DIR, move, "work", "repos");
+
+/** Whether the clones `move`'s hand-over set aside may still hold objects a working copy lacks: its look (`repairHandedOver`) has not finished. */
+export function repairNeeds(homeData: string, move: string): boolean {
+  return (
+    existsSync(reposOf(homeData, move)) &&
+    !existsSync(join(homeData, MOVED_AWAY_DIR, move, COPIES_CHECKED_FILE))
+  );
+}
 
 /**
  * Finishes hand-overs that left objects behind (docs/devices.md, "The work
@@ -14,8 +25,9 @@ export const COPIES_CHECKED_FILE = "copies-checked.json";
  * them, so what each copy in the work folder names and its project lacks is
  * brought from the clones the hand-over set aside, or left in the work
  * folder for a copy still on one. Each hand-over is looked at once, at the
- * first mate's first start after it; a look that fails is taken again at the
- * next start.
+ * first mate's first start after it, or at the work run's where that first
+ * mate has since left (`setAsideOnWork`); a look that fails is taken again at
+ * the next start.
  */
 export async function repairHandedOver(
   homeData: string,
@@ -23,12 +35,10 @@ export async function repairHandedOver(
 ): Promise<void> {
   const away = join(homeData, MOVED_AWAY_DIR);
   const work = join(homeData, "work");
-  const reposOf = (move: string) => join(away, move, "work", "repos");
-  const moves = entries(away).filter(
-    (move) => existsSync(reposOf(move)) && !existsSync(join(away, move, COPIES_CHECKED_FILE)),
-  );
+  const moves = entries(away).filter((move) => repairNeeds(homeData, move));
   if (!moves.length) return;
-  const clones = [...moves.map(reposOf), join(work, "repos")].flatMap((repos) =>
+  const asides = moves.map((move) => reposOf(homeData, move));
+  const clones = [...asides, join(work, "repos")].flatMap((repos) =>
     entries(repos).flatMap((name) =>
       // A clone is bare, or keeps its git folder in `.git`; anything else there is no repository.
       [join(repos, name), join(repos, name, ".git")].filter((dir) => existsSync(join(dir, "HEAD"))),
@@ -37,7 +47,7 @@ export async function repairHandedOver(
   let failed = false;
   for (const id of entries(join(work, "worktrees"))) {
     const copy = join(work, "worktrees", id);
-    const admin = worktreeAdmin(copy);
+    const admin = await worktreeAdmin(copy);
     if (!admin || !existsSync(admin)) continue;
     try {
       const missing = await lacking(copy, (await namedObjects(copy, admin)).all);

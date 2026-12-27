@@ -4,10 +4,14 @@ import { expect } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { CardStore } from "../storage/cardStore";
 import { InboxStore } from "../storage/inboxStore";
+import { UsageStore } from "../storage/usageStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { AskEnding } from "./askEnding";
+import { type HandoffHost, heartbeatInventory } from "./heartbeatHandoffs";
 import { IdleLadder, type IdleLadderHost } from "./idleLadder";
-import { standingWork } from "./standingWork";
+import { standingInventory } from "./standingWork";
+import type { WorkCapacityHost } from "./workCapacity";
 
 export const HOUR = 60 * 60_000;
 /** Nov 17, 2026, 7:11 PM UTC: when INF-4734 was filed and parked. */
@@ -20,8 +24,19 @@ interface StandingWorkFixture {
   inbox: InboxStore;
   waits: IdleLadder;
   projects: { id: string; name: string; batch?: BatchRecord }[];
+  host: HandoffHost;
+  /** Where work can run; a test replaces what it reads. */
+  capacity: WorkCapacityHost;
   at(ms: number): void;
-  read(): ReturnType<typeof standingWork>;
+  now(): number;
+  /** Every row there is now, due or not. */
+  read(): ReturnType<typeof standingInventory>;
+  beat(): ReturnType<typeof heartbeatInventory>;
+  /**
+   * A crewmate's turn ends now with this report, its first request `minutes` before. Without
+   * `beganAt` it is a report kept before reports said when their turn began.
+   */
+  worked(id: string, minutes: number, text?: string, beganAt?: number): void;
   parked(
     id: string,
     title: string,
@@ -29,7 +44,6 @@ interface StandingWorkFixture {
     blockedBy?: string[],
   ): ReturnType<typeof seedTask>;
   merge(id: string): void;
-  laddered(id: string): ReturnType<TaskService["turns"]["recordRecovery"]>;
 }
 
 export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixture {
@@ -68,8 +82,38 @@ export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixtu
   });
   /** The projects the list reads batch lines from. */
   const projects: StandingWorkFixture["projects"] = [];
-  const read = () =>
-    standingWork({ tasks, inbox, waits, repos: { list: () => projects } }, clock.now);
+  const usage = new UsageStore(db);
+  const ending = new AskEnding({
+    tasks,
+    openCards: () => cards.listOpen(),
+    storedCard: (id) => cards.get(id),
+    shownAt: (card) => card.createdAt,
+    seenCards: (id) => cards.seenCards(id),
+  });
+  const capacity: WorkCapacityHost = { plans: () => [], computers: () => [] };
+  const host: HandoffHost = {
+    tasks,
+    inbox,
+    waits,
+    usage,
+    ending,
+    repos: { list: () => projects },
+    capacity: { plans: () => capacity.plans(), computers: () => capacity.computers() },
+  };
+  const read = () => standingInventory(host, clock.now);
+  const beat = () => heartbeatInventory(host, clock.now);
+  // i18n-exempt: a test's words
+  const worked = (id: string, minutes: number, text = "Did the work.", beganAt?: number) => {
+    usage.record({
+      taskId: id,
+      model: { provider: "anthropic-claude", id: "served-model" },
+      usage: { input: 3, output: 56, cacheRead: 157_398, cacheWrite: 2_326 },
+      at: clock.now - minutes * 60_000,
+    });
+    tasks.turns.endIdle(id);
+    tasks.turns.recordReport(id, { text, ...(beganAt === undefined ? {} : { beganAt }) });
+    tasks.turns.markIdle(id);
+  };
   /** A part filed on request that the first mate recorded the captain's stop on. */
   const parked = (id: string, title: string, parentId: string, blockedBy?: string[]) => {
     const record = seedTask(tasks, {
@@ -86,8 +130,21 @@ export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixtu
   };
   const merge = (id: string) =>
     tasks.close(id, { status: "done", reason: "merged", actor: "host" });
-  /** The idle ladder's last rung: it raised its stall card (`raiseStallCard`) after two wakes. */
-  const laddered = (id: string) =>
-    tasks.turns.recordRecovery(id, { rung: 3, count: 2, at: clock.now });
-  return { db, cards, tasks, inbox, waits, projects, at, read, parked, merge, laddered };
+  return {
+    db,
+    cards,
+    tasks,
+    inbox,
+    waits,
+    projects,
+    host,
+    capacity,
+    at,
+    now: () => clock.now,
+    read,
+    beat,
+    worked,
+    parked,
+    merge,
+  };
 }

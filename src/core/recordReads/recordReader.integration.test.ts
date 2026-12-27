@@ -17,6 +17,7 @@ import { DecisionStore } from "../storage/decisionStore";
 import { homeUsage, usageReads } from "../storage/homeUsage";
 import { SettingsStore } from "../storage/settingsStore";
 import { TaskEventStore } from "../storage/taskEventStore";
+import { TaskStore } from "../storage/taskRecords";
 import { FIRSTMATE_USAGE_TASK_ID, UsageStore } from "../storage/usageStore";
 import { TRANSCRIPT_EVENT_KINDS } from "../tasks/crewTranscript";
 import { seedTask } from "../tasks/seedTask";
@@ -422,6 +423,44 @@ describe("finding A: the actual background record reader", () => {
       expect(await read("steered", [])).toEqual({ rows: 2 });
       expect(await read("plain", [target])).toEqual({ rows: 0 });
       for (const spy of onParent) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+      await reader.dispose();
+      db.close();
+    }
+  });
+
+  // INF-18707: the walk took 32 to 51 ms of the main thread at each close on a record of 25,000 tasks.
+  it("reads the live work that holds closed tasks in the record process, escalations among them", async () => {
+    const dir = scratchDir("infinitary-record-holds-");
+    const db = openDatabase(dir);
+    const reader = new RecordReader(forkChildProcess(entry), join(dir, "firstmate.db"));
+    try {
+      const tasks = new TaskService({ db, now: () => AT });
+      seedTask(tasks, { id: "plan", title: "Plan the meter export", status: "cancelled" });
+      seedTask(tasks, { id: "first-try", title: "Export the meter readings", status: "cancelled" });
+      seedTask(tasks, { id: "unrelated", title: "Fix the footer", status: "cancelled" });
+      seedTask(tasks, {
+        id: "build",
+        title: "Build the meter export",
+        status: "idle",
+        shape: { kind: "implement", basis: "plan" },
+      });
+      tasks.turns.recordEscalation({
+        from: tasks.get("first-try") as { id: string; key: string },
+        to: tasks.get("build") as { id: string; key: string },
+        attempt: 2,
+        tier: "premium",
+      });
+      const onParent = vi.spyOn(TaskStore.prototype, "retentionHolds");
+      const paths = await reader.retentionHolds(["plan", "first-try", "unrelated"]);
+      expect(onParent).not.toHaveBeenCalled();
+      const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+      expect([...paths].sort(byId)).toEqual([
+        { id: "build", holder: null },
+        { id: "first-try", holder: "build" },
+        { id: "plan", holder: "build" },
+      ]);
     } finally {
       vi.restoreAllMocks();
       await reader.dispose();

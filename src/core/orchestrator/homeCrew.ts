@@ -27,6 +27,7 @@ import type { HomeIntegrations } from "../integrations/homeIntegrations";
 import type { IntegrationsService } from "../integrations/service";
 import { type JobManager, withJobStop } from "../jobs/jobManager";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
+import { type ShareHost, taskShare } from "../listings/shareCommand";
 import { takeOwnTurn } from "../ownTurns";
 import type { AppPaths } from "../paths";
 import type { HomePersonal } from "../personal/homePersonal";
@@ -35,7 +36,6 @@ import type { AccountVault } from "../pi/accountVault";
 import type { PiAuthService } from "../pi/piAuth";
 import { accountLimits } from "../placed/accountLimits";
 import type { AutomaticPlacement } from "../placed/automaticPlacement";
-import { readsHours } from "../placed/computerChoice";
 import { accountKeyOn, accountOnKey } from "../placed/placedAccounts";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { captainWords } from "../policy/actionGateService";
@@ -87,6 +87,7 @@ import { PurgedFolderHolds, removeLeftPurgedFolders } from "./purgedFolders";
 import { ReaderWebService } from "./readerWeb";
 import { reviewerChooser } from "./reviewerChoice";
 import type { Ticker } from "./ticker";
+import { WatchRound } from "./watchRound";
 import type { WorkflowEvidenceService } from "./workflowEvidence";
 
 /**
@@ -160,6 +161,7 @@ export function startHomeCrew({
   actionGate,
   taskCommands,
   feedback,
+  share,
   leftBehind,
   loadLine,
   loadScheduler,
@@ -175,7 +177,9 @@ export function startHomeCrew({
   onCardsChanged,
   onCardPlaced,
   later,
+  theirStories,
 }: {
+  theirStories: NonNullable<CrewSupervisorOptions["theirStories"]>;
   /** The app's routed web search (docs/web-search.md). */
   webSearch?: import("../search/webSearchService").HomeWebSearch;
   /** The crew's pictures from a Codex plan (docs/image-generation.md). */
@@ -246,6 +250,8 @@ export function startHomeCrew({
   taskCommands: Awaited<ReturnType<typeof openTaskChannel>>;
   /** What a /feedback report's command reaches (docs/feedback.md); absent, no crewmate has it. */
   feedback?: FeedbackHost;
+  /** What the share command reaches (docs/listing-share.md); absent, no crewmate has it. */
+  share?: ShareHost;
   leftBehind: ReturnType<LeftoverPrograms["leftBehind"]>;
   loadLine: HomeDevices["loadLine"];
   loadScheduler: HomeDevices["scheduler"];
@@ -302,12 +308,19 @@ export function startHomeCrew({
     there: (deviceId) => homeDevices.signIns.lastSaid(deviceId)?.accounts,
   });
   const purgedFolders = new PurgedFolderHolds(settings);
+  const watchRound = new WatchRound({
+    runPlace: (taskId) => workflowEvidence.runPlace(taskId),
+    changePlace: (taskId) => changeDelivery.checks.changePlace(taskId),
+    readRun: (taskId, runId) => workflowEvidence.readWatched(taskId, runId),
+  });
   const supervisor: CrewSupervisor = new CrewSupervisor({
     captainPlaces,
     captainTimeZone: (at) => timeZoneFact(at),
     fileRules: (repoId) => later.fileRules(repoId),
     ...(later.projectRunbooks ? { projectRunbooks: later.projectRunbooks } : {}),
     ...(later.projectPanels ? { projectPanels: later.projectPanels } : {}),
+    forgeAccounts: (host) => forgeSignIns.accounts(host),
+    theirStories,
     forgeAccountOf: (host, user) => {
       const key = forgeSignIns.keyOfUser(host, user);
       const login = forgeSignIns.loginOfUser(host, user);
@@ -361,10 +374,7 @@ export function startHomeCrew({
     reviewerChooser: reviewerChooser(decisions, knowledge.directions),
     prepareContribution: (taskId) => later.projectContributions().prepareTask(taskId, tasks, false),
     automaticPlacement,
-    automaticReadsHours: () => readsHours(decisions),
     hoursEnd: {
-      models: decisions,
-      directions: (repo) => knowledge.directions.applying(repo).map((row) => row.text),
       computers: () => automaticPlacement.hoursComputers(),
       hoursOf: (computerId) => automaticPlacement.hoursOf(computerId),
     },
@@ -577,12 +587,15 @@ export function startHomeCrew({
     githubWrite: (taskId, input) => githubGateway.write(taskId, input),
     webRead: (taskId, input, signal) => readerWeb.read(taskId, input, signal),
     readerOpenIssue: (taskId, issue) => githubGateway.readerOpenIssue(taskId, issue),
-    readCheckWatch: (taskId, afterTurn) => changeDelivery.checks.readWatched(taskId, afterTurn),
+    watchRound,
+    readCheckWatch: (taskId, afterTurn, asked) =>
+      changeDelivery.checks.readWatched(taskId, afterTurn, watchRound, asked),
     othersRunning: (taskId, own, now) => changeDelivery.checks.othersRunning(taskId, own, now),
     readingTurns: changeDelivery.checks.turns,
     readComments: (taskId) => changeDelivery.comments.readTask(taskId),
     readMainChecks: (repoId) => changeDelivery.checks.readDefaultBranchChecks(repoId),
     readRunWatch: (taskId, runId) => workflowEvidence.readWatched(taskId, runId),
+    readNewerRun: (taskId, runId) => workflowEvidence.newerRun(taskId, runId),
     stackDisposition: batches.stackDisposition.bind(batches),
     batchStanding: batches.standing.bind(batches),
     readRunBatch: (taskId, run) => runBatchFacts({ tasks, repos, batches, forgeFor }, taskId, run),
@@ -609,6 +622,7 @@ export function startHomeCrew({
           ...(feedback
             ? { feedback: { forTask: (taskId: string) => taskFeedback(feedback, taskId) } }
             : {}),
+          ...(share ? { share: { forTask: (taskId: string) => taskShare(share, taskId) } } : {}),
           load: {
             // A crewmate here stops its own background job with its run cancel.
             forTask: (taskId: string) => withJobStop(loadLine.forTask(taskId), jobs, taskId),

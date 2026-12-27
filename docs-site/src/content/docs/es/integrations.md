@@ -169,6 +169,7 @@ Infinitary pasa la clave a [Secretos](/es/secrets/), y la línea solo conserva u
 El servidor recibe la clave cada vez que se inicia, sin preguntarte.
 Tu primer oficial y tu tripulación nunca la ven.
 Quitar el servidor olvida sus claves.
+Si la clave ya está en Secretos, pide en cambio a tu primer oficial que [se la dé al servidor](/es/secrets/#when-a-connection-needs-one).
 
 Para cambiar el comando de un servidor local, abre el menú al final de su fila y elige **Editar comando** y luego **Guardar**.
 Infinitary conserva las claves guardadas, comprueba las acciones del nuevo programa y solo borra las aprobaciones anteriores cuando el programa responde.
@@ -444,6 +445,8 @@ También puede apartar una tarjeta, traer una al frente o traer de vuelta todas,
 Está desactivado hasta que lo activas.
 Cuando está activado, el recuadro muestra la línea que hay que ejecutar, con **Copiar**, y **Enlazarlo** ofrece un nombre más corto donde puede.
 La primera vez que lo activas, también activa una automatización, **Eventos de la bandeja de Infinitary**, para que tu primer oficial reciba aviso de cada nota que envía un programa.
+Para enviar una nota a tu primer oficial, ejecuta `note -` con tus palabras en la entrada estándar, por ejemplo `infinitary-axi note - < note.txt`.
+`say -`, `card reply <id> -` y `task steer <key> -` leen tus palabras de la misma forma.
 Una nota es información, nunca una instrucción.
 
 Desactívalo, y el comando responde con un error mientras las notas guardadas se quedan.
@@ -451,7 +454,7 @@ Desactívalo, y el comando responde con un error mientras las notas guardadas se
 
 ## Sitios privados {#private-sites}
 
-El recuadro **Sitios privados** enumera los sitios de la red de tu oficina, de tu casa o de tu VPN que pueden abrir los navegadores de las tareas.
+El recuadro **Sitios privados** enumera los sitios de la red de tu oficina, de tu casa o de tu VPN que pueden abrir los navegadores de las tareas y los enlaces de las tarjetas.
 La lista se aplica en todas tus computadoras.
 Presiona **Sitio** para agregar uno, o **Quitar** para retirar uno.
 Tu primer oficial nunca agrega un sitio por sí mismo: te pregunta en una tarjeta, y solo tu **Permitir** lo agrega.

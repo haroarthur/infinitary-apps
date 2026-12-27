@@ -4,6 +4,7 @@ import revealsCss from "../../design/reveals.css?raw";
 import colorsCss from "../../design/tokens/colors.css?raw";
 import effectsCss from "../../design/tokens/effects.css?raw";
 import fontsCss from "../../design/tokens/fonts.css?raw";
+import scrollbarsCss from "../../design/tokens/scrollbars.css?raw";
 import spacingCss from "../../design/tokens/spacing.css?raw";
 import typographyCss from "../../design/tokens/typography.css?raw";
 
@@ -515,6 +516,9 @@ export const FRAME_BASE_STYLE = `
   .inf-ask-input { box-sizing: border-box; width: 100%; max-width: none; margin: var(--space-2) 0 0; padding: var(--space-1) var(--space-2); background: var(--bg-0); border-radius: var(--radius-s); font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg-1); white-space: pre-wrap; overflow-wrap: anywhere; }
   dl.inf-ask-input { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); }
   .inf-ask-input dt { color: var(--fg-3); }
+  /* A check's uses and cost are sentences, not a call's input (INF-18616). */
+  .inf-check-list .inf-ask-input { font-family: var(--font-ui); }
+  .inf-check-list .inf-asks { max-width: none; }
   .inf-ask-input dd { margin: 0; overflow-wrap: anywhere; }
   /* A consent card's rows (ConsentDialog.prompt.md, "On a card"): what is added, a label beside
      each value; a panel's permission lines under its name; one quiet line under the rows and
@@ -771,6 +775,7 @@ export function frameStylesheet(): string {
     typographyCss,
     spacingCss,
     effectsCss,
+    scrollbarsCss,
     revealsCss,
     frameFontFaces(),
     FRAME_BASE_STYLE,
@@ -829,6 +834,7 @@ export function panelStylesheet(autoHeight = false): string {
     typographyCss,
     spacingCss,
     effectsCss,
+    scrollbarsCss,
     revealsCss,
     frameFontFaces(),
     PANEL_BASE_STYLE,

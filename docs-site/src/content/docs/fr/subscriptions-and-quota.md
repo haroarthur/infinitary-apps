@@ -189,6 +189,8 @@ Pour un compte Codex ou Grok, la ligne donne aussi la date de la liste des modè
 Pour un compte Codex, elle indique la version de Codex sous laquelle Infinitary a demandé, tout modèle proposé par votre compte qu’Infinitary ne peut pas encore utiliser, et tout modèle qui ne fonctionne jamais avec un compte ChatGPT, comme GPT-5.5.
 Pour un compte Claude, elle indique la version de Claude Code qui a répondu.
 Pour tout compte, elle nomme chaque modèle nouveau sur le tableau des modèles et où il se trouve, ou indique qu’il n’y a aucun nouveau modèle.
+Un compte connecté sur un autre de vos ordinateurs qui exécute du travail propose la même option sous le nom de cet ordinateur, et la vérification se fait sur cet ordinateur.
+Si l’Infinitary de cet ordinateur est plus ancien, l’option vous demande d’abord de mettre Infinitary à jour là-bas.
 
 ## Vitesse de l’équipage {#crew-speed}
 
@@ -197,10 +199,11 @@ Dans **Modèles**, choisissez un modèle Codex ou Grok, puis sa **Vitesse de l�
 Vous pouvez aussi demander à votre second de changer la vitesse pour une seule tâche.
 Le travail de l’équipage et les résumés de ses conversations suivent ce choix ; votre second et les Décisions restent en **Standard**.
 
-- **Codex** propose **Fast** et **Ultrafast**. Fast consomme 2,5× l’allocation de votre abonnement ou 2× les crédits achetés, et Ultrafast 8× ou 6×.
+- **Codex** propose **Fast** et **Ultrafast**. Fast consomme 2× les crédits achetés, et 2× l’allocation de votre abonnement sur GPT-6.3 Astra et GPT-6.2 ou 2,5× sur les modèles plus anciens. Ultrafast consomme 6× l’allocation sur GPT-6.2 ou 8× sur les modèles plus anciens, et 6× les crédits, ou 3× sur GPT-6.2 jusqu’au 28 février 2027.
 - **Grok** propose **Fast**, qui demande à Grok un service prioritaire sur le même modèle. Grok le facture au double de son tarif par jeton, et avec un abonnement Grok il peut consommer environ 6× les crédits hebdomadaires de **Standard** sur Grok 4.5 à 4.7, et 2× sur les autres modèles.
 
 Chaque réponse de Grok indique la vitesse à laquelle elle a été servie, et le panneau du modèle indique la vitesse que Grok a servie en dernier au cours de la dernière journée.
+Les réponses de Codex n’indiquent pas la vitesse utilisée : l’activité de la tâche dit donc seulement que la vitesse a été demandée et envoyée.
 Quand la vitesse choisie n’est pas disponible, la tâche utilise **Standard** sur le même modèle et le même compte, et en explique la raison dans son Activité.
 
 ## Raisonnement Persistent {#persistent-reasoning}
@@ -306,7 +309,9 @@ Si votre serveur refuse les réglages qu’envoie le **Profil de raisonnement** 
 Appuyez alors sur **Détecter lors de la vérification** pour rechercher plutôt un réglage que le serveur respecte ; la **Conservation du cache** passe alors à **Aucune**, car la requête qui a reçu une réponse n’envoyait aucun réglage de cache.
 
 **Conservation du cache** ne propose que les options que permettent le protocole du modèle et son **Profil de raisonnement**, et une ligne en dessous dit pourquoi les autres sont désactivées.
-Sur Chat Completions ou Responses, **Courte** et **Longue** demandent un profil qui y met en cache, même si le serveur peut mettre en cache de lui-même ; sur Anthropic Messages, **Longue** demande un profil avec un cache d’une heure ; un profil choisi auquel manque une option le dit.
+Quand une passerelle sert des modèles Claude par Chat Completions, choisissez **Courte** : Claude ne met en cache que ce qu’une requête repère, et **Courte** envoie ces repères. Le réglage commence à **Aucune**.
+**Enregistrer** vérifie que votre serveur accepte ces repères ; s’il les refuse, **Enregistrer** le dit sous **Conservation du cache**, et **Passer à « Aucune »** les désactive.
+Sur Responses, **Courte** et **Longue** demandent un profil qui y met en cache, même si le serveur peut mettre en cache de lui-même ; sur Chat Completions et Anthropic Messages, **Longue** demande un profil avec un cache d’une heure ; un profil choisi auquel manque une option le dit.
 
 ### L’allocation d’une API personnalisée {#a-custom-apis-allowance}
 
@@ -401,6 +406,7 @@ Tab atteint chaque interrupteur, et Espace l’active ou le désactive.
 Sous la liste, **Ajouter un service de recherche** propose **Brave Search** et **Exa avec votre clé**, pour un service de recherche que vous payez avec votre propre clé d’API.
 Choisissez-en un, collez sa clé d’API et choisissez **Ajouter** ; le champ n’affiche jamais la clé, et Échap annule.
 Infinitary garde la clé dans [Secrets](/fr/secrets/) et ne l’envoie qu’à ce service, avec chaque recherche.
+Si la clé est déjà dans Secrets, demandez plutôt à votre second de [la donner au service](/fr/secrets/#when-another-service-needs-one).
 Le service apparaît alors dans la liste après vos forfaits et avant Exa Free, avec son propre interrupteur.
 Si le service refuse votre clé, sa ligne le dit : retirez le service, puis ajoutez-le de nouveau avec une clé qui fonctionne.
 Pour retirer un service, choisissez **Retirer** sur sa ligne, puis **Retirer le service** ; Infinitary oublie sa clé.

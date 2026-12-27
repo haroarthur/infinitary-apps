@@ -189,13 +189,16 @@ Khi máy tính đó ở ngoài tầm với, các tác vụ của dự án sẽ c
 Một dự án chỉ có trên máy tính nơi thuyền phó của bạn sống cũng có thể chạy trên các máy tính khác của bạn.
 Infinitary gửi cho máy tính đó lịch sử của dự án, và công việc của mỗi tác vụ quay về để hợp nhất vào thư mục của dự án.
 
-Với **Tự động**, các chỉ dẫn cố định của bạn có thể nói máy tính nào nhận công việc, và khi nào, chẳng hạn “chỉ dùng MacBook từ 2 đến 8 giờ sáng” hoặc “đừng dùng khi tôi đang dùng nó”.
-Tự động đối chiếu chúng với giờ địa phương của bạn và việc có ai đang dùng từng máy tính hay không, và một tác vụ sẽ chờ đến khung giờ của một máy tính khi một chỉ dẫn tạm thời không cho công việc mới chạy trên máy đó.
+Khi ứng dụng chọn máy tính cho một tác vụ, các chỉ dẫn cố định của bạn có thể nói máy nào nhận công việc, chẳng hạn “chạy công việc hóa đơn trên iMac” hoặc “đừng dùng khi tôi đang dùng nó”.
+Ứng dụng đọc chúng khi tác vụ bắt đầu, và tác vụ sẽ chờ trong lúc một chỉ dẫn tạm thời không cho công việc mới chạy trên một máy tính.
+Ứng dụng chỉ làm theo chỉ dẫn về việc có người đang dùng máy tính khi một trong các mô hình của chính bạn đưa ra lựa chọn, không phải **Jev** hay một mô hình quyết định khác.
 Máy tính Linux không biết được có ai đang dùng nó hay không.
 Một tác vụ bạn bắt đầu bằng **Bắt đầu ngay** vẫn bắt đầu.
 Cài đặt → **Thiết bị** trích dẫn chỉ dẫn trên hàng của từng máy tính, và **Hoạt động** của tác vụ cho biết nó đã theo chỉ dẫn nào.
-Công việc đang chạy cũng theo các chỉ dẫn đó: khi khung giờ của một máy tính kết thúc, một tác vụ mà Tự động đã bắt đầu trên máy đó sẽ chuyển sang một máy tính mà chỉ dẫn của bạn cho phép khi lượt của nó kết thúc, hoặc tạm dừng tại chỗ cho đến khi có máy được nhận nó, và **Hoạt động** của tác vụ cho biết lý do, trích dẫn chỉ dẫn.
-Một chỉ dẫn có thể nói thay vào đó rằng công việc như vậy chạy xong tại chỗ, chuyển đi hoặc tạm dừng, còn một tác vụ bạn đã đặt lên một máy tính, giữ lại trên máy đó, hoặc đã hủy việc chuyển đi, sẽ ở yên.
+Khung giờ của một máy tính là cài đặt riêng của nó, đã mô tả ở trên; một chỉ dẫn có nêu giờ không đặt khung giờ đó.
+Công việc đang chạy vẫn ở yên khi có người bắt đầu dùng máy tính của nó.
+Khung giờ của máy tính vẫn có thể chuyển hoặc tạm dừng nó, và một lượt chạy nặng đã chờ 30 phút trong hàng vẫn có thể chuyển nó đi.
+Một tác vụ bạn đã đặt lên một máy tính hoặc giữ lại trên máy đó sẽ ở yên, và tác vụ mà bạn đã hủy việc chuyển đi sau khi khung giờ của máy tính kết thúc cũng vậy.
 Khi một chỉ dẫn yêu cầu điều gì đó về các máy tính của bạn mà không gì có thể làm theo, chẳng hạn một máy nhận bao nhiêu tác vụ, thuyền phó của bạn sẽ cho bạn biết.
 
 Một máy tính cũng có thể chạy công việc dưới tên một người dùng khác trên máy tính nơi thuyền phó của bạn sống.
@@ -236,6 +239,10 @@ Khi đó hồ sơ tác vụ cho thấy lượt chạy đang chờ đến lượt
 Tắt nó khi có lượt chạy đang chờ sẽ hỏi trước và cho biết bao nhiêu lượt bắt đầu ngay.
 Các lượt chạy đang diễn ra vẫn tiếp tục trong cả hai trường hợp.
 Sau bản cập nhật bổ sung nó, máy tính nào có thủy thủ đoàn đang có lượt chạy chờ hoặc đang chạy thì vẫn giữ nó bật; các máy còn lại bắt đầu với nó tắt.
+
+Khi một máy tính khác có thể nhận công việc đó ngay, nó không phải chờ hàng giờ.
+Sau khi một lượt chạy đã chờ 30 phút, ứng dụng chuyển tác vụ của nó sang một máy tính nhận công việc, đang trong khung giờ của mình, không có lượt chạy nặng nào và còn chỗ cho nó, trừ khi bạn đã chọn hoặc giữ máy tính của tác vụ hay chỉ dẫn của bạn nói khác.
+Tác vụ chuyển khi hết lượt, lượt chạy của nó giữ nguyên chỗ trong hàng chờ, và **Hoạt động** của tác vụ cho biết nó đã chờ bao lâu và chuyển đến đâu.
 
 ## Dung lượng đĩa trên một máy tính chạy công việc {#disk-space-on-a-computer-that-runs-work}
 
@@ -347,7 +354,8 @@ Khi máy tính nơi thuyền phó của bạn sống ở ngoài tầm với, hã
 
 Khi máy tính đã mất quay lại, nó ngừng chạy thuyền phó của bạn và thay vào đó giữ một bản sao.
 Dưới **Đã nhường quyền**, Cài đặt → **Thiết bị** của máy đó liệt kê những gì nó đã lưu sau bản sao, những thứ chưa bao giờ đến được thuyền phó của bạn.
-Máy giữ hồ sơ đó để riêng, và không có gì mở lại nó.
+Máy đã để riêng hồ sơ đó, và không có gì mở lại nó.
+Để lấy lại dung lượng, hãy xóa nó dưới **Bản sao cũ từ một lần chuyển** trong Cài đặt → **Chung**.
 
 Nếu cả hai máy tính đều nói rằng chúng chạy thuyền phó của bạn, Cài đặt → **Thiết bị** hỏi dưới **Hai thuyền phó**: **Giữ bản này**, hoặc giữ bản kia.
 Trong cửa sổ khác, mỗi nút ghi tên máy tính bạn sẽ giữ.

@@ -61,6 +61,7 @@ import {
 import { settingRow, settingsSection } from "./settings";
 import { showCard, shownCard } from "./stack";
 import { MAC_ONLY_TAG } from "./tags";
+import { virtualMacSwitches } from "./virtualMac";
 import { focusOn, pressKey, runFromSearch } from "./windowKeys";
 
 /**
@@ -679,6 +680,7 @@ function launcherSwitch(arg: string): boolean {
       "--enable-gpu-benchmarking",
       "--disable-lcd-text",
       "--disable-gpu",
+      ...virtualMacSwitches(),
     ].includes(arg) ||
     /^--(inspect|remote-debugging-port|force-device-scale-factor|host-resolver-rules)=/.test(arg)
   );

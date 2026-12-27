@@ -9,7 +9,7 @@ import type * as Eval from "./runner.ts";
 const { values } = parseArgs({
   options: {
     module: { type: "string" },
-    case: { type: "string" },
+    case: { type: "string", multiple: true },
     "resume-provider-failures": { type: "string" },
     out: { type: "string", default: "test-results/account-eval" },
     "user-data": { type: "string" },
@@ -29,8 +29,8 @@ const { values } = parseArgs({
 if (values.help) {
   console.log(`Developer account evaluation: default mode writes a free run sheet, never calls a model.
   --out DIR --user-data DIR --module PATH (optional exported evaluation module)
-  --case ID
-    Prepare one named module case in a fresh output folder.
+  --case ID (repeatable)
+    Prepare only the named module cases in a fresh output folder.
   --resume-provider-failures PRIOR_DIR
     On a fresh sheet, include only module cases whose prior trial ended in provider failure.
   --firstmate-account ID --firstmate-provider PROVIDER --firstmate-model MODEL
@@ -92,18 +92,22 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
         cwd: REPO_ROOT, env: shellScriptEnv(), encoding: "utf8", timeout: 30_000,
       }).trim().split(/\s+/)[0];
       const continuation = evaluation.comparison.continuation;
-      const ancestor = continuation && !!main && spawnSync("git", ["merge-base", "--is-ancestor", version, main], {
+      const ancestor = (continuation || !!evaluation.comparison.only) && !!main && spawnSync("git", ["merge-base", "--is-ancestor", version, main], {
         cwd: REPO_ROOT, env: hostEnv(), stdio: "ignore", timeout: 30_000,
       }).status === 0;
-      if (main !== version && !ancestor) throw new Error(continuation
+      evaluation.comparison.mergedVersion = main === version || ancestor;
+      // A filtered sheet measures a change before it merges, so it runs from any committed version.
+      if (!evaluation.comparison.mergedVersion && !evaluation.comparison.only) throw new Error(continuation
         ? "Fetch origin/main and check out the round's first version; it must still be in main history"
         : "Compare from current origin/main, then regenerate the run sheet");
     }
     const prior = values["resume-provider-failures"];
     if (values.case !== undefined) {
-      const selected = evaluation?.cases.find(({ id }) => id === values.case);
-      if (!evaluation || !selected || prior) throw new Error("Name one module case without a resume");
-      evaluation = { ...evaluation, cases: [selected] };
+      const wanted = new Set(values.case);
+      const selected = evaluation?.cases.filter(({ id }) => wanted.has(id)) ?? [];
+      if (!evaluation || selected.length !== wanted.size || prior)
+        throw new Error("Name cases of one module without a resume");
+      evaluation = { ...evaluation, cases: selected };
     }
     if (prior) {
       const read = (file: string) => JSON.parse(readFileSync(join(prior, file), "utf8"));
@@ -140,8 +144,9 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
     console.log(`Run sheet hash: ${result.sheetHash}`);
     if (result.responses && Object.values(result.responses).some((run) => !run.endedNormally))
       process.exitCode = 1;
-  } catch {
-    // Never print a provider's exception: it can contain headers or credentials.
+  } catch (error) {
+    // Never print a provider's exception: it can contain headers or credentials. A free run calls no provider.
+    if (!values.live && error instanceof Error) console.error(error.message);
     console.error(
       "Evaluation refused or stopped. Check explicit model/account fields, the approved hash, the Claude crewmate's client and the account it runs on, a comparison manifest's Claude client and its version, and clean version. No automatic retry.",
     );

@@ -1,16 +1,20 @@
 import { join } from "node:path";
 import { fileSizeWords } from "@shared/attachments";
 import { said, saidLine } from "@shared/i18n/said";
+import { failureLine } from "@shared/i18n/saidError";
 import {
   KEPT_FILES_LENGTHS,
   KEPT_FILES_MS,
   KEPT_FILES_ORDER,
+  KEPT_FILES_REFUSAL_CHARS,
   type KeptFilesKeep,
   type KeptFilesLength,
+  type KeptFilesPassed,
   type KeptFilesThere,
   type KeptFilesView,
   keptFilesOrders,
 } from "@shared/keptFiles";
+import { cutText } from "@shared/textCut";
 import { lstat } from "../plainFs";
 import {
   type KeptEntry,
@@ -64,7 +68,8 @@ export class KeptFilesStore {
   constructor(
     readonly dir: string,
     private readonly trashDir: string,
-    private readonly deleteInBackground: (dir: string) => void,
+    /** Deletes a folder in the trash and answers what in it refused (`WorkspaceService.deleteInBackground`). */
+    private readonly deleteInBackground: (dir: string) => Promise<unknown[]>,
   ) {}
 
   /** Moves a closed task's leftovers apart instead of deleting them (`inf:session:clean-files`). */
@@ -109,18 +114,45 @@ export class KeptFilesStore {
    * The home's pass (`inf:computer:kept-files`): each task's kept files
    * whose close is at or before `closedBy`, or that were kept at or before
    * `keptBy`, go to the trash and are deleted; answers what stays and what went.
+   * A task's folder that refuses to leave stays listed for the next pass, is
+   * told to `refused`, and leaves the other tasks' to go. So is what refuses
+   * in the trash, which the next start tries again: the answer waits for
+   * those deletes, since a Remove says there what it could not delete.
    */
-  async pass(args: unknown): Promise<{ tasks: KeptFilesThere[]; removed: KeptFilesThere[] }> {
+  async pass(
+    args: unknown,
+    refused: (caught: unknown) => void = (caught) => {
+      console.warn("[tasks] a task's kept working files could not be deleted:", caught);
+    },
+  ): Promise<{ tasks: KeptFilesThere[]; removed: KeptFilesThere[] }> {
     const [{ closedBy, keptBy }] = keptFilesOrders[KEPT_FILES_ORDER].request.parse(args);
     const ended = [...readKeptIndex(this.dir).values()].filter((entry) =>
       endedBy(entry, closedBy, keptBy),
     );
     const removed: KeptFilesThere[] = [];
+    const deletes: Promise<unknown[]>[] = [];
     for (const entry of ended) {
-      const bytes = await this.removeOne(entry);
-      removed.push({ ...answerOf(entry), bytes: bytes || entry.bytes });
+      try {
+        const bytes = await this.removeOne(entry, deletes);
+        removed.push({ ...answerOf(entry), bytes: bytes || entry.bytes });
+      } catch (caught) {
+        refused(caught);
+      }
     }
+    for (const refusals of await Promise.all(deletes)) refusals.forEach(refused);
     return { tasks: this.list(), removed };
+  }
+
+  /** The home's order as a computer that runs work answers it: the pass, and why the first refusal stayed. */
+  async answer(args: unknown): Promise<KeptFilesPassed> {
+    const refusals: unknown[] = [];
+    const passed = await this.pass(args, (caught) => refusals.push(caught));
+    if (refusals.length === 0) return passed;
+    console.warn("[tasks] kept working files could not be deleted whole:", refusals[0]);
+    return {
+      ...passed,
+      refused: cutText(failureLine(refusals[0]).text, KEPT_FILES_REFUSAL_CHARS),
+    };
   }
 
   /** Each task whose files are kept here, in the order's answer shape. */
@@ -137,17 +169,18 @@ export class KeptFilesStore {
   private async dropRemoved(keep: KeptFilesKeep): Promise<void> {
     if (keep.keptBy === undefined) return;
     const earlier = readKeptIndex(this.dir).get(keep.key);
-    if (earlier && endedBy(earlier, null, keep.keptBy)) await this.removeOne(earlier);
+    if (earlier && endedBy(earlier, null, keep.keptBy)) await this.removeOne(earlier, []);
   }
 
-  private async removeOne(entry: KeptEntry): Promise<number> {
+  /** Moves one task's kept files to the trash; `deletes` hears each delete it began there. */
+  private async removeOne(entry: KeptEntry, deletes: Promise<unknown[]>[]): Promise<number> {
     const name = keptFolderName(entry.key);
     const bytes = await trashParts(
       this.dir,
       (await lstat(join(this.dir, name)).catch(() => undefined)) ? [name] : [],
       this.trashDir,
       entry.taskId,
-      this.deleteInBackground,
+      (dir) => deletes.push(this.deleteInBackground(dir)),
     );
     const entries = readKeptIndex(this.dir);
     entries.delete(entry.key);

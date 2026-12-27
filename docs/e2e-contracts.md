@@ -416,15 +416,28 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   After 20 seconds the helper kills the process and says so on the log, so a quit that never ends costs a warning rather than a file's `afterAll`; `close()` then answers `killed`, and otherwise `quit`, which a journey whose intent is a prompt quit asserts (the Secrets restart journey in `secrets.spec.ts`).
   Playwright's own close also waits for every pipe to the process to close and for the app's debugging connection to drop, and on Linux a program the app starts inherits the app's descriptors, those pipes and that connection among them.
   So once the process has ended, the helper gives Playwright 2 more seconds, then closes its ends of the pipes, says so on the log and answers `quit`: a program the app leaves running, such as an approved Secrets run, does not hold the close until it ends.
+  On a Mac such a program keeps the app's crash handler alive instead,
+  which holds the pipes alone,
+  so there the helper closes its ends a quarter of a second after the process has ended,
+  on the wall clock,
+  and Playwright's close then finishes by itself (`finishAfterExit`,
+  `tests/e2e-launch.test.ts`).
   An app closes once: a second `close()` - a `finally` after a step that already closed it - waits for the first, and an app that quit by itself has nothing left to close, so the step's own failure is the one reported (`app-close.spec.ts`).
   Playwright answers `app.process()` only while the app is open, so the helper reads the process as the app launches and never asks again.
   An app never outlives the worker that launched it: Playwright stops a worker's apps from the worker's own exit handlers, which a killed worker never runs, and a cancelled CI job's runner kills a job's processes one by one from a list it took first, so an app launched meanwhile would run on with no parent.
   So `launchApp` names each app's user-data folder to a watcher process beside the worker (`tests/e2e/workerApps.ts`) before the app starts, and once the worker has exited, however it ended, the watcher stops every process still running with one of those folders.
   The watcher works in the root folder, never the worker's, because a unit file that launches from inside a scratch folder would leave it holding that folder at the run's leftover scan (`docs/testing.md`).
-  Fake media devices (no macOS mic prompt) with `INFINITARY_MIC_ACCESS=granted` standing in for macOS's microphone answer (a spec names another in `env`), a mock OpenAI-compatible provider (`tests/e2e/mockProvider.ts`) wired through app-scoped `models.json` (`tests/e2e/mockModels.ts`), and faked voice-model readiness (opt out with `voiceModelReady: false`).
+  Fake media devices (no macOS mic prompt) with `INFINITARY_MIC_ACCESS=granted` standing in for macOS's microphone answer (a spec names another in `env`) and `INFINITARY_CAMERA_ACCESS=granted` for its camera answer,
+  a mock OpenAI-compatible provider (`tests/e2e/mockProvider.ts`) wired through app-scoped `models.json` (`tests/e2e/mockModels.ts`),
+  and faked voice-model readiness (opt out with `voiceModelReady: false`).
   The fake flag does not put the Whisper weights on disk, and every launch forks a stand-in voice helper in place of the app's own (`tests/e2e/voiceHelperStandIn.ts`, through `INFINITARY_VOICE_HELPER_ENTRY`).
   It answers no words for a recording that arrives as PCM, as the app's helper does without its weights; a spec that needs words passes `voiceTranscript`.
-  `INFINITARY_GRAPHICS_CARD=present` stands in a graphics card for speech, which the hosted Linux runner lacks, and the stand-in helper lists WebGPU when asked what its speech library can do, as the library's builds for Apple silicon and Linux x64 do (`docs/architecture.md` section 8, "Where speech runs").
+  `INFINITARY_GRAPHICS_CARD=present` stands in a graphics card for speech,
+  which the hosted Linux runner lacks,
+  and the stand-in helper lists WebGPU when asked what its speech library can do,
+  as the library's builds for Apple silicon and Linux x64 do,
+  and says the card runs the model (`docs/architecture.md` section 8,
+  "Where speech runs").
   Together they put speech in the helper on every computer the suite runs on, so dictation is offered under a virtual screen on Linux arm64 too, whose library lists no graphics provider and would leave the answer to the window's own adapter.
   A spec names `absent` in `env` to see dictation hide, and a check with the real model on disk passes `useAppVoiceHelper` to run the app's own helper on this computer's library (`voice-freeze.check`).
   A voice journey presses the dictation key and reads its words through `tests/e2e/dictation.ts`: right ⌥ on a Mac and right Ctrl on Linux, from `desktopConventions`.

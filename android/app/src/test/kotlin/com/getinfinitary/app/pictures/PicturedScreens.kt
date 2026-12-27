@@ -26,6 +26,7 @@ val PICTURED_SCREENS: List<PicturedScreen> = listOf(
     PicturedScreen("task-timeline") { TaskTimelinePicture() },
     PicturedScreen("record-tabs") { RecordTabsPicture() },
     PicturedScreen("card-files") { CardFilesPicture() },
+    PicturedScreen("card-file-reading") { CardFileReadingPicture() },
     PicturedScreen("task-files") { TaskFilesPicture() },
     PicturedScreen("sent-files") { SentFilesPicture() },
     PicturedScreen("address-typing") { AddressTypingPicture() },

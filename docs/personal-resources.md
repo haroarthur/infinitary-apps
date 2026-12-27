@@ -133,6 +133,7 @@ Both carry a SHA-256 of the instruction text and a digest of the selected skill 
 The skill digest describes the index read at attachment, not a copy or a snapshot of supporting files a skill may read later.
 Claude stages the files again at each attachment.
 A reopened Claude session whose personal digests or opt-in changed starts a fresh conversation through the existing renewal seam, preserving its previous record, because the client otherwise restores its old opening prompt.
+A read of the project's skill names that did not finish leaves the skill digest unknown, and an unknown one never counts as changed (`personalResourcesChanged`).
 A newly kept version on a computer that runs work counts as such a change, since its skills sit in that version's own folder.
 Its first prompt says why and points the crewmate at its task's record and earlier transcript, as every renewed crewmate's does (`docs/claude-client.md`).
 

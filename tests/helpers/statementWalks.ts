@@ -58,6 +58,11 @@ export const ONE_TIME_CALLERS: Record<string, string> = {
  * why the walk is acceptable.
  */
 export const WALKS: Record<string, { walks: string[]; reason: string }> = {
+  "UPDATE tasks SET repo_dir = ? WHERE repo_id = ? AND repo_dir = ? RETURNING id": {
+    walks: ["SCAN tasks"],
+    reason:
+      "runs once each time a person names the place a project's folder moved to, and an index kept for it would cost every task write",
+  },
   "SELECT COALESCE((SELECT group_concat(task_id) FROM (SELECT task_id FROM task_contracts WHERE json_extract(value_json, '$.unsafe_data_reader') = 1 ORDER BY task_id)), '') || ':' || COALESCE((SELECT MAX(rowid) FROM task_links), 0) || ':' || COALESCE((SELECT MAX(id) FROM task_events), 0) AS mark":
     {
       walks: ["SCAN task_contracts USING INDEX task_contracts_reader"],
@@ -292,7 +297,7 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
     reason:
       "the fleet hygiene pass's tasks still holding a working copy; its partial index holds only those rows",
   },
-  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, forge_account FROM repos ORDER BY added_at":
+  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, merge_notes, working_branch, forge_account FROM repos ORDER BY added_at":
     {
       walks: ["SCAN repos", "USE TEMP B-TREE FOR ORDER BY"],
       reason: "one row per project the captain adds",
@@ -325,17 +330,17 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
     walks: ["SCAN repos"],
     reason: "one row per project the captain adds",
   },
-  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, forge_account FROM repos WHERE origin = ? AND kind = 'project'":
+  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, merge_notes, working_branch, forge_account FROM repos WHERE origin = ? AND kind = 'project'":
     {
       walks: ["SCAN repos"],
       reason: "one row per project the captain adds",
     },
-  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, forge_account FROM repos WHERE name = ?":
+  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, merge_notes, working_branch, forge_account FROM repos WHERE name = ?":
     {
       walks: ["SCAN repos"],
       reason: "one row per project the captain adds",
     },
-  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, forge_account FROM repos WHERE origin = ? AND setup_kind = 'clone'":
+  "SELECT id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, typeof(batch_json) = 'text' AS batched, batch_asks_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, merge_notes, working_branch, forge_account FROM repos WHERE origin = ? AND setup_kind = 'clone'":
     {
       walks: ["SCAN repos"],
       reason: "one row per project the captain adds",

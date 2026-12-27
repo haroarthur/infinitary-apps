@@ -113,12 +113,18 @@ These are read-time projections, not stored readiness or permission to start hel
 Each catalog line has a panel value or a ground from a closed set for having none (`PANEL_SETTINGS`, `src/shared/panelSettings.ts`), and a name without a value is refused before anything is read.
 It re-reads when the preferences are pushed or a catalog change leaves its `personalized` line.
 
-`computers.resources` reads current CPU, memory and disk space observations for the home and each paired work computer, including receiver-owned age or an explicit unavailable reason (`PanelComputerResources`, `docs/helper.md`, "Shared live readings").
+`computers.resources` reads current CPU,
+graphics,
+memory and disk space observations for the home and each paired work computer,
+including receiver-owned age or an explicit unavailable reason (`PanelComputerResources`,
+`docs/helper.md`,
+"Shared live readings").
 A panel declares it in `reads` and calls `reads.subscribe("computers.resources", listener)`; no server module or polling background task is needed.
 All subscribing screens and panels use the same core source and cache, not one sampler per panel.
 A fresh reading gives a panel installed memory, the one memory-used figure, pressure on a Mac and an optional `disks` list with names and free and total bytes.
 Show the figure as RAM used, and installed memory minus the figure as free.
 A missing figure is unknown, never zero and never a panel's own math.
+Its observation carries `graphics.busyFraction`, the share of the graphics chip in use, only from a Mac with an Apple chip; absent is unknown, never zero.
 Render unknown as unavailable, never zero usage or spare capacity.
 The values are physical-system facts rather than process limits or scheduling capacity, and must not be written into the panel store as live history.
 
@@ -262,7 +268,13 @@ The workspace's git writes - the seed's heal, a reconcile's stamps, a turn's com
 Once the commit lands, the report routes like any other report (`sortReport`, `docs/report-sort.md`); the host holds no close of its own and no exception for a personal task.
 Before that report the crewmate shows what it built on a note marked answering, with no actions, which answers the captain's message (`docs/task-capture.md`, "How a message ends").
 A note is not a decision, so the report wakes the first mate, which closes the verified build with `settle_task` done, why `finished` (`DoneClose`, the one close as done): the task closes `done`/`finished`, and the feed line is `built in place - <title>` (`taskFeed.ts`, keyed on `delivery.mode === "in-place"` - the task delivery's own mode, `taskDeliveryModeSchema`).
-A panel the captain's words asked for about one project or several shows only in those: the `personal-panel` skill has the crewmate name the panel's id, the projects and those words in its report's `needs_firstmate` once it placed the panel, and say on its note where the panel shows and that Projects on its row in Settings → Panels changes it; the first mate sets them with the `app_change` `panel` action's `projects` before it closes the build, and never takes projects from what a panel shows (`docs/project-focus.md`, "Panels and the focus").
+A panel the captain's words asked for about one project or several shows only in those:
+the `personal-panel` skill has the crewmate name the panel's id,
+the projects and those words in its report's `needs_firstmate` once it placed the panel,
+and say on its note where the panel shows and that Projects in its row's ⋯ menu in Settings → Panels changes it;
+the first mate sets them with the `app_change` `panel` action's `projects` before it closes the build,
+and never takes projects from what a panel shows (`docs/project-focus.md`,
+"Panels and the focus").
 The note stays on the captain's screen after the task closes; reading it acknowledges the already-completed build's message without ending work (`docs/card-authoring.md`, "Work that closed without the captain's click").
 A commit that fails closes nothing (`commitFailed`,
 `src/core/orchestrator/personalCommit.ts`):
@@ -279,9 +291,20 @@ Every other settle mode is refused on a personal task with the reason, and a cre
 **Fix forward, remove.**
 The first mate's context block lists "your surfaces" in the saved layout's order (id, title, rail, position, its place in its slot, and the window's own word on its state - drawn, collapsed, folded for room, in its rail's More row, loading, stopped, off, hidden or refused, with the reason, or "no word from the window"); a follow-up resolves to the surface's id, rides a second `personal_ui` spawn naming it, and produces a second commit on the same directory.
 "Remove it" is Tier A: Step 1's `personalize` tool (`src/core/pi/personalizeTool.ts`, action `remove`) has the host delete the directory and commit the removal (`PersonalExtensions.remove`), one feed line and no card.
-The captain removes a panel by hand too: its Remove button or ⌫ on its row in Settings → Panels, a drop on the remove zone above the message box while it is held, or ⌫ on its chevron on the rails, each after a question whose Cancel has focus (design skill `components/panel/Panel.prompt.md`, "Removing a panel", and `components/core/PanelsSettings.prompt.md`, "Removing a row").
+The captain removes a panel by hand too:
+Remove in its row's ⋯ menu or ⌫ on its row in Settings → Panels,
+a drop on the remove zone above the message box while it is held,
+or ⌫ on its chevron on the rails,
+each after a question whose Cancel has focus (design skill `components/panel/Panel.prompt.md`,
+"Removing a panel",
+and `components/core/PanelsSettings.prompt.md`,
+"Removing a row").
 Every door runs the one removal, `removePanel` (`src/core/personal/panelRemoval.ts`), over `inf:plugins:remove` for the window: a panel of the captain's own leaves the workspace in one commit, an added one goes through its installer with its data, its place in the arrangement and the captain's press in it are forgotten (so a new panel under its name starts no sound before a press of its own, `docs/live-prototype-security.md` "Sound"), and the feed says which.
 The app's own panels are only hidden and a runbook's panel goes with its runbook, so neither offers a Remove.
+
+**Share.**
+A panel of the captain's own also offers Share in its row's ⋯ menu in Settings → Panels, or S on the focused row, which starts the task that gets it ready for anyone to add (`docs/listing-share.md`).
+
 A panel is not removed while a live turn is building it (`PersonalExtensions.buildingTask`): it has changes no turn committed yet and a live task's turn is underway, whose commit would take them; the answer names that task, and the window names it by its key.
 A task idle between turns, waiting on the captain, or done holds nothing, since every turn ends in a commit, so its panel removes at once; an edit no turn committed goes with the panel.
 `personalExtensions.test.ts` checks that rule over the building task's states, a second live task and uncommitted changes; `panelRemoveFlow.test.ts` checks every input sequence of up to six that a panel goes only after Remove in its question; `tests/e2e/panels-remove.spec.ts` walks the zone, the chevron and the row.
@@ -358,6 +381,8 @@ The process imports the module, keeps its module state between calls, answers ac
 `context.db` is the same slice as before, through the store's one writer (`PersonalStore`), but each call is a message the core answers, so it returns a promise (`ServerStore`, `src/shared/personal/contracts.ts`).
 One ask is in flight per process: the next waits in the panel's process until the core acknowledged the last, so a panel that fires a thousand writes queues them in its own memory, never in the app's.
 Its integration calls (`context.integrations`) wait the same way in a lane of their own, so a slow call to a place never holds a store write behind it; the core answers them through `IntegrationsService.forPanel`, and hands the events the manifest names to `context.integrations.on` as they arrive (`docs/integrations.md`, "How a panel reaches them").
+A background task starts as its module loads, before the core records the panel.
+An integration call or query that arrives during that load waits for it to end and is answered for that panel (`SliceLoads`).
 Every message is JSON and at most `PANEL_MESSAGE_MAX_BYTES` (`src/core/panels/panelProtocol.ts`), refused in words past it.
 A runtime that was stopped or replaced is answered nothing, so a late write never lands; a write the core acknowledged stays, whatever happens to the process after.
 A `server.ts` runs only when its manifest says `"api": 2`.
@@ -389,6 +414,15 @@ The viewer has Save, which copies the file into Downloads (`inf:plugins:save-kep
 
 **Letting go.**
 A panel's copies go when the captain removes it, with the Settings purge, and when a draft ends.
+Copies that refuse removal in a purge leave the other panels' to go, and the purge answers that refusal at its end.
+Once a panel has read words of a kind the app keeps only for a while,
+such as Google's 30 days,
+each file it kept goes that long after it was last kept,
+and every one goes with the captain's delete of those words,
+as its store's keys do (`docs/integrations.md`,
+"How a panel reaches them").
+When each file was last kept stands in `kept-at.json` beside the index, because a move gives the copies new times on disk (`docs/saved-data/kept-file-times.md`).
+A delete made while a file is still being copied takes that file too: a keep takes its time and its place in the panel's writes before it looks at the file.
 
 ## A paused panel
 
@@ -509,7 +543,11 @@ A panel that wedges its event loop is torn down to a quiet line with a Retry; on
 
 **Shipping it.**
 A project's panel ships by merging it into its repository's default branch, where it arrives off until the captain adds it in Settings → Panels.
-The captain adds any other by talking ("add the panel from ...") from an npm package (packed with its scripts never run), a git repository (hooks off, pinned to the commit) or a folder on the captain's Mac; links are refused.
+The captain adds any other by talking ("add the panel from ...") from the public list ("Adding a listed one"),
+an npm package (packed with its scripts never run),
+a git repository (hooks off,
+pinned to the commit) or a folder on the captain's Mac;
+links are refused.
 The app checks it exactly as it checks its own - the manifest, the import allowlist, the tidy-up's refusals, a compile - and then asks the captain once, on its own card, in the words of what the panel can read.
 Nothing is added before the captain's click.
 An update asks again only when what it can read or do changes - moves and settings included; the captain takes it back with "remove my panel ...", and the one switch in Settings takes every panel back at once.
@@ -548,6 +586,133 @@ A listing is public, so the check also refuses three things the app lets a perso
   A runbook takes no file without an ending, so its licence is `LICENSE.txt` or `LICENSE.md`.
 
 The answer names the file and line and never the key or path, since it is printed in a public log.
+
+## Adding a listed one
+
+A person adds a listed panel or runbook by asking the first mate, or from Settings, Community ("In Community").
+The app says shared and listed, and names Community, never plugin, extension or registry.
+
+`ListingIndex` (`src/core/plugins/listingIndex.ts`) reads the public `index.json` at the first mate's computer once a day,
+and again for each add, each Add it click, each look at an item's files and each window that asks for it fresh (`docs/sharing.md`, "The shared list").
+The last answer stays in `cache/listings.json` in the data folder.
+An index of a version this app does not know is ignored and the last answer stays;
+a listing it cannot read,
+or an id two listings claim,
+is left out alone (`readListingIndex`,
+`src/shared/listings.ts`).
+A reading more than a day old still answers a search, which says so, but adds nothing, since it may miss a withdrawal.
+Every window, and a phone, reads the same list from that computer over `inf:settings:listings:get`.
+
+The first mate searches it with `app_state`'s `community.listings` read (`src/core/pi/listingSearch.ts`):
+at most 20 rows,
+each word of theirs between marks as data from outside (`docs/integrations.md`,
+"Data from outside"),
+each held to `listingSchema`'s length.
+`install_plugin`'s own text says to search when asked to find or build one, to offer a match, and never to add one unasked.
+
+`install_plugin` with `from: "listed"` takes a listing's id and nothing else (`src/core/plugins/listedAdd.ts`):
+
+1. The index is asked for now, and the id resolves to its newest version: the repository, the folder and the one commit it lists.
+   An id not listed or a listing withdrawn for any reason is refused.
+2. An organization's `allowedInstallSources` judges that GitHub repository, as it judges any git address (`docs/managed-policy.md`, "Install sources").
+3. The commit is fetched as any git add is, and refused when what came is another commit.
+   Its files are kept byte for byte as committed:
+   the line-ending settings,
+   filters and encodings that change a checkout do not apply (`asCommitted`,
+   `src/core/plugins/pluginSource.ts`),
+   here and in the registry's own check.
+4. The installer's own checks run, and the files must be the kind, id and version the listing names.
+5. The consent card is the one every add raises.
+   What it says the item reaches is read from the files, never from the index; from the listing it takes only the id, the version and the author's GitHub login, in its From row.
+   A runbook's card adds that the first mate and crew will follow its guidance.
+6. At Add it the index is asked for again.
+   When it no longer lists that version at that commit, or withdrew the listing, nothing is added and a note says why.
+
+A listed version never changes, so an index that names other files for the version a person already added is refused too.
+The feed, the card and Settings name the author's GitHub login, never the name the files claim.
+An item added by its listing takes a newer version after its repository is renamed, since GitHub's number for the repository stays; the same id over another repository is refused.
+The record keeps the listing's id, version, author, repository number and folder (`plugins.listing_json`, `docs/saved-data/plugin-listing.md`).
+
+### In Community
+
+Settings, Community lists what is shared above its GitHub, Discord and X rows (`src/renderer/src/settings/CommunityLists.tsx`):
+one search field over a list of runbooks and a list of panels.
+A row says the item's name, author, version and one line, with Add.
+Settings, Runbooks and Settings, Panels each hold one row that opens Community at its list (`CommunityDoor.tsx`);
+what a person added stays on those two tabs.
+
+`communityLists` (`src/core/plugins/communityLists.ts`) answers the window over three channels, at the first mate's computer whichever window asks:
+
+- `inf:settings:listings:get` gives the list,
+  with the ids this home added (`added`) and the ids its organization's `allowedInstallSources` blocks (`blocked`).
+  Opening the tab asks for the newest list.
+- `inf:settings:listings:look` gives an item's details, read from the files at the listed commit, never from the index:
+  a runbook's files as text, or what a panel reaches, in the words of its consent card.
+  The files are fetched into a folder of their own that goes once they are read, so looking adds, stages and asks nothing.
+- `inf:settings:listings:add` is the install the first mate's `install_plugin` runs,
+  so it raises the same consent card, which comes forward in the window that asked.
+  When nothing can be added it answers why (`LISTED_REFUSALS`), and the row says it.
+
+A place the organization blocks is never fetched, to look or to add: its row reads Blocked by your organization, with no Add.
+Out of reach, the rows of the last answer stay, with how long ago it was read.
+A window whose first mate's computer is known, from its welcome, to run a version without these answers says to update it there, and draws no list;
+one that has not heard that computer yet says the list is out of reach.
+A listing's licence and repository are the index's,
+the repository link opens the listed commit's folder,
+and Report opens the issue form with the item and version filled in (`listingReportPage`,
+`src/shared/releaseTracking.ts`).
+
+### What is checked across cases
+
+Two rules are checked across cases against the real installer.
+`src/core/plugins/listedAdd.bounded.test.ts` runs every mix of what the index and the repository say at the ask and at the click:
+an add never keeps files from a commit other than the one the index lists for that version,
+and a look shows only that commit's files and changes nothing.
+`src/core/plugins/listedAdd.property.test.ts` tries generated listing words:
+no index text changes what a card says an item reaches.
+`tests/e2e/listed-adds.spec.ts` drives the whole path through the first mate and `tests/e2e/community-lists.spec.ts` through Community, each from another computer's window too.
+
+## Updates and withdrawals
+
+What a read of the public list says of an item already added is kept on that item's own record (`plugins.listing_state_json`,
+`src/core/plugins/listingState.ts`),
+so it holds across a restart and with no network.
+`AddedListings` (`src/core/plugins/addedListings.ts`) hears every read of the index, and the last kept answer again at each start.
+A listing over another repository, or one the index does not hold, says nothing of the item; an index without the version added is older than the add, so nothing in it is newer.
+
+| The list says | What happens |
+| --- | --- |
+| A newer version | Update on the row and one Activity line for that version, never a card or an update by itself |
+| Withdrawn as harmful | The copy serves nothing from that read on, and one card says why with Remove and Turn back on |
+| Withdrawn by its author, or gone | A quiet line on the row; the copy keeps serving |
+
+Update on the row (`inf:settings:added:update`), or asking the first mate, is the listed add above at the newest version, with every one of its checks.
+A runbook always asks, and its card shows each changed file before and after (`src/core/plugins/changedFiles.ts`).
+A file that is not text, is over 16 KB, or no longer fits the 96 KB one card shows is named with a link to it at the listed commit, never left off.
+A panel asks only when its reach changes, on the card its first add raised.
+An update of a listed runbook leaves its switch as its owner set it.
+
+A stopped item is kept from serving beside one the organization's policy blocks: its panel leaves the rail, its guidance and skills reach nobody, and a built-in it replaced serves in its place.
+Its files and what its owner agreed to stay as they were.
+The stop holds, whatever the list says next, until its owner presses Turn back on, on the card or the row (`inf:settings:added:turn-on`); its switch, the first mate and another add of it are refused.
+Turned back on, it stays on while the list still calls it harmful; once a read no longer does, a later harmful mark stops it again.
+
+Settings,
+Panels lists added panels under Added,
+and Settings,
+Runbooks shows the same on an added runbook's row:
+author,
+source and version,
+what the list last said,
+Update or Turn back on,
+and Remove.
+The phones' Runbooks page shows the runbook's part in the same words (`addedLines`, `src/renderer/src/settings/phonePages.ts`).
+Items added by an address, a package or a folder show who made them, their source and version with Remove; nothing is read about them, and they update as before.
+
+`src/core/plugins/listedUpdates.bounded.test.ts` checks three rules on the real installer, panel host and runbooks.
+An update never widens what an item reaches without a card naming the new reach: every change between two reads a panel or a runbook's panel may declare.
+A withdrawal only pauses, never changing a file, and a paused item serves nothing until turned back on: every run of three among nine events.
+`tests/e2e/listed-updates.spec.ts` drives the whole path, across a restart and from another computer's window.
 
 ## Notes moved from AGENTS.md
 

@@ -128,7 +128,10 @@ This holds only where the part's delivery is batched pull requests, since the ba
 While that approval holds, the wait and the waits it carries neither hold the part's start nor its close; once an approval ends, the wait on that part holds again.
 The part starts in a working copy built on the approved version, fetched from the prerequisite's pushed branch (`WorkspaceService.approvedBaseAt`), and records it as `built_on`; a part placed on a computer that runs work starts only where its prerequisite's working copy is, so Automatic places it only on that computer or on this one, which fetches the version, and otherwise waits in line (`docs/helper.md`, "Automatic starts").
 Its brief names that version, says it is not merged yet, and tells it not to bring its branch up to date onto the branch work goes into while the prerequisite waits.
-Its review, its line count and its story read its difference against that version while the part's version builds on it and has taken in nothing newer from the default branch, whether or not the prerequisite merged since, since a squash merge never puts that version on the default branch (`TaskGraph.startedOn`, `WorkspaceService.builtOnAt`).
+Its review and its story read its difference against that version while the part's version builds on it and has taken in nothing newer from the default branch,
+whether or not the prerequisite merged since,
+since a squash merge never puts that version on the default branch (`TaskGraph.startedOn`, `WorkspaceService.builtOnAt`).
+Its merge card's line count leaves that version out even after the part took in newer commits or was rebased (`docs/card-authoring.md`, "The host's settle facts").
 A part on a computer that runs work is read there the same way: the revision read carries the approved version and answers the one it read from, and a computer without that change reads from the default branch, so its review brief names no approved version.
 If the prerequisite loses its approval before it merges, the idle ladder tells the part's crewmate once for each approval that ends (`base-approval-ended`), unless the prerequisite closed: a closed prerequisite is never approved again, and the batch line leaves the part out in words while its branch carries that unmerged work.
 The part then follows the part under it ("Following the part under it" below).
@@ -313,7 +316,11 @@ The task view carries `firstmate`, `assigned` before the hand-off and `handed` a
 A second start from any other path is refused (`HostOps.startRefusal`), answering that the task is with the first mate already; a start that reaches a task handed already, such as one dragged to Queued, puts it back on request, so the sweep never reads it as ready again.
 Once handed, nothing waits for its start (`TaskGraph.awaitsStart`): work linked to wait on it waits on the first mate, so it gets no wake or Heartbeat row about work nobody has started, and a crewmate whose checks wait on it is told it is with the first mate.
 
-Every first mate context lists each live task assigned to it in `firstmate_tasks` (`docs/orchestrator-contract.md`, "What a context carries"), and the standing inventory offers each as a `firstmate-task` row for Heartbeat to include when its cause is due (`docs/report-sort.md`, "The standing list"), until it closes; the `backlog` count leaves them out.
+Every first mate context lists each live task assigned to it in `firstmate_tasks` (`docs/orchestrator-contract.md`,
+"What a context carries"),
+and Heartbeat lists each on the standstill clock (`docs/automation.md`,
+"The standstill clock") until it closes;
+the `backlog` count leaves them out.
 The first mate closes one with `settle_task` done, why `finished`, evidence of what it changed and what shows it, and a closing sentence naming it, or drops it with `update_task` `drop` and a reason; `settle_task` refuses any other why, and finished with no evidence (`DoneClose.closeFirstmateTask`), and no host code judges whether the work is done.
 The captain's own words, or Close as done on its record, close it with no evidence asked.
 An earlier build reads no `doer` and treats the task as crew work (`docs/saved-data-compatibility.md`).
@@ -335,6 +342,10 @@ Each steer rides the durable inbox under a name of its own, so it is queued once
 Where the host reads the part's version - its review commission, its merge card and its kept approval's repair, declared or accepted by an assessment - `followBase` moves `built_on.head` to the newest approved version under it once that version is in the part's version, through the one writer (`TaskPlacement.setBuiltOn`).
 Its review, line count and story then read its own difference against the moved version, and a re-review after a passed review lines up its own commits against that version.
 A merge card, whether shown with `show_merge_card` or `emit_card`, at a version that does not hold the newest approved version under it is refused in the batch line's own words (`LEFT_OUT_WORDS.behindBase`), since the batch would leave it out; a version this computer cannot read is left to the batch line.
+A contributor's pull request the part reviews (`checkTarget`) is refused only while its branch holds some version of the part under it:
+a branch that holds none was never built on it,
+and its click puts it in line with no part to go behind (docs/forge.md,
+"An outside pull request in a batch").
 A version rebuilt on a batch version that carries the part's newest approved version holds that version through the batch and is not refused (`versionsCarrying`, docs/forge.md, "A change rebuilt on an open batch"); a part whose current tell names such a batch version while that batch stands as told, open on its branch with the same changes at the same versions or, for a practice version, with those changes still ahead, or whose version in line is marked as rebuilt on one, is not also told that the part under it moved, while an earlier tell or one whose batch closed silences nothing (`rebuiltOnCarrier`).
 A kept approval's repair onto that version names it as `newBase`; whatever `newBase` a repair names, its approved paths are read from the version of the part under it that the approved head was built on, the newest of that part's pushed versions the approved head holds, or from another approved task's version it was moved onto with no record of it (docs/delivery-rigor.md, "A kept merge approval").
 That version is stored with an unknown repair when it is declared, and the repair's assessment or the review that settles it is briefed from it.

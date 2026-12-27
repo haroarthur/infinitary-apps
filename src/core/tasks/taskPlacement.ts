@@ -1,4 +1,5 @@
 import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
+import type { LoadDemand } from "@shared/load";
 import type { ReasoningChoice } from "@shared/modelSlots";
 import type { EffortSwitch, ModelSwitch } from "@shared/modelSwitch";
 import {
@@ -20,6 +21,7 @@ import type { Reasoning } from "@shared/reasoning";
 import { type HostStamp, stampOnto, type WorkShape } from "@shared/routingPolicy";
 import type { MoveEnding, StayHold, StayTaker } from "@shared/workStay";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
+import { keptWorkSaid } from "../workspace/workspaceRefs";
 import { TaskGraphRefusal } from "./taskGraph";
 import { TaskService } from "./taskService";
 import { type TaskWriter, withShapeKey } from "./taskWriter";
@@ -304,9 +306,16 @@ export class TaskPlacement {
       let shape = withShapeKey(record.shape, "computer_move", move ?? undefined);
       if (move || cancel) shape = withShapeKey(shape, "move_cancel", cancel);
       // Cancelling a move the app asked for the hours keeps the task where it
-      // is, as the captain's keep does: the hours never move or pause it again.
-      if (cancelled && record.shape?.computer_move?.hours)
-        shape = withShapeKey(shape, "hours_watch", undefined);
+      // is until it closes, as Start now does: without this mark the next look
+      // at its computer's hours would ask the same move again.
+      const cancelledMove = cancelled ? record.shape?.computer_move : undefined;
+      if (cancelledMove?.hours) shape = withShapeKey(shape, "hours_watch", { startNow: true });
+      // The same for a wait: no later wait moves it off the computer it was kept on.
+      if (cancelledMove?.hours || cancelledMove?.waited !== undefined)
+        shape = withShapeKey(shape, "wait_move", {
+          ...record.shape?.wait_move,
+          stays: record.deviceId ?? null,
+        });
       this.writer.patch(id, { shape, updatedAt: at });
       if (line)
         this.writer.addEvent({
@@ -557,11 +566,20 @@ export class TaskPlacement {
         ]);
       // What this Mac brought home was the computer it left: the next one's starts afresh.
       shape = withShapeKey(shape, "home_copy", undefined);
-      // A move the app asked for the hours keeps watching, unpaused there;
-      // one the captain asked names the computer, so the hours never move it.
+      // A move the app asked keeps its hours mark, unpaused there; one the
+      // captain asked names the computer, so neither the hours nor a wait
+      // moves it on.
+      const byApp = input.move.hours !== undefined || input.move.waited !== undefined;
       const watch = record.shape?.hours_watch;
-      const { paused: _left, ...unpaused } = watch ?? {};
-      shape = withShapeKey(shape, "hours_watch", input.move.hours && watch ? unpaused : undefined);
+      // Start now named no computer, so where the app moves the task its hours hold again.
+      const { paused: _left, startNow: _began, ...unpaused } = watch ?? {};
+      shape = withShapeKey(shape, "hours_watch", byApp && watch ? unpaused : undefined);
+      const { stays: _stays, ...waits } = record.shape?.wait_move ?? {};
+      shape = withShapeKey(shape, "wait_move", {
+        ...waits,
+        landed: at,
+        ...(byApp ? {} : { stays: input.deviceId }),
+      });
       this.writer.patch(id, {
         deviceId: input.deviceId,
         placement: null,
@@ -595,10 +613,10 @@ export class TaskPlacement {
   }
 
   /**
-   * The end of a direction's hours watched for a started Automatic task
-   * (`WorkShape.hours_watch`, docs/helper.md, "When the hours in a
-   * direction end"), null to stop watching, with one Activity and feed
-   * line in the app's words when given.
+   * What the app keeps of a started Automatic task for its computer's own
+   * work hours (`WorkShape.hours_watch`, docs/helper/computer-work-hours.md),
+   * null for nothing, with one Activity and feed line in the app's words
+   * when given.
    */
   setHoursWatch(id: string, watch: HoursWatch | null, line?: { text: string; said: Said }): void {
     const at = this.writer.now();
@@ -618,6 +636,26 @@ export class TaskPlacement {
           data: { news: true, said: line.said },
           feed: true,
         });
+    })();
+  }
+
+  /**
+   * The app asks a move for the task's waiting heavy run
+   * (`WorkShape.wait_move`): written before the ask, so a refused or lost ask
+   * still counts and it asks at most once in `WAIT_MOVE_GAP_MS`. Quiet: the
+   * ask itself writes the line.
+   */
+  waitMoveAsked(id: string, demand: LoadDemand): void {
+    const asked = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "wait_move", {
+          ...record.shape?.wait_move,
+          asked,
+          demand,
+        }),
+      });
     })();
   }
 
@@ -1073,6 +1111,31 @@ export class TaskPlacement {
       }
     });
     run();
+  }
+
+  /**
+   * Puts back the note of where a closed task's work was saved, found again
+   * by its ref (`findLostSaves`), dated at the close it belongs to. Nothing
+   * when the task was opened again or says it by now.
+   */
+  nameLostSave(id: string, save: { ref: string; sha: string }): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (!record?.closedAt || !TaskService.isClosed(record)) return;
+      if (this.writer.events.latestWithObject(id, "note", "saved")) return;
+      // What the save held beside its commit went with the first note.
+      const saved = keptWorkSaid({ ...save, dirty: false, unlandedCommits: 0 });
+      const line = saidLine(said("recordNoteHostCopyRemoved", { saved }));
+      this.writer.addEvent({
+        taskId: id,
+        at: record.closedAt,
+        actor: "host",
+        kind: "note",
+        text: line.text,
+        data: { saved: save, news: false, said: line.said },
+        feed: false,
+      });
+    })();
   }
 
   /** The worktree is gone; the record and its session stay (D2). */

@@ -276,7 +276,9 @@ export type MergeWait =
   /** The host removed this version from its own merge queue without merging it. */
   | "host-removed"
   /** The review's questions about the task wait on the captain's answers. */
-  | "questions";
+  | "questions"
+  /** The captain's answer holds it at the last look: an open question about the task, or a recorded wait or gate on him. */
+  | "decisions";
 
 /**
  * The captain's merge approval (FI3-304), version 1: minted by his click on
@@ -503,8 +505,14 @@ export type PlanCritiqueRun = {
   model?: string;
   /** Findings by seriousness, once its verdict is in. */
   counts?: { serious: number; worthRaising: number };
-  /** Why it did not run: no model could take it, it stopped before reporting, the critic could not read the plan, or the start failed. */
-  notRun?: "no-model" | "stopped" | "blocked" | "failed";
+  /**
+   * Why it did not run: no model could take it, the model picked on the
+   * button cannot take it now (`miss` says why), it stopped before reporting,
+   * the critic could not read the plan, or the start failed.
+   */
+  notRun?: "no-model" | "picked" | "stopped" | "blocked" | "failed";
+  /** Why the model picked on the button, named in `model`, cannot take it now. */
+  miss?: import("@shared/modelSwitch").SwitchMiss;
   /** The words for why it did not run: the critic's own when blocked, else the app's English for the record. */
   why?: string;
   /** The words the captain sent with the press. */
@@ -858,6 +866,13 @@ export type TaskDelivery = {
    * them for the crewmate, absent otherwise.
    */
   ciWatch?: CiWatch;
+  /**
+   * Set when that watch ended at its bound with checks still running, and
+   * the crewmate was told: those checks running on start no watch and send
+   * no notice (`checksToldRunning.ts`). A new check or a changed result
+   * does; a new version or a finished run drops it.
+   */
+  ciToldRunning?: ChecksToldRunning;
   /** The Batch check cell's reading; the name is the one saved records carry. */
   queueStatus?: import("@shared/batches").BatchCheckFact;
   /**
@@ -953,7 +968,29 @@ export type TaskDelivery = {
    * next turn starts, with the task's `at-time` gate it places.
    */
   checkBack?: CheckBack;
+  /**
+   * The task's report calls and how many of them the first mate has heard
+   * (#2004, docs/report-sort.md "Reports that woke nobody"). Unlike the
+   * declarations above it outlives the next turn: only a report wake the
+   * first mate took moves `heard`.
+   */
+  reportCalls?: ReportCalls;
+  /**
+   * The first mate's hold a turn ended, kept until a report wake naming it
+   * is taken, or until the first mate holds the task again.
+   */
+  endedHold?: EndedHold;
 };
+
+/**
+ * A task's report calls, numbered from 1 as they are made: how many were
+ * `made`, the number of the last one `heard`, and the timeline event ids of
+ * the `newest`, oldest first. The event keeps the words.
+ */
+export type ReportCalls = { made: number; heard: number; newest: number[] };
+
+/** A hold of the first mate's that a turn ended `at`: why it held, and until when. */
+export type EndedHold = { at: number; reason: string; until: number };
 
 /** A crewmate's check-back: when its report named it, when it is due, and what it waits for. */
 export type CheckBack = { at: number; until: number; waitingFor: string };
@@ -993,6 +1030,11 @@ export type RunWatch = {
   reading?: RunWatchReading;
   /** The queue's account of this watch (`WatchQueue`); absent on a watch saved before the app kept it. */
   queue?: WatchQueue;
+  /**
+   * The cancelled run the crewmate asked about, which this run took the place
+   * of, through any runs between them, and when the app first moved on from it.
+   */
+  replaced?: { runId: number; at: number };
 };
 
 /**
@@ -1032,6 +1074,21 @@ export type CiWatch = {
   failureSeen?: boolean;
   /** The queue's account of this watch (`WatchQueue`); absent on a watch saved before the app kept it. */
   queue?: WatchQueue;
+};
+
+/** The version whose checks still ran at the watch's bound, and each check as the crewmate last heard it. */
+export type ChecksToldRunning = {
+  head: string;
+  /** When the watch that ended began. */
+  since: number;
+  /**
+   * When it ended, or when a read was last refused since: a reading from
+   * then on says the checks can still be read.
+   */
+  at: number;
+  /** `WATCH_LIMIT_MS` passed since the watch began: the checks no longer keep their task moving. */
+  over?: true;
+  checks: { name: string; state: string; manual?: boolean }[];
 };
 
 export type TaskRecord = {

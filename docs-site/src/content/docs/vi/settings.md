@@ -37,7 +37,7 @@ Các từ như hộp thư, chế độ tối hay chi tiêu tìm được cài đ
 | **Tích hợp** | Đăng nhập GitHub, GitLab và Bitbucket của bạn, các dịch vụ bạn kết nối như Google, và những gì mỗi thứ được làm mà không cần hỏi bạn | [Tích hợp](/vi/integrations/) |
 | **Bí mật** | Các giá trị thủy thủ đoàn dùng nhưng không bao giờ nhìn thấy, và các trang bạn đã đăng nhập trong trình duyệt của một tác vụ | [Bí mật](/vi/secrets/) |
 | **Thiết bị** | Các máy tính và điện thoại khác của bạn, và cách chúng tìm thấy máy tính nơi thuyền phó của bạn sống | [Các máy tính khác của bạn](/vi/your-other-computers/), [iPhone và iPad](/vi/iphone-and-ipad/) |
-| **Cộng đồng** | Dự án trên GitHub, Discord và X | [Bên dưới](#community) |
+| **Cộng đồng** | Quy trình và bảng mà mọi người chia sẻ, cùng dự án trên GitHub, Discord và X | [Bên dưới](#community) |
 
 Trên một máy tính điều khiển thuyền phó từ nơi khác, Giao diện, Bàn phím và Bảng thuộc về máy tính đó, còn các mục khác thuộc về máy tính nơi thuyền phó của bạn sống.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
@@ -48,6 +48,7 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Hiện trên Dock**, trên máy Mac, ẩn biểu tượng trên Dock khi tắt, còn cửa sổ vẫn giữ nguyên.
 - **Thông báo khi thuyền phó cần tôi** gửi một thông báo nhẹ nhàng cho các quyết định và báo cáo khi cửa sổ đang ở chế độ nền.
   Tùy chọn này chỉ áp dụng cho máy tính của bạn: điện thoại và máy tính bảng theo cài đặt thông báo của riêng chúng.
+  Ghi chú của chính Infinitary, như phần có gì mới sau khi cập nhật, không bao giờ gửi thông báo trên thiết bị nào khi xuất hiện; câu trả lời cho phản hồi của bạn bên dưới thì vẫn gửi.
 - **Hiện thông tin cá nhân** tắt ngay từ đầu, nên email, địa chỉ mạng và khóa hiện thành thanh xám, và bạn có thể chia sẻ, ghi hoặc phát trực tiếp màn hình mà không để lộ chúng.
   Trỏ vào một thanh để xem nó ẩn gì, rồi bấm vào nó, hoặc nhấn Return trên nó, để hiện; Esc ẩn lại.
   ⌥⌘S (Ctrl+Alt+S trên Linux và Windows) bật hoặc tắt công tắc.
@@ -73,6 +74,12 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
   Một máy tính chạy phiên bản cũ hơn vẫn xóa thư mục tạm của tác vụ khi tác vụ đóng lại, và giữ nguyên các tệp khác cho đến khi hết thời gian.
   Một số tệp tuân theo quy tắc riêng dù bạn chọn gì: tệp từ Google sau 30 ngày, bản sao làm việc của tác vụ khi tác vụ đóng lại, và các tệp Infinitary tự tạo cho chính nó.
   Một số tệp khác nằm ngoài tầm tay của Infinitary: tệp riêng của các chương trình AI, tệp nháp chúng để lại trong thư mục tạm của máy tính, những gì các nhà cung cấp AI giữ, nhật ký trên máy chủ dự án của bạn, và các bản sao lưu của bạn.
+- **Bản sao cũ từ một lần chuyển** xuất hiện khi một máy tính còn giữ những gì một lần chuyển thuyền phó đã để riêng.
+  Khi thuyền phó của bạn chuyển sang máy tính khác hoặc tiếp quản công việc trên một máy, những gì có ở đó trước đây được để riêng, không bị xóa, và có thể chiếm nhiều dung lượng.
+  Mỗi dòng cho biết máy tính, ngày và dung lượng tối đa bạn lấy lại được; con số thật có thể thấp hơn, vì các bản sao trên máy Mac có thể dùng chung dung lượng.
+  Nhấn **Xóa**, rồi **Xóa vĩnh viễn**: những gì chỉ có trong bản sao đó, như một nhánh bạn chưa từng đẩy lên, cũng mất.
+  Tệp làm việc bạn đã chọn giữ vẫn còn, và tệp của công việc chạy nền mà bạn yêu cầu cho chạy tiếp cũng vậy.
+  Bản sao mà lần chuyển vẫn cần thì chưa có nút **Xóa**, và máy tính ngoài tầm với hoặc chạy phiên bản cũ hơn không có trong danh sách.
 - **Xóa sạch dữ liệu tác vụ** xóa mọi tác vụ, cùng bản sao làm việc, ghi chú, thẻ và tệp làm việc đã giữ của nó, và kiến thức thủy thủ đoàn đã ghi nhận.
   Các dự án, thông tin đăng nhập và cài đặt của bạn vẫn được giữ nguyên.
   Nhấn **Xóa sạch**, rồi **Xác nhận xóa sạch**.
@@ -168,8 +175,13 @@ Xem [Quy trình](/vi/runbooks/).
 
 ## Cộng đồng {#community}
 
-Cộng đồng có những nơi mà người dùng Infinitary gặp nhau.
-Mỗi nút mở một trang trong trình duyệt của bạn.
+Cộng đồng liệt kê các quy trình và bảng mà mọi người chia sẻ, và có những nơi mà người dùng Infinitary gặp nhau.
+
+Gõ vào **Tìm quy trình hoặc bảng** để tìm trong cả hai danh sách.
+Nhấn một mục để đọc các tệp của quy trình hoặc xem bảng đọc những gì, kèm giấy phép, kho mã và **Báo cáo**.
+**Thêm** mở cùng một thẻ như khi bạn nhờ thuyền phó, và không có gì được thêm cho đến khi bạn nhấn **Thêm** trên thẻ đó.
+
+Mỗi nút bên dưới các danh sách mở một trang trong trình duyệt của bạn.
 
 - **Infinitary trên GitHub** mở trang của dự án, nơi bạn có thể tự tặng sao.
   Infinitary không bao giờ tặng sao thay bạn.

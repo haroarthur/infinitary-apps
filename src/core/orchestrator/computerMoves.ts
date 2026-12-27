@@ -1,14 +1,24 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, normalize, sep } from "node:path";
+import { dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { HERE, PLACE_SAID } from "@shared/deviceNames";
-import { englishOf, type SaidLine, said, saidLine } from "@shared/i18n/said";
+import {
+  type ReaderLine,
+  type Said,
+  type SaidLine,
+  type SaidPart,
+  said,
+  saidLine,
+  saidPart,
+  verbatim,
+} from "@shared/i18n/said";
+import { failureLine, failureSaid, SaidError } from "@shared/i18n/saidError";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { agoWords, leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
-import type { MoveDestination, MoveOptions, TaskView } from "@shared/tasks";
+import type { MoveAnswer, MoveDestination, MoveOptions, TaskView } from "@shared/tasks";
 import type { MoveEnding, StayHold } from "@shared/workStay";
 import { seatTool } from "../axi/appToolWords";
 import { computerBehind } from "../connection/contractChanges";
@@ -20,9 +30,24 @@ import {
   crewmateTempDir,
 } from "../paths";
 import { errorText } from "../personal/errorText";
-import { type ComputerSaid, hoursMoveLine } from "../placed/hoursEnd";
+import {
+  type ComputerSaid,
+  hoursMoveAskedLine,
+  hoursMovedLine,
+  movePlace,
+} from "../placed/hoursEnd";
 import { MovedPlaces } from "../placed/movedPlaces";
+import {
+  leftCopyStays,
+  noAnswer,
+  noAnswerWaiting,
+  noReadingWaiting,
+  refusedKept,
+  refusedNoLonger,
+} from "../placed/moveReasons";
+import { waitMoveLine } from "../placed/waitingMoves";
 import { LOCAL_MACHINE_ID } from "../session/session";
+import { conversationOf } from "../session/tokenFile";
 import type { TaskRecord } from "../storage/taskRecords";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
@@ -77,6 +102,8 @@ export class ComputerMoves {
   private readonly computerMoveOperations = new Set<Promise<void>>();
   private readonly moveFact = Symbol("computer move facts");
   readonly eligibility: ComputerMoveEligibility;
+  /** Set once the resource readings it needs are attached (`waitingMovesOf`); until then a move for a wait waits. */
+  appMoveCheck: AppMoveCheck | undefined;
   /** Where heavy runs that left a line for a move go when it ends, and the crewmate's word of it. */
   private readonly movedPlaces: MovedPlaces;
 
@@ -158,10 +185,10 @@ export class ComputerMoves {
     const record = this.options.tasks.get(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const refused = this.moveRefusal(record);
-    if (refused) return { ok: false, text: refused };
+    if (refused) return refusalOf(refused);
     const from = this.computerOf(record);
     const away = this.eligibility.isAway(from, record.id) ? await this.awayLine(record) : undefined;
-    if (away && "refused" in away) return { ok: false, text: away.refused };
+    if (away && "refused" in away) return refusalOf(away.refused);
     const ids = [RUNS_ON_THIS_MAC, ...(this.options.machines?.computers() ?? [])].filter(
       (id) => id !== from && (only === undefined || only.has(id)),
     );
@@ -191,12 +218,17 @@ export class ComputerMoves {
    */
   private async awayLine(
     record: TaskRecord,
-  ): Promise<{ head: string; at?: number; line: SaidLine } | { refused: string }> {
+  ): Promise<{ head: string; at?: number; line: SaidLine } | { refused: SaidLine }> {
     const from = this.computerName(this.computerOf(record));
     const home = await this.options.machines?.homeCopy?.(record.id).catch(() => undefined);
     if (!home)
       return {
-        refused: `${record.key || record.id} "${record.title}" stays on ${from}: ${moveOutOfReach(from)} ${HERE.This} holds none of its commits, so nothing could continue elsewhere. Wait for ${from} to be back, or drop the task.`,
+        refused: saidLine(
+          said("crewmateMoveNoCommits", {
+            task: `${record.key || record.id} "${record.title}"`,
+            computer: from,
+          }),
+        ),
       };
     return {
       head: home.head,
@@ -228,29 +260,37 @@ export class ComputerMoves {
     /** The card whose captain choice asked it (`ComputerMove.card`). */
     card?: string,
     /**
-     * The app asks it because the standing directions stopped allowing the
-     * computer it runs on (`ComputerMove.hours`), quoting the direction.
+     * Why the app asks it itself: the work hours of the computer it runs on
+     * ended (`ComputerMove.hours`), or its heavy run waited in that computer's
+     * line (`ComputerMove.waited`), in minutes.
      */
-    hours?: { direction?: string; workHours?: true },
-  ): Promise<{ ok: boolean; text: string }> {
+    own?: AppMoveCause,
+  ): Promise<MoveAnswer> {
     const record = this.options.tasks.get(taskId) ?? this.options.tasks.resolve(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const handle = `${record.key || record.id} "${record.title}"`;
     // A move waiting on a computer that went out of reach may go without it.
     const replacing = leaveBehind && this.waitsOnAwaySource(record);
     const refused = this.moveRefusal(record, replacing);
-    if (refused) return { ok: false, text: refused };
+    if (refused) return refusalOf(refused);
     let to: string;
     try {
       to = this.host.placement.resolveRunsOn(ask);
     } catch (caught) {
-      return { ok: false, text: caught instanceof Error ? caught.message : String(caught) };
+      return refusalOf(failureLine(caught));
     }
     if (to === AUTOMATIC_COMPUTER)
       return { ok: false, text: `Name the computer ${handle} moves to.` };
     const from = this.computerOf(record);
     if (to === from)
-      return { ok: false, text: `${handle} already runs on ${this.computerName(to)}.` };
+      return refusalOf(
+        saidLine(
+          said("crewmateMoveAlreadyThere", {
+            task: handle,
+            computer: movePlace(to, this.computerName(to)),
+          }),
+        ),
+      );
     const kept = [...new Set(keep.map((path) => path.trim()).filter(Boolean))];
     const outside = kept.find(
       (path) => isAbsolute(path) || path === ".." || normalize(path).startsWith(`..${sep}`),
@@ -261,7 +301,7 @@ export class ComputerMoves {
         text: `${handle} cannot move: ${outside} is outside its working copy; keep names files in it.`,
       };
     const unavailable = await this.eligibility.destinationRefusal(record, to);
-    if (unavailable) return cannotMove(handle, unavailable.text);
+    if (unavailable) return cannotMove(handle, unavailable);
     const fromName = this.computerName(from);
     const toName = this.computerName(to);
     // The captain's yes to leaving work behind asks that computer first: one
@@ -271,12 +311,21 @@ export class ComputerMoves {
     // Off a computer out of reach, it continues from what this Mac holds,
     // and only once what stays behind was said and the move leaves it.
     const away = this.eligibility.isAway(from, record.id) ? await this.awayLine(record) : undefined;
-    if (away && "refused" in away) return { ok: false, text: away.refused };
+    if (away && "refused" in away) return refusalOf(away.refused);
     if (away && !leaveBehind)
-      return {
-        ok: false,
+      return refusalOf({
         text: `${handle} did not move: ${moveOutOfReach(fromName)} ${away.line.text} Move it to ${toName} leaving that behind only on the captain's yes, or wait for ${fromName} to be back and it moves with everything.`,
-      };
+        // When the commit was brought here nests a level too deep for this fact, so a window's words leave it out.
+        said: said("crewmateMoveLeavesWork", {
+          task: handle,
+          from: fromName,
+          left: saidPart("recordMoveLeavesBehind", {
+            commit: away.head.slice(0, 7),
+            computer: fromName,
+          }),
+          to: movePlace(to, toName),
+        }),
+      });
     if (away && kept.length)
       return {
         ok: false,
@@ -289,18 +338,16 @@ export class ComputerMoves {
     try {
       refusal = await this.eligibility.landingRefusal(record, to, from, away, false);
     } catch (caught) {
-      return cannotMove(
-        handle,
-        englishOf(said("crewmateMoveNoAnswer", { computer: toName, error: errorText(caught) })),
-      );
+      const error = errorText(caught);
+      return cannotMove(handle, saidLine(noAnswer(nameUnlessHome(to, toName), error)));
     }
-    if (refusal) return cannotMove(handle, refusal.text);
+    if (refusal) return cannotMove(handle, refusal);
     // The record may have moved on while the destination was read.
     const now = this.options.tasks.get(record.id);
     const again = now
       ? this.moveRefusal(now, replacing && this.waitsOnAwaySource(now))
-      : `Unknown task "${taskId}".`;
-    if (again) return { ok: false, text: again };
+      : verbatim(`Unknown task "${taskId}".`);
+    if (again) return refusalOf(again);
     const who = whoAsked(by);
     const at = this.host.now();
     // A computer out of reach cannot answer; its move leaves it as it is.
@@ -320,16 +367,18 @@ export class ComputerMoves {
           : {}),
         ...(away && SourceConfirmations.mayList(now, from) ? { listed: true as const } : {}),
         ...(card ? { card } : {}),
-        ...(hours ? { hours } : {}),
+        ...(own ? ("waited" in own ? own : { hours: own }) : {}),
       },
-      hours
+      own
         ? {
-            ...hoursMoveLine(
-              hours,
-              computerSaid(from, fromName),
-              computerSaid(to, toName),
-              "asked",
-            ),
+            ...("waited" in own
+              ? waitMoveLine(
+                  own.waited,
+                  computerSaid(from, fromName),
+                  computerSaid(to, toName),
+                  "asked",
+                )
+              : hoursMoveAskedLine(computerSaid(from, fromName), computerSaid(to, toName))),
             actor: "host",
             feed: true,
           }
@@ -387,21 +436,22 @@ export class ComputerMoves {
     );
   }
 
-  async cancelComputerMove(
-    taskId: string,
-    by: "captain" | "firstmate",
-  ): Promise<{ ok: boolean; text: string }> {
+  async cancelComputerMove(taskId: string, by: "captain" | "firstmate"): Promise<MoveAnswer> {
     const record = this.options.tasks.get(taskId) ?? this.options.tasks.resolve(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const handle = `${record.key || record.id} "${record.title}"`;
     const move = record.shape?.computer_move;
     if (!move || move.phase === "undoing")
-      return { ok: false, text: `${handle} is not moving to another computer.` };
+      return refusalOf(saidLine(said("crewmateMoveNone", { task: handle })));
     if (move.phase !== "waiting" || this.computerMoving.has(record.id))
-      return {
-        ok: false,
-        text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
-      };
+      return refusalOf(
+        saidLine(
+          said("crewmateMoveTooLateToCancel", {
+            task: handle,
+            to: movePlace(move.to, this.computerName(move.to)),
+          }),
+        ),
+      );
     return {
       ok: true,
       text: await this.confirmations.cancelMove(record.id, handle, move, by),
@@ -426,7 +476,7 @@ export class ComputerMoves {
     return this.eligibility.computerName(id);
   }
 
-  private moveRefusal(record: TaskRecord, replacing = false): string | undefined {
+  private moveRefusal(record: TaskRecord, replacing = false): ReaderLine | undefined {
     return this.eligibility.moveBlocker(record, replacing)?.();
   }
 
@@ -463,7 +513,7 @@ export class ComputerMoves {
       if (!move) continue;
       if (move.phase === "waiting") void this.runComputerMove(record.id).catch(warnMove);
       else if (move.phase === "moving")
-        await this.endUnfinishedMove(record.id, "Infinitary stopped while its work moved");
+        await this.endUnfinishedMove(record.id, saidPart("crewmateMoveInterrupted"));
       else if (move.phase === "retiring" && (move.restartFrom !== undefined || move.preparing)) {
         // A reopen waiting for a model, or for its computer's update, goes
         // again once that wait ends.
@@ -523,23 +573,22 @@ export class ComputerMoves {
       return false;
     if (this.computerMoving.has(taskId)) return false;
     const fact = said("crewmateMoveSourceSilent", { computer: this.computerName(move.from) });
-    const notice = englishOf(fact);
+    const notice = saidLine(fact);
     // Out of reach, the move's own footer already says so.
     const silent =
       this.eligibility.isAway(move.from, taskId) &&
       (machines?.refusingSince?.(move.from) !== undefined ||
         machines?.catchingUpSince?.(move.from, taskId) !== undefined);
     if (!silent) {
-      if (current.problem === notice)
-        this.options.tasks.placement.setComputerMove(taskId, { ...current, problem: undefined });
+      if (current.problem === notice.text)
+        this.options.tasks.placement.setComputerMove(taskId, withProblem(current, undefined));
       return false;
     }
-    if (current.problem !== notice)
-      this.options.tasks.placement.setComputerMove(
-        taskId,
-        { ...current, problem: notice },
-        { text: notice, said: fact, actor: "host" },
-      );
+    if (current.problem !== notice.text)
+      this.options.tasks.placement.setComputerMove(taskId, withProblem(current, notice), {
+        ...notice,
+        actor: "host",
+      });
     return true;
   }
 
@@ -612,23 +661,28 @@ export class ComputerMoves {
     this.computerMoving.add(taskId);
     // Its rehearsal, before anything is let go: a refusal ends the move with nothing changed.
     let refusal: LandingRefusal | undefined;
+    let stands: LandingRefusal | "unread" | undefined;
     try {
       refusal = await this.eligibility.landingRefusal(record, move.to, move.from, away);
+      // Read last: hours may have closed, or a keep been recorded, since it was asked.
+      if (!refusal) stands = await this.appMoveStands(taskId, move);
     } catch (caught) {
-      this.computerMoving.delete(taskId);
-      this.giveBackTaken(taskId);
-      const problem = englishOf(
-        said("crewmateMoveNoAnswerWaiting", {
-          computer: this.computerName(move.to),
-          error: errorText(caught),
-        }),
+      this.waitsForAnswer(
+        taskId,
+        move,
+        noAnswerWaiting(nameUnlessHome(move.to, this.computerName(move.to)), errorText(caught)),
       );
-      const now = this.options.tasks.get(taskId)?.shape?.computer_move;
-      if (now && this.sameMove(taskId, move) && now.problem !== problem)
-        this.options.tasks.placement.setComputerMove(taskId, { ...now, problem });
-      this.host.broadcastCrewCounts();
       return false;
     }
+    if (stands === "unread") {
+      this.waitsForAnswer(
+        taskId,
+        move,
+        noReadingWaiting(nameUnlessHome(move.to, this.computerName(move.to))),
+      );
+      return false;
+    }
+    refusal ??= stands;
     if (refusal) {
       this.computerMoving.delete(taskId);
       this.refuseMove(taskId, move, refusal);
@@ -655,19 +709,26 @@ export class ComputerMoves {
           if (!machines?.removeAwayCopy) throw new Error(`${HERE.this} cannot remove it`);
           await machines.removeAwayCopy(move.to, taskId);
         } catch (caught) {
-          this.options.tasks.placement.setComputerMove(taskId, {
-            ...move,
-            problem: `the working copy it left on ${this.computerName(move.to)} could not be removed first: ${errorText(caught)}`,
-          });
+          this.options.tasks.placement.setComputerMove(
+            taskId,
+            withProblem(
+              move,
+              saidLine(
+                said("crewmateMoveLeftCopyFirst", {
+                  computer: this.computerName(move.to),
+                  error: failureSaid(caught),
+                }),
+              ),
+            ),
+          );
           this.giveBackTaken(taskId);
           return true;
         }
       }
-      this.options.tasks.placement.setComputerMove(taskId, {
-        ...move,
-        phase: "moving",
-        problem: undefined,
-      });
+      this.options.tasks.placement.setComputerMove(
+        taskId,
+        withProblem({ ...move, phase: "moving" }, undefined),
+      );
       this.host.broadcastCrewCounts();
       mkdirSync(dirname(pack), { recursive: true, mode: 0o700 });
       let out: { head: string; branch: string; repoDir: string };
@@ -675,11 +736,8 @@ export class ComputerMoves {
         if (away) {
           // What this Mac holds stands in for the working copy out of reach.
           const home = await machines?.homeCopy?.(taskId);
-          if (!home) throw new Error(`${HERE.this} holds none of its commits`);
-          if (home.head !== away.head)
-            throw new Error(
-              `the commit ${HERE.this} holds changed since the move was asked; ask again`,
-            );
+          if (!home) throw new SaidError(saidPart("crewmateMoveHoldsNone"));
+          if (home.head !== away.head) throw new SaidError(saidPart("crewmateMoveCommitChanged"));
           if (move.to !== RUNS_ON_THIS_MAC)
             await packHomeCopy(
               home.repoDir,
@@ -705,10 +763,13 @@ export class ComputerMoves {
         }
       } catch (caught) {
         // Nothing has changed anywhere yet: the move waits, and says why.
-        this.options.tasks.placement.setComputerMove(taskId, {
-          ...move,
-          problem: `its work could not be packed: ${errorText(caught)}`,
-        });
+        this.options.tasks.placement.setComputerMove(
+          taskId,
+          withProblem(
+            move,
+            saidLine(said("crewmateMoveNotPacked", { error: failureSaid(caught) })),
+          ),
+        );
         this.packFailedThere.add(taskId);
         this.giveBackTaken(taskId);
         return true;
@@ -724,8 +785,8 @@ export class ComputerMoves {
           : undefined;
         accountId = selecting instanceof Promise ? await selecting : selecting;
         if (model && this.options.accounts && !accountId)
-          throw new Error(
-            `${HERE.this} has no signed-in account that serves ${this.host.modelName(model)}`,
+          throw new SaidError(
+            saidPart("crewmateMoveAccountGone", { model: this.host.modelName(model) }),
           );
         // As a computer that runs work makes it (`WorkingCopies.moveIn`), so its rehearsal reads the same.
         const workspace = await this.options.workspace.createTaskWorktree(
@@ -766,23 +827,21 @@ export class ComputerMoves {
         worktreeDir: move.to === RUNS_ON_THIS_MAC ? cwd : "",
         branch,
         move: {
-          ...move,
+          ...withProblem(move, undefined),
           phase: "retiring",
-          problem: undefined,
           ...(move.from === RUNS_ON_THIS_MAC && record.worktreeDir
             ? { fromDir: record.worktreeDir }
             : {}),
-          restartFrom: basename(record.sessionFile ?? "").replace(/\.jsonl$/, ""),
+          restartFrom: conversationOf(record.sessionFile ?? ""),
           preparing: true,
         },
-        ...(move.hours && !away
+        ...((move.hours || move.waited !== undefined) && !away
           ? {
               actor: "host" as const,
-              ...hoursMoveLine(
-                move.hours,
+              ...appMovedLine(
+                move,
                 computerSaid(move.from, fromName),
                 computerSaid(move.to, toName),
-                "moved",
               ),
             }
           : {
@@ -805,7 +864,7 @@ export class ComputerMoves {
     } catch (caught) {
       if (!committed) {
         this.computerMoving.delete(taskId);
-        await this.endUnfinishedMove(taskId, errorText(caught));
+        await this.endUnfinishedMove(taskId, failureSaid(caught));
       } else {
         // Its record names the destination: the next tick reopens it there.
         this.options.tasks.note(
@@ -924,15 +983,15 @@ export class ComputerMoves {
       if (handed?.joined && handed.restartFrom === undefined && before?.sessionFile) {
         this.options.tasks.placement.setComputerMove(taskId, {
           ...handed,
-          restartFrom: basename(before.sessionFile).replace(/\.jsonl$/, ""),
+          restartFrom: conversationOf(before.sessionFile),
         });
         return;
       }
       const fact = said("recordNoteCrewMovedNotReopened", { error: errorText(caught) });
-      const problem = englishOf(fact);
+      const problem = saidLine(fact);
       const move = this.options.tasks.get(taskId)?.shape?.computer_move;
-      if (move && move.problem !== problem) {
-        this.options.tasks.placement.setComputerMove(taskId, { ...move, problem });
+      if (move && move.problem !== problem.text) {
+        this.options.tasks.placement.setComputerMove(taskId, withProblem(move, problem));
         this.options.tasks.note(taskId, fact, { news: true });
       }
     } finally {
@@ -942,6 +1001,35 @@ export class ComputerMoves {
     if (handedOver) this.host.deliverLane(taskId);
     else this.goOnAfterMove(taskId);
     await this.retireMovedSource(taskId);
+  }
+
+  /** Whether a move the app asked itself may still land, by the rule it was asked by; the captain's always may. */
+  private async appMoveStands(
+    taskId: string,
+    move: ComputerMove,
+  ): Promise<LandingRefusal | "unread" | undefined> {
+    if (!move.hours && move.waited === undefined) return undefined;
+    const record = this.options.tasks.get(taskId);
+    if (!record || (!this.appMoveCheck && move.waited !== undefined)) return "unread";
+    const stopped = await this.appMoveCheck?.(record, move);
+    if (stopped === undefined || stopped === "unread") return stopped;
+    return {
+      kind: "placement",
+      ...(stopped === "kept"
+        ? refusedKept(nameUnlessHome(move.from, this.computerName(move.from)))
+        : refusedNoLonger(nameUnlessHome(move.to, this.computerName(move.to)))),
+    };
+  }
+
+  /** A move whose destination did not answer at the safe pause waits, and says so where its task shows it. */
+  private waitsForAnswer(taskId: string, move: ComputerMove, why: SaidPart): void {
+    this.computerMoving.delete(taskId);
+    this.giveBackTaken(taskId);
+    const problem = saidLine(why);
+    const now = this.options.tasks.get(taskId)?.shape?.computer_move;
+    if (now && this.sameMove(taskId, move) && now.problem !== problem.text)
+      this.options.tasks.placement.setComputerMove(taskId, withProblem(now, problem));
+    this.host.broadcastCrewCounts();
   }
 
   /**
@@ -962,7 +1050,13 @@ export class ComputerMoves {
       next: null,
       ending: endingOf(move, "stayed", refusal.text),
       line: {
-        ...saidLine(said("crewmateMoveNotStarted", { to, reason: refusal.text, from })),
+        ...saidLine(
+          said("crewmateMoveNotStarted", {
+            to: movePlace(move.to, to),
+            reason: refusal.said ?? refusal.text,
+            from: movePlace(move.from, from),
+          }),
+        ),
         actor: "host",
         feed: true,
       },
@@ -1001,6 +1095,7 @@ export class ComputerMoves {
           reason: ending.reason,
           by: ending.by,
           ...(ending.hours ? { hours: true as const } : {}),
+          ...(ending.waited ? { waited: true as const } : {}),
           ...(ending.card ? { card: ending.card } : {}),
           at: ending.move,
         },
@@ -1015,19 +1110,27 @@ export class ComputerMoves {
    * answers where the move was asked. What the move made on the destination
    * is removed next (`undoing`).
    */
-  private async endUnfinishedMove(taskId: string, reason: string): Promise<void> {
+  private async endUnfinishedMove(taskId: string, why: string | SaidPart): Promise<void> {
     const record = this.options.tasks.get(taskId);
     const move = record?.shape?.computer_move;
     if (!record || !move) return;
     const from = this.computerName(move.from);
     const to = this.computerName(move.to);
+    const problem = typeof why === "string" ? verbatim(why) : saidLine(why);
+    const reason = problem.text;
     // One write: the move turns to undoing, the stay it took opens again and
     // its one ending is written, so a quit from here on finds it ended.
     const wrote = this.options.tasks.placement.endMoveStaying(taskId, {
-      next: { ...move, phase: "undoing", problem: reason },
+      next: withProblem({ ...move, phase: "undoing" }, problem),
       ending: endingOf(move, "stayed", reason),
       line: {
-        text: `its move to ${to} did not finish: ${reason}. It stays on ${from}`,
+        ...saidLine(
+          said("crewmateMoveNotFinished", {
+            to: movePlace(move.to, to),
+            reason: why,
+            from: movePlace(move.from, from),
+          }),
+        ),
         actor: "host",
         feed: true,
       },
@@ -1125,9 +1228,12 @@ export class ComputerMoves {
           actor: "host",
         });
     } catch (caught) {
-      const problem = `the working copy it left on ${this.computerName(move.from)} is not removed yet: ${errorText(caught)}`;
-      if (move.problem !== problem && this.sameMove(taskId, move))
-        this.options.tasks.placement.setComputerMove(taskId, { ...move, problem });
+      const error = failureSaid(caught);
+      const problem = saidLine(
+        leftCopyStays(nameUnlessHome(move.from, this.computerName(move.from)), error),
+      );
+      if (move.problem !== problem.text && this.sameMove(taskId, move))
+        this.options.tasks.placement.setComputerMove(taskId, withProblem(move, problem));
     } finally {
       this.clearingMoves.delete(taskId);
       this.host.broadcastCrewCounts();
@@ -1160,16 +1266,65 @@ function endingOf(move: ComputerMove, outcome: MoveEnding["outcome"], reason?: s
     by: move.by,
     ...(reason !== undefined ? { reason } : {}),
     ...(move.hours ? { hours: true as const } : {}),
+    ...(move.waited !== undefined ? { waited: true as const } : {}),
     ...(move.card ? { card: move.card } : {}),
   };
 }
 
-/** This computer fills a saved fact's blank as its catalog part, so every language words it. */
-function computerSaid(id: string, name: string): ComputerSaid {
-  return id === RUNS_ON_THIS_MAC ? PLACE_SAID.this : name;
+/** Why the app asks a move itself: the computer's work hours ended, or a heavy run waited there, in minutes. */
+export type AppMoveCause = { workHours: true } | { waited: number };
+
+/**
+ * Whether a move the app asked itself may still land: `kept` once its computer
+ * was named or kept meanwhile, `destination` once the computer it goes to may
+ * not take it, `unread` when that computer gave no current reading.
+ */
+export type AppMoveCheck = (
+  record: TaskRecord,
+  move: ComputerMove,
+) => Promise<"kept" | "destination" | "unread" | undefined>;
+
+/** A move the app asked itself, once done, as Activity says it. */
+function appMovedLine(
+  move: Pick<ComputerMove, "hours" | "waited">,
+  from: ComputerSaid,
+  to: ComputerSaid,
+) {
+  return move.waited !== undefined
+    ? waitMoveLine(move.waited, from, to, "moved")
+    : hoursMovedLine(move.hours ?? {}, from, to);
 }
 
-/** A move refused when asked, in the words its asker reads. */
-function cannotMove(handle: string, why: string): { ok: false; text: string } {
-  return { ok: false, text: `${handle} cannot move: ${why}` };
+/** The name of a computer that is not the first mate's own, whose sentences have messages without one. */
+function nameUnlessHome(id: string, name: string): string | null {
+  return id === RUNS_ON_THIS_MAC ? null : name;
+}
+
+/** This computer fills a saved fact's blank as its catalog part, so every language words it. */
+function computerSaid(id: string, name: string): ComputerSaid {
+  return nameUnlessHome(id, name) ?? PLACE_SAID.this;
+}
+
+/** `move` with why its last try did not finish, its fact beside its English, or with no such reason. */
+function withProblem(move: ComputerMove, problem: ReaderLine | undefined): ComputerMove {
+  return { ...move, problem: problem?.text, problemSaid: problem?.said };
+}
+
+/** A move, or its cancel, refused when asked: the words an agent reads and the fact a window words. */
+function refusalOf(line: {
+  text: string;
+  said?: Said | undefined;
+}): Extract<MoveAnswer, { ok: false }> {
+  return { ok: false, text: line.text, ...(line.said ? { said: line.said } : {}) };
+}
+
+/** A task that cannot move, with why as it was refused. */
+function cannotMove(
+  task: string,
+  why: { text: string; said?: SaidPart | undefined },
+): Extract<MoveAnswer, { ok: false }> {
+  return refusalOf({
+    text: `${task} cannot move: ${why.text}`,
+    said: said("crewmateMoveCannot", { task, reason: why.said ?? why.text }),
+  });
 }

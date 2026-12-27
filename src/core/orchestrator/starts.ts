@@ -391,7 +391,11 @@ export class CrewStarts {
             }),
           }),
       savedByAnother: (branch) =>
-        this.core.options.tasks.starts.branchSavedByAnother(record?.repoId ?? null, branch, taskId),
+        this.core.options.tasks.starts.branchSavedByAnother(
+          record?.repoId ?? null,
+          branch,
+          taskId,
+        ) !== undefined,
     };
   }
 
@@ -1204,6 +1208,7 @@ export class CrewStarts {
       return await dispatch;
     } finally {
       if (this.dispatching.get(taskId) === dispatch) this.dispatching.delete(taskId);
+      this.core.options.automaticPlacement?.startRan(taskId);
       this.startsBehind.startRan(taskId);
     }
   }

@@ -64,6 +64,9 @@ as a `command-answered` wake on the first mate's lane.
   A captain's message it runs for reads as still being worked on until the wake, and the turn that reads the wake reads that message too (`docs/task-capture.md`, "How a message ends").
 - **A closed app says so.**
   The commands outside their turns are saved (`getFirstmateLeftCommands`), and the next start queues a wake for each saying its answer is lost and to check what took effect before running it again.
+- **A purge ends the wait.**
+  A command still running as the captain purges task data goes on, but its answer goes to no one and no start says it was lost (`CommandWaits.forgetAll`).
+  The conversation that starts next may run the same command as its own.
 - **A line of commands stops.**
   A command line runs nothing after a command that is still running, and starts no further command once two minutes have passed since the line began; its answer names what did not run.
 - **A cut turn names it.**
@@ -82,6 +85,7 @@ A picture in a late answer is not carried: the wake says how many were left out.
 
 The seat keeps the same bounds whichever backend serves it (decision D5, one-session step 7).
 The time bounds are the host's: one watcher (`src/core/session/bounds.ts`) wraps both session factories in the composition root, rides one `session-bounds` registration on the host's ticker while any watched session lives, and cuts a turn with the contract's `abort(failure)`, so both fire at the first tick after they are due (the 300-second bound between 300 and 360 s).
+A turn the Claude client starts by itself runs under the same two clocks as a prompt's.
 The request bounds are each backend's own, set from the spec's `bounds.request`.
 Crewmates and the decision models' questions carry no time bound and none of the seat's request bounds.
 
@@ -90,7 +94,7 @@ Crewmates and the decision models' questions carry no time bound and none of the
 | Effort | `FIRSTMATE_OPERATIONAL_THINKING_LEVEL` (`low`) on create and resume; a captain turn raises it for that turn | `effort: "low"` on every attachment; a captain turn raises it with `applyFlagSettings({effortLevel})`, which reaches the very next request |
 | Per-inference bound (300 s) | the one watcher: restarted at each `request_started` and at the last tool's end, stopped while a tool runs; `abort(failure)` is Pi's `session.abort()` | the one watcher, the same clock; `abort(failure)` interrupts the client |
 | Turn backstop (20 min) | the one watcher, from the prompt's start | the one watcher, from the prompt's start |
-| The failed turn | `rewriteTimedOutTurn` turns the aborted (or, cut between requests, errored) `turn_end` into a `turn_failed` with the bound's sentence | the interrupted result becomes a `turn_failed` with the bound's sentence; a client that does not answer its interrupt within a tick is stopped and the turn fails anyway (the session's own `claude-sessions` tick, which also stops a client still running a tick after its input ended and keeps the transcript copy) |
+| The failed turn | `rewriteTimedOutTurn` turns the aborted (or, cut between requests, errored) `turn_end` into a `turn_failed` with the bound's sentence | the interrupted result becomes a `turn_failed` with the bound's sentence; a client that does not answer its interrupt within a tick is stopped and the turn fails anyway (the session's own `claude-sessions` tick, which also stops a client still running a tick after its input ended or an idle one that has not read a message a tick after it was asked about, and keeps the transcript copy) |
 | Model-turn cap (40) | Pi counts the prompt's answered model turns; at the 40th, if its reply asked for tools, they run and the turn ends with "Turn stopped after 40 model requests" | the client's `maxTurns: 40`, the same shape; its own words ("Reached maximum number of turns (40)") |
 | Output cap (8,192) | `FIRSTMATE_MAX_OUTPUT_TOKENS` clamps `model.maxTokens` (xAI does not apply it to reasoning) | `CLAUDE_CODE_MAX_OUTPUT_TOKENS`: every request's `max_tokens`, with thinking inside it; the client asks an answer that runs past it to carry on three times, then fails the turn with a typed `max_output_tokens` error, reported as "Answer kept running past the 8192-token limit" |
 | Failed-turn thinking | `stripFailedThinking` on resume and on a failed `turn_end` | the client's own hygiene (`resumed_from_incomplete_thinking`); nothing to strip host-side |
@@ -179,7 +183,26 @@ Near a full window Pi's output clamp can leave a request almost no room to answe
 A Pi reply that stops for length on a request the clamp trimmed below what it asked (`ObservedRequest.trimmed`, `requestObserver.ts`) is that same overflow: the session delivers it as the context limit with none of its cut words (`cutShortTurn`, `failedTurns.ts`), holds it while Pi summarizes and retries once, and drops it, keeping its usage, when that summary ends ready to retry.
 A reply that stops for length with the request's whole allowance is held the same way and otherwise ends as a failed turn naming that allowance (`outputCapErrorMessage`), as a Claude session's does, with none of its cut words; one that called a tool keeps its turn going, since Pi fails those calls back to the model; a custom connection keeps a full-length reply and raises its own limit (`readCustomApiWithPi`), and a local model keeps its own path.
 A Pi summary request is sent with the model's own output allowance, never the seat's per-reply cap, and with a provider timeout of its own, `SUMMARY_TIMEOUT_MS` (ten minutes), in place of a reply's (`guardSummaries`, `summaryLimit.ts`); a custom connection's rolling session first tries it at a smaller budget and once more at that allowance (`docs/custom-api.md`, "Protocol and storage profile"); the first mate's watched request bound still holds a summary, as a fold is model work on its clock.
-A summary that cannot be written at the limit - refused as too large, failed once its timeout had passed, or stopped for length after the clamp trimmed it (`summaryAtLimit`) - ends the conversation, in Pi's own fold and in the first mate's or a crewmate's check before sending alike, from the first call that ran out of time or was refused as too large, so Pi's retries of it are never sent: every later request the conversation would send, summary or reply, is answered at once as the context limit without reaching the provider, so the turn fails with `contextOverflow` and its owner opens a fresh conversation instead of paying for the same failed summary on every turn; the watched request bound cutting a running summary counts as that summary running out of time, while the whole-turn bound and the owner's own cut keep their own failure; when it cuts the summary written before a prompt that fits without it, it cuts only that summary, and the prompt is sent under a fresh request clock and the same whole-turn bound (`cutSummary`, `bounds.ts`).
+A summary that cannot be written at the limit - refused as too large,
+failed once its timeout had passed,
+or stopped for length with its whole allowance or after the clamp trimmed it (`summaryAtLimit`) - ends the conversation,
+in Pi's own fold and in the first mate's or a crewmate's check before sending alike,
+from the first call that ran out of time or was refused as too large,
+so Pi's retries of it are never sent:
+every later request the conversation would send,
+summary or reply,
+is answered at once as the context limit without reaching the provider,
+so the turn fails with `contextOverflow` and its owner opens a fresh conversation instead of paying for the same failed summary on every turn;
+the watched request bound cutting a running summary counts as that summary running out of time,
+while the whole-turn bound and the owner's own cut keep their own failure;
+when it cuts the summary written before a prompt that fits without it,
+it cuts only that summary,
+and the prompt is sent under a fresh request clock and the same whole-turn bound (`cutSummary`,
+`bounds.ts`).
+A custom connection's smaller first try that stopped for length ends nothing by itself (`ObservedRequest.partialAllowance`):
+when the try at the whole allowance then fails for another reason,
+such as a network error,
+the conversation stays and its summary is tried again later.
 A summary failed for any other reason, such as a spent allowance or a sign-in, keeps its existing path.
 A custom connection raises the same limit itself (`readCustomApiWithPi`).
 The first mate's and a crewmate's Pi prompt is measured whole, the new prompt included, against its model's window, less the smaller of Pi's 16,384 and the session's compaction reserve, which is smaller on a custom connection's small window, before it is sent, and one that cannot fit even after a summary ends as the context limit with no request built (`docs/inbox.md`, "The honest retry").
@@ -218,6 +241,7 @@ Crewmates have no crew to reload and keep the app's own rule; a number the perso
 `SeatSummaryPoint` (`src/core/orchestrator/seatSummaryPoint.ts`) owns the measure.
 The reload is what the first request after the whole context was read held, as the provider counted it (`SessionSpec.onRequestTokens`), and it is taken once after each summary and each fresh start.
 A restart, or a rewrite of the conversation's files, also sends the whole context again, on top of all the conversation already holds, so neither is measured.
+A late turn's cut copy is the same conversation under another id: it is no fresh start, so the point and what is still to be measured carry over (`SeatSummaryPoint.carried`).
 The reload is saved beside the conversation it was read in (`firstmate-reload`),
 so a restart keeps the point;
 a fresh conversation starts at the last reload,

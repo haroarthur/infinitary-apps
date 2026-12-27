@@ -1,10 +1,11 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CheckChangeInput } from "@shared/checkRepair";
-import { type SpeedSelection, speedNoteSaid } from "@shared/crewSpeed";
+import { type SpeedSelection, speedNoteSaid, tierConfirmsSpeed } from "@shared/crewSpeed";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
 import { englishOf, said } from "@shared/i18n/said";
+import { catalogEntry } from "@shared/providers";
 import { formatDurationShort } from "@shared/quotaSignals";
 import type { ConversationWindowInput, ConversationWindowPage } from "@shared/reviewWindow";
 import { planOf } from "@shared/taskPlan";
@@ -431,6 +432,7 @@ export class CrewToolHooks {
       secrets,
       stops,
       feedback,
+      share,
     } = this.core.options;
     const browsers = this.core.options.browserDisabled?.(task.id) ? undefined : availableBrowsers;
     const hasLoad = load?.available(machine) === true;
@@ -472,6 +474,8 @@ export class CrewToolHooks {
     const taskStops = stops?.forTask(task.id);
     // Every crewmate here can draft a /feedback report (docs/feedback.md).
     const taskFeedback = feedback?.forTask(task.id);
+    // And can share a panel or runbook of the captain's (docs/listing-share.md).
+    const taskShare = share?.forTask(task.id);
     if (
       !browserRoute &&
       !reach &&
@@ -479,7 +483,8 @@ export class CrewToolHooks {
       !otherFiles &&
       !secretRequests &&
       !taskStops &&
-      !taskFeedback
+      !taskFeedback &&
+      !taskShare
     )
       return {};
     return {
@@ -498,6 +503,7 @@ export class CrewToolHooks {
         ...(secretRequests ? { secrets: secretRequests } : {}),
         ...(taskStops ? { stops: taskStops } : {}),
         ...(taskFeedback ? { feedback: taskFeedback } : {}),
+        ...(taskShare ? { share: taskShare } : {}),
       }),
     };
   }
@@ -712,7 +718,12 @@ export class CrewToolHooks {
             (event.count ?? 0) > 0 ? (task.clientJobsSince ?? this.core.now()) : undefined;
           task.clientJob = (event.count ?? 0) > 0 ? event.job : undefined;
           if (event.count === undefined) this.clientEnded(task);
-          else this.core.jobEnds.clientNamed(task.id, event.tasks);
+          else
+            this.core.jobEnds.clientNamed(
+              task.id,
+              event.tasks,
+              this.core.updates.heldForUpdate(task.id),
+            );
           this.core.facts.broadcastCrewCounts();
           return;
         }
@@ -1031,7 +1042,16 @@ export class CrewToolHooks {
   ): void {
     const task = this.core.options.tasks.get(taskId);
     if (!task) return;
-    const fact = speedNoteSaid(model, selection);
+    const provider = catalogEntry(model.provider);
+    // A computer on an older version still sends Codex's `default` as a
+    // confirmation, after the same selection without one, whose line stands.
+    if (
+      selection.confirmed &&
+      provider?.speedOffer &&
+      !tierConfirmsSpeed(provider.speedOffer, selection.confirmed)
+    )
+      return;
+    const fact = speedNoteSaid(model, selection, provider);
     const text = englishOf(fact);
     this.core.options.tasks.note(taskId, fact, {
       news: true,

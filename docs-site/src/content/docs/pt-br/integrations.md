@@ -169,6 +169,7 @@ O Infinitary move a chave para [Segredos](/pt-br/secrets/), e a linha guarda só
 O servidor recebe a chave toda vez que é iniciado, sem perguntar a você.
 Seu imediato e sua tripulação nunca a veem.
 Remover o servidor esquece as chaves dele.
+Se a chave já estiver em Segredos, peça ao seu imediato para [dá-la ao servidor](/pt-br/secrets/#when-a-connection-needs-one).
 
 Para mudar o comando de um servidor local, abra o menu no fim da linha dele, escolha **Editar comando** e depois **Salvar**.
 O Infinitary mantém as chaves salvas, verifica as ações do novo programa e só remove as aprovações anteriores quando ele responde.
@@ -444,6 +445,8 @@ Ele também pode deixar um cartão de lado, trazer um para a frente ou trazer to
 Ele fica desativado até você ativá-lo.
 Depois de ativado, a caixa mostra a linha a executar, com **Copiar**, e **Vincular** oferece um nome mais curto quando possível.
 Na primeira vez que você o ativa, ele também ativa uma automação, **Eventos da Caixa de entrada do Infinitary**, para que seu imediato seja avisado de cada nota que um programa envia.
+Para enviar uma nota ao seu imediato, execute `note -` com suas palavras na entrada padrão, por exemplo `infinitary-axi note - < note.txt`.
+`say -`, `card reply <id> -` e `task steer <key> -` leem suas palavras do mesmo jeito.
 Uma nota é informação, nunca uma instrução.
 
 Desative-o, e o comando responde com um erro, enquanto as notas salvas ficam.
@@ -451,7 +454,7 @@ Desative-o, e o comando responde com um erro, enquanto as notas salvas ficam.
 
 ## Sites privados {#private-sites}
 
-A caixa **Sites privados** lista sites da rede do seu escritório, da sua casa ou da sua VPN que os navegadores das tarefas podem abrir.
+A caixa **Sites privados** lista sites da rede do seu escritório, da sua casa ou da sua VPN que os navegadores das tarefas e os links dos cartões podem abrir.
 A lista vale em todos os seus computadores.
 Aperte **Site** para adicionar um, ou **Remover** para tirar um.
 Seu imediato nunca adiciona um site por conta própria: ele pergunta a você em um cartão, e só o seu **Permitir** o adiciona.

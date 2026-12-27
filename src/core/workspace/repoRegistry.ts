@@ -76,6 +76,7 @@ import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
 import { FolderArrivals } from "./folderArrivals";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
+import { HELD, heldFoldersWords, pathKindWithin } from "./heldReads";
 import { RepoAccounts } from "./repoAccounts";
 import { forgetBatch, readBatch, saveBatchText } from "./repoBatches";
 import {
@@ -701,13 +702,9 @@ export class RepoRegistry {
     }
     if (spec.computer !== undefined) return this.checkThere(spec.computer, spec, lives);
     const abs = resolve(spec.path.trim());
-    let isDirectory = false;
-    try {
-      isDirectory = statSync(abs).isDirectory();
-    } catch {
-      isDirectory = false;
-    }
-    if (!isDirectory) throw new Error(`No folder exists at ${abs}.`);
+    const kind = await pathKindWithin(abs);
+    if (kind === HELD) throw new Error(heldFoldersWords([abs]));
+    if (kind !== "folder") throw new Error(`No folder exists at ${abs}.`);
     const left = this.inFleetRoot(abs);
     const here = left ? this.ownerOf(left) : this.atPath(abs);
     if (here) return { existing: here };
@@ -940,6 +937,11 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET decision_cards = ? WHERE id = ?")
             .run(changes.decisionCards, id);
+        if (changes.mergeNotes !== undefined)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET merge_notes = ? WHERE id = ?")
+            .run(changes.mergeNotes ? 1 : 0, id);
         // An account belongs to its host: a project that moves to another host leaves its own
         // behind and takes the one chosen for the new host with the move, if any.
         const account =
@@ -1020,8 +1022,7 @@ export class RepoRegistry {
       ownFolder = path;
       if (this.list().some((other) => other.id !== id && other.path === path))
         throw new Error("That folder already belongs to another project.");
-      if (path !== repo.path && existsSync(repo.path))
-        throw new Error("Move the project's folder first; changing its folder never moves files.");
+      if (path !== repo.path && existsSync(repo.path)) throw new Error(m.projectsFolderMoveFirst());
     }
     // The delivery the project would have, against the host it would live on:
     // a new address can move a queue-pr project off GitHub too.

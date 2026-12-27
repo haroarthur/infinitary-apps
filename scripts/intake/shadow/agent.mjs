@@ -1,9 +1,9 @@
 /**
- * Runs one of the intake shadow's three agents with Claude Code (docs/outside-intake.md, "On GitHub,
- * in shadow"): the reader with no tools, and the drafter and the checker with file reads inside the
- * checkout alone. No role has a shell, a web tool or a write tool. The answer is refused before it
- * is stored when it holds anything token-shaped, so a steered agent cannot carry the plan's
- * sign-in out through its answer.
+ * Runs one of the intake shadow's four agents with Claude Code (docs/outside-intake.md, "On
+ * GitHub"): the reader with no tools, and the drafter, the judge and the checker with file reads
+ * inside the checkout alone. No role has a shell, a web tool or a write tool. The answer is refused
+ * before it is stored when it holds anything token-shaped, so a steered agent cannot carry the
+ * plan's sign-in out through its answer.
  */
 
 import { spawn } from "node:child_process";
@@ -19,8 +19,8 @@ export const METHOD_PATH = resolve(HERE, "../../../docs/outside-intake.md");
 export const INPUT_DIR = ".intake-shadow";
 
 /**
- * Each role's model, tools and the method's sections its prompt carries. The models are the ones
- * the local steps run on: the reader and proposer on Sonnet 5.5, the send task on Opus 5.5.
+ * Each role's model, tools and the method's sections its prompt carries. The models are pinned here
+ * and do not follow the local steps, which run on whatever model the app picks for each task.
  */
 export const ROLES = {
   reader: {
@@ -31,12 +31,17 @@ export const ROLES = {
   drafter: {
     model: "claude-sonnet-5-5",
     tools: ["Read", "Glob", "Grep"],
-    sections: ["What a round answers", "Reproduce first", "Measure first", "Standing answers", "What is odd"],
+    sections: ["What a round answers", "Reproduce first", "Measure first", "Standing answers", "What is odd", "Every answer that fits"],
+  },
+  judge: {
+    model: "claude-opus-5-5",
+    tools: ["Read", "Glob", "Grep"],
+    sections: ["What a round answers", "Reproduce first", "Measure first", "Which pull requests reach the review", "What is odd", "Every answer that fits"],
   },
   checker: {
     model: "claude-opus-5-5",
     tools: ["Read", "Glob", "Grep"],
-    sections: ["The send task", "What is odd"],
+    sections: ["Which bugs the crew takes", "The send task", "What is odd"],
   },
 };
 
@@ -194,8 +199,9 @@ export function noResultReason(stderr) {
 /**
  * Reads Claude Code's JSON result. Returns the answer object the role printed, its usage, and
  * whether a plan limit stopped it or the model's safeguards did; the raw text is refused first when it holds a token shape.
+ * With `key`, the answer is the last object that has it, whatever words came first.
  */
-export function readResult(stdout, stderr = "") {
+export function readResult(stdout, stderr = "", key = null) {
   const shapes = tokenShapes(stdout);
   if (shapes.length) return { refused: shapes };
   let result;
@@ -221,8 +227,16 @@ export function readResult(stdout, stderr = "") {
     return { ...facts, flagged: result.stop_reason === "refusal", limited: LIMITED.test(said), error: LIMITED.test(said) ? "a plan limit stopped the run" : "Claude Code ended with an error" };
   }
   const text = String(result.result ?? "");
+  const end = text.lastIndexOf("}") + 1;
+  // The words before an answer can hold brackets and fenced code of their own. The key tells the
+  // answer from an object inside it, which is all a cut-off one would leave whole.
+  for (const { index } of key ? text.slice(0, end).matchAll(/\{/g) : [])
+    try {
+      const answer = JSON.parse(text.slice(index, end));
+      if (key in answer) return { ...facts, answer };
+    } catch {}
   const fenced = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
-  const body = fenced ? fenced[1] : text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const body = fenced ? fenced[1] : text.slice(text.indexOf("{"), end);
   try {
     return { ...facts, answer: JSON.parse(body) };
   } catch {
@@ -276,7 +290,7 @@ async function main() {
   });
   const role = values.role;
   if (!ROLES[role] || !values.input || !values.cwd || !values.out || !values.usage || !values.home) {
-    console.error("Usage: agent.mjs --role reader|drafter|checker --input FILE --cwd DIR --home DIR --out FILE --usage FILE [--batch 1,2] [--claude PATH]");
+    console.error("Usage: agent.mjs --role reader|drafter|judge|checker --input FILE --cwd DIR --home DIR --out FILE --usage FILE [--batch 1,2] [--claude PATH]");
     process.exit(2);
   }
   const uncounted = uncountedAttempt({ listAttempt: process.env.LIST_ATTEMPT, runAttempt: process.env.GITHUB_RUN_ATTEMPT });

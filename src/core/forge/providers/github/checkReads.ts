@@ -11,7 +11,7 @@ import {
 } from "../../forge";
 import { readBranchCheckRules } from "./branchRules";
 
-type CheckRunJson = {
+export type CheckRunJson = {
   id?: number;
   name: string;
   status: string;
@@ -46,7 +46,7 @@ function neverStarted(job: ActionsJob) {
   );
 }
 
-type StatusJson = {
+export type StatusJson = {
   id?: number;
   context: string;
   state: string;
@@ -57,7 +57,7 @@ type StatusJson = {
 };
 
 /** The workflow run a check suite belongs to, as far as superseding needs it. */
-type SuiteRunJson = {
+export type SuiteRunJson = {
   id?: number;
   name?: string;
   check_suite_id: number;
@@ -121,6 +121,13 @@ function repositoryMatch(
   return undefined;
 }
 
+/** A version's checks, statuses and workflow runs as the three REST reads list them, already read. */
+export type VersionFacts = {
+  checkRuns: CheckRunJson[];
+  statuses: StatusJson[];
+  workflows: SuiteRunJson[];
+};
+
 type CheckReads = {
   place: string;
   repoPath: string;
@@ -135,17 +142,22 @@ type CheckReads = {
 export class GitHubChecks {
   constructor(private readonly options: CheckReads) {}
 
-  async read(change: ForgeChange, movedPast?: string) {
+  /** `known` stands in for the version's three REST lists; every other read is still made. */
+  async read(change: ForgeChange, movedPast?: string, known?: VersionFacts) {
     const head = movedPast ?? change.headSha;
     const sha = encodeURIComponent(head);
-    const runs = await this.options.pages<CheckRunJson>(
-      `${this.options.repoPath}/commits/${sha}/check-runs`,
-      (page) => (page as { check_runs?: CheckRunJson[] }).check_runs ?? [],
-    );
-    const statuses = await this.options.pages<StatusJson>(
-      `${this.options.repoPath}/commits/${sha}/status`,
-      (page) => (page as { statuses?: StatusJson[] }).statuses ?? [],
-    );
+    const runs = known
+      ? { items: known.checkRuns, complete: true }
+      : await this.options.pages<CheckRunJson>(
+          `${this.options.repoPath}/commits/${sha}/check-runs`,
+          (page) => (page as { check_runs?: CheckRunJson[] }).check_runs ?? [],
+        );
+    const statuses = known
+      ? { items: known.statuses, complete: true }
+      : await this.options.pages<StatusJson>(
+          `${this.options.repoPath}/commits/${sha}/status`,
+          (page) => (page as { statuses?: StatusJson[] }).statuses ?? [],
+        );
     // Waiting jobs can have no check yet. Read the workflow runs once for
     // both that gap and the checks a later run decides. Preserve a refused side list's
     // reason with the partial facts; existing sign-in/transient boundaries stay intact.
@@ -155,9 +167,11 @@ export class GitHubChecks {
     const unattributed = `${this.options.place} did not identify the pull request for some workflow runs.`;
     let scoped: SuiteRunJson[] = [];
     try {
-      workflowRuns = (await this.options.read(
-        `${this.options.repoPath}/actions/runs?head_sha=${sha}&per_page=100`,
-      )) as { total_count?: number; workflow_runs?: SuiteRunJson[] };
+      workflowRuns = known
+        ? { workflow_runs: known.workflows }
+        : ((await this.options.read(
+            `${this.options.repoPath}/actions/runs?head_sha=${sha}&per_page=100`,
+          )) as { total_count?: number; workflow_runs?: SuiteRunJson[] });
       const ownership = await this.scopeWorkflows(change, head, workflowRuns.workflow_runs ?? []);
       scoped = ownership.runs;
       if (ownership.ambiguous) problem = unattributed;
@@ -195,7 +209,7 @@ export class GitHubChecks {
         : new Map<number, ForgeCheckState>();
     const read: ForgeCheck[] = [
       ...(await this.withoutSupersededRuns(jobs, scoped, recovered)),
-      ...statuses.items.map((status) => {
+      ...inPostedOrder(statuses.items).map((status) => {
         const state = STATUS_STATES[status.state] ?? ("pending" as const);
         // A status starts when it was first posted; a settled one finished at its last change.
         return {
@@ -875,3 +889,17 @@ const STATUS_STATES: Record<string, ForgeCheckState> = {
   error: "error",
   pending: "pending",
 };
+
+/**
+ * Statuses oldest first, as REST lists them, and by name within one second.
+ * GraphQL answers them in an order of its own and names no id to sort by, and
+ * a reading whose order moved would count as a changed one (`observeChecks`).
+ */
+function inPostedOrder(statuses: readonly StatusJson[]): StatusJson[] {
+  const key = (status: StatusJson) =>
+    status.created_at ? `${status.created_at} ${status.context}` : "";
+  return [...statuses].sort((a, b) => {
+    const [left, right] = [key(a), key(b)];
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+}

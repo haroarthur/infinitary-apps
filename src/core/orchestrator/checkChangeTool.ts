@@ -19,6 +19,7 @@ import {
   changeBaseCandidates,
   followBase,
   stackedOnVersions,
+  workBranchRef,
 } from "./baseFollow";
 import {
   carefulRepairFrom,
@@ -51,6 +52,7 @@ import {
 } from "./mergeAuthorization";
 import type { MergeReviews } from "./mergeReviews";
 import { publicationRepo, savedRequestAtRepo } from "./publicationRepo";
+import { repairBaseRefusal } from "./repairBase";
 import { taskChangeReader } from "./reviewCarry";
 
 /** What check_change answers a declaration about the project's held batch. */
@@ -360,7 +362,9 @@ export class CheckChangeTool {
             repo.path,
             approval.head,
             conflictRepair.newBase,
+            this.options.repos,
           ),
+          ...(tip ? { workBranch: tip } : {}),
         }).catch(() => undefined);
         if (
           (!newBases.includes(conflictRepair.newBase.trim()) &&
@@ -407,7 +411,6 @@ export class CheckChangeTool {
       const careful = currentCarefulApproval(record);
       const approvedHead = keptBefore?.approvedHead ?? careful?.head;
       const builtOn = approvedBaseCandidates(this.options.tasks, record, this.options.repos);
-      const newBases = changeBaseCandidates(this.options.tasks, record, this.options.repos);
       const stackedOn =
         approvedHead && dir
           ? await stackedOnVersions(
@@ -416,8 +419,13 @@ export class CheckChangeTool {
               dir,
               approvedHead,
               conflictRepair.newBase,
+              this.options.repos,
             )
           : [];
+      const workBranch =
+        approvedHead && dir
+          ? await workBranchRef(dir, record.id, repo, this.options.workspace)
+          : undefined;
       const facts: LineageFacts =
         !approvedHead || !dir
           ? { known: false, why: "no approved head or project folder" }
@@ -428,6 +436,7 @@ export class CheckChangeTool {
               newBase: conflictRepair.newBase,
               ...(builtOn.length ? { builtOn } : {}),
               ...(stackedOn.length ? { stackedOn } : {}),
+              ...(workBranch ? { workBranch } : {}),
               read: taskChangeReader(this.options, record),
             }).catch(
               (caught: unknown): LineageFacts => ({
@@ -435,6 +444,15 @@ export class CheckChangeTool {
                 why: caught instanceof Error ? caught.message : String(caught),
               }),
             );
+      const baseRefusal = approvedHead
+        ? await repairBaseRefusal(
+            this.context,
+            { ...located, record },
+            conflictRepair.newBase.trim(),
+            keptBefore,
+            careful?.target,
+          )
+        : undefined;
       const atTarget = Boolean(
         careful &&
           repo &&
@@ -442,11 +460,7 @@ export class CheckChangeTool {
           (await repairHeadIsCurrent(forge, careful.target, conflictRepair.toHead.trim()).catch(
             () => false,
           )) &&
-          (newBases.includes(conflictRepair.newBase.trim()) ||
-            (await this.context
-              .workBranch(repo, forge, record)
-              .then((base) => forge.branchHead?.(careful.target.base ?? base))
-              .catch(() => undefined)) === conflictRepair.newBase.trim()),
+          !baseRefusal,
       );
       // Only a check that asked this change's story for the record holds the
       // repair on it; a project whose check files merely name the record lets
@@ -463,7 +477,7 @@ export class CheckChangeTool {
       const sameCareful = currentCarefulApproval(currentRecord)?.offerId === careful?.offerId;
       if (careful && sameCareful && !atTarget && conflictRepair.impact !== "changed-work")
         // i18n-exempt: tool refusal served only to the crewmate
-        return "Repair declaration refused: the host could not verify the repaired head and its base at the approved destination.";
+        return `Repair declaration refused: the host could not verify the repaired head and its base at the approved destination: ${baseRefusal ?? "toHead must be the head pushed there."}`;
       if (careful && sameCareful && requiresAttestation) {
         requireRepairAttestation(
           this.options.tasks,
@@ -502,7 +516,7 @@ export class CheckChangeTool {
         this.options.tasks,
         record.id,
         conflictRepair,
-        facts,
+        { ...facts, ...(baseRefusal ? { baseRefusal } : {}) },
         this.context.now(),
         target ? this.options.repos.get(target.repoId)?.batch : undefined,
         atTarget && sameCareful,
@@ -976,6 +990,7 @@ export async function lineageFacts(dir: string, question: LineageQuestion): Prom
     newBase,
     question.builtOn,
     question.stackedOn,
+    question.workBranch,
   );
   // The branch is already home. Store both versions' readings with the
   // repair so a kept merge compares stored facts and does not read again.

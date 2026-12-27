@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { readdir, readlink } from "node:fs/promises";
 import { promisify } from "node:util";
 import { hostEnv } from "../hostEnv";
+import { execFailure } from "./execFailure";
 
 const exec = promisify(execFile);
 
@@ -16,31 +17,43 @@ const exec = promisify(execFile);
  * What lsof lists for `select`, in numbers rather than names, or null when
  * it could not list. lsof exits 1 when some listing failed, with what it
  * could read on stdout, which is kept; a reading stopped at its time limit
- * is cut short, so it is null.
+ * is cut short, so it is null. `failed` hears why a null came back.
  */
 export async function readLsof(
   select: readonly string[],
-  options: { timeoutMs: number; maxBuffer?: number; requireComplete?: boolean },
+  options: {
+    timeoutMs: number;
+    maxBuffer?: number;
+    requireComplete?: boolean;
+    failed?: (why: string) => void;
+  },
 ): Promise<string | null> {
+  const began = performance.now();
   try {
     // `-b` keeps lsof off the kernel calls that can block on a stuck mount,
-    // which once held a whole reading past its time limit.
+    // which once held a whole reading past its time limit. The limit is an
+    // `AbortSignal.timeout`, so a unit test reading through it counts it on
+    // its load clock (`requestDeadlinesOnLoadClock`) and a loaded computer
+    // does not fail it.
     const { stdout } = await exec("/usr/sbin/lsof", ["-b", "-n", "-P", "-w", ...select], {
       env: hostEnv({ LC_ALL: "C" }),
       encoding: "utf8",
-      timeout: options.timeoutMs,
+      signal: AbortSignal.timeout(options.timeoutMs),
       ...(options.maxBuffer ? { maxBuffer: options.maxBuffer } : {}),
     });
     return stdout;
   } catch (caught) {
     const failed = caught as { stdout?: unknown; code?: unknown; killed?: boolean };
-    return !options.requireComplete &&
+    if (
+      !options.requireComplete &&
       failed.code === 1 &&
       failed.killed !== true &&
       typeof failed.stdout === "string" &&
       failed.stdout.length > 0
-      ? failed.stdout
-      : null;
+    )
+      return failed.stdout;
+    options.failed?.(execFailure(caught, options.timeoutMs, performance.now() - began));
+    return null;
   }
 }
 

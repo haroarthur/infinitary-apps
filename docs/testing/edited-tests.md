@@ -23,6 +23,7 @@ Before its tests start,
 each machine ends its checkout's history at the version under test,
 as the swept batch's checkout does (`endHistoryAtHead`),
 so a test that copies the project from its checkout finds every file it needs.
+Three passing rounds still fail an edited test whose slowest one came too near its time limit (`docs/testing/near-limit-tests.md`).
 A local round also runs each unedited Mac-listed file that reads a changed file, once.
 `pnpm test:repeats --base origin/main --workers <declared workers>` runs only those local rounds,
 names the files it leaves to the branch check,

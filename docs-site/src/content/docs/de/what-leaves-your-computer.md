@@ -133,6 +133,13 @@ Eine neue Version lädt es nur herunter, wenn du dich zum Aktualisieren entschei
 Du kannst auch selbst **Nach Updates suchen** drücken.
 Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/).
 
+## Geteilte Panels und Leitfäden {#shared-panels-and-runbooks}
+
+Infinitary liest einmal am Tag die öffentliche Liste der Panels und Leitfäden, die andere teilen, eine einzige Datei auf GitHub, und noch einmal, wenn du **Community** in den Einstellungen öffnest oder etwas daraus hinzufügen möchtest.
+Die Anfrage ist von jedem Computer gleich: Sie enthält kein Konto, keine ID und keine Zählung und nichts über dich oder deine Arbeit.
+GitHub sieht die Internetadresse, von der sie kommt, wie jede Website.
+Wenn du etwas in der Liste öffnest oder hinzufügen lässt, kommen die Dateien aus dem öffentlichen Repository des Autors auf GitHub.
+
 ## Diktat {#dictation}
 
 Das Diktat verwandelt deine Stimme auf deinem Computer in Worte.
@@ -140,11 +147,20 @@ Bei der ersten Nutzung fragt es, bevor es einmalig sein Sprachmodell herunterlä
 Auch wenn dein erster Offizier auf einem anderen Computer läuft, bleibt der Ton auf dem Computer, in den du sprichst.
 Jeder Computer hat seine eigene Diktattaste, seinen eigenen Schalter und sein eigenes Sprachmodell.
 
+## Eine Karte, die deine Kamera oder dein Mikrofon verwendet {#a-card-that-uses-your-camera-or-microphone}
+
+Was eine Karte über eine Kamera oder ein Mikrofon sieht oder hört, die du erlaubt hast, bleibt auf diesem Computer, bis du etwas in der Karte drückst.
+Ein Druck kann ein wenig davon als Teil deiner Antwort senden, etwa einen Punktestand, eine Bewegung oder einen Moment Ton.
+Es geht an deinen ersten Offizier oder das Crewmitglied, das die Karte geschrieben hat, und damit an den Anbieter, über den sie denken.
+Siehe [Eine Karte, die deine Kamera oder dein Mikrofon verwendet](/de/cards-and-decisions/#a-card-that-uses-your-camera-or-microphone).
+
 ## Anrufe mit deinem ersten Offizier {#calls-with-your-first-mate}
 
-Ein Anruf ist das einzige Mal, dass deine Stimme deinen Computer verlässt.
-Während ein Anruf läuft, den du gestartet hast, gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir sowie die gesprochenen Antworten deines ersten Offiziers mit deiner eigenen Anmeldung oder deinem Schlüssel an das Live-Sprachmodell, das du gewählt hast: an xAI für Grok Voice, an Google für Gemini, an OpenAI für GPT-Live und GPT-Realtime, an Amazon für Nova Sonic oder an OpenRouter, das sie an xAI weitergibt.
+Ein Anruf sendet deine Stimme, während du sprichst.
+Während ein Anruf läuft, den du gestartet hast, gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir, Titel, Aufgabentitel und Aufgabenkürzel jeder deiner offenen Karten sowie die gesprochenen Antworten deines ersten Offiziers mit deiner eigenen Anmeldung oder deinem Schlüssel an das Live-Sprachmodell, das du gewählt hast: an xAI für Grok Voice, an Google für Gemini, an OpenAI für GPT-Live und GPT-Realtime, an Amazon für Nova Sonic oder an OpenRouter, das sie an xAI weitergibt.
+GPT-Live, das nur spricht, bekommt keine Liste deiner offenen Karten.
 Beim Wählen eines Modells läuft außerdem ein kurzer Testanruf, der feste Worte sendet, nicht deine Stimme.
+Auch **Anhören** in den Einstellungen der Stimme sendet feste Worte, nicht deine Stimme, und nur beim ersten Mal für jede Stimme und jedes Tempo.
 Nichts wird gesendet, bevor du den Bestätigungsbildschirm dieses Anbieters unter Einstellungen → **Intelligenz** → **Live-Sprache** akzeptiert hast.
 Ein Anruf von deinem Telefon oder Tablet sendet deine Stimme über dieselbe Verbindung wie seine übrige Arbeit an deinen Computer ([Deine anderen Computer und dein Telefon](#your-other-computers-and-your-phone)), und dein Computer gibt sie weiter.
 Infinitary bewahrt die gehörten und gesprochenen Worte als Text auf deinem Computer auf, den Ton aber nie.
@@ -191,6 +207,16 @@ Dein Klick auf **Feedback absenden** veröffentlicht es, öffentlich, unter dein
 - Vor deinem Klick geht eines an GitHub: eine Suche nach ähnlichen Issues, deren Worte dieselbe Prüfung durchlaufen.
 
 Siehe [Hilfe bekommen](/de/get-help/#send-feedback-from-the-app).
+
+## Ein Panel oder Leitfaden, den du teilst {#a-panel-or-runbook-you-share}
+
+Das Teilen startest du selbst: Drück **Teilen** bei einem Panel oder Leitfaden, den du gemacht hast, oder bitte deinen ersten Offizier darum.
+Eine Karte zeigt jede Datei, den Eintrag und das GitHub-Konto, und dein Klick auf **Öffentlich teilen** veröffentlicht sie, für alle lesbar.
+
+- Die Dateien gehen in ein öffentliches GitHub-Repository von dir, und ein Pull Request trägt sie im öffentlichen Projekt von Infinitary ein.
+- Dein GitHub-Konto bekommt außerdem eine Kopie dieses Projekts, die GitHub für den Pull Request braucht.
+- Infinitary stoppt das Teilen, wenn ein Schlüssel, ein Pfad zu deinem Benutzerordner oder eine persönliche Angabe darin steht, die es kennt, außer du sagst, dass diese Angabe öffentlich sein soll.
+- Vor deinem Klick liest Infinitary nur von GitHub: dein Konto, dein Repository mit diesem Namen und die Einträge, die es dort schon gibt.
 
 ## Eine Meldung, die du von deinem Telefon sendest {#a-report-you-send-from-your-phone}
 

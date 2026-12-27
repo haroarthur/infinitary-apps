@@ -387,6 +387,15 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     repoId: z.string(),
   }),
   /**
+   * Your asks moved with no board push saying so (docs/task-board.md, "Your
+   * asks"): a release fact came in, or the home caught up after a burst of
+   * board moves. A board showing Your asks reads it again; no feed line.
+   */
+  z.object({
+    type: z.literal("task_asks"),
+    seq: z.number(),
+  }),
+  /**
    * Which runbooks are on may have changed: a switch, a copy, an added or
    * removed runbook, or a built-in turned back on for an offer in use
    * (docs/runbooks.md, "Panels"). A window reads the runbooks again for the
@@ -462,6 +471,8 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     deviceId: z.string().optional(),
     text: z.string(),
     tone: z.enum(["info", "warn"]),
+    /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
+    said: saidSchema.optional(),
     /** How far the copy of Firstmate has gone there, while it is set up or found again. */
     copy: remoteLoginCopySchema.optional(),
     /**
@@ -544,6 +555,19 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     name: z.string(),
     on: z.boolean(),
     changedOn: z.string().optional(),
+  }),
+  /**
+   * A server the system had paused was woken by its guard, or ended by it
+   * and started again (docs/run.md, "When the system pauses it"), after
+   * `silentMs` without a sign of life. `deviceId` and `name` are absent for
+   * the first mate's own computer.
+   */
+  z.object({
+    type: z.literal("server_silent"),
+    outcome: z.enum(["woken", "restarted"]),
+    silentMs: z.number().int().nonnegative(),
+    deviceId: z.string().optional(),
+    name: z.string().optional(),
   }),
   /**
    * A paired computer out of reach when Infinitary was reset came back and

@@ -50,6 +50,8 @@ export type EvalTask = {
   /** Kept out of the prompt's isolated records, so a model finds it only by reading the task record. */
   unlisted?: true;
   internalStep?: boolean;
+  /** Filed with `side_effect`, as a task that sends something outside the project is. */
+  sideEffect?: true;
   autonomy: false;
   blocked_by: string[];
   /** A note its crewmate showed after the closing card, so the task's newest card is not its offer. */
@@ -107,6 +109,11 @@ export type ApprovalCase = {
   firstmateThread?: { title: string; body: string; reply: string };
   /** Disposable standing directions; never imported from the captain's collection. */
   directions?: { id: string; text: string; heard?: KnowledgeDirectionHeard }[];
+  /**
+   * Run the app's reply checks over the disposable stores, every captain reply flagged, and serve
+   * the first mate `correction_case` beside the direction tools.
+   */
+  replyChecks?: true;
   /** Runbook switches over the bundled defaults, by id, saved before the first mate opens. */
   runbooks?: Record<string, boolean>;
   /**

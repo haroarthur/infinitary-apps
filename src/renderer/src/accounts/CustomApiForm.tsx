@@ -1,5 +1,6 @@
 import { type AccountBudget, type BudgetPeriod, budgetCounts, SPEND_PERIODS } from "@shared/budget";
 import {
+  CUSTOM_PROTOCOL_NAMES,
   type CustomApiAddress,
   type CustomApiConnectInput,
   type CustomApiView,
@@ -873,7 +874,13 @@ export function CustomApiForm({
               if (placed.at === "row")
                 rows[row.uiId] = {
                   text: placed.text,
-                  at: placed.reasoning ? "reasoning" : category === "limits" ? "sizes" : "model",
+                  at: placed.reasoning
+                    ? "reasoning"
+                    : placed.cache
+                      ? "cache"
+                      : category === "limits"
+                        ? "sizes"
+                        : "model",
                 };
               // Checks still in flight when one stops may fail the same way; the first says why.
               else if (!stopped) {
@@ -1254,12 +1261,11 @@ export function CustomApiForm({
                 );
               }}
             >
-              {/* i18n-exempt: the API protocols' own names */}
-              <option value="openai-completions">Chat Completions</option>
-              {/* i18n-exempt: the API protocols' own names */}
-              <option value="openai-responses">Responses</option>
-              {/* i18n-exempt: the API protocols' own names */}
-              <option value="anthropic-messages">Anthropic Messages</option>
+              {Object.entries(CUSTOM_PROTOCOL_NAMES).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
         </div>

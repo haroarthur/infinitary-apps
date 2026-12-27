@@ -39,7 +39,7 @@ Su forma dice en qué punto está la tarea, y su color lo respalda.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **Pendientes**: espera a que presiones **Iniciar**.
   Una tarea que un tripulante creó mientras trabajaba en otra te dice, cuando te detienes sobre ella o sobre su ficha en el tablero de tareas, si tu primer oficial ya la ha revisado y, una vez revisada, por qué te espera.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **En cola**: empieza sola cuando puede.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Iniciando**: Infinitary está preparando a su tripulante.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Iniciándose**: Infinitary está preparando a su tripulante.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Trabajando**: un tripulante está trabajando en ella ahora.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Trabajando, en trabajo de fondo**: algo que empezó su tripulante, como una compilación o una ejecución de pruebas larga, sigue en marcha.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Trabajando, esperando las comprobaciones**: su tripulante espera a que terminen las comprobaciones de su cambio.
@@ -51,7 +51,7 @@ Su forma dice en qué punto está la tarea, y su color lo respalda.
 - <svg class="task-mark task-mark-lava" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Interrumpida**: el turno de su tripulante se detuvo antes de terminar.
   Dile qué hacer a continuación.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Esperándote**: una tarjeta de la tarea necesita tu decisión.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 6 12 14 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> **Terminada**: está terminada.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 6 12 14 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> **Hecha**: está terminada.
 - <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 13 13 M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> **Abandonada**: se abandonó.
   El trabajo abandonado aparece en el tablero de tareas, no en Tareas.
 
@@ -84,6 +84,8 @@ El tablero muestra Esperándote arriba, y luego tres columnas: Pendientes, En co
 <img class="picture-light" src="/pictures/task-board-light.webp" alt="El tablero de tareas: una fila con las etiquetas del proyecto, una tarea que te espera arriba, y luego las columnas Backlog, Queued y Working." width="876" height="493" />
 
 Sus vistas también enumeran todos los pendientes, Terminadas · 7 d y el trabajo abandonado esta semana.
+**Tus peticiones** enumera cada mensaje tuyo que inició trabajo en el tablero, el más reciente primero, con las tareas que inició.
+Una tarea fusionada dice si tu app ya la tiene, y las tareas terminadas se pliegan en una línea que puedes abrir.
 Escribe una clave o un título en **Buscar una tarea** para filtrar todas las columnas, incluido el trabajo terminado más antiguo.
 Cuando tu proyecto tiene etiquetas, el tablero muestra una fila con ellas, y presionar una limita el tablero a sus tareas; consulta [Etiquetas](#tags).
 
@@ -202,6 +204,13 @@ Cada paso entre la revisión y el tripulante se lee en la **Actividad** de la ta
 Una línea de una ronda de revisión también dice cuánto medía el cambio en esa versión, como «El cambio en 7551832 suma +4.621 −0 líneas.», contando aparte los archivos que el proyecto marca como generados, para que veas crecer un cambio de una ronda a la siguiente.
 Cuando un cambio crece mucho más allá de su plan aprobado a lo largo de las rondas de revisión, el revisor, o el tripulante si no hay una revisión abierta, deja de añadir al mismo diseño y te pregunta en una tarjeta: un paso más pequeño que ya funcione, un diseño más simple que mantenga cada garantía, o seguir tal como está. Tu respuesta vale hasta que el cambio supere lo que aceptaste.
 
+### Cuando una comprobación en vivo necesita tu sí {#when-a-live-check-needs-your-yes}
+
+Cuando las comprobaciones de la prueba usan tus cuentas, planes o dispositivos, el tripulante te pide el sí en una sola tarjeta, con una fila por comprobación: qué hace, qué usa y cuánto cuesta una ejecución.
+Todas las filas llegan marcadas, así que un clic las aprueba todas; desmarca las que rechaces.
+Tu sí cubre las ejecuciones posteriores de las comprobaciones que dejaste marcadas, y cualquier otra te pregunta en una tarjeta nueva.
+La tarjeta también nombra una comprobación prevista que aún necesita tu sí y no está en ella.
+
 ### Cuando una comprobación en vivo no puede ejecutarse {#when-a-live-check-cannot-run}
 
 Cuando una comprobación de la prueba no puede ejecutarse, como una que necesita un segundo ordenador, el tripulante te pregunta en una tarjeta qué comprobaciones pueden seguir sin prueba en vivo; el resto queda retenido.
@@ -272,6 +281,7 @@ Cada proyecto pregunta antes de fusionar o fusiona por su cuenta.
 El interruptor **Preguntar antes de fusionar** de Configuración → Proyectos lo define.
 Cuando está activado, el trabajo terminado espera tu tarjeta de fusión.
 Cuando está desactivado, el trabajo que supera las comprobaciones puede fusionarse sin preguntarte, y después recibes una tarjeta con su historia.
+Desactiva **Mostrar una nota cuando el trabajo se fusiona por su cuenta**, justo debajo, y esa tarjeta no llega.
 Para cambiarlo en una tarea, díselo a tu primer oficial.
 
 ## Un paso que espera al trabajo {#a-step-that-waits-on-work}

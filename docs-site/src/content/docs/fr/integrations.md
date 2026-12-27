@@ -169,6 +169,7 @@ Infinitary déplace la clé dans [Secrets](/fr/secrets/), et la ligne n’en gar
 Le serveur reçoit la clé à chaque démarrage, sans vous demander.
 Votre second et votre équipage ne la voient jamais.
 Retirer le serveur oublie ses clés.
+Si la clé est déjà dans Secrets, demandez plutôt à votre second de [la donner au serveur](/fr/secrets/#when-a-connection-needs-one).
 
 Pour changer la commande d’un serveur local, ouvrez le menu au bout de sa ligne, choisissez **Modifier la commande**, puis **Enregistrer**.
 Infinitary conserve les clés, vérifie les actions du nouveau programme et ne retire les autorisations précédentes qu’après sa réponse.
@@ -444,6 +445,8 @@ Elle peut aussi mettre une carte de côté, en amener une au premier plan ou ram
 Elle est désactivée jusqu’à ce que vous l’activiez.
 Une fois activée, le cadre affiche la ligne à exécuter, avec **Copier**, et **La lier** propose un nom plus court quand c’est possible.
 La première fois que vous l’activez, elle active aussi une automatisation, **Événements de la boîte de réception Infinitary**, pour que votre second soit prévenu de chaque note qu’envoie un programme.
+Pour envoyer une note à votre second, lancez `note -` avec vos mots sur l’entrée standard, par exemple `infinitary-axi note - < note.txt`.
+`say -`, `card reply <id> -` et `task steer <key> -` lisent vos mots de la même façon.
 Une note est une information, jamais une instruction.
 
 Désactivez-la, et la commande répond par un refus tandis que les notes enregistrées restent.
@@ -451,7 +454,7 @@ Désactivez-la, et la commande répond par un refus tandis que les notes enregis
 
 ## Sites privés {#private-sites}
 
-Le cadre **Sites privés** liste les sites du réseau de votre bureau, de votre domicile ou de votre VPN que les navigateurs des tâches peuvent ouvrir.
+Le cadre **Sites privés** liste les sites du réseau de votre bureau, de votre domicile ou de votre VPN que les navigateurs des tâches et les liens des cartes peuvent ouvrir.
 La liste s’applique sur tous vos ordinateurs.
 Appuyez sur **Site** pour en ajouter un, ou sur **Retirer** pour en enlever un.
 Votre second n’ajoute jamais un site lui-même : il vous le demande sur une carte, et seul votre **Autoriser** l’ajoute.

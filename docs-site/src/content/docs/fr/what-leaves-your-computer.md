@@ -133,6 +133,13 @@ Une nouvelle version n’est téléchargée que lorsque vous choisissez de mettr
 Vous pouvez aussi appuyer vous-même sur **Rechercher les mises à jour**.
 Voir [Mettre à jour et supprimer Infinitary](/fr/update-and-remove/).
 
+## Les panneaux et procédures partagés {#shared-panels-and-runbooks}
+
+Infinitary lit une fois par jour la liste publique des panneaux et procédures que les gens partagent, un seul fichier sur GitHub, et la relit quand vous ouvrez **Communauté** dans les Réglages ou demandez d’en ajouter un.
+La requête est la même depuis chaque ordinateur : elle ne contient ni compte, ni identifiant, ni décompte, et rien sur vous ou votre travail.
+GitHub voit l’adresse internet d’où elle vient, comme n’importe quel site web.
+Quand vous ouvrez un élément de la liste ou demandez de l’ajouter, ses fichiers viennent du dépôt public de son auteur sur GitHub.
+
 ## La dictée {#dictation}
 
 La dictée transforme votre voix en mots sur votre ordinateur.
@@ -140,11 +147,20 @@ La première fois que vous l’utilisez, elle demande avant de télécharger une
 Même si votre second fonctionne sur un autre ordinateur, le son ne quitte pas celui sur lequel vous dictez.
 Chaque ordinateur a sa propre touche de dictée, son propre interrupteur et son propre modèle vocal.
 
+## Une carte qui utilise votre caméra ou votre micro {#a-card-that-uses-your-camera-or-microphone}
+
+Ce qu’une carte voit ou entend par une caméra ou un micro que vous avez autorisé reste sur cet ordinateur jusqu’à ce que vous appuyiez sur un élément de la carte.
+Cet appui peut en envoyer une petite partie avec votre réponse, comme un score, un mouvement ou un instant de son.
+Elle va à votre second ou à l’équipier qui a écrit la carte, et donc au fournisseur avec lequel ils réfléchissent.
+Voir [Une carte qui utilise votre caméra ou votre micro](/fr/cards-and-decisions/#a-card-that-uses-your-camera-or-microphone).
+
 ## Les appels avec votre second {#calls-with-your-first-mate}
 
-Un appel est le seul moment où votre voix quitte votre ordinateur.
-Pendant un appel que vous avez lancé, ce que vous dites, le titre, le texte et les choix de la carte devant vous, ainsi que les réponses parlées de votre second, vont au modèle de voix en direct que vous avez choisi, avec votre propre connexion ou clé : à xAI pour Grok Voice, à Google pour Gemini, à OpenAI pour GPT-Live et GPT-Realtime, à Amazon pour Nova Sonic, ou à OpenRouter, qui les transmet à xAI.
+Un appel envoie votre voix pendant que vous parlez.
+Pendant un appel que vous avez lancé, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont au modèle de voix en direct que vous avez choisi, avec votre propre connexion ou clé : à xAI pour Grok Voice, à Google pour Gemini, à OpenAI pour GPT-Live et GPT-Realtime, à Amazon pour Nova Sonic, ou à OpenRouter, qui les transmet à xAI.
+GPT-Live, qui ne fait que parler, ne reçoit pas la liste de vos cartes ouvertes.
 Choisir un modèle passe aussi un court appel de test, qui envoie des mots fixes, pas votre voix.
+**Écouter**, dans les réglages de la voix, envoie aussi des mots fixes, pas votre voix, et seulement la première fois pour chaque voix et chaque débit.
 Rien ne part tant que vous n’avez pas accepté l’écran d’approbation de ce fournisseur dans Réglages → **Intelligence** → **Voix en direct**.
 Un appel depuis votre téléphone ou votre tablette envoie votre voix à votre ordinateur par la même connexion que le reste de son travail ([Vos autres ordinateurs et votre téléphone](#your-other-computers-and-your-phone)), et votre ordinateur la transmet ensuite.
 Infinitary garde sur votre ordinateur, sous forme de texte, les mots entendus et dits, et ne garde jamais le son.
@@ -191,6 +207,16 @@ Votre clic sur **Envoyer l’avis** le publie, publiquement, sous votre propre c
 - Avant votre clic, une seule chose part vers GitHub : une recherche de tickets similaires, dont les mots passent le même contrôle.
 
 Voir [Obtenir de l’aide](/fr/get-help/#send-feedback-from-the-app).
+
+## Un panneau ou une procédure que vous partagez {#a-panel-or-runbook-you-share}
+
+C’est vous qui lancez un partage : appuyez sur **Partager** sur un panneau ou une procédure que vous avez créés, ou demandez à votre second.
+Une carte montre chaque fichier, la fiche et le compte GitHub, et votre clic sur **Partager publiquement** les publie, lisibles par tous.
+
+- Les fichiers vont dans un dépôt GitHub public à vous, et une pull request les inscrit dans le projet public d’Infinitary.
+- Votre compte GitHub reçoit aussi une copie de ce projet, dont GitHub a besoin pour la pull request.
+- Infinitary arrête un partage qui contient une clé, un chemin vers votre dossier personnel ou un détail personnel qu’il connaît, sauf si vous dites que ce détail doit être public.
+- Avant votre clic, Infinitary ne fait que lire sur GitHub : votre compte, votre dépôt de ce nom et les fiches déjà présentes.
 
 ## Un signalement que vous envoyez depuis votre téléphone {#a-report-you-send-from-your-phone}
 

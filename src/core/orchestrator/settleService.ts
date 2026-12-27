@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isRoutineMergeCard, isStoryNote, keepsTaskOpen } from "@shared/cards";
+import { isRoutineMergeCard, isStoryNote } from "@shared/cards";
 import { readyPresentation } from "@shared/changePresentation";
 import { currentCheckStatus } from "@shared/checkSnapshot";
 import type { FolderRefreshRefusal } from "@shared/folderRefresh";
@@ -20,6 +20,7 @@ import { TaskService } from "../tasks/taskService";
 import { LocalMergeConflict } from "../workspace/localLand";
 import { type MergeGuard, mergedNote, mergedReceipt, type PrOutcome } from "./changeMerge";
 import { afterMergeWords } from "./deliveryWakes";
+import { cardKeepingOpen } from "./keepsOpen";
 import type { KeptApproval } from "./keptApproval";
 import { landClickedByCaptain, localLandFacts } from "./localLandReceipt";
 import {
@@ -30,7 +31,7 @@ import {
   standingAuthorization,
 } from "./mergeAuthorization";
 import type { MergeIssuer } from "./mergeIssuerWords";
-import { reasonOf } from "./mergeOutcome";
+import { type DecisionsHold, type LastLookRefusal, reasonOf } from "./mergeOutcome";
 import { asksAbout, openReviewQuestions } from "./reviewCard";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLease, SettleLocks } from "./settleLocks";
@@ -149,7 +150,7 @@ export class SettleService {
     const initialStory = initial?.pendingSettle
       ? initial.pendingSettle.story
       : readyPresentation(initial?.delivery?.presentation);
-    return (head?: string, mark?: boolean): string | SettleRefusal | undefined => {
+    return (head?: string, mark?: boolean): LastLookRefusal | undefined => {
       const record = this.host.tasks.get(taskId);
       if (!record || TaskService.isClosed(record)) return MERGE_HOLD_REFUSAL.closed;
       if (
@@ -218,7 +219,7 @@ export class SettleService {
     record: TaskRecord,
     taskId: string,
     at: string | undefined,
-  ): string | undefined {
+  ): string | DecisionsHold | undefined {
     // The first mate's own cards never hold its own merge (INF-242's
     // question 9): a crewmate's question, a write request or a
     // validation question still does.
@@ -248,7 +249,11 @@ export class SettleService {
       : wait
         ? MERGE_HOLD_REFUSAL.captainWait(wait.reason)
         : gateHoldWords(record, passed, reading);
-    return reason ? `${reason}. ${seatWords(softHoldWords("decisions", "firstmate"))}` : undefined;
+    if (!reason) return undefined;
+    const text = `${reason}. ${seatWords(softHoldWords("decisions", "firstmate"))}`;
+    // A scheduled continuation or the plan's allowance ends without the captain's answer.
+    if (!question && !wait && !reading.decision) return text;
+    return { decisions: true, text, ...(question ? { asked: question.title } : {}) };
   }
 
   /**
@@ -401,7 +406,7 @@ export class SettleService {
     taskId: string,
     actor: MergeActor,
     guard?: MergeGuard,
-    beforeDispatch?: (head: string, mark?: boolean) => string | SettleRefusal | undefined,
+    beforeDispatch?: (head: string, mark?: boolean) => LastLookRefusal | undefined,
     after?: "close" | "continue",
     direction?: DirectionApproval,
   ): Promise<SettleOutcome> {
@@ -464,6 +469,7 @@ export class SettleService {
         ...(result.plainSaid ? { plainSaid: result.plainSaid } : {}),
         ...(result.notGreen ? { notGreen: true } : {}),
         ...(result.stop ? { stop: result.stop } : {}),
+        ...(result.asked !== undefined ? { asked: result.asked } : {}),
         ...(result.mergeTask ? { mergeTask: result.mergeTask } : {}),
         ...(result.skip ? { skip: result.skip } : {}),
         ...(refusal ? { refusal } : {}),
@@ -495,9 +501,9 @@ export class SettleService {
 
   /**
    * What on the task is still open besides the change that merged
-   * (INF-2525), in words its crewmate reads: an open question of its
-   * crewmate's or the first mate's, or another of its pull requests that
-   * is open or could not be read. Undefined when nothing is, and the merge
+   * (INF-2525), in words its crewmate reads: a card that still asks
+   * (`cardKeepingOpen`), or another of its pull requests that is open or
+   * could not be read. Undefined when nothing is, and the merge
    * may close the task. A merge card that declared the task continues
    * past its merge keeps it open by that declaration alone (INF-2744).
    */
@@ -507,9 +513,7 @@ export class SettleService {
     after?: "close" | "continue",
   ): Promise<string | undefined> {
     if (after === "continue") return "its merge card said the task continues after this merge";
-    const question = [...this.host.cards.values()].find(
-      (card) => asksAbout(card, record.id, this.host.tasks) && keepsTaskOpen(card),
-    );
+    const question = cardKeepingOpen(this.host.cards.values(), record.id, this.host.tasks);
     if (question) return `the card "${question.title}" on this task is still open`;
     // An approved merge of another of its pull requests waits its turn (INF-2746).
     const approved = record.delivery?.mergeAuthorization;
@@ -1256,7 +1260,7 @@ export class SettleService {
     actor: MergeActor,
     proceedWithOpen: boolean,
     guard?: MergeGuard,
-    boundary?: (head?: string, mark?: boolean) => string | SettleRefusal | undefined,
+    boundary?: (head?: string, mark?: boolean) => LastLookRefusal | undefined,
     after?: "close" | "continue",
     direction?: DirectionApproval,
   ): Promise<SettleOutcome> {
@@ -1429,7 +1433,7 @@ export class SettleService {
         return {
           ok: false,
           // i18n-exempt: a refusal served to the first mate, not shown to a person
-          text: `Cannot merge yet: ${decisions}`,
+          text: `Cannot merge yet: ${typeof decisions === "string" ? decisions : decisions.text}`,
           stop: "questions",
         };
       const minted = this.approvals.authorizeMerge(
@@ -1463,6 +1467,7 @@ export class SettleService {
           currentCheckStatus(this.host.tasks.get(taskId)?.delivery),
           this.host.tasks.get(taskId)?.delivery?.pullReview,
           result.refusal,
+          result.asked,
         ),
       );
     return result;

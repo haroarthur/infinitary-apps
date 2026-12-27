@@ -1,8 +1,9 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
 import {
   FORM_RESEND,
@@ -45,7 +46,7 @@ import {
   removeCachesOutside,
 } from "./chrome/chromeEngine";
 import { readInstalledBrowserPolicy } from "./chrome/chromePolicy";
-import { findInstalledBrowser, ownBrowserArguments } from "./chrome/findChrome";
+import { findInstalledBrowser, hideAppArguments, ownBrowserArguments } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { inputThroughFrames } from "./offscreenInput";
 import { systemClipboard } from "./pageClipboard";
@@ -54,6 +55,7 @@ import {
   AskGrants,
   cookieUrl,
   endAsks,
+  firstFrame,
   layOut,
   type ProtocolPage,
   pageSend,
@@ -816,8 +818,10 @@ async function drivePage(
   const watchAgain = (): void => {
     if (state.watcher) screencast(send, state);
   };
+  const drawn = firstFrame(send);
   let lastNav = "";
   contents.on("did-navigate", (_event, url, status) => {
+    drawn.renewed();
     lastStatus = status > 0 ? status : undefined;
     // A full load is a new document even at the same address, so refs from
     // before a reload are gone.
@@ -836,7 +840,7 @@ async function drivePage(
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || url === lastNav) return;
     lastNav = url;
-    events.onNavigated(url);
+    events.onNavigated(url, true);
   });
   contents.on("did-finish-load", watchAgain);
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
@@ -890,6 +894,18 @@ async function drivePage(
       await nextLoad(contents, SETTLE_MS);
     },
     ...commands,
+    click: async (point) => {
+      await drawn.wait();
+      await commands.click(point);
+    },
+    hover: async (point) => {
+      await drawn.wait();
+      await commands.hover(point);
+    },
+    drag: async (source, destination) => {
+      await drawn.wait();
+      return commands.drag(source, destination);
+    },
     capture: (options) =>
       withinCapture((signal) =>
         PICTURES_FROM_STREAM
@@ -1152,6 +1168,14 @@ function openOwnBrowser(executable: string | undefined, url: string | undefined)
   }
 }
 
+/** Hide one running app on a Mac, by its process. */
+async function hideApp(pid: number): Promise<void> {
+  await promisify(execFile)("/usr/bin/osascript", hideAppArguments(pid), {
+    env: hostEnv(),
+    timeout: 5_000,
+  });
+}
+
 /** Each browser's own Chrome still running, stopped as the app quits. */
 const freshEngines = new Set<ChromeEngine>();
 function forget(engine: ChromeEngine): void {
@@ -1195,7 +1219,7 @@ function chromeEngine(
     log: (line) => console.info(line),
     claims: (url) => app.getApplicationNameForProtocol(url) !== "",
     ...(hostPlatform() === "darwin"
-      ? { ownBrowser: (url) => openOwnBrowser(executable(), url) }
+      ? { ownBrowser: (url) => openOwnBrowser(executable(), url), hideApp }
       : {}),
     ...(options.kept ? { kept: true as const } : {}),
     ...(options.fresh ? { fresh: options.fresh } : {}),

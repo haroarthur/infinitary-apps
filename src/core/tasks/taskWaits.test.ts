@@ -1,3 +1,4 @@
+import { inLanguage } from "@shared/i18n/current";
 import { describe, expect, it } from "vitest";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { openInMemoryDatabase } from "../storage/db";
@@ -344,6 +345,8 @@ it("names a crew stop on the backlog wait the board's tile shows", () => {
       "Stopped by its crewmate · CONTRIBUTING.md says a release workflow change waits for a maintainer",
     );
     expect(backlog("plain")).toBe("Waiting for Start");
+    // INF-18136: the label reads in the language the core speaks.
+    expect(inLanguage("de", () => backlog("plain"))).toBe("Wartet auf Starten");
   } finally {
     protocol.dispose();
     db.close();

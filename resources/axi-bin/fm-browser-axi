@@ -131,10 +131,28 @@ if [ -n "$person" ]; then
   printf 'x-infinitary-local-key: %s\n' "$secret" >"$header"
   secret=
   cwd=$PWD
+  # The commands that take words read them from standard input when their
+  # last argument is -, unless a -- before it made it a word. curl reads
+  # that input itself, before its time limit starts, and the -- sent ahead
+  # keeps words that begin with - words.
+  words=
+  case "${1:-} ${2:-}" in
+    'note '* | 'say '* | 'card reply' | 'task steer') words=1 ;;
+  esac
   count=$#
   while [ "$count" -gt 0 ]; do
     arg=$1
     shift
+    if [ -n "$words" ] && [ "$count" -eq 1 ] && [ "$arg" = - ]; then
+      if [ -t 0 ]; then
+        printf 'Type your words, then press Return and Control-D to send them, or Control-C to stop.\n' >&2
+      fi
+      # Closed, it would leave curl reading the pipe its own answer goes to.
+      (exec 3<&0) 2>/dev/null || exec </dev/null
+      set -- "$@" --data-urlencode "arg=--" --data-urlencode "arg@-"
+      break
+    fi
+    [ "$arg" != -- ] || words=
     set -- "$@" --data-urlencode "arg=$arg"
     count=$((count - 1))
   done

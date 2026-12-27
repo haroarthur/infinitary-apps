@@ -37,7 +37,7 @@ Palabras como bandeja, tema o gasto encuentran el ajuste aunque su nombre no las
 | **Integraciones** | Tus inicios de sesión de GitHub, GitLab y Bitbucket, los servicios que conectas, como Google, y lo que cada uno puede hacer sin preguntarte | [Integraciones](/es/integrations/) |
 | **Secretos** | Valores que tu tripulación usa pero nunca ve, y los sitios en los que iniciaste sesión en el navegador de una tarea | [Secretos](/es/secrets/) |
 | **Dispositivos** | Tus otras computadoras y teléfonos, y cómo encuentran la computadora donde vive tu primer oficial | [Tus otras computadoras](/es/your-other-computers/), [iPhone y iPad](/es/iphone-and-ipad/) |
-| **Comunidad** | El proyecto en GitHub, Discord y X | [Abajo](#community) |
+| **Comunidad** | Manuales y paneles que comparte la gente, y el proyecto en GitHub, Discord y X | [Abajo](#community) |
 
 En una computadora que controla a tu primer oficial desde otro lugar, Apariencia, Teclado y Paneles pertenecen a esa computadora, y las demás secciones a la computadora donde vive tu primer oficial.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
@@ -48,6 +48,7 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 - **Mostrar en el Dock**, en una Mac, oculta el icono del Dock cuando está desactivado, mientras la ventana se queda.
 - **Avisarme cuando mi primer oficial me necesite** envía una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.
   Solo cubre tus computadoras: los teléfonos y las tabletas siguen su propia configuración de notificaciones.
+  Las notas propias de Infinitary, como las novedades tras una actualización, nunca envían notificaciones en ningún dispositivo al llegar; la respuesta a lo que contestes debajo de una sí.
 - **Mostrar datos personales** está desactivado desde el principio, así que los correos, las direcciones de red y las claves se ven como barras grises, y puedes compartir, grabar o transmitir tu pantalla sin mostrarlos.
   Apunta a una barra para ver qué oculta, y haz clic en ella, o pulsa Return sobre ella, para mostrarla; Esc la oculta de nuevo.
   ⌥⌘S (Ctrl+Alt+S en Linux y Windows) activa o desactiva el interruptor.
@@ -72,6 +73,12 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Una computadora con una versión anterior sigue borrando la carpeta temporal de una tarea al cerrarse, y deja sus demás archivos donde están hasta que termina el tiempo.
   Algunos archivos se van por su propia regla elijas lo que elijas: los archivos de Google a los 30 días, la copia de trabajo de una tarea al cerrarse y los archivos que Infinitary crea para sí mismo.
   Otros quedan fuera del alcance de Infinitary: los archivos propios de los programas de IA, los borradores que dejan en la carpeta temporal de tu computadora, lo que guardan los proveedores de IA, los registros en el host de tu proyecto y tus copias de seguridad.
+- **Copias antiguas de una mudanza** aparece cuando una computadora guarda lo que una mudanza de tu primer oficial apartó.
+  Cuando tu primer oficial se muda a otra computadora o toma el relevo del trabajo en una, lo que había allí antes se aparta, no se elimina, y puede ocupar mucho espacio.
+  Cada línea indica la computadora, la fecha y el espacio máximo que recuperas; puede ser menos, porque las copias en una Mac pueden compartir espacio.
+  Presiona **Eliminar** y luego **Eliminar para siempre**: también se pierde lo que solo está en esa copia, como una rama que nunca subiste.
+  Los archivos de trabajo que elegiste conservar se quedan, igual que los archivos de un trabajo en segundo plano que pediste mantener en marcha.
+  Una copia que la mudanza aún necesita no tiene **Eliminar** todavía, y una computadora fuera de alcance o con una versión anterior no aparece.
 - **Eliminar los datos de las tareas** quita todas las tareas, con su copia de trabajo, sus notas, sus tarjetas y sus archivos de trabajo conservados, y el conocimiento que registró tu tripulación.
   Tus proyectos, inicios de sesión y configuración se conservan.
   Presiona **Eliminar** y luego **Confirmar la eliminación**.
@@ -170,8 +177,13 @@ Consulta [Manuales](/es/runbooks/).
 
 ## Comunidad {#community}
 
-Comunidad reúne los lugares donde se encuentran quienes usan Infinitary.
-Cada botón abre una página en tu navegador.
+Comunidad muestra los manuales y paneles que comparte la gente, y reúne los lugares donde se encuentran quienes usan Infinitary.
+
+Escribe en **Buscar un manual o panel** para buscar en las dos listas.
+Pulsa uno para leer los archivos de un manual o ver lo que lee un panel, con su licencia, su repositorio y **Denunciar**.
+**Agregar** abre la misma tarjeta que pedírselo a tu primer oficial, y no se agrega nada hasta que pulsas **Agregar** en ella.
+
+Cada botón debajo de las listas abre una página en tu navegador.
 
 - **Infinitary en GitHub** abre la página del proyecto, donde puedes darle la estrella tú.
   Infinitary nunca da estrellas por ti.

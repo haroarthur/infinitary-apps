@@ -120,12 +120,20 @@ export class CrewWatch {
       woken: (ref, once) => options.inbox.woken(ref, once),
       wake: (to, wake, ref) => this.core.steer.cardAuthorWake(to, wake, ref),
     });
+    const round = options.watchRound;
     const readRunWatch = options.readRunWatch;
     this.runWatch = readRunWatch
       ? new RunWatcher({
           tasks: options.tasks,
           inbox: options.inbox,
           read: readRunWatch,
+          ...(options.readNewerRun ? { newerRun: options.readNewerRun } : {}),
+          ...(round
+            ? {
+                ask: round.askRuns.bind(round),
+                held: round.runsHeld.bind(round),
+              }
+            : {}),
           ...(options.othersRunning ? { othersRunning: options.othersRunning } : {}),
           ...(options.readingTurns ? { turns: options.readingTurns } : {}),
           steer: (taskId, wake) => this.core.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
@@ -138,6 +146,12 @@ export class CrewWatch {
           tasks: options.tasks,
           inbox: options.inbox,
           read: readCheckWatch,
+          ...(round
+            ? {
+                ask: round.askVersions.bind(round),
+                held: round.changeHeld.bind(round),
+              }
+            : {}),
           ...(options.othersRunning ? { othersRunning: options.othersRunning } : {}),
           ...(options.readingTurns ? { turns: options.readingTurns } : {}),
           ...(options.readComments ? { readComments: options.readComments } : {}),
@@ -341,7 +355,7 @@ export class CrewWatch {
    * A background job's end becomes the crewmate's next turn (`JobEnds`):
    * its exit, a job a stop or crash of the computer running it cut off,
    * or a Claude client's background task that ended with its client. It is
-   * kept once by the job's id, so an end told again after a lost answer or
+   * kept once by the job's id and start, so an end told again after a lost answer or
    * a restart wakes nobody twice. A task already ended keeps one feed line.
    */
   deliverJobEnd(end: JobExit): Told {
@@ -686,7 +700,13 @@ export class CrewWatch {
     // A missing local conversation is not a closed task. A new wake can make
     // this lane due beside older, escalated guidance; keep both until the
     // unfinished task can resume, rather than orphaning its entire lane.
-    if (record.kind !== "work" || !TaskService.isResumable(record) || !record.sessionFile) {
+    // One with none saved opens a new one for its brief or a person's words, never for the host's
+    // own notices, which stay for the turn those bring.
+    if (
+      record.kind !== "work" ||
+      !TaskService.canOpen(record) ||
+      (!record.sessionFile && !this.core.facts.asksForCrewmate(taskId, due))
+    ) {
       this.core.restarts.recordRestartOutcome(
         taskId,
         "stopped",

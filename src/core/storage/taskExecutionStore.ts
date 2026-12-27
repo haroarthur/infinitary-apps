@@ -1,10 +1,10 @@
 import type { CommittedPlacement } from "@shared/placement";
 import type { MoveEnding, StayHold, StayState, StayTaker } from "@shared/workStay";
 import type { ConversationLane } from "../orchestrator/repairLane";
+import { conversationOf } from "../session/tokenFile";
 import type { AppDatabase } from "./db";
 import { KeptTaskRecords } from "./keptTaskRecords";
 import { prepared } from "./statements";
-import { conversationOf } from "./taskSessionStore";
 
 /**
  * A task's running work (INF-1296 piece 3, `docs/task-record.md` "A task's
@@ -62,15 +62,19 @@ export type TaskExecution = {
 };
 
 /**
- * The delivery fields that are the current turn's declarations (FI3-435,
- * INF-1244): kept from a report until its task's next turn starts. A record
- * reads them on its delivery facts, as it did before they had a row.
+ * The delivery fields the execution record keeps: the current turn's
+ * declarations (FI3-435, INF-1244), which stand from a report until its
+ * task's next turn starts, then what the first mate has yet to hear of the
+ * task's turns (#2004), which a delivered report wake clears. A record reads
+ * them on its delivery facts, as it did before they had a row.
  */
 export const TURN_DECLARATION_FIELDS = [
   "captainWait",
   "finishedAt",
   "needsFirstmate",
   "checkBack",
+  "reportCalls",
+  "endedHold",
 ] as const;
 
 export const EXECUTION_COLUMNS = {

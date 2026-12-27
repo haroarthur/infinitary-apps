@@ -37,7 +37,7 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **待办列表**：它在等你点击“**开始**”。
   船员在处理另一个任务时创建的任务，当你把指针停在它或它在任务看板上的卡片上时，会告诉你大副是否已经看过；看过之后，会说明它为什么在等你。
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **排队中**：条件允许时，它会自动开始。
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **正在开始**：Infinitary 正在为它准备船员。
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **启动中**：Infinitary 正在为它准备船员。
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **工作中**：现在有一名船员在做它。
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **工作中，在做后台工作**：它的船员启动的某件事（例如耗时较长的构建或测试运行）仍在运行。
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **工作中，正在等待检查**：它的船员在等它那项改动的检查完成。
@@ -49,7 +49,7 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 - <svg class="task-mark task-mark-lava" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **已中断**：它的船员这一轮在做完之前就停了。
   告诉它接下来该做什么。
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **等你处理**：任务上有一张卡片需要你决定。
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 6 12 14 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> **完成**：它已经完成。
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 6 12 14 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> **已完成**：它已经完成。
 - <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 13 13 M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> **已放弃**：它已被放弃。
   被放弃的工作显示在任务看板上，不显示在“任务”中。
 
@@ -82,6 +82,8 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 <img class="picture-light" src="/pictures/task-board-light.webp" alt="任务看板：一排项目的标签，顶部有一个等你处理的任务，下面是待办列表、排队中和工作中三列。" width="876" height="493" />
 
 它的视图还会列出整个待办列表、已完成 · 7 天，以及本周放弃的工作。
+**你的请求**按从新到旧列出你每条在看板上开始了工作的消息，以及它开始的任务。
+已合并的任务会说明你的应用是否已经有它，已完成的任务会收进一行，你可以展开。
 在“**查找任务**”中输入编号或标题，可以缩小每个分栏的范围，包括更早完成的工作。
 你的项目有标签时，看板会显示一排标签，点击其中一个，看板就只显示带有这个标签的任务；请参阅[标签](#tags)。
 
@@ -200,6 +202,13 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 审查轮次的那一行还会说明改动在该版本时有多大，例如“7551832 处的改动共 +4,621 −0 行。”；项目标为生成文件的文件会单独计数，这样你能看到改动在各轮之间如何增长。
 当改动在多轮审查中远远超出已批准的计划时，审查者（没有进行中的审查时则是船员）会停止在同一设计上继续添加，并在一张卡片上问你：先做一个能单独使用的更小步骤，用更简单的设计保留每一项保证，还是按已做的继续。你的回答一直有效，直到改动超出你接受的范围。
 
+### 实时检查需要你同意时 {#when-a-live-check-needs-your-yes}
+
+当证明中的检查要使用你的账号、订阅或设备时，船员会在一张卡片上征求你的同意，每项检查一行：它做什么、使用什么、每次运行的费用是多少。
+每一行默认已勾选，点一下就全部批准；取消勾选你要拒绝的检查。
+你的同意涵盖你保留勾选的检查以后的运行，其他检查会在新的卡片上问你。
+如果计划中的某项检查仍需要你同意，却不在这张卡片上，卡片也会指出来。
+
 ### 实时检查无法运行时 {#when-a-live-check-cannot-run}
 
 当证明中的某项检查无法运行，比如需要第二台电脑的检查，船员会在一张卡片上问你哪些检查可以不经实时证明继续；其余的保持搁置。
@@ -270,6 +279,7 @@ description: 什么是任务，它如何从待办列表走到完成，在哪里�
 设置 → 项目中的“**合并前先询问**”开关决定了这一点。
 打开时，完成的工作会等你的合并卡片。
 关闭时，通过检查的工作可能不经询问就合并，之后你会收到一张带有它改动说明的卡片。
+关闭它下方的 **工作自动合并时显示便笺**，就不会收到这张卡片。
 要为单个任务更改这一点，请告诉你的大副。
 
 ## 等待工作的步骤 {#a-step-that-waits-on-work}

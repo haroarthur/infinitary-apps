@@ -87,6 +87,7 @@ export const CLOSED_STAND_INS: { [K in keyof StandIns]-?: Closed } = {
     env: ({ dir }) => ({ INFINITARY_MANAGED_POLICY_DIR: join(dir, "no-managed-policy") }),
   },
   startersUrl: setting("STARTERS_URL", at("/infinitary-starters.json")),
+  listingsUrl: setting("LISTINGS_URL", at("/listings/index.json")),
   piCatalogUrl: setting("PI_CATALOG_URL", at("/pi-dev")),
   pushRelayUrl: setting("PUSH_RELAY_URL", at("/v1/push")),
   shareServiceUrl: setting("SHARE_SERVICE_URL", CLOSED_ORIGIN),
@@ -98,6 +99,7 @@ export const CLOSED_STAND_INS: { [K in keyof StandIns]-?: Closed } = {
     at("/inference/go/systemone/v1"),
   ),
   liveVoiceGrokUrl: setting("LIVE_VOICE_GROK_URL", "ws://127.0.0.1:9/v1/realtime"),
+  liveVoiceGeminiUrl: setting("LIVE_VOICE_GEMINI_URL", "http://127.0.0.1:9"),
   liveVoiceOpenAiUrl: setting("LIVE_VOICE_OPENAI_URL", "ws://127.0.0.1:9/v1"),
   // Macs nearby listen through a stand-in that finds none (docs/devices.md, "Macs nearby").
   dnsSd: {
@@ -115,6 +117,7 @@ export const CLOSED_STAND_INS: { [K in keyof StandIns]-?: Closed } = {
   fseventsdFixturePrompt: { open: "a switch on that fixture" },
   earlyLaunchMs: { open: "a period; reaches nothing" },
   inboxGraceMs: { open: "a period; reaches nothing" },
+  reportHoldMs: { open: "a period; reaches nothing" },
   homeMoveOfferMs: { open: "a period; reaches nothing" },
   quotaFixtureDir: { open: "fixture files a journey names, read instead of the endpoints above" },
   placedClaudePolicy: {

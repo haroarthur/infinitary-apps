@@ -30,6 +30,7 @@ import type { RunningComputerVersion } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import type { Flagship } from "./flagship";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
+import type { ReportHold } from "./routineWakes";
 
 export type FirstmateAgentOptions = {
   paths: AppPaths;
@@ -136,8 +137,6 @@ export type FirstmateAgentOptions = {
    * available; omitted reads as placed (tests).
    */
   routingRung?: () => RoutingRung;
-  /** Whether Automatic follows a direction's hours now (`readsHours`); omitted reads as it does (tests). */
-  automaticReadsHours?: () => boolean;
   /**
    * Whether a model reads pictures, from its loaded description; undefined
    * when no description is loaded, which counts as reading them, the rule
@@ -194,8 +193,9 @@ export type FirstmateAgentOptions = {
    */
   integrations?: IntegrationsService;
   /**
-   * Asking the captain to keep a secret (docs/secrets.md, "Asking to keep a
-   * secret"): the `ask_secret` tool. Absent in tests that do not exercise it.
+   * Asking the captain to keep a secret, or to give one to a connection
+   * (docs/secrets.md): the `ask_secret` and `give_secret` tools. Absent in
+   * tests that do not exercise them.
    */
   secretAsks?: SecretAskReach;
   broadcastEvent: (event: FmEvent) => void;
@@ -251,7 +251,11 @@ export type FirstmateAgentOptions = {
     observed?: true;
     /** The seat's session that made the request, for the usage report (`ModelSession.sessionId`). */
     sessionId?: string;
+    /** When the request began: a prompt cache's lifetime counts from there. */
+    requestStartedAt?: number;
   }) => void;
+  /** When the conversation's last request began, for a late turn's cut; absent, no turn is late. */
+  lastRequestAt?: () => number | undefined;
   /**
    * The supervision outcome store's query side (design B): powers the
    * supervision_log tool and the context block's recent-outcomes lines;
@@ -324,6 +328,11 @@ export type FirstmateAgentOptions = {
    * without a real-time wait.
    */
   coalesceMs?: number;
+  /**
+   * How long routine reports wait while the first mate is busy
+   * (`routineWakes.ts`); defaults to `REPORT_HOLD`. Null holds none.
+   */
+  reportHold?: ReportHold | null;
 };
 
 export type FirstmateTurnOutcome =

@@ -216,6 +216,20 @@ describe("the audience rule (INF-2142's approved plan)", () => {
   });
 });
 
+describe("a crewmate's link to a page its computer serves (#660, the captain's approved plan: plain http to listed private sites)", () => {
+  it("reaches a crewmate and not the first mate, and keeps a bare name:port as words", () => {
+    const prompt = buildCrewmateSystemPrompt("claude");
+    expect(prompt).toContain(
+      "as http://<name those devices resolve>:<port>/, listening only where they reach it",
+    );
+    expect(prompt).toContain(
+      "so name an unlisted one in your report and the first mate offers to allow it.",
+    );
+    expect(prompt).toContain("A bare name:port stays words.");
+    expect(buildFirstmateSystemPrompt()).not.toContain("<name those devices resolve>");
+  });
+});
+
 describe("the default rule on tests (FI3-1756, the captain's approved plan)", () => {
   it("reaches every crewmate once, whatever its backend, delivery or care", () => {
     // A test is written on every task that writes code, so no procedure
@@ -735,6 +749,17 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     for (const mode of ["tools", "commands"] as const) {
       expect(withAppToolWords(mode, () => crewmateBackendNote("claude"))).toContain(wakeRule);
     }
+  });
+
+  // A crewmate served commands typed the card read as `infinitary-task-axi tasks card`, a word
+  // the command refuses: its read of one card is the `--card` flag, and a tools seat's is `card`.
+  it("names the read of an answered card in each tool form's own words", () => {
+    expect(withAppToolWords("commands", () => buildCrewmateSystemPrompt("claude"))).toContain(
+      "read that card with infinitary-task-axi tasks --card and act on its answer",
+    );
+    expect(withAppToolWords("tools", () => buildCrewmateSystemPrompt("pi"))).toContain(
+      "read that card with tasks card and act on its answer",
+    );
   });
 
   // INF-13677's approved plan, part `commands-words-less-output`: Claude's client takes an

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { taskLifecycleOpSchema } from "./cards";
+import type { Card, CardThread, taskLifecycleOpSchema } from "./cards";
 import { checkSnapshotSchema } from "./checkSnapshot";
 import { taskCostViewSchema } from "./costLimit";
 import { CREW_STOP_OWNERS } from "./crewStopOwners";
@@ -408,6 +408,8 @@ export const computerMoveViewSchema = z.object({
   /** `waitingFor`'s facts in the same order, for a window to word in its own language. */
   waitingForSaid: z.array(saidSchema).optional(),
   problem: z.string().optional(),
+  /** The fact `problem` was worded from; absent for one saved before it kept its fact. */
+  problemSaid: saidSchema.optional(),
   /**
    * A waiting move whose computer went out of reach: what stays behind if
    * it moves without that computer now, in one line, and the destination
@@ -439,10 +441,17 @@ export const moveDestinationSchema = z.object({
   name: z.string(),
   /** Absent when it can take the task now. */
   unavailable: z.string().optional(),
-  /** The fact `unavailable` was worded from; absent for a reason that is English alone. */
+  /** The fact `unavailable` was worded from; absent from a home before it sent one for each reason. */
   unavailableSaid: saidSchema.optional(),
 });
 export type MoveDestination = z.infer<typeof moveDestinationSchema>;
+
+/** A move refused, in the words an agent reads, and the fact a window words in its own language. */
+const moveRefusedSchema = z.object({
+  ok: z.literal(false),
+  text: z.string().min(1),
+  said: saidSchema.optional(),
+});
 
 /** Where a started task could move: where it runs now, and every other computer. */
 export const moveOptionsSchema = z.discriminatedUnion("ok", [
@@ -458,9 +467,16 @@ export const moveOptionsSchema = z.discriminatedUnion("ok", [
     leftBehind: z.string().optional(),
     leftBehindSaid: saidSchema.optional(),
   }),
-  z.object({ ok: z.literal(false), text: z.string().min(1) }),
+  moveRefusedSchema,
 ]);
 export type MoveOptions = z.infer<typeof moveOptionsSchema>;
+
+/** What a task's move, or its cancel, answers. */
+export const moveAnswerSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), text: z.string() }),
+  moveRefusedSchema,
+]);
+export type MoveAnswer = z.infer<typeof moveAnswerSchema>;
 
 /**
  * A stop the crew declared (INF-10347's plan, part crew-stop): the task's
@@ -729,6 +745,8 @@ const taskViewShape = {
     .object({
       line: z.string(),
       since: z.number().optional(),
+      /** When it starts, while a set start time is all it waits for; `line` says that time. */
+      starts: z.number().optional(),
       /** The wait's saved fact, which a display in another language words with `since`. Absent on older waits. */
       said: saidPartSchema.optional(),
     })
@@ -1069,6 +1087,12 @@ export type TaskCardRow = z.infer<typeof taskCardRowSchema>;
 const taskDetailObject = taskViewSchema.extend({
   cost: taskCostViewSchema.optional(),
   /**
+   * The key of the task it is part of (`parentId`), so its page names that
+   * task without reading its whole record. Absent on a task that is part of
+   * none, and from an older home.
+   */
+  parentKey: z.string().optional(),
+  /**
    * Its parts, each as its Tasks row reads it, in the order they were filed
    * (INF-6805's plan, item 1). Absent on a task with none, and from an
    * older home.
@@ -1173,7 +1197,8 @@ const taskDetailObject = taskViewSchema.extend({
   plan: taskPlanSchema.nullable(),
   /**
    * How a closed row closed: when, and the words recorded with the close
-   * (a drop's reason) when there were any beyond the reason's own word.
+   * (a drop's reason) when there were any beyond the reason's own word, with
+   * the fact they were worded from where the app wrote them (`noteSaid`).
    * A close as done adds the delivery facts it recorded (`facts`), and
    * `onWord` when the captain's own word asked it (INF-3169's plan, piece
    * 3); both are absent on any other close, and from an older home.
@@ -1182,6 +1207,7 @@ const taskDetailObject = taskViewSchema.extend({
     .object({
       at: z.number(),
       note: z.string().nullable(),
+      noteSaid: saidSchema.optional(),
       facts: z.array(recordDeliveryFactSchema).optional(),
       onWord: z.literal(true).optional(),
     })
@@ -1434,6 +1460,39 @@ export function boardDeltaMovesRecord(
       (link) => link.fromId === id || link.toId === id,
     )
   );
+}
+
+/**
+ * Whether the open cards, pushed whole as `cards`, may have moved the record
+ * of task `id` (`tasks.detail`) since `before`, the ones pushed last: one of
+ * its own - filed under the task, or listed by the held record, as a decision
+ * about it that names no task is - came, changed or left. A pushed card says
+ * whether the captain saw it (`Card.seen`, `Card.currentUpdateSeen`), so a
+ * sighting the record lists changes it too. With no record held or no
+ * earlier push heard, every push may.
+ *
+ * Any card on the stack changing pushes them all, about once a minute on a
+ * busy computer, almost always for another task's card.
+ */
+export function cardsMoveRecord(
+  cards: readonly Card[],
+  before: readonly Card[] | undefined,
+  id: string,
+  held: Pick<TaskDetail, "cards"> | undefined,
+): boolean {
+  if (!held || !before) return true;
+  const listed = new Set(held.cards.map((card) => card.id));
+  const own = (all: readonly Card[]) =>
+    JSON.stringify(all.filter((card) => card.taskId === id || listed.has(card.id)));
+  return own(cards) !== own(before);
+}
+
+/** Whether a card's thread, pushed as a line lands on it, is of a card the held record lists. */
+export function threadMovesRecord(
+  thread: CardThread,
+  held: Pick<TaskDetail, "cards"> | undefined,
+): boolean {
+  return !held || held.cards.some((card) => card.id === thread.cardId);
 }
 
 /**

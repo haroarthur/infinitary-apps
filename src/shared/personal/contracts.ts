@@ -1,3 +1,4 @@
+import type { PanelComputerResources } from "./computerContracts";
 import type {
   PanelKnowledgeCollections,
   PanelKnowledgeConcepts,
@@ -7,6 +8,7 @@ import type {
   PanelKnowledgeFindings,
   PanelKnowledgeGraph,
 } from "./knowledgeContracts";
+import type { PanelBatches } from "./projectBatchContracts";
 
 // --- the shared store ------------------------------------------------------
 
@@ -76,6 +78,7 @@ export type PanelReadName =
   | "tasks.board"
   | "tasks.detail"
   | "tasks.search"
+  | "tasks.asks"
   | "feed.recent"
   | "forge.changes"
   | "automation.list"
@@ -90,55 +93,7 @@ export type PanelReadName =
   | "knowledge.direction"
   | "settings.current";
 
-/**
- * Physical-system observations, not task limits or available scheduling capacity.
- * A panel sees installed memory, the one memory-used figure, Mac pressure and known disks.
- * It does not see the raw counts, so it cannot compute its own RAM used.
- * Unknown never means zero usage. A missing figure is unknown, never zero.
- * Ages come from the home's receiver, not a computer's wall clock.
- * Live readings stay in memory and are not history.
- */
-export type PanelComputerResourceReading =
-  | {
-      status: "fresh";
-      ageMs: number;
-      /** Bytes of installed memory counted as used. Absent means unknown, never zero. */
-      memoryUsedBytes?: number;
-      /** The localized startup disk name and working-copy disk names with their byte counts. A missing list or disk means unknown, never zero. */
-      disks?: { name: string; freeBytes: number; totalBytes: number }[];
-      observation: {
-        status: "sampled";
-        epoch: string;
-        sequence: number;
-        sampleMs: number;
-        cpu: { logicalCpus: number; idleFraction: number };
-        memory: {
-          totalBytes: number;
-          /** Absent when this reading did not carry a Mac pressure level. */
-          memoryPressure?: "normal" | "warning" | "critical";
-        };
-      };
-    }
-  | {
-      status: "unknown";
-      reason:
-        | "missing"
-        | "stale"
-        | "out-of-reach"
-        | "unsupported"
-        | "unavailable"
-        | "invalid"
-        | "timeout";
-    };
-
-/** computers.resources: the home (null) and each paired work computer. */
-export type PanelComputerResources = {
-  computers: {
-    computerId: string | null;
-    label: string;
-    reading: PanelComputerResourceReading;
-  }[];
-};
+export type * from "./computerContracts";
 
 /** One window of one account's quota, as the app's own sensor reads it. */
 export type PanelQuotaWindow = {
@@ -280,7 +235,7 @@ export type PanelTaskRow = {
    */
   waitChain?: { on: string; end?: string; until?: number; update?: true };
   /** The home’s dated start-wait line, also read by the first mate. */
-  queueWait?: { line: string; since?: number };
+  queueWait?: { line: string; since?: number; starts?: number };
   /**
    * Started work that went back to the backlog: when it went. It waits for Start with its work
    * kept. Absent otherwise, and on an older home.
@@ -542,167 +497,9 @@ export type PanelKeptJob = {
 /** `automation.kept`'s answer: every kept job, oldest first. */
 export type PanelKeptJobs = { jobs: PanelKeptJob[] };
 
-/** A task in a project's batch: its key (null for a task no longer recorded) and title. */
-export type PanelBatchTask = { taskId: string; key: string | null; title: string };
-
-/**
- * The open batch's checks as the app's last pass read them, at its
- * version: counted by state, with the failed ones' names. Kept in memory,
- * so it is null after a restart until the next pass reads it.
- */
-export type PanelBatchChecks = {
-  head: string;
-  at: number;
-  passed: number;
-  failed: number;
-  /** Queued or running. */
-  running: number;
-  /**
-   * Of `running`, the checks their CI has not started, waiting in its own
-   * queue, and since when the first waited (epoch ms). Absent with none,
-   * and from an older home.
-   */
-  queued?: number;
-  queuedSince?: number;
-  failedNames: string[];
-};
-
-/**
- * One project on batched pull requests, as `batches.list` gives it
- * (docs/forge.md, "The Batches panel"). Times are epoch milliseconds.
- */
-export type PanelBatchRepo = {
-  repoId: string;
-  name: string;
-  /** The project it belongs to, as `view.focusedProjectId` names it. */
-  projectId: string | null;
-  /** Where the project lives, in the host's own name (GitHub), or null. */
-  place: string | null;
-  /** The batch gap in minutes, or null for none. */
-  gap: number | null;
-  /** When the next batch may form under the gap, or null for at once. */
-  nextBatchAt: number | null;
-  /** When the captain paused new batches, or null while they form; absent from a home before batch controls. */
-  paused?: number | null;
-  /** Since when a Start now waits for its batch to open; absent with none, or from an older home. */
-  starting?: number;
-  /** The last Start now, when it started no batch, and why in the captain's language. */
-  startFailed?: { at: number; reason: string };
-  /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
-  practiceOnHeld?: boolean;
-  /** Waiting-line practice ran against the early run's commit of the stale held batch ahead. */
-  practiceOnTrial?: boolean;
-  /** When the check the line reads from finished, while no newer check has replaced that saved result. */
-  practiceAt?: number;
-  /** The approved changes waiting, in approval order. */
-  line: (PanelBatchTask & {
-    at: number;
-    afterKey: string | null;
-    fix: boolean;
-    practice?: "fits" | "rebuilding" | "waiting-repair";
-    practiceAheadKey?: string | null;
-    /** Key of the unmerged change practice skipped it for, with no `practice` result of its own. */
-    practiceWaitsKey?: string;
-    /** It clashes on the early run's commit, with no `practice` result of its own. */
-    practiceClashes?: boolean;
-    /** No reading: the open batch ahead is stale with no early run to count on. */
-    practiceWaitsBatch?: boolean;
-    /** The branch work goes into, which this outside pull request clashes with. */
-    practiceClashesWith?: string;
-    /** Its pushed branch is no longer at the approved version. */
-    practiceMoved?: boolean;
-  })[];
-  open: {
-    number: number | null;
-    url: string | null;
-    /** Its version, which `project-batch-control`'s stop names. */
-    head?: string;
-    since: number;
-    members: PanelBatchTask[];
-    hold: {
-      reason: "checks" | "merge-way" | "rules";
-      at: number;
-      checks: string[];
-      detail: string | null;
-      /**
-       * The host never said how its merge ended, and its pull request is still open there:
-       * not confirmed, never refused. Absent otherwise, and from an older home.
-       */
-      unconfirmed?: true;
-    } | null;
-    /** In the host's own merge queue. */
-    queued: boolean;
-    /** Its members changed: it is combined again. */
-    stale: boolean;
-    /** The declared fixes for its hold, by key. */
-    fixKeys: string[];
-    /**
-     * Ready to merge, the members whose crewmates have not yet answered your newer words, each
-     * since the batch first waited for it; absent with none, and from an older home.
-     */
-    waits?: (PanelBatchTask & { since: number })[];
-    /**
-     * Its checks passed at its version with nothing holding it: since when, how many merges the
-     * host failed since, and the host's words for the last. Absent while its checks run or it is
-     * held, and from an older home.
-     */
-    merging?: { since: number; tries: number; said: string | null };
-    checks: PanelBatchChecks | null;
-    /**
-     * The task repairing its hold: the one recorded as its repair, or a held batch of one's own
-     * change (`own`); `fixing` when it declared it the hold's fix. Null with neither, or unheld.
-     */
-    repair:
-      | (PanelBatchTask & {
-          own: boolean;
-          fixing: boolean;
-          /** The open review, or repair assessment, of its task; absent from an older home. */
-          review?: PanelBatchTask | null;
-        })
-      | null;
-    /** It waits for its repair's fix after changes were sent back. */
-    awaitsFix: boolean;
-    /** Its repair declared that a rerun passed the failed checks at its version. */
-    passed: boolean;
-    /** The failed checks that declaration names; absent with none, or from an older home. */
-    passedChecks?: string[];
-    /** A declared fix joins it at the next pass; absent from an older home. */
-    fixJoins?: boolean;
-    checkingFix: PanelBatchTask | null; // the declared fix its checks run with before approval
-    /**
-     * The early run with a declared fix while it stands, failed or passed included: when its
-     * commit was pushed and how its checks last read; absent from an older home.
-     */
-    fixRun?: (PanelBatchTask & { since: number; outcome: "running" | "failed" | "passed" }) | null;
-  } | null;
-  /** The changes left out: why, the change ahead each clashes with, and what says its next step. */
-  leftOut: (PanelBatchTask & {
-    reason: string;
-    aheadKey: string | null;
-    /** The open review, or repair assessment, of its task. */
-    review: PanelBatchTask | null;
-    /** Its kept approval covers a newer version, which goes in line once its checks pass. */
-    rejoins: boolean;
-    /** An outside pull request its kept approval merges alone. */
-    alone: boolean;
-  })[];
-  /** The batches that ended in the last day, oldest first. */
-  finished: {
-    number: number;
-    url: string | null;
-    formed: number;
-    ended: number;
-    outcome: "merged" | "closed";
-    /** Closed by the captain's Stop. */
-    stopped?: boolean;
-    /** How many times it was held. */
-    holds: number;
-    members: PanelBatchTask[];
-  }[];
-};
-
-/** `batches.list`'s answer: each project on batched pull requests, or whose record still holds a batch. */
-export type PanelBatches = { repos: PanelBatchRepo[] };
+// The batches read's types live in their own file, rendered here as the
+// knowledge reads' are below.
+export type * from "./projectBatchContracts";
 
 /**
  * `tasks.search` (`reads.subscribe("tasks.search", { query }, listener)`): closed work the board no
@@ -711,6 +508,44 @@ export type PanelBatches = { repos: PanelBatchRepo[] };
  * is read for empty words.
  */
 export type PanelTaskSearch = PanelTaskRow[];
+
+/**
+ * Where a merged or landed task stands in a release. `build`: the project's history holds the
+ * commit the first mate's computer runs, so `holds` says whether that build holds the merge,
+ * `version` is its version and `lacking` names each connected computer whose build lacks it.
+ * `tag`: the earliest tag holding the merge, or null while none does.
+ */
+export type PanelReleaseFact =
+  | { kind: "build"; holds: boolean; version: string; lacking: string[] }
+  | { kind: "tag"; tag: string | null };
+
+/** One of your messages that started work: when you sent it, its words and its own work's tasks. */
+export type PanelTaskAsk = {
+  id: string;
+  at: number;
+  /** Its words, cut at 280 characters. */
+  words: string;
+  /** Present when `words` was cut. */
+  cut?: true;
+  /** Its own work's task ids: the board's rows, or `PanelTaskAsks.tasks`' for kept work the board no longer lists. */
+  taskIds: string[];
+};
+
+/**
+ * `tasks.asks` (`reads.subscribe("tasks.asks", listener)`): each followed message of yours whose
+ * own work holds a task the board lists, newest first, at most 200, with each merged task's
+ * release fact. A message stays until seven days after its work is closed and in effect.
+ */
+export type PanelTaskAsks = {
+  /** Moves each time the answer says something new; a lower one is stale. */
+  seq: number;
+  at: number;
+  asks: PanelTaskAsk[];
+  /** Rows of kept merged work the board no longer lists. */
+  tasks: PanelTaskRow[];
+  /** Each merged or landed task's release fact, by id; none while its tags are unread. */
+  releases: Record<string, PanelReleaseFact>;
+};
 
 // The knowledge reads' types live in their own file, which the generator
 // renders here, in this order (scripts/generate-personal-env.ts).
@@ -761,31 +596,33 @@ export type PanelReadValue<N extends PanelReadName> = N extends "computers.resou
         ? PanelTaskDetail
         : N extends "tasks.search"
           ? PanelTaskSearch
-          : N extends "forge.changes"
-            ? PanelForgeChanges
-            : N extends "automation.list"
-              ? PanelAutomationRules
-              : N extends "automation.kept"
-                ? PanelKeptJobs
-                : N extends "batches.list"
-                  ? PanelBatches
-                  : N extends "knowledge.collections"
-                    ? PanelKnowledgeCollections
-                    : N extends "knowledge.graph"
-                      ? PanelKnowledgeGraph
-                      : N extends "knowledge.concepts"
-                        ? PanelKnowledgeConcepts
-                        : N extends "knowledge.findings"
-                          ? PanelKnowledgeFindings
-                          : N extends "knowledge.entry"
-                            ? PanelKnowledgeEntryRead
-                            : N extends "knowledge.directions"
-                              ? PanelKnowledgeDirections
-                              : N extends "knowledge.direction"
-                                ? PanelKnowledgeDirectionRead
-                                : N extends "settings.current"
-                                  ? PanelSettings
-                                  : PanelFeedLine[];
+          : N extends "tasks.asks"
+            ? PanelTaskAsks
+            : N extends "forge.changes"
+              ? PanelForgeChanges
+              : N extends "automation.list"
+                ? PanelAutomationRules
+                : N extends "automation.kept"
+                  ? PanelKeptJobs
+                  : N extends "batches.list"
+                    ? PanelBatches
+                    : N extends "knowledge.collections"
+                      ? PanelKnowledgeCollections
+                      : N extends "knowledge.graph"
+                        ? PanelKnowledgeGraph
+                        : N extends "knowledge.concepts"
+                          ? PanelKnowledgeConcepts
+                          : N extends "knowledge.findings"
+                            ? PanelKnowledgeFindings
+                            : N extends "knowledge.entry"
+                              ? PanelKnowledgeEntryRead
+                              : N extends "knowledge.directions"
+                                ? PanelKnowledgeDirections
+                                : N extends "knowledge.direction"
+                                  ? PanelKnowledgeDirectionRead
+                                  : N extends "settings.current"
+                                    ? PanelSettings
+                                    : PanelFeedLine[];
 
 // --- the app's own record, through SQL -------------------------------------
 
@@ -1262,6 +1099,7 @@ export type PanelChangeSetting =
   | "integration-settings"
   | "kept-job-check"
   | "language"
+  | "live-voice-style"
   | "model-pins"
   | "models-check"
   | "notifications"

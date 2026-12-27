@@ -13,6 +13,7 @@ import type { McpServerFacts } from "@shared/mcpPolicy";
 import type { PanelIntegrationUse } from "@shared/personal/contracts";
 import type { IntegrationScope } from "@shared/writeAsk";
 import type { z } from "zod";
+import type { GivenKey, KeyPlace, KeyPlaceRefused, KeyPlaceTarget } from "../secrets/keyPlaces";
 import type { HostReading } from "./answerWatch";
 
 /**
@@ -31,8 +32,8 @@ import type { HostReading } from "./answerWatch";
  * caller follows (docs/integrations.md, "Panels").
  */
 export type IntegrationCaller =
-  | { kind: "firstmate" }
-  | { kind: "task"; taskId: string }
+  | { kind: "firstmate"; clicked?: true }
+  | { kind: "task"; taskId: string; clicked?: true }
   | { kind: "panel"; panel: PanelCaller };
 
 /**
@@ -403,6 +404,41 @@ export type IntegrationOneConnection = {
 /** Which account a sign-in or a client file is for, on a kind that takes several (Google's). */
 export type { IntegrationSignInTarget };
 
+/** One key a program gets: its variable, and what keeps a copy for it, answering the copy's reference. */
+export type IntegrationKeyGiven = {
+  variable: string;
+  keep: (label: string) => Promise<string | undefined>;
+};
+
+/**
+ * A binding's own key field (docs/secrets.md, "The other places a key goes"):
+ * `KeyHandOver` finds the saved connection a give names, holds a new one's id
+ * while it is added, and registers the field with Secrets.
+ */
+export type IntegrationKeyField = Pick<KeyPlace, "id" | "takes" | "settings" | "replaced"> & {
+  /** What a give would set: the connection `id` names, or a new one. */
+  target: (
+    id: string | undefined,
+    settings: Record<string, string>,
+  ) => Promise<IntegrationKeyTarget | KeyPlaceRefused>;
+  /** The id of each connection, or set-up not yet signed in, holding any of these copies. */
+  holding: (refs: readonly string[]) => string[];
+};
+
+export type IntegrationKeyTarget = Omit<KeyPlaceTarget, "give"> & {
+  /** `claim` holds a new connection's id, as `add`'s does. */
+  give: (key: GivenKey, claim: (id: string) => boolean) => Promise<void>;
+};
+
+export type IntegrationKeyPlace =
+  | {
+      /** Which program runs, as the line writes it: no key's word, and PATH's, which decides where the program is found. */
+      program: string;
+      /** Each variable a kept key goes in already, by its reference in Secrets. */
+      keys: Record<string, string>;
+    }
+  | { refused: "not-a-program" | "policy" | "runs" };
+
 export type IntegrationBinding = {
   kind: IntegrationKind;
   /**
@@ -476,6 +512,7 @@ export type IntegrationBinding = {
     input: unknown,
     claim?: (id: string) => boolean,
     signIn?: IntegrationSignInHandle,
+    key?: IntegrationKeyGiven,
   ) => Promise<string>;
   /**
    * Sign one connection in again in the person's browser (an MCP server's
@@ -527,6 +564,26 @@ export type IntegrationBinding = {
   check: (id: string) => Promise<void>;
   /** Discover the replacement before handing its synchronous publish to the service. */
   editRuns?: (id: string, runs: string, commit: (save: () => void) => void) => Promise<void>;
+  /**
+   * Where a kept secret can go (docs/secrets.md, "Handing a kept secret to a
+   * connection"): a saved connection's program, or one a line being added
+   * names, or why it can go nowhere there.
+   */
+  keyPlace?: (at: { id: string } | { runs: string }) => IntegrationKeyPlace;
+  /** The kept keys a connection's saved line names, by reference, whether or not it may run now. */
+  heldKeys?: (id: string) => readonly string[];
+  /**
+   * Start the connection's program with one more key beside the live one, then
+   * hand `commit` the save, as `editRuns` does; throws words and leaves the
+   * saved line, its keys and the live program as they were when it cannot.
+   */
+  giveKey?: (
+    id: string,
+    key: IntegrationKeyGiven,
+    commit: (save: () => void) => void,
+  ) => Promise<void>;
+  /** A key field of the binding's own that a kept secret can be given to. */
+  keyField?: IntegrationKeyField;
   /** Forget the connection's sign-in, and tell the place to forget it where it can. */
   remove: (id: string) => void | Promise<void>;
   /** Refresh action facts before the service checks a grant (MCP can change tools). */
@@ -542,6 +599,11 @@ export type IntegrationBinding = {
     caller: IntegrationCaller,
     confirmed?: IntegrationConfirmed,
   ) => Promise<IntegrationAnswer>;
+  /**
+   * The place's calls run out and it keeps some for what the captain clicks
+   * (`HostCallShare.admit`), so a call their click sends says so in its caller.
+   */
+  hearsClicks?: true;
   /**
    * The answer a crewmate's call gets in place of an approval card or a
    * reviewer's reading (`CallConsent.insteadOfAsking`): the call to make

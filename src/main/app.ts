@@ -20,6 +20,7 @@ import { JoinHeldError } from "@core/homeMove/joinHeld";
 import { hostEnv, hostPath } from "@core/hostEnv";
 import type { Core } from "@core/index";
 import { isAllowedOpenExternalUrl } from "@core/openExternal";
+import { PanelLog } from "@core/panels/panelLog";
 import { appPathsFor } from "@core/paths";
 import { createManagedPolicy } from "@core/policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "@core/policy/policyAddress";
@@ -75,11 +76,14 @@ import {
 import { startCallChip } from "./callChipWindow";
 import { callsHere } from "./callsHere";
 import { callShare } from "./callsShared";
+import { captures, followLock } from "./capture";
 import { type CardOverlayHost, cardOverlayAbsence, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
 import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
 import { commandStarter, letViewAgentGo, moveLoginToCommand } from "./commandStarter";
 import { keepCrashFile } from "./crashFile";
+import { watchThroughShippedProgram } from "./folderWatchProgram";
+import { readCardLibrary } from "./frames/cardLibraries";
 import { windowFileViews } from "./frames/fileViews";
 import { frameFontFiles } from "./frames/fontFiles";
 import { frameLibPins } from "./frames/frameLibFiles";
@@ -145,6 +149,7 @@ import { configurePermissions } from "./security/permissions";
 import { defaultRendererSourceOptions } from "./security/rendererSource";
 import { Shell } from "./shell";
 import { ownStartEntry } from "./startAtBootContext";
+import { keepThroughShippedProgram } from "./taskKeeper";
 import { showTrayIcon } from "./trayIcon";
 import {
   chooseUserDataDir,
@@ -154,10 +159,21 @@ import {
   windowStaysHidden,
 } from "./userDataDir";
 import { otherCardEnv } from "./voice/graphicsCard";
-import { createVoiceHelper, speechPlace } from "./voice/voiceHelper";
+import {
+  createVoiceHelper,
+  endsOnDictationOff,
+  speechPlace,
+  withFailuresLogged,
+} from "./voice/voiceHelper";
 import { VoiceModelService } from "./voice/voiceModelService";
 import { handleVoiceModelProtocol } from "./voice/voiceProtocol";
-import { appWindows, confirmationWindow, mainWindowOpen, startWindowsOver } from "./windows";
+import {
+  appWindows,
+  confirmationWindow,
+  lentConfirmationWindow,
+  mainWindowOpen,
+  startWindowsOver,
+} from "./windows";
 import { ensureWindowsGit, GIT_SETUP_WORDS, windowsGitDeps } from "./windowsGitSetup";
 import { windowsAppUserModelId } from "./windowsStartup";
 import { workContext, workEntryStart, workKeepsOwnCopy } from "./workContext";
@@ -632,6 +648,8 @@ export async function startApp(
       app.quit();
     }
   } else {
+    watchThroughShippedProgram();
+    keepThroughShippedProgram();
     // A folder move's profile is thrown away, its crash files with it.
     if (!move) keepCrashFile();
     // On a Windows PC, whose lock names no holder, a command holds a pipe of its own from once it
@@ -966,6 +984,7 @@ export async function startApp(
         programProcessPath: join(mainDir, "programProcess.js"),
         panelProcessPath: join(mainDir, "panelProcess.js"),
         setAsideProcessPath: join(mainDir, "setAsideProcess.js"),
+        localDialProcessPath: join(mainDir, "localDialProcess.js"),
         ...(desktop.closeToIcon ? { openWindow: () => reopen() } : {}),
       });
       // Voice models live in the data folder, which the window beside a run reads too.
@@ -974,19 +993,22 @@ export async function startApp(
       // process of its own, started on the first recording. A development
       // run may name another entry that speaks its messages, as the
       // end-to-end suite does in place of the 1.6 GB model.
+      const voiceLog = new PanelLog(appPathsFor(dataDir).voiceLogPath);
       const voiceHelperOptions = {
         entryPath:
           (isDev && settingFrom(process.env, "VOICE_HELPER_ENTRY")) ||
           join(mainDir, "voiceHelper.js"),
         modelsDir: join(dataDir, "models"),
         otherCard: () => otherCardEnv(),
+        log: (line: string) => voiceLog.write(line),
       };
       const voiceHelper = createVoiceHelper(voiceHelperOptions);
       app.once("will-quit", () => voiceHelper.release());
+      const voiceOnDictation = endsOnDictationOff(voiceHelper);
       // Where this computer transcribes, asked now so the answer is ready
       // when the window first asks (docs/architecture.md section 8, "Where
       // speech runs").
-      const voicePlace = speechPlace(voiceHelperOptions);
+      const voicePlace = speechPlace(voiceHelperOptions, (cardEnv) => voiceHelper.startOn(cardEnv));
       // A run has nobody to speak to it.
       if (!windowless) void voicePlace();
       const voiceHost = {
@@ -1124,6 +1146,9 @@ export async function startApp(
                 presence: host.presence,
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
                 chooseRecoveryPaths: chooseSecretRecoveryPaths,
+                ...(hostPlatform() === "win32"
+                  ? { confirmationWindow: lentConfirmationWindow }
+                  : {}),
                 ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 ...(host.secrets?.clipboard ? { secretClipboard: host.secrets.clipboard } : {}),
                 // Only a window installs an update on a Mac that updates itself.
@@ -1239,6 +1264,7 @@ export async function startApp(
           // accepted (tests/e2e/run-command.spec.ts), marked reached as the start's hold is.
           await devHold("RUN_STARTED_HOLD");
           capabilities.started?.(core);
+          life.guardTells(core.services.broadcastEvent);
           // A window that runs its own first mate is connected to it once its core started.
           if (!windowless) launchMarks.mark("firstMateConnected");
           return core;
@@ -1267,6 +1293,7 @@ export async function startApp(
         broadcast: (channel, payload) => {
           broadcast(channel, payload as never);
           if (channel === "inf:release-notes") followReleaseNotes(payload as ReleaseNotesView);
+          voiceOnDictation(channel, payload);
         },
         notifications: host.notifications,
         // Whether someone is at this computer, which the phone sender follows.
@@ -1343,12 +1370,12 @@ export async function startApp(
       followWindowHiding(() => shell.preferences.get().appearance.privateDetailsShown !== true);
       if (besideRun && starter)
         void moveLoginToCommand(starter, host.presence, commandStart ?? Promise.resolve(true));
-      configurePermissions(
-        session.defaultSession,
-        rendererSource,
-        // A call hears the microphone too, wherever the first mate lives (docs/live-voice.md).
-        () => shell.dictationEnabled() || callsHere.live,
-      );
+      configurePermissions(session.defaultSession, rendererSource, () => ({
+        // A call hears the microphone too, wherever the first mate lives (docs/live-voice.md),
+        // and so does a card the captain allowed (docs/live-prototype-security.md).
+        microphone: shell.dictationEnabled() || callsHere.live || captures.allows("microphone"),
+        camera: captures.allows("camera"),
+      }));
       // A folder that moved to Infinitary, or one a move holds, is never opened
       // here: nothing is started on it (./savedDataRefusal.ts).
       const startOver = resets.withoutFirstMate(secrets?.authentication);
@@ -1446,6 +1473,7 @@ export async function startApp(
           panelFiles: (request) => shell.panelFiles(request),
           panelLibrary: (version) => shell.panelLibrary(version),
         },
+        library: (name) => readCardLibrary(shell.pictures(), name),
       });
       const fileViews = windowFileViews(shell, frameLib.pins);
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));
@@ -1502,7 +1530,11 @@ export async function startApp(
         host,
         frameMounts,
         fileViews,
-        voice: { place: voicePlace, helper: voiceHelper },
+        voice: {
+          place: voicePlace,
+          helper: withFailuresLogged(voiceHelper, voiceHelperOptions.log),
+          log: voiceHelperOptions.log,
+        },
         reset: resets.inApp(shell, secrets?.authentication),
       });
       handleVoiceModelProtocol(voiceModel);
@@ -1520,6 +1552,7 @@ export async function startApp(
       // renderer's own `online` event, which already has a refresh channel.)
       powerMonitor.on("resume", () => shell.resumed());
       powerMonitor.on("suspend", () => shell.suspended());
+      followLock();
       if (windowless) {
         life.started(isDev);
         return;

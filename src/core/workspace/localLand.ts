@@ -1,6 +1,10 @@
+import { access } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import * as m from "@shared/i18n/messages.generated";
+import { KeyedTurns } from "../keyedTurns";
 import { defaultBranchName, resolveCommit } from "./changeReading";
-import { git } from "./git";
+import { git, gitFailure, gitFolderOf } from "./git";
+import { GIT_SAYS_ENGLISH, MergeUndo } from "./mergeUndo";
 
 /**
  * What a local land wrote: the commit the branch it went into stands at
@@ -22,19 +26,112 @@ export class LocalMergeConflict extends Error {
   }
 }
 
-/** Git before 2.38 cannot read a merge tree without a common base argument.
+/** The branch moved, by a program outside the app, while its merge ran. */
+class BranchMoved extends Error {}
+
+/** The folder check refused while another program held the index, whose half-written files it may have read. */
+class FolderBusy extends Error {}
+
+/** The folder still holds part of a merge, so running the land again would only refuse it for that. */
+class FolderNotPutBack extends Error {}
+
+/** Longer than a person's own commit or an editor's save holds a lock. */
+const HELD_LOCK_WAIT_MS = 5_000;
+const HELD_LOCK_LOOK_MS = 200;
+
+const landTurns = new KeyedTurns();
+
+/**
+ * Runs one local merge after every earlier one of the same repository, from
+ * its first read to its last write (outside issues #963 and #2624), so what
+ * `land` checks still holds when it writes. Not `withWorktreeFiles`' queue:
+ * a land runs `git worktree list`, which waits on that one. A program
+ * outside the app takes no turn, so a lock it holds is waited out and the
+ * whole land, its checks included, runs again.
+ */
+export async function landInTurn<T>(
+  repoDir: string,
+  land: () => Promise<T>,
+  waitMs = HELD_LOCK_WAIT_MS,
+): Promise<T> {
+  return landTurns.run(await gitFolderOf(repoDir), () =>
+    pastHeldLocks(land, waitMs).catch((caught: unknown) => {
+      // Past the wait, a busy folder's changes are as likely the person's own, so its words stand.
+      if (!heldElsewhere(caught) || caught instanceof FolderBusy) throw caught;
+      throw new Error(
+        // i18n-exempt: the first mate's settle result; Activity uses the catalog.
+        `Another program is using git in ${repoDir}, so nothing was merged. Merge again once it is done. ${gitFailure(caught)}`,
+      );
+    }),
+  );
+}
+
+/**
+ * Runs `run` again while git finds a lock held, and throws its last failure
+ * `waitMs` after the first, so a slow merge gets its second try too.
+ */
+async function pastHeldLocks<T>(run: () => Promise<T>, waitMs = HELD_LOCK_WAIT_MS): Promise<T> {
+  let until: number | undefined;
+  for (;;) {
+    try {
+      return await run();
+    } catch (caught) {
+      until ??= performance.now() + waitMs;
+      if (!heldElsewhere(caught) || performance.now() >= until) throw caught;
+      await delay(HELD_LOCK_LOOK_MS);
+    }
+  }
+}
+
+/** Read from git's own words, which `GIT_SAYS_ENGLISH` keeps in English. */
+function heldElsewhere(caught: unknown): boolean {
+  if (caught instanceof FolderNotPutBack) return false;
+  return (
+    caught instanceof BranchMoved ||
+    caught instanceof FolderBusy ||
+    /Unable to create '.+\.lock': File exists|cannot lock ref '.+': is at \S+ but expected/.test(
+      String(caught),
+    )
+  );
+}
+
+/**
+ * Whether git refused before it wrote a file: it takes the index's lock and
+ * checks every path first. Every error must say so, since a project's filter
+ * can print the same words partway through.
+ */
+function refusedBeforeWriting(caught: unknown): boolean {
+  const errors = String((caught as { stderr?: unknown }).stderr ?? "")
+    .split("\n")
+    .filter((line) => /^(error|fatal):/.test(line));
+  return (
+    errors.length > 0 &&
+    errors.every((line) =>
+      // From the line's start: a branch's lock, met after the files are written,
+      // can end in `index.lock` too, behind "cannot lock ref".
+      /^\w+: (Unable to create '.+\/index\.lock': File exists|(unable to|could not) write index|stash failed$|(Your local changes|The following untracked) .+ would be overwritten by merge)/i.test(
+        line,
+      ),
+    )
+  );
+}
+
+/** The tree a merge of `head` would write; undefined when `head` is ahead of
+ * `target`, whose merge writes no tree of its own, or when git cannot say.
+ * Git before 2.38 cannot read a merge tree without a common base argument.
  * Only the advisory read can be skipped: landing beside the folder needs a real tree. */
 export async function checkLocalMergeTree(
   repoDir: string,
   into: string,
   target: string,
   head: string,
-): Promise<void> {
-  if (await isAncestor(repoDir, target, head)) return;
+): Promise<string | undefined> {
+  if (await isAncestor(repoDir, target, head)) return undefined;
   try {
-    await localMergeTree(repoDir, into, target, head);
+    return await localMergeTree(repoDir, into, target, head);
   } catch (caught) {
     if ((caught as { code?: unknown }).code !== 129) throw caught;
+    return undefined;
   }
 }
 
@@ -77,23 +174,80 @@ type MergeInput = {
   message: string;
 };
 
-export async function mergeInFolder(input: MergeInput): Promise<void> {
-  const { repoDir, branch, into, target, head, message } = input;
+/**
+ * Lands `head` on the branch the folder has checked out: a fast-forward when
+ * `target` is its merge base, a merge commit otherwise. The folder must hold
+ * nothing the merge could lose (`requireFolderTakesMerge`), and a merge that
+ * fails after it wrote files leaves the folder as it was, or says that it
+ * could not be put back (`MergeUndo`).
+ * `check` runs before each write.
+ */
+export async function landInFolder(
+  input: MergeInput & { base: string; check: () => void },
+): Promise<{ mode: "fast-forward" | "merge"; landed: LocalLanding }> {
+  const { repoDir, into, target, head, base, check } = input;
+  const forward = base === target;
+  const tree = forward ? head : await checkLocalMergeTree(repoDir, into, target, head);
+  const heldBefore = await indexHeld(repoDir);
   try {
-    await git(repoDir, ["merge", "--no-ff", "-m", message, head]);
+    await requireFolderTakesMerge(repoDir, base, head);
   } catch (caught) {
-    // Older Git cannot preflight, and the branch can move after a read.
-    // Aborting removes the unmerged entries that distinguish a conflict from a hook refusal.
-    const files = await paths(repoDir, ["diff", "--name-only", "--diff-filter=U", "-z"]).catch(
-      () => [],
+    if (heldBefore || (await indexHeld(repoDir)))
+      throw new FolderBusy(caught instanceof Error ? caught.message : String(caught));
+    throw caught;
+  }
+  check();
+  const undo = await MergeUndo.before(repoDir, target, head, tree);
+  try {
+    check();
+    // The commits this merge names as landed, and what an undo goes back to, both start at `target`.
+    if ((await git(repoDir, ["rev-parse", "HEAD"])) !== target)
+      // i18n-exempt: retried, then worded for the first mate by `landInTurn`.
+      throw new BranchMoved(`${into} moved before the merge.`);
+  } catch (caught) {
+    await undo.done();
+    throw caught;
+  }
+  try {
+    await git(
+      repoDir,
+      forward ? ["merge", "--ff-only", head] : ["merge", "--no-ff", "-m", input.message, head],
+      { env: GIT_SAYS_ENGLISH },
     );
-    await git(repoDir, ["merge", "--abort"]).catch(() => {});
-    if (files.length) throw new LocalMergeConflict({ into, target, head, files });
-    const said = caught instanceof Error ? caught.message : String(caught);
-    throw new Error(
-      `Merging ${branch} into ${into} hit a conflict; resolve it manually. ${firstGitError(said)}`,
+  } catch (caught) {
+    throw await undoneMerge(input, undo, caught);
+  }
+  const sha = forward ? head : await git(repoDir, ["rev-parse", "HEAD"]);
+  await undo.done();
+  return { mode: forward ? "fast-forward" : "merge", landed: { sha, from: target } };
+}
+
+/** Puts the folder back after `caught` ended its merge, and answers what to refuse with. */
+async function undoneMerge(input: MergeInput, undo: MergeUndo, caught: unknown): Promise<unknown> {
+  const { repoDir, branch, into, target, head } = input;
+  // What stands in the folder after such a refusal is another program's, even where it matches the merge.
+  const untouched = refusedBeforeWriting(caught) && !(await undo.merging());
+  // Older Git cannot preflight, so its conflicts are read here, and undoing
+  // the merge removes the unmerged entries that tell one from another failure.
+  const files = untouched ? [] : await unmergedPaths(repoDir).catch(() => []);
+  const moved = (await git(repoDir, ["rev-parse", "HEAD"])) !== target;
+  const said = caught instanceof Error ? caught.message : String(caught);
+  try {
+    if (!untouched) await pastHeldLocks(() => undo.run(files.length > 0));
+  } catch (left) {
+    return new FolderNotPutBack(
+      // i18n-exempt: the first mate's settle result; Activity uses the catalog.
+      `Merging ${branch} into ${into} stopped partway and ${repoDir} could not be put back as it was: ${gitFailure(left)}. Any ignored files the merge replaced are kept in ${undo.scratch}. The merge had failed with: ${gitFailure(caught)}`,
     );
   }
+  await undo.done();
+  if (files.length) return new LocalMergeConflict({ into, target, head, files });
+  if (heldElsewhere(caught)) return caught;
+  // i18n-exempt: retried, then worded for the first mate by `landInTurn`.
+  if (moved) return new BranchMoved(`${into} moved during the merge: ${said}`);
+  return new Error(
+    `Merging ${branch} into ${into} hit a conflict; resolve it manually. ${firstGitError(said)}`,
+  );
 }
 
 // Keep the refusal short even when Git lists every conflicting hunk.
@@ -132,7 +286,9 @@ export async function landBesideFolder(
   const reason = `infinitary: merge ${branch}`;
   input.check();
   if (await isAncestor(repoDir, target, head)) {
-    await git(repoDir, ["update-ref", "-m", reason, ref, head, target]);
+    await git(repoDir, ["update-ref", "-m", reason, ref, head, target], {
+      env: GIT_SAYS_ENGLISH,
+    });
     return { mode: "fast-forward", landed: { sha: head, from: target } };
   }
   input.check();
@@ -147,7 +303,9 @@ export async function landBesideFolder(
     "-m",
     input.message,
   ]);
-  await git(repoDir, ["update-ref", "-m", reason, ref, commit, target]);
+  await git(repoDir, ["update-ref", "-m", reason, ref, commit, target], {
+    env: GIT_SAYS_ENGLISH,
+  });
   return { mode: "merge", landed: { sha: commit, from: target } };
 }
 
@@ -227,6 +385,22 @@ export async function requireFolderTakesMerge(
   const more = Math.max(0, inTheWay.length - 5);
   throw new Error(
     `The repository has uncommitted changes: the merge would overwrite untracked ${named}${more ? ` and ${more} more` : ""}; move or commit them first.`,
+  );
+}
+
+const unmergedPaths = (repoDir: string) =>
+  paths(repoDir, ["diff", "--name-only", "--diff-filter=U", "-z"]);
+
+async function indexHeld(repoDir: string): Promise<boolean> {
+  const lock = await git(repoDir, [
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-path",
+    "index.lock",
+  ]);
+  return access(lock).then(
+    () => true,
+    () => false,
   );
 }
 

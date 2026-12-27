@@ -23,9 +23,11 @@ import type { DropEffects } from "@shared/tasks";
 import type { TaskTime } from "@shared/taskTime";
 import { savedShortTitle, savedTaskTitle, shortTitleRefusal } from "@shared/taskTitle";
 import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
+import { recordsCopy } from "../computers/recordsCopy";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
 import { isHostRaisedShape } from "../storage/changeStore";
 import type { AppDatabase } from "../storage/db";
+import type { KeptKeyOf, KeptNoteKey } from "../storage/keptLines";
 import { withPresentationReads } from "../storage/presentationReads";
 import type { HeldRecords } from "../storage/projectedRecords";
 import type { ProjectRecord, ProjectStore } from "../storage/projectStore";
@@ -38,6 +40,7 @@ import type {
   TaskEventActor,
   TranscriptMarks,
 } from "../storage/taskEventStore";
+import { pointTasksAtFolder } from "../storage/taskFolders";
 import type { MarkerMatch, MarkerSetter } from "../storage/taskMarkerStore";
 import type {
   PartCounts,
@@ -63,6 +66,7 @@ import {
   selectTasks,
   type TaskSelectionInput,
 } from "../storage/taskSelection";
+import type { Parts } from "../turnParts";
 import { isLean, wholeRows } from "./boardRecords";
 import { compactBrief, expandBrief, reportHash } from "./briefReceipt";
 import { admitUnderParent, type ContainerLoop, reopenHeldContainers } from "./containerParents";
@@ -91,6 +95,7 @@ import { StayHolder } from "./stayHolder";
 import { TaskArchive } from "./taskArchive";
 import { TaskCapture } from "./taskCapture";
 import { type TaskCardClick, taskCardClicksSince } from "./taskCardClicks";
+import { isCloseLine } from "./taskCloses";
 import { TaskDeliveries } from "./taskDeliveries";
 import { recordReference, updateTaskFields } from "./taskFieldEdits";
 import { TaskGraph, TaskGraphRefusal } from "./taskGraph";
@@ -417,7 +422,7 @@ export class TaskService {
     new TaskRepetitionStore(this.writer.db).consume(id, event, enqueue);
   }
 
-  /** A stream's completions before `sequence` were lost on their way here (`TaskRepetitionStore.resume`). */
+  /** A stream's next completion is taken from `sequence`, whatever was counted of it here (`TaskRepetitionStore.resume`). */
   resumeObservations(id: string, stream: string, sequence: number): void {
     new TaskRepetitionStore(this.writer.db).resume(id, stream, sequence);
   }
@@ -665,6 +670,11 @@ export class TaskService {
     return this.writer.store.shapes.movingOffComputer(computerId);
   }
 
+  /** The tasks with a copy of their folder on a computer they left (`TaskOwnedShapeStore.withLeftCopies`). */
+  withLeftCopies(): string[] {
+    return this.writer.store.shapes.withLeftCopies();
+  }
+
   /** Closed plans whose declared chain was never filed nor reminded of. */
   listUnfiledPlans(): TaskRecord[] {
     return this.writer.store.listUnfiledPlans();
@@ -673,6 +683,13 @@ export class TaskService {
   /** The rows holding a requirement from this source task or for one of these shared actions. */
   listWithRequirementFrom(source: string, sharedIds: readonly string[]): TaskRecord[] {
     return this.writer.store.listWithRequirementFrom(source, sharedIds);
+  }
+
+  /** The operations, a release among them, done since a moment, newest first. */
+  operationsDoneSince(since: number, limit: number): TaskRecord[] {
+    return this.writer.store.shapes
+      .operationsDoneSince(since, limit)
+      .flatMap((id) => this.get(id) ?? []);
   }
 
   /** The ids of the live set and of every row closed at or after `since`, oldest first. */
@@ -791,10 +808,25 @@ export class TaskService {
 
   /** Whether the task closed at or after `since`, read from its history: opening it again clears `closedAt`. */
   closedSince(id: string, since: number): boolean {
-    return this.timeline(id).some(
-      ({ at, data }) =>
-        at >= since && (data?.status === "done" || data?.status === "dropped") && !!data.reason,
+    const lines = this.timeline(id);
+    const closes = lines.filter(isCloseLine);
+    if (closes.length > 0) return closes.some(({ at }) => at >= since);
+    // An earlier version could fold a close away. The task's policy snapshot
+    // still says it closed once, and the fold how late that can have been. A
+    // close takes no snapshot of a required action, an answer, a review or
+    // work in the personal workspace (`effectiveTaskPolicies`), so such a
+    // task whose close folded reads as never closed.
+    const lastFolded = lines.findLast(({ kind }) => kind === "compacted")?.data?.lastAt;
+    return (
+      typeof lastFolded === "number" &&
+      lastFolded >= since &&
+      this.get(id)?.delivery?.closedPolicies !== undefined
     );
+  }
+
+  /** The same events, read a page at a time with a rest between pages. */
+  timelineParts(id: string): Parts<TaskEvent[]> {
+    return this.writer.events.listForParts(id);
   }
 
   /** The task's events of `kind` dated inside [since, until], decoding no other. */
@@ -808,22 +840,26 @@ export class TaskService {
   }
 
   /** The task's oldest event of `kind` holding an object under `key` (and text under `textKey`), decoding no other. */
-  firstWithObject(
+  firstWithObject<K extends TaskEvent["kind"]>(
     id: string,
-    kind: TaskEvent["kind"],
-    key: string,
-    textKey?: string,
+    kind: K,
+    key: KeptKeyOf<K>,
+    textKey?: KeptKeyOf<K>,
   ): TaskEvent | undefined {
     return this.writer.events.firstWithObject(id, kind, key, textKey);
   }
 
   /** The task's newest event of `kind` holding an object under `key`, decoding no other. */
-  latestWithObject(id: string, kind: TaskEvent["kind"], key: string): TaskEvent | undefined {
+  latestWithObject<K extends TaskEvent["kind"]>(
+    id: string,
+    kind: K,
+    key: KeptKeyOf<K>,
+  ): TaskEvent | undefined {
     return this.writer.events.latestWithObject(id, kind, key);
   }
 
   /** Whether one of the task's notes holds `value` under `key` in its data, decoding none of its history. */
-  hasNoteWith(id: string, key: string, value: string | number): boolean {
+  hasNoteWith(id: string, key: KeptNoteKey, value: string | number): boolean {
     return this.writer.events.hasNoteWith(id, key, value);
   }
 
@@ -1019,6 +1055,30 @@ export class TaskService {
     return (
       record.status === "active" &&
       (record.activity === "idle" || record.activity === "interrupted" || Boolean(record.deviceId))
+    );
+  }
+
+  /**
+   * A resumable task with no saved conversation whose start finished: its
+   * next open is a new conversation. One still starting has its own open under
+   * way, one that never started waits for its start, and one whose record names
+   * no folder has nowhere to open.
+   */
+  static opensUnsaved(record: TaskRecord): boolean {
+    return (
+      record.kind === "work" &&
+      record.status === "active" &&
+      !record.sessionFile &&
+      (recordsCopy(record) || record.repoDir !== "") &&
+      (record.activity === "idle" || record.activity === "interrupted")
+    );
+  }
+
+  /** Whether a task with no crewmate here can open a conversation: its saved one, or a new one. */
+  static canOpen(record: TaskRecord): boolean {
+    return (
+      TaskService.isResumable(record) &&
+      (Boolean(record.sessionFile) || TaskService.opensUnsaved(record))
     );
   }
 
@@ -1348,6 +1408,25 @@ export class TaskService {
   /** The tasks a move of repositories would take along (INF-5005), oldest first; nothing is written. */
   tasksJoining(move: Parameters<typeof tasksJoining>[1]): TaskRecord[] {
     return [...tasksJoining(this.writer.store, move).values()];
+  }
+
+  /**
+   * A project's folder moved: every task of it that names `from` names the
+   * path the project's own row was saved with (`save`), in that same write,
+   * so a refusal or a stop between the two leaves both as they were. A folder
+   * can be spelled several ways, and the next move finds these rows by the
+   * one spelling the project holds.
+   */
+  followFolder<T extends { path: string }>(repoId: string, from: string, save: () => T): T {
+    let moved: string[] = [];
+    const saved = this.writer.write(() => {
+      const project = save();
+      moved = pointTasksAtFolder(this.writer.db, repoId, from, project.path);
+      return project;
+    })();
+    // No row the board shows names the folder, so its readers hear nothing; only kept records do.
+    this.writer.store.forget(moved);
+    return saved;
   }
 
   /**

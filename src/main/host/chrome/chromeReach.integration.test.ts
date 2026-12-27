@@ -1,15 +1,14 @@
 import { createServer, type Server } from "node:http";
 import { type AddressInfo, connect } from "node:net";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { type ConnectionGuardHandle, startConnectionGuard } from "@core/browser/connectionGuard";
 import { decidePageRequest, opensAnotherApp } from "@core/browser/destinations";
 import type { HostBrowserOpen, HostBrowserPage } from "@core/host";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { chromiumTempEnv } from "../../../../tests/helpers/browserChromiumTemp";
+import { chrome, displaylessLinux, NO_CLIPBOARD } from "../../../../tests/helpers/chromeEngineSite";
 import { scratchDir } from "../../../../tests/helpers/scratchDirs";
 import { type ChromeEngine, createChromeEngine } from "./chromeEngine";
-import { findChrome } from "./findChrome";
 
 /**
  * A sign-in page's call to a program on this computer in Google Chrome as
@@ -22,10 +21,6 @@ import { findChrome } from "./findChrome";
 
 vi.setConfig({ testTimeout: 15_000 });
 
-const chrome =
-  process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY
-    ? undefined
-    : findChrome(process.platform, process.env, homedir());
 /** A name off this computer the guard resolves to a stand-in address, which it reaches on loopback. */
 const PUBLIC_NAME = "shop.example.com";
 const PUBLIC_ADDRESS = "93.184.215.14";
@@ -141,12 +136,7 @@ function engine(): ChromeEngine {
     profileDir: join(dir, "profile"),
     downloadsDir: join(dir, "downloads"),
     env: chromiumTempEnv,
-    clipboard: {
-      readText: () => "",
-      keep: () => undefined,
-      clear: () => undefined,
-      empty: () => true,
-    },
+    clipboard: NO_CLIPBOARD,
     log: () => undefined,
   });
   engines.push(made);
@@ -252,45 +242,49 @@ describe.skipIf(!chrome)("a program on this computer in Google Chrome", () => {
    * Allow once never reaches a frame from another site inside the page, nor
    * that frame's own moves and workers.
    */
-  it("keeps a port Allow once let a page reach from a frame of another site inside that page, its moves and its workers", async () => {
-    const listening = await program();
-    const allowedPage = `http://${PUBLIC_NAME}:${site.port}`;
-    const framed = `http://localhost:${site.port}`;
-    try {
-      const decided: string[] = [];
-      const { open } = await opening((request) => {
-        const at = URL.parse(request.url);
-        if (at?.port !== String(listening.port)) return true;
-        const { allowed } = decidePageRequest(
-          request,
-          new Set(),
-          new Set(),
-          () => false,
-          new Set(),
-          undefined,
-          new Set([`${allowedPage} http://127.0.0.1:${listening.port}`]),
-        );
-        decided.push(`${at.pathname} ${request.page ?? "no page"} ${allowed}`);
-        return allowed;
-      });
-      openedPorts.add(listening.port);
-      const page = await engine().open(open);
-      await page.load(`${allowedPage}/framed#${listening.port}`);
-      await until(() => decided.length >= 6 || undefined);
-      expect(decided.sort()).toEqual([
-        `/dedicated ${framed} false`,
-        `/frame-fetch ${framed} false`,
-        `/frame-move ${allowedPage}/framed#${listening.port} false`,
-        `/nested ${allowedPage}/framed#${listening.port} false`,
-        `/probe ${allowedPage}/framed#${listening.port} true`,
-        `/shared ${framed} false`,
-      ]);
-      expect(listening.heard).toEqual([`/probe ${allowedPage}`]);
-      page.close();
-    } finally {
-      listening.close();
-    }
-  });
+  // INF-19331: a page's first request can be judged as the page before it.
+  it.skipIf(displaylessLinux)(
+    "keeps a port Allow once let a page reach from a frame of another site inside that page, its moves and its workers",
+    async () => {
+      const listening = await program();
+      const allowedPage = `http://${PUBLIC_NAME}:${site.port}`;
+      const framed = `http://localhost:${site.port}`;
+      try {
+        const decided: string[] = [];
+        const { open } = await opening((request) => {
+          const at = URL.parse(request.url);
+          if (at?.port !== String(listening.port)) return true;
+          const { allowed } = decidePageRequest(
+            request,
+            new Set(),
+            new Set(),
+            () => false,
+            new Set(),
+            undefined,
+            new Set([`${allowedPage} http://127.0.0.1:${listening.port}`]),
+          );
+          decided.push(`${at.pathname} ${request.page ?? "no page"} ${allowed}`);
+          return allowed;
+        });
+        openedPorts.add(listening.port);
+        const page = await engine().open(open);
+        await page.load(`${allowedPage}/framed#${listening.port}`);
+        await until(() => decided.length >= 6 || undefined);
+        expect(decided.sort()).toEqual([
+          `/dedicated ${framed} false`,
+          `/frame-fetch ${framed} false`,
+          `/frame-move ${allowedPage}/framed#${listening.port} false`,
+          `/nested ${allowedPage}/framed#${listening.port} false`,
+          `/probe ${allowedPage}/framed#${listening.port} true`,
+          `/shared ${framed} false`,
+        ]);
+        expect(listening.heard).toEqual([`/probe ${allowedPage}`]);
+        page.close();
+      } finally {
+        listening.close();
+      }
+    },
+  );
 
   /**
    * Intent: pull request #2381's need, Allow once for a sign-in page's own
@@ -335,8 +329,11 @@ describe.skipIf(!chrome)("a program on this computer in Google Chrome", () => {
       moves.add(`${request.url} ${request.topLevel} ${request.page ?? "no page"}`);
       return false;
     });
-    const page = await engine().open(open);
+    const chromeEngine = engine();
     for (const link of ["?direct", "?redirect"]) {
+      // Chrome on Linux asks about the first link whatever apps the computer
+      // has, and its question takes that page's input, so each has its own.
+      const page = await chromeEngine.open(open);
       await page.load(`http://${PUBLIC_NAME}:${site.port}/app-whole${link}`);
       // Chrome hit-tests a frame of another site only once that frame has
       // drawn: a click before that reaches the page around it.
@@ -344,12 +341,12 @@ describe.skipIf(!chrome)("a program on this computer in Google Chrome", () => {
       const before = moves.size;
       await page.click({ x: 200, y: 200 });
       await until(() => moves.size > before || undefined);
+      page.close();
     }
     expect([...moves].sort()).toEqual([
       "stand-in-authenticator://other-top true no page",
       `stand-in-authenticator://other-top-redirect true ${other}/app-redirect-top`,
     ]);
-    page.close();
   });
 
   /**

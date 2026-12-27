@@ -22,11 +22,12 @@ import { isCustomApiProvider } from "@shared/customApi";
 import type { BashOutcome } from "../jobs/jobManager";
 import { requestTimeoutErrorMessage } from "../session/bounds";
 import {
+  digestsFrom,
   hiddenPersonalSkills,
   personalPluginSource,
   personalResources,
 } from "../session/personalResources";
-import { projectSkillFolders } from "../session/projectResources";
+import { projectSkillNames } from "../session/projectResources";
 import {
   admits,
   LOCAL_MACHINE_ID,
@@ -358,10 +359,11 @@ async function openCoding(
 
   // The working copy's own AGENTS.md (or CLAUDE.md) and skills, from its
   // root alone (FI3-789).
-  const read = spec.personalResources
+  const projectNames = spec.personalResources ? await projectSkillNames(spec) : undefined;
+  const read = projectNames
     ? personalResources(
         spec.personalRoot,
-        new Set(projectSkillFolders(spec).map((skill) => skill.name)),
+        projectNames.names,
         await personalPluginSource(spec),
         hiddenPersonalSkills(spec),
       )
@@ -388,6 +390,7 @@ async function openCoding(
     runbookSkills,
     cwd: spec.cwd,
     ...(spec.noRepositorySkills ? { noRepositorySkills: true as const } : {}),
+    ...(spec.projectFilesSkipped ? { projectFilesSkipped: spec.projectFilesSkipped } : {}),
     ...(personal ? { personal } : {}),
   });
   await resourceLoader.reload();
@@ -460,7 +463,11 @@ async function openCoding(
   sentRequests.set(session, observed.requests);
   gatePiCalls(session, spec);
 
-  if (personal) sessionManager.appendCustomEntry("personal-resources", personal.digests);
+  if (personal && projectNames)
+    sessionManager.appendCustomEntry(
+      "personal-resources",
+      digestsFrom(personal.digests, projectNames.partial),
+    );
   return new PiRollingSession(session, {
     owner: spec.owner,
     maxModelTurns: request?.maxModelTurns ?? 0,

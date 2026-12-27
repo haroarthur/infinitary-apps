@@ -133,6 +133,13 @@ It downloads a new version only when you choose to update.
 You can also press **Check for updates** yourself.
 See [Update and remove Infinitary](/update-and-remove/).
 
+## Shared panels and runbooks
+
+Infinitary reads the public list of panels and runbooks people share, one file on GitHub, once a day, and again when you open **Community** in Settings or ask to add one.
+The request is the same from every computer: it carries no account, no ID and no count, and nothing about you or your work.
+GitHub sees the internet address it comes from, as any website does.
+When you open one in the list or ask to add it, its files come from its author's public repository on GitHub.
+
 ## Dictation
 
 Dictation turns your voice into words on your computer.
@@ -140,11 +147,20 @@ The first time you use it, it asks before a one-time download of its speech mode
 Even when your first mate runs on another computer, the computer you speak into keeps the audio to itself.
 Each computer has its own dictation key, switch and speech model.
 
+## A card that uses your camera or microphone
+
+What a card sees or hears through a camera or microphone you allowed stays on that computer until you press something in the card.
+A press can send a little of it as part of your answer, such as a score, a movement or a moment of sound.
+It goes to your first mate or the crewmate who wrote the card, and so to the provider they think through.
+See [A card that uses your camera or microphone](/cards-and-decisions/#a-card-that-uses-your-camera-or-microphone).
+
 ## Calls with your first mate
 
-A call is the one time your voice leaves your computer.
-While a call you started is on, what you say, the title, words and choices of the card in front of you, and your first mate's spoken replies go to the live voice model you picked, with your own sign-in or key: to xAI for Grok Voice, Google for Gemini, OpenAI for GPT-Live and GPT-Realtime, Amazon for Nova Sonic, or OpenRouter, which passes them on to xAI.
+A call sends your voice out as you speak.
+While a call you started is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to the live voice model you picked, with your own sign-in or key: to xAI for Grok Voice, Google for Gemini, OpenAI for GPT-Live and GPT-Realtime, Amazon for Nova Sonic, or OpenRouter, which passes them on to xAI.
+GPT-Live, which only talks, gets no list of your open cards.
 Picking a model also holds one short test call, which sends fixed words, not your voice.
+**Hear it** in the voice's settings also sends fixed words, not your voice, and only the first time for each voice and pace.
 Nothing goes until you accept that provider's approval screen in Settings → **Intelligence** → **Live voice**.
 A call from your phone or tablet sends your voice to your computer over the same connection as the rest of its work ([Your other computers and your phone](#your-other-computers-and-your-phone)), and your computer sends it on.
 Infinitary keeps the words heard and said as text on your computer, and never keeps the sound.
@@ -191,6 +207,16 @@ Your click on **Submit feedback** publishes it, publicly, under your own GitHub 
 - Before your click, one thing goes to GitHub: a search for similar issues, whose words pass the same check.
 
 See [Get help](/get-help/#send-feedback-from-the-app).
+
+## A panel or runbook you share
+
+You start a share yourself: press **Share** on a panel or runbook you made, or ask your first mate.
+One card shows every file, the listing and the GitHub account, and your click on **Share it publicly** publishes them for anyone to read.
+
+- The files go to a public GitHub repository of yours, and a pull request lists them in Infinitary's public project.
+- Your GitHub account also gets a copy of that project, which GitHub needs for the pull request.
+- Infinitary stops a share that holds a key, a path to your home folder or a personal detail it knows, unless you say that detail is meant to be public.
+- Before your click, Infinitary only reads from GitHub: your account, your repository of that name and the listings already there.
 
 ## A report you send from your phone
 

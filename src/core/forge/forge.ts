@@ -7,7 +7,7 @@ import type { PresentationDestination } from "@shared/presentationDestination";
 import type { ForgeApi } from "./api";
 import type { ForgeAttachments } from "./attachments";
 import type { ForgeContributions } from "./contributions";
-import type { ForgeWorkflows } from "./workflows";
+import type { ForgeWorkflows, WorkflowJobList, WorkflowRun } from "./workflows";
 
 /**
  * The forge seam (git integration PR 1.1, `docs/forge.md`): what the app
@@ -170,6 +170,12 @@ export function checkTimes(
   };
 }
 
+/** One run of a batched watch read. */
+export type WatchedRun = { run: WorkflowRun; list: WorkflowJobList };
+
+/** One version of a batched watch read: a change's checks there, or nothing when `checks` must read them. */
+export type WatchedChecks = (change: ForgeChange) => Promise<ForgeChecks | undefined>;
+
 export type ForgeOverall = "green" | "red" | "pending";
 
 export type ForgeChecks = {
@@ -245,6 +251,8 @@ export type ForgePull = {
   headRepo?: string;
   /** Immutable host repository id, when supplied. */
   headRepoId?: number;
+  /** Who opened it, where the host named both the account's id and its handle. */
+  author?: import("@shared/mergeReview").PullAuthor;
   /**
    * A contributor's pull request whose author allows the project's
    * maintainers to push to its branch (GitHub's `maintainer_can_modify`).
@@ -604,6 +612,12 @@ export interface Forge {
    * kept write finds its connection by it (`IntegrationConnection.forgeSignIn`).
    */
   signInKey?: () => string | undefined;
+  /**
+   * That sign-in as one the person made: another account, or the same one
+   * signed in again, reads differently though its key may not (`signInKey`).
+   * What is kept from an answer for later reads is kept under it.
+   */
+  signInStamp?: () => string | undefined;
   /** Native evidence attachments, offered only on hosts qualified for publication. */
   readonly attachments?: ForgeAttachments;
   readonly contributions?: ForgeContributions;
@@ -760,6 +774,16 @@ export interface Forge {
    * watch"). Absent on a host whose runs the app cannot list.
    */
   runsRunning?(): Promise<{ id: number; head: string }[]>;
+  /**
+   * The runs of the project by their numbers, read together for the minute's
+   * watches (docs/forge.md, "Batched watch reads"): each with its latest
+   * attempt's jobs, a failed one naming no step. A run the host leaves out
+   * is not in the answer and is read by `workflows`; a rate limit throws.
+   * Absent on a host that answers one run at a time.
+   */
+  watchedRuns?(ids: readonly number[]): Promise<Map<number, WatchedRun>>;
+  /** The same for pushed versions: each one's checks, as `checks` reads them. */
+  watchedChecks?(versions: readonly string[]): Promise<Map<string, WatchedChecks>>;
   /** Close a change with a note saying where its work went. */
   closeWithNote?(change: ForgeChange, note: string): Promise<void>;
   /**

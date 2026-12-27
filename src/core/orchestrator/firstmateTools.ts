@@ -48,6 +48,7 @@ import {
   createSupervisionLogTool,
 } from "../pi/supervisionTools";
 import { createTaskTools } from "../pi/taskTools";
+import { QUIET_MERGE_WORDS } from "../prompts/quietMergeWords";
 import { START_DIRECTION_NOT_SPAWNED } from "../prompts/startDirection";
 import { secretAskCardId } from "../secrets/askCard";
 import { pageToolAnswers } from "../session/answerPages";
@@ -64,7 +65,7 @@ import {
   excerptOf,
 } from "./answerDelivery";
 import type { AnswerDeliveryCheck } from "./answerDeliveryCheck";
-import { callSource, type HeldSources, withAskAttribution } from "./askAttribution";
+import { callSource, withAskAttribution } from "./askAttribution";
 import type { AskCapture } from "./askCapture";
 import {
   cancelWhyRefusal,
@@ -113,8 +114,6 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   unreadSteers(): readonly string[];
   /** Why an action naming no source is refused: a message of the captain's held beside another source. */
   besideSources(): string | undefined;
-  /** The captain's messages the running turn holds and the other sources it read, for an unknown origin's refusal. */
-  heldSources(): HeldSources;
   /** The app's catalog dispatch, once the window has bound it. */
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
@@ -199,7 +198,10 @@ export function buildFirstmateTools(
       host.noteDelivery({ outcome: "action", kind: "work", tool: "settle_task", ref: taskId });
       // The parent this close left with no open part, named for the first mate to judge (INF-4509).
       const parent = supervisor.intake.parentCloseNote(taskId);
-      if (parent) return { ...result, text: `${result.text} ${parent}` };
+      const id = host.options.tasks.resolve(taskId)?.id ?? taskId;
+      const quiet = supervisor.askEnding.leavesNoNote(id) ? QUIET_MERGE_WORDS : undefined;
+      if (parent || quiet)
+        return { ...result, text: [result.text, quiet, parent].filter(Boolean).join(" ") };
     }
     return result;
   };
@@ -264,6 +266,7 @@ export function buildFirstmateTools(
   };
   const delegate: CrewDelegate = {
     checkInto: intoChecker({ repos: host.options.repos, tasks: host.options.tasks }),
+    namedWords: () => host.asks.namedWords(host.heldSources().messages),
     escalationEligible: (taskId) => supervisor.escalationEligible(taskId),
     premiumCanServe: () => premiumCanServe(host.options),
     ...(host.options.markBatchRepair ? { markBatchRepair: host.options.markBatchRepair } : {}),
@@ -512,13 +515,13 @@ export function buildFirstmateTools(
   const locate =
     host.options.locateProject ??
     (async (name: string) => {
-      const found = locateProject(name, {
+      const located = await locateProject(name, {
         managed: host.options.repos
           .list()
           .map((repo) => ({ id: repo.id, name: repo.name, path: repo.path })),
       });
-      const local = renderLocated(name, found);
-      const remote = forges ? await forges.remoteProjects(name, found.length > 0) : "";
+      const local = renderLocated(name, located);
+      const remote = forges ? await forges.remoteProjects(name, located.found.length > 0) : "";
       return remote ? `${local}\n\n${remote}` : local;
     });
   // The typed reason the last refused card gives, read off the lint: a card
@@ -607,17 +610,40 @@ export function buildFirstmateTools(
         ? [{ id: askId, excerpt: excerptOf(thread.ask.text) }]
         : [];
     });
-    return { mutation, note: answeringOnCommentWords(open) };
+    const note = answeringOnCommentWords(open, mutation.leftOut?.includes("answering"));
+    return note ? { mutation, note } : mutation;
+  };
+  const withNote = (
+    written: CardMutation | NotedMutation,
+    words: string,
+  ): CardMutation | NotedMutation => {
+    if (!words) return written;
+    return "mutation" in written
+      ? { ...written, note: `${written.note} ${words}` }
+      : { mutation: written, note: words };
   };
   const emitCard = createEmitCardTool(
     (card) => {
       // A write on someone else's card is a contribution
       // (docs/card-threads.md, "Shared cards"): it keeps that card's
       // author, task and answerer, files nothing and answers its typed result.
+      // The tasks it names in related link to that card's record, as a line's do.
+      const target = supervisor.cards.targetOf({ actor: "firstmate" }, card.id);
+      const others = "card" in target ? target.card : undefined;
+      // One that lands as a line never moves the card, as a line without a body never does.
+      const names = {
+        relatedTaskIds: card.relatedTaskIds,
+        ...(card.expectedRevision === undefined ? { taskId: card.taskId } : {}),
+      };
+      const refusal = others && lineNamesRefusal(host.options.tasks, others, false, names);
+      if (refusal) throw new Error(refusal);
       const contribution = supervisor.contributeAsFirstmate(card);
       if (contribution) {
         noteTyped(contribution, true);
-        return answeringNoted(contribution, card.answering);
+        const noted = answeringNoted(contribution, card.answering);
+        return others && contribution.effect !== "refused"
+          ? withNote(noted, linkLineRelated(host.options.tasks, others, names))
+          : noted;
       }
       const written: OwnCardWrite = {};
       const cardId = supervisor.addFirstmateCard(
@@ -753,7 +779,7 @@ export function buildFirstmateTools(
               )
             : written.text;
         return card && written.mutation?.effect === "reply-only"
-          ? `${text}${linkLineRelated(host.options.tasks, card, names)}`
+          ? [text, linkLineRelated(host.options.tasks, card, names)].filter(Boolean).join(" ")
           : text;
       },
     },
@@ -1004,14 +1030,17 @@ export function buildFirstmateTools(
           });
         })
       : []),
-    // Asking to keep a secret: Infinitary's own card is what the turn did.
+    // Asking to keep or give a secret: Infinitary's own card is what the turn did.
     ...(host.options.secretAsks
-      ? createSecretTools(host.options.secretAsks, (askId) =>
+      ? createSecretTools(host.options.secretAsks, (id, tool) =>
           host.noteDelivery({
             outcome: "action",
             kind: "card",
-            tool: "ask_secret",
-            ref: secretAskCardId(null, askId),
+            tool,
+            ref:
+              tool === "ask_secret"
+                ? secretAskCardId(null, id)
+                : host.options.secretAsks?.giveCard?.(id),
           }),
         )
       : []),

@@ -36,15 +36,15 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **백로그**: 선장님이 **시작**을 누르기를 기다려요.
   크루원이 다른 작업을 하다가 만든 작업은, 그 작업이나 작업 보드의 타일에 포인터를 올리면 일등항해사가 이미 살펴봤는지, 살펴본 뒤에는 왜 선장님을 기다리는지 알려 줘요.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **대기 중**: 할 수 있을 때 저절로 시작해요.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **시작 중**: Infinitary가 선원을 준비하고 있어요.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **대기열**: 할 수 있을 때 저절로 시작해요.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **시작하는 중**: Infinitary가 선원을 준비하고 있어요.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **작업 중**: 지금 선원이 일하고 있어요.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 백그라운드 작업**: 긴 빌드나 테스트 실행처럼 선원이 시작한 것이 아직 실행 중이에요.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 검사 기다리는 중**: 선원이 변경의 검사가 끝나기를 기다려요.
   줄에 "검사"가 붙어요.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.441 3.085 A6 6 0 0 1 11.441 12.915 M4.559 12.915 A6 6 0 0 1 4.559 3.085" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 일괄 실행 기다리는 중**: 승인된 변경이 합류한 일괄 실행의 검사를 기다려요.
   줄에 "일괄"이 붙어요.
-- <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **쉬는 중**: 시작했지만 지금은 선원이 일하지 않고, 작업 내용은 보관돼요.
+- <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **대기**: 시작했지만 지금은 선원이 일하지 않고, 작업 내용은 보관돼요.
   다른 작업을 기다릴 때는 줄에 "대기"가 붙어요.
 - <svg class="task-mark task-mark-lava" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **중간에 멈춤**: 선원의 차례가 끝나기 전에 멈췄어요.
   다음에 할 일을 알려 주세요.
@@ -82,6 +82,8 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 <img class="picture-light" src="/pictures/task-board-light.webp" alt="작업 보드: 프로젝트의 태그 줄, 맨 위에 선장님을 기다리는 작업 하나, 그 아래에 백로그, 대기 중, 작업 중 열." width="876" height="493" />
 
 보드의 보기에서는 백로그 전체, 완료 · 7일, 이번 주에 중단된 작업도 볼 수 있어요.
+**내 요청**에는 보드에서 작업을 시작한 내 메시지가 최신순으로 나오고, 각 메시지가 시작한 작업도 함께 보여요.
+병합된 작업은 앱에 이미 반영됐는지 알려 주고, 끝난 작업은 열어 볼 수 있는 한 줄로 접혀요.
 **작업 찾기**에 키나 제목을 입력하면, 오래전에 끝난 작업을 포함해 모든 줄이 좁혀져요.
 프로젝트에 태그가 있으면 보드에 태그 줄이 보이고, 태그 하나를 누르면 보드가 그 태그가 붙은 작업으로 좁혀져요. [태그](#tags)를 보세요.
 
@@ -201,6 +203,13 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 검토 회차의 줄은 그 버전에서 변경이 얼마나 컸는지도 "7551832 시점의 변경은 +4,621 −0줄입니다." 처럼 알려 주고, 프로젝트가 생성된 파일로 표시한 파일은 따로 세요. 그래서 변경이 회차마다 커지는 것을 볼 수 있어요.
 검토 회차를 거치며 변경이 승인된 계획을 크게 넘어서면, 검토자가, 또는 열린 검토가 없으면 선원이 같은 설계에 더 붙이기를 멈추고 카드 한 장으로 물어요. 그 자체로 쓸 수 있는 더 작은 단계, 모든 보장을 지키는 더 단순한 설계, 또는 만든 대로 계속하기 중에서요. 답은 변경이 받아들인 범위를 넘어설 때까지 유지돼요.
 
+### 라이브 확인에 허락이 필요할 때 {#when-a-live-check-needs-your-yes}
+
+증명의 확인이 내 계정, 요금제 또는 기기를 사용하면, 선원이 카드 한 장으로 허락을 구해요. 확인마다 한 행씩, 무엇을 하는지, 무엇을 사용하는지, 한 번 실행하는 비용이 얼마인지 보여 줘요.
+모든 행이 체크된 상태로 오므로 한 번 클릭하면 모두 승인돼요. 거절할 행은 체크를 해제하세요.
+허락은 체크해 둔 확인의 이후 실행에 적용되고, 다른 확인은 새 카드로 물어요.
+아직 허락이 필요한데 카드에 없는 예정된 확인도 카드가 알려 줘요.
+
 ### 라이브 확인을 실행할 수 없을 때 {#when-a-live-check-cannot-run}
 
 두 번째 컴퓨터가 필요한 확인처럼 증명의 확인을 실행할 수 없으면, 선원이 카드 한 장으로 어떤 확인을 라이브 증명 없이 진행해도 되는지 물어요. 나머지는 보류된 채로 남아요.
@@ -271,6 +280,7 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 설정 → 프로젝트의 **병합 전에 묻기** 스위치로 정해요.
 켜져 있으면 끝난 일이 병합 카드를 기다려요.
 꺼져 있으면 검사를 통과한 일은 묻지 않고 병합될 수 있고, 그 뒤에 스토리가 담긴 카드를 받아요.
+그 아래의 **작업이 알아서 병합되면 알림 보기**를 끄면 그 카드는 오지 않아요.
 작업 하나만 바꾸려면 일등항해사에게 말하세요.
 
 ## 일을 기다리는 단계 {#a-step-that-waits-on-work}

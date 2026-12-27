@@ -280,6 +280,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Otherwise, including when the withheld model's own allowance is spent, the line says that slot's models have used up their allowance.
 - **A move leaves a provider out** (INF-849): `withoutProvider` removes one provider from what may serve - the available models, a computer's unlisted ones and the pins - with no fallback to it, unlike R9's `avoidProvider`, and adds a reason line naming it.
   A started task moving off the provider that failed it routes this way on its own shape, and finds nothing when only that provider serves (`docs/task-record.md`, "Moving a started task to another provider").
+  A task its account kept refusing on one model is then routed among that provider's other models alone (`only`; `docs/inbox.md`, "Stuck at its provider").
 - **Why this model** (FI3-427, captain's pick 2026-10-01): the task record says why its model was chosen, under its Why this model disclosure since INF-1714 (`docs/crew-orbits.md` "The summary").
   `modelReasonOf` (`src/core/routing/modelReason.ts`) builds `TaskDetail.modelReason` from the TYPED columns of the task's newest routing decision that chose something - `rule`, `bucket`, `served` - beside the shape it was made from (the kind for R2, the basis key for R4/R6, the rejected attempt for R1b, the builder for a review, whether another provider than the builder's served an R9 review, read off the builder's own decision at that time, and `kept` when the decision's saved `selection.reviewer` says the review stayed on the builder's provider for allowance).
   It never reads the reasons prose.
@@ -328,7 +329,10 @@ Linux is a reading that carries its available-memory estimate: the figure counts
 A Mac is a reading that carries purgeable or file-backed bytes.
 At normal pressure the figure counts free, speculative and inactive memory as free, and also free, purgeable and file-backed bytes, and keeps the larger free part, capped at installed memory.
 At warning or critical pressure nothing counts as free, so the figure reads all installed memory as used and the Mac has no memory room.
-A waiting task still says it is short of spare memory.
+A Mac refused only for memory,
+at warning or at normal pressure,
+still takes one start at a time ("One task at a time on a Mac short on memory");
+otherwise a waiting task says it is short of spare memory.
 A Mac reading without pressure, or without inactive and speculative bytes, counts free, purgeable and file-backed bytes as free, as a reading from an older computer or a failed read does.
 Anything else has no figure.
 A Mac in ordinary use keeps almost no page free, so free bytes alone would read a Mac with room as full.
@@ -374,6 +378,34 @@ A computer id breaks an exact tie deterministically, independently of input orde
 The result includes the candidate readings and their ages, capacity, reserved demand, remaining room, missing tools, model preview and typed rejection reasons.
 Automatic placement saves at most 64 candidate explanations, including the chosen computer, in one task-owned commitment snapshot.
 That snapshot is historical, never a fresh observation after restart; `docs/helper.md`, "Automatic starts", owns the commitment and recovery rules.
+
+### One task at a time on a Mac short on memory
+
+macOS warns when it starts compressing memory, not when nothing more can run, and a Mac with 16 or 24 GB can read warning all day.
+So `evaluatePlacement` admits a start on a Mac refused only for memory when every current reading of that physical computer is macOS at normal or warning pressure,
+no crewmate's turn starts or runs there,
+and no start is set aside there.
+The processor check stays, and so does every other refusal.
+At critical pressure, with no pressure level read, and on Linux and Windows, a computer short on memory takes nothing.
+
+- **Room wins.**
+  Such a Mac is compared only when no computer has room, so wherever one has room the ordinary rules choose as they would without it; a decision model's wait pick is the exception (below).
+  Among several such Macs, the most room wins, then the most spare processors, then the computer id; a continued task's computer is preferred as it is among computers with room.
+- **At work.**
+  The caller passes `atWork`, the physical computer of each turn starting or running now, whether the app placed the task or a person named the computer; absent, no Mac short on memory takes a start.
+  A turn on a computer in reach that has not said which physical computer it is counts for every Mac, since it may be another user of one.
+  A crewmate between turns does not count, nor does a program its last turn left running.
+- **Unchanged.**
+  The memory figure still reads all installed memory as used from warning up, the profiles keep their sizes, and the heavy-run line (`docs/heavy-runs.md`) admits nothing from warning up.
+  The computer question still offers such a Mac to the decision model as short of memory;
+  a pick that waits for it starts once it takes its one task, even while another computer has room, since the pick already kept the task off that one,
+  and a pick that starts at once passes room as before.
+
+The decision carries `oneTask` when the chosen Mac takes its one task,
+which the saved snapshot keeps,
+and a refused row carries `oneTaskTaken` when only the task at work or starting there holds it back,
+which the wait's words read (`docs/helper/one-task-short-on-memory.md`).
+`src/core/routing/placementEngine.oneTask.test.ts` checks the rule on recorded readings over every pair of computer states it lists, with every pick and a continued task's computer.
 
 ## Placed work in the ranking
 

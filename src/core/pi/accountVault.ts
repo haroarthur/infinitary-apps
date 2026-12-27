@@ -62,6 +62,7 @@ import { AccountVaultCustom } from "./accountVaultCustom";
 import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
+import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
 import { ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
@@ -480,6 +481,20 @@ export class AccountVault {
   }
   customClose(accountId: string) {
     this.pi.custom.close(accountId);
+  }
+
+  /**
+   * Keeps the keys given from Secrets there and takes further ones
+   * (`customApiKeys.ts`); `save` is Settings' own save of a checked draft.
+   */
+  keepCustomKeysIn(keys: CustomApiSecrets, save: (draftId: string) => Promise<unknown>): void {
+    startCustomApiKeys({
+      keys,
+      save,
+      custom: this.pi.custom,
+      accounts: () => this.list().filter((account) => isCustomApiProvider(account.providerId)),
+      unread: () => this.registryUnread,
+    });
   }
 
   customSave(draftId: string, paused: boolean): Promise<AccountRecord> {

@@ -446,7 +446,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   {
     file: "linux-secrets.yml",
     trigger: "Branch push",
-    scenario: { github: { event_name: "push" } },
+    scenario: { github: { event_name: "push" }, inputs: { trigger: "Branch push" } },
   },
   {
     file: "linux-secrets.yml",
@@ -462,14 +462,33 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Pull request",
     scenario: { github: { event_name: "pull_request" } },
   },
-  { file: "docs-site.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
+  {
+    file: "docs-site.yml",
+    trigger: "Branch push",
+    scenario: { github: { event_name: "push" }, inputs: { trigger: "Branch push" } },
+  },
   // The shared card page's browser tests (docs/card-links.md, "Testing the page").
   {
     file: "share-page.yml",
     trigger: "Pull request",
     scenario: { github: { event_name: "pull_request" } },
   },
-  { file: "share-page.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
+  {
+    file: "share-page.yml",
+    trigger: "Branch push",
+    scenario: { github: { event_name: "push" }, inputs: { trigger: "Branch push" } },
+  },
+  // The worker environments kit (docs/worker-environments.md, "The kit on every change").
+  {
+    file: "worker-environments.yml",
+    trigger: "Pull request",
+    scenario: { github: { event_name: "pull_request" } },
+  },
+  {
+    file: "worker-environments.yml",
+    trigger: "Branch push",
+    scenario: { github: { event_name: "push" }, inputs: { trigger: "Branch push" } },
+  },
   // The docs site's publish run (docs/docs-site.md, "Publishing"), on main
   // by the operator it is limited to.
   {
@@ -700,9 +719,10 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       github: { event_name: "issue_comment", event: { comment: { user: { login: "someone" } } } },
     },
   },
-  // The intake shadow (intake-shadow.yml, docs/public-ci.md "Intake"): a new
-  // issue, a new comment, its 30-minute timer and a run started by hand, each
-  // with one listed batch so the batch jobs are named too.
+  // GitHub's side of intake (intake-shadow.yml, docs/public-ci.md "Intake"): a
+  // new issue, a new comment, its 30-minute timer and a run started by hand,
+  // each with one listed batch, sending on and an issue handed over, so the
+  // batch, posting and hand-off jobs are named too.
   ...(
     [
       ["New issue", "issues"],
@@ -714,8 +734,11 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     file: "intake-shadow.yml",
     trigger,
     scenario: {
-      github: { event_name },
-      needs: { list: { ...pass, outputs: { batches: '[{"index":1,"items":"330,350"}]' } } },
+      github: { event_name, ref: "refs/heads/main" },
+      needs: {
+        list: { ...pass, outputs: { batches: '[{"index":1,"items":"330,350"}]', posts: "true" } },
+        post: { ...pass, outputs: { owed: "true" } },
+      },
     },
   })),
   // The registry (registry.yml and registry-upkeep.yml, docs/public-ci.md "The
@@ -760,6 +783,25 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       ["Manual request", { event_name: "workflow_dispatch" }],
     ] as const
   ).map(([trigger, github]) => ({ file: "registry-upkeep.yml", trigger, scenario: { github } })),
+  // The list of handed-over issues (intake-handoff.yml, docs/public-ci.md
+  // "Intake"): intake-shadow.yml starts it on main.
+  {
+    file: "intake-handoff.yml",
+    trigger: "Handed over",
+    scenario: { github: { event_name: "workflow_dispatch", ref: "refs/heads/main" } },
+  },
+  // The reproduce lab's reader (intake-lab.yml, docs/public-ci.md "Intake"):
+  // its 30-minute timer, and a run started by hand.
+  ...(
+    [
+      ["Every 30 minutes", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "intake-lab.yml",
+    trigger,
+    scenario: { github: { event_name, ref: "refs/heads/main" } },
+  })),
   // The waiting-on-author timer (waiting-on-author.yml, docs/public-ci.md
   // "Intake"): its daily run, and a run started by hand.
   {
@@ -781,6 +823,26 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   },
   {
     file: "test-times.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
+  // The daily phone check of main (docs/testing/daily-phone-run.md): its daily run, a run started by hand, and the
+  // reading its last job asks for.
+  ...(
+    [
+      ["Daily", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "phone-daily.yml",
+    trigger,
+    scenario: {
+      github: { event_name },
+      needs: { choose: { ...pass, outputs: { run: "true" } }, phone: pass },
+    },
+  })),
+  {
+    file: "phone-daily-result.yml",
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
@@ -965,20 +1027,21 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
         "Main push · Desktop checks / Main push · Integration tests (Linux; group 3/3)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 1/2)",
         "Main push · Desktop checks / Main push · Environment checks (Linux; group 2/2)",
-        "Main push · Desktop checks / Main push · Browser tests (Linux)",
+        "Main push · Desktop checks / Main push · Browser tests (Linux; group 1/2)",
+        "Main push · Desktop checks / Main push · Browser tests (Linux; group 2/2)",
         // On GitHub's Macs, which a project with no Mac queues of its own
         // reaches, the parallel journeys are seven groups beside the replay
         // and package job and the Mac's unit tests job, and the desktop
-        // journeys ten (INF-10880).
+        // journeys thirteen (the approved batch bottleneck plan, INF-18909).
         "Main push · Desktop checks / Main push · Replay and package (Mac)",
         "Main push · Desktop checks / Main push · Unit tests (Mac)",
         ...[1, 2, 3, 4, 5, 6, 7].map(
           (group) =>
             `Main push · Desktop checks / Main push · Parallel journeys (Mac; group ${group}/7)`,
         ),
-        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+        ...Array.from({ length: 13 }, (_, at) => at + 1).map(
           (group) =>
-            `Main push · Desktop checks / Main push · Desktop journeys (Mac; group ${group}/10)`,
+            `Main push · Desktop checks / Main push · Desktop journeys (Mac; group ${group}/13)`,
         ),
       ]),
     );
@@ -1008,13 +1071,13 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       journeys: false,
     });
     // A missing Mac lane is still an incomplete check, and so is any one of its
-    // nineteen jobs: two native, seven parallel and ten desktop groups.
+    // twenty-two jobs: two native, seven parallel and thirteen desktop groups.
     const short = jobs.filter((job) => !job.name.includes("(Mac"));
     expect(() => verifyMainEvidence(run, short, "infinitary-labs/infinitary-apps", source)).toThrow(
       "every full-check owner",
     );
     const macJobs = jobs.filter((job) => job.name.includes("(Mac"));
-    expect(macJobs).toHaveLength(19);
+    expect(macJobs).toHaveLength(22);
     for (const missing of macJobs)
       expect(
         () =>
@@ -1031,7 +1094,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     const linux = names.filter((name) =>
       /^Main push · Desktop checks \/ .* \(Linux(; group \d+\/\d+)?\)$/.test(name),
     );
-    expect(linux).toHaveLength(10);
+    expect(linux).toHaveLength(11);
     for (const name of linux) {
       const without = jobs.filter((job) => job.name !== name);
       expect(

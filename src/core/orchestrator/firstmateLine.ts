@@ -5,7 +5,12 @@ import type { ReplyAlone } from "../pi/cardTool";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import type { TaskService } from "../tasks/taskService";
 
-/** What a first mate's line without a body names beside its words (INF-17128). */
+/**
+ * What a first mate's line without a body names beside its words (INF-17128). A write with a body
+ * on someone else's card hands over its related tasks (INF-17157) and, when it names no
+ * expected_revision and so lands as a line, its task_id (INF-18081): `CardThreads.contribute` reads
+ * the rest.
+ */
 export type LineNames = Pick<
   ReplyAlone,
   "taskId" | "relatedTaskIds" | "answering" | "answersMessage"
@@ -89,9 +94,9 @@ export function linkRelated(
 }
 
 /**
- * Links the tasks a written line names to its card's record and says so. The tasks the card itself
- * names (`cardRelated`, its head's projects) stay its newest version's, since a line leaves the
- * card as it is.
+ * Links the tasks a written line, or a write on someone else's card, names to that card's record
+ * and says so. The tasks the card itself names (`cardRelated`, its head's projects) stay its
+ * author's newest version's, since neither write speaks for its author.
  */
 export function linkLineRelated(tasks: TaskService, card: Card, line: LineNames): string {
   const record = recordOf(tasks, card);
@@ -99,9 +104,11 @@ export function linkLineRelated(tasks: TaskService, card: Card, line: LineNames)
   const { linked, failed } = linkRelated(tasks, record.id, line.relatedTaskIds ?? []);
   // i18n-exempt: a receipt served only to the first mate's model
   return [
-    linked.length ? ` Linked to this card's record as related: ${linked.join(", ")}.` : "",
+    linked.length ? `Linked to this card's record as related: ${linked.join(", ")}.` : "",
     failed.length
-      ? ` Could not link ${failed.join(", ")}; link them with ${seatTool("link_tasks")}.`
+      ? `Could not link ${failed.join(", ")}; link them with ${seatTool("link_tasks")}.`
       : "",
-  ].join("");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

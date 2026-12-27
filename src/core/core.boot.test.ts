@@ -1,4 +1,4 @@
-import { X509Certificate } from "node:crypto";
+import { randomUUID, X509Certificate } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { dirname, join } from "node:path";
@@ -346,7 +346,7 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
       expect(Object.hasOwn(emitCard.parameters.properties, "browser_button")).toBe(hasBrowser);
       // So does its request that the captain take the browser over.
       expect(Object.hasOwn(emitCard.parameters.properties, "browser_handoff")).toBe(hasBrowser);
-      booted.dispose();
+      await booted.dispose();
       core = undefined;
       await catalogRefreshesSettled();
     }
@@ -639,7 +639,7 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
       expect(await booted.dispatch("inf:devices:list", [])).toEqual([
         expect.objectContaining({ id: held.grant.deviceId, heldOnLocalNetwork: true }),
       ]);
-      booted.dispose();
+      await booted.dispose();
       core = undefined;
       await catalogRefreshesSettled();
     }
@@ -762,7 +762,7 @@ describe("safe mode takes back the panels the captain added", () => {
   let quotaDir: string;
 
   afterEach(async () => {
-    core?.dispose();
+    await core?.dispose();
     core = undefined;
     await catalogRefreshesSettled();
     rmSync(userDataDir, { recursive: true, force: true });
@@ -883,7 +883,7 @@ describe("the knowledge browser's reads, gated at the protocol", () => {
   }
 
   afterEach(async () => {
-    core?.dispose();
+    await core?.dispose();
     core = undefined;
     await catalogRefreshesSettled();
     rmSync(userDataDir, { recursive: true, force: true });
@@ -1530,5 +1530,43 @@ describe("Batched pull requests across the update that starts it off", () => {
       offerInUse(BATCHED_PULL_REQUESTS_OFFER, ["meter"]),
     );
     expect(await batches(next)).toBe(true);
+  }, 60_000);
+});
+
+// INF-18873 (outside report #2384): after a move by an earlier version and the join that followed,
+// the computer kept its whole copy of the record, the first mate's own key in it, through every
+// later start and update.
+describe("a copy of the record left by a work service since joined", () => {
+  it("goes at the first mate's next start, with the first mate's own record as it was", async () => {
+    const userData = scratchDir("fm-core-left-copy-");
+    const db = openDatabase(userData);
+    seedTask(new TaskService({ db }), { id: "t1", title: "Fix the title", status: "queued" });
+    db.close();
+    mkdirSync(join(userData, "devices"), { mode: 0o700 });
+    writeFileSync(
+      join(userData, "devices", "home-key.pem"),
+      createKeyIdentity("Infinitary home").key,
+    );
+    // As the lab's computer held them after its join: no grant beside the copy.
+    const standby = join(userData, "work", "standby");
+    const copy = join(standby, "copy");
+    mkdirSync(join(copy, "devices"), { recursive: true });
+    for (const file of ["firstmate.db", join("devices", "home-key.pem")])
+      writeFileSync(join(copy, file), readFileSync(join(userData, file)));
+    writeFileSync(join(standby, "home.json"), "{}");
+    writeFileSync(
+      join(standby, "state.json"),
+      JSON.stringify({ version: 1, stream: randomUUID(), seq: 12, at: 1_798_301_443_095 }),
+    );
+    const key = readFileSync(join(userData, "devices", "home-key.pem"), "utf8");
+
+    const core = await startCore(fakeHost(userData).host);
+    try {
+      await waitFor(() => !existsSync(standby));
+      expect(readFileSync(join(userData, "devices", "home-key.pem"), "utf8")).toBe(key);
+      expect(core.services.tasks.get("t1")?.title).toBe("Fix the title");
+    } finally {
+      await core.dispose();
+    }
   }, 60_000);
 });

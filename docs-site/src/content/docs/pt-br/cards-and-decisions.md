@@ -229,9 +229,11 @@ Funciona do mesmo jeito em um cartão anterior, na [conversa inteira](/pt-br/the
 
 ## Links em um cartão {#links-in-a-card}
 
-Um endereço da web em um cartão abre no seu navegador padrão quando você clica nele, toca nele ou pressiona Enter sobre ele.
+Um endereço da web em um cartão abre no seu navegador padrão quando você clica nele, clica nele com o botão do meio, toca nele ou pressiona Enter sobre ele.
 Isso inclui um endereço que um tripulante escreveu como texto comum, como um passo que diz para abrir uma página de login, no seu computador e no seu iPhone ou iPad.
 Vale para endereços que começam com https:// e para endereços http:// do seu próprio computador.
+Também vale para um endereço http:// de um site da sua lista de [Sites privados](/pt-br/the-crews-browser/#private-sites), como uma prévia que outro dos seus computadores mostra em `http://macbook:8300/` depois que `macbook` estiver na lista.
+Um endereço escrito com números, como `http://192.168.1.20:8300/`, fica como texto.
 Um endereço longo quebra a linha dentro do cartão.
 Um endereço que o app não consegue abrir fica como texto, no cartão e na conversa, para nunca parecer um link que não faz nada.
 Um endereço na conversa de um cartão, nas suas respostas e nas da tripulação, abre do mesmo jeito.
@@ -243,6 +245,28 @@ Clique ou toque em **Copiar**, ou chegue até ele com Tab e pressione Enter, e a
 O botão mostra **Copiado** por um momento.
 Nada é enviado: você cola o texto onde quiser.
 **Copiar** funciona do mesmo jeito no seu computador, em uma janela de outro computador, no seu iPhone, iPad e celular Android, e em um cartão anterior.
+
+## Um cartão que usa sua câmera ou seu microfone {#a-card-that-uses-your-camera-or-microphone}
+
+Alguns cartões usam sua câmera ou seu microfone, como um joguinho que segue seus movimentos ou um brinquedo sonoro que ouve você.
+O cartão pede primeiro: uma linha acima dele diz o que ele quer, com **Permitir** e **Agora não**.
+Nada é ligado até você escolher **Permitir**, e depois de **Agora não** o cartão só pode pedir de novo quando você o abrir outra vez.
+Durante o uso, a linha mostra o que está ligado e há quanto tempo, com **Parar** e, se você tiver mais de um, uma escolha de câmera ou microfone.
+Quando a linha não está à vista, a barra superior mostra isso, com um botão que para tudo.
+
+Tudo é desligado quando você escolhe **Parar**, quando fecha o cartão, o deixa de lado ou passa para outro, quando abre os Ajustes, quando a janela fica oculta e quando seu computador é bloqueado ou entra em repouso.
+Nada volta a ligar sozinho: na próxima vez, o cartão pede de novo.
+Uma ligação com seu imediato, ou o ditado, tira o microfone do cartão, e depois a linha oferece ligá-lo de novo.
+
+O Infinitary não guarda imagens nem som de um cartão.
+Depois que você permite, o cartão só envia algo quando você pressiona algo nele.
+
+No Mac, o macOS também pergunta uma vez se o Infinitary pode usar a câmera, na primeira vez que você escolhe **Permitir** para um cartão que precisa dela.
+A mesma pergunta pode aparecer quando você permite a câmera a um site no [navegador da tripulação](/pt-br/the-crews-browser/).
+Esse sim vale para todos os programas que o Infinitary inicia, então o Infinitary para o programa de um tripulante que abre a câmera ou o microfone e mostra o nome dele na Atividade da tarefa.
+Ele age logo depois que o programa os abre, não antes, e só em uma conta de administrador.
+
+Um cartão no seu celular, um cartão anterior e um cartão compartilhado como link não podem usar nenhum dos dois.
 
 ## Compartilhar um cartão {#sharing-a-card}
 
@@ -278,6 +302,14 @@ Quando as palavras do cartão precisam do espaço, dois ou mais arquivos se reco
 Um PDF, uma gravação, uma imagem ou um som também tem **Ver**, que abre o arquivo no visualizador do próprio app sobre a janela: passe as páginas ou dê zoom num PDF com as setas e + ou -, toque uma gravação com Espaço, salve de lá e aperte Esc para fechar.
 Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo foi feito a partir de uma versão anterior.
 
+**A solicitação de pull de outra pessoa.**
+Um cartão de mesclagem sobre uma solicitação de pull que outra pessoa abriu diz de quem ela é na linha de cima, como **Solicitação de pull de @octo-crew**.
+Todo o resto aparece como nas suas.
+Se o autor a enviou com a revisão cuidadosa do Infinitary, a linha Revisão mostra o registro dele, que o app lê da descrição da solicitação e não consegue confirmar; a revisão da sua própria tripulação sempre vem primeiro.
+Se o Infinitary do próprio autor escreveu o relato da solicitação, ele também está no cartão, recolhido abaixo do da sua tripulação, com o título **O relato de @octo-crew**.
+As palavras são dele e o app não as verificou; os pontos de risco e a revisão do cartão continuam sendo os da sua tripulação.
+Se o registro já cobre a versão oferecida, **Revisar com cuidado** pergunta mais uma vez antes de começar outra revisão.
+
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** pede confirmação antes de encerrar a tarefa sem mesclar as alterações.
 Seu trabalho fica salvo.
@@ -300,6 +332,10 @@ O cartão volta quando a crítica chega e o planejador já respondeu a ela, ou n
 Uma linha de crítica no fim do cartão, logo acima dos botões, diz como está a crítica: conta os apontamentos por gravidade, e o planejador revisa o mesmo cartão: muda o plano onde concorda, pergunta a você onde só sua escolha decide e recolhe os apontamentos no cartão.
 Depois que o plano muda, o botão passa a ser **Criticar de novo**.
 Decidir automaticamente e deslizar nunca apertam esse botão.
+
+**Criticar** e **Revisar com cuidado** têm cada um uma pequena seta ao lado das palavras que escolhe o modelo que faz a revisão.
+**Auto**, o padrão, deixa o app escolher como antes; um nível ou modelo que você escolher aparece no botão, como **Criticar com Grok 5 Heavy**, e não inicia nada até você apertar o botão.
+Escolha **Auto** de novo, ou aperte Delete na seta, para limpar a escolha.
 
 ## Coisas que só você pode fazer {#things-only-you-can-do}
 

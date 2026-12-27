@@ -218,7 +218,7 @@ A Mac that joined with its window also runs its work in the background, and its 
 While its window is connected and its work cannot start, its row adds one strip naming why, such as "Its work cannot start: Infinitary on iMac is not allowed to run in the background.
 On a Mac, turn it on there in System Settings › General › Login Items.", with a small secondary "Fix it".
 Fix it asks that Mac's window to check its work again now; nothing else changes on the row until the window says what it found.
-The reasons are another first mate's work there, this first mate's work under another entry on the list, an earlier removal there not finished, the app opened from a disk image or its download folder, the background refused, no background to use, and a run that has not reached this computer.
+The reasons are another first mate's work there, this first mate's work under another entry on the list, an earlier removal there not finished, the app opened from a disk image or its download folder, the background refused, no background to use, a start Windows holds back ("Windows on WINPC has not started its work.", then Fix it or a restart there), a Windows PC's start that brought no run in time, whose cause this computer cannot tell ("The work on WINPC has not started yet.", with the same way on), and a run that has not reached this computer.
 Held on the local network keeps its own strip beneath instead of a second one saying the same.
 While its work is starting the strip reads "Its work on iMac is starting.", the status reads "setting up" in `--fg-2`, and there is no Fix it.
 Once its work is in reach the line and the button go.
@@ -471,7 +471,7 @@ On a Mac that was the first mate's computer until a copy took over, Controlling 
 One `--fg-2` sentence, "This Mac ran your first mate until Mac Studio took over from its copy of 9:05.
 What this Mac saved after that never reached Mac Studio:", says which computer took over and from when its copy was.
 A box lists the newest task feed lines this Mac saved after that copy, one row each with a `warn` dot: the task's title as the name, then the line and its time in `--fg-2`; with none, one row with an `ok` dot reads "Nothing: Mac Studio had everything this Mac saved."
-A last `--fg-2` sentence says this Mac keeps its own record of that time set aside, and nothing opens it again.
+A last `--fg-2` sentence says this Mac set its own record of that time aside, and nothing opens it again; it never says the record is still there, since a person can remove it in Settings, General.
 
 **Work that could not join.**
 The work service on the first mate's own computer, whose work could not join the first mate at its start (`docs/devices.md`, "Work a move left beside the first mate"), keeps its own row, and its first strip, in `--warn` with no button, reads "Its work could not join your first mate on the same computer, so it keeps running as before.

@@ -167,6 +167,10 @@ jobs:
       # Play requires 16 KB pages of an app targeting Android 15 or later; this reads every native library in the APK.
       - name: Check every native library loads on 16 KB pages
         run: node scripts/android-alignment.ts android/app/build/outputs/apk/debug/app-debug.apk
+      # The release's Play jobs commit the edit Gradle Play Publisher leaves open; this runs the plugin and the commit
+      # against a stand-in for Play on this runner, so a plugin change to that edit fails here before any upload.
+      - name: Hand the Play publisher's open edit to the release's commit, against a stand-in for Play
+        run: node scripts/android-play-handover.ts
       # The emulator jobs and the release bundle's build never write a cache and restore main's, written by this job, so
       # the fill also builds and downloads what connectedDebugAndroidTest and bundleRelease read beyond the build: the
       # instrumented test APK's libraries and AGP's test platform, and what only a release build resolves: the Compose

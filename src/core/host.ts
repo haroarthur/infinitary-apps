@@ -223,8 +223,12 @@ export type HostBrowserNetwork =
  * each second page's that a page opened.
  */
 export type HostPageEvents = {
-  /** The top frame committed a new document (a link, a redirect, a script). */
-  onNavigated: (url: string) => void;
+  /**
+   * The top frame committed a new document (a link, a redirect, a script),
+   * or with `sameDocument` only its address changed (a fragment, the site's
+   * own history), so what the page showed may still be there.
+   */
+  onNavigated: (url: string, sameDocument?: true) => void;
   /**
    * The top frame's load of `url` failed, and the page now shows the
    * browser's own error page at that address, such as its refusal of an
@@ -571,8 +575,8 @@ export type HostBrowserPage = {
    * Bring the engine's own window of this page forward on the computer it
    * runs on, or put it away again (docs/task-browser.md, "A passkey in
    * Chrome"): only an engine that draws a passkey's prompt in a window of
-   * its own has it. Absent on the built-in engine, whose page never shows
-   * a passkey's prompt.
+   * its own has it. Absent on the built-in engine and on Chrome on Linux,
+   * whose page has no window to show a passkey's prompt in.
    */
   showWindow?: (shown: boolean) => Promise<void>;
   /**
@@ -970,6 +974,15 @@ export type HostCapabilities = {
    * Node. Absent, a file is set aside in the core's own process.
    */
   readonly setAsideProcess?: HostChildSpawner;
+  /**
+   * Starts the process that holds a task browser's connections to this
+   * computer's own servers (src/core/browser/localDialProcess.ts,
+   * docs/task-browser.md "Where a page may go"), so stopping every process
+   * on such a server's port never stops the core. Electron spawns a utility
+   * process; a test forks the same entry with Node. Absent, the core's own
+   * process dials them.
+   */
+  readonly localDialProcess?: HostChildSpawner;
 };
 
 /** A child process the core talks to by messages and may kill at any moment. */

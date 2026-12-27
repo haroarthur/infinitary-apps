@@ -84,6 +84,8 @@ Bảng hiển thị Đang chờ bạn ở trên cùng, rồi ba cột: Kho chờ
 <img class="picture-light" src="/pictures/task-board-light.webp" alt="Bảng tác vụ: một hàng nhãn của dự án, một tác vụ đang chờ bạn ở trên cùng, rồi các cột Kho chờ, Đang xếp hàng và Đang làm." width="876" height="493" />
 
 Các chế độ xem của bảng còn liệt kê toàn bộ kho chờ, Xong · 7 ng, và công việc đã bỏ qua trong tuần này.
+**Yêu cầu của bạn** liệt kê từng tin nhắn của bạn đã bắt đầu công việc trên bảng, mới nhất trước, kèm các tác vụ nó đã bắt đầu.
+Một tác vụ đã hợp nhất cho biết ứng dụng của bạn đã có nó chưa, và các tác vụ đã xong được gộp vào một dòng bạn có thể mở.
 Gõ một mã hoặc tiêu đề vào **Tìm một tác vụ** để thu hẹp mọi làn, kể cả công việc đã xong từ lâu hơn.
 Khi dự án của bạn có nhãn, bảng hiển thị một hàng nhãn, và nhấn vào một nhãn sẽ thu hẹp bảng về các tác vụ của nhãn đó; xem [Nhãn](#tags).
 
@@ -202,6 +204,13 @@ Mỗi bước giữa rà soát và thủy thủ hiện trong **Hoạt động** 
 Dòng của một vòng rà soát cũng cho biết thay đổi lớn đến đâu ở phiên bản đó, chẳng hạn "Thay đổi ở 7551832 gồm +4.621 −0 dòng.", các tệp mà dự án đánh dấu là được tạo tự động được đếm riêng, để bạn thấy một thay đổi lớn dần qua từng vòng.
 Khi một thay đổi lớn vượt xa kế hoạch đã duyệt qua các vòng rà soát, người rà soát, hoặc thủy thủ khi không có vòng rà soát nào đang mở, sẽ ngừng thêm vào cùng thiết kế đó và hỏi bạn trên một thẻ: một bước nhỏ hơn mà vẫn dùng được, một thiết kế đơn giản hơn giữ mọi bảo đảm, hoặc tiếp tục như đã xây. Câu trả lời của bạn giữ nguyên cho đến khi thay đổi vượt quá điều bạn đã chấp nhận.
 
+### Khi một bước kiểm tra trực tiếp cần bạn đồng ý {#when-a-live-check-needs-your-yes}
+
+Khi các bước kiểm tra trong phần chứng minh dùng tài khoản, gói hoặc thiết bị của bạn, thủy thủ xin bạn đồng ý trên một thẻ, mỗi bước kiểm tra một dòng: nó làm gì, dùng gì và một lần chạy tốn bao nhiêu.
+Mọi dòng đều được chọn sẵn, nên một lần nhấp chấp thuận tất cả; hãy bỏ chọn dòng nào bạn từ chối.
+Sự đồng ý của bạn áp dụng cho các lần chạy sau của những bước kiểm tra bạn để chọn, còn bước kiểm tra khác sẽ hỏi bạn trên một thẻ mới.
+Thẻ cũng nêu bước kiểm tra đã lên kế hoạch vẫn cần bạn đồng ý mà không có trên thẻ.
+
 ### Khi một bước kiểm tra trực tiếp không chạy được {#when-a-live-check-cannot-run}
 
 Khi một bước kiểm tra trong phần chứng minh không chạy được, chẳng hạn bước cần một máy tính thứ hai, thủy thủ hỏi bạn trên một thẻ những bước kiểm tra nào được đi tiếp mà không có chứng minh trực tiếp; phần còn lại vẫn bị giữ.
@@ -272,6 +281,7 @@ Mỗi dự án hoặc hỏi trước khi gộp, hoặc tự động gộp.
 Công tắc **Hỏi trước khi gộp** trong Cài đặt → Dự án quyết định điều này.
 Khi công tắc bật, công việc đã xong sẽ chờ thẻ gộp của bạn.
 Khi công tắc tắt, công việc đạt các kiểm tra có thể được gộp mà không hỏi bạn, và sau đó bạn nhận được một thẻ kèm bản mô tả của nó.
+Tắt **Hiện ghi chú khi công việc tự động gộp** ngay bên dưới thì thẻ đó không đến nữa.
 Để thay đổi điều này cho một tác vụ, hãy nói với thuyền phó của bạn.
 
 ## Một bước chờ công việc {#a-step-that-waits-on-work}

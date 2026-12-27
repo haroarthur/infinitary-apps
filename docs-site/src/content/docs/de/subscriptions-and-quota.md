@@ -189,6 +189,8 @@ Bei einem Codex- oder Grok-Konto nennt die Zeile außerdem das Datum von Infinit
 Bei einem Codex-Konto nennt sie die Codex-Version, als die Infinitary gefragt hat, jedes Modell, das dein Konto anbietet und Infinitary noch nicht ausführen kann, und jedes, das mit einem ChatGPT-Konto nie läuft, etwa GPT-5.5.
 Bei einem Claude-Konto nennt sie die Claude-Code-Version, die geantwortet hat.
 Bei jedem Konto nennt sie jedes Modell, das auf der Modelltafel neu ist, und wo es steht, oder sagt, dass es keine neuen Modelle gibt.
+Ein Konto, das auf einem anderen deiner Computer angemeldet ist, der Arbeit ausführt, bietet denselben Eintrag unter dem Namen dieses Computers an, und die Prüfung läuft auf diesem Computer.
+Ist Infinitary auf diesem Computer älter, sagt der Eintrag, dass du Infinitary dort zuerst aktualisieren sollst.
 
 ## Crew-Tempo {#crew-speed}
 
@@ -197,10 +199,11 @@ Wähle in **Modelle** ein Codex- oder Grok-Modell und dann sein **Crew-Tempo**: 
 Du kannst deinen ersten Offizier auch bitten, das Tempo für eine einzelne Aufgabe zu ändern.
 Crew-Arbeit und ihre Gesprächszusammenfassungen nutzen die Wahl; dein erster Offizier und Entscheidungen bleiben bei **Standard**.
 
-- **Codex** bietet **Fast** und **Ultrafast**. Fast verbraucht das 2,5-Fache des Kontingents deines Tarifs oder das 2-Fache gekaufter Credits, Ultrafast das 8- oder 6-Fache.
+- **Codex** bietet **Fast** und **Ultrafast**. Fast verbraucht das 2-Fache gekaufter Credits und bei GPT-6.3 Astra und GPT-6.2 das 2-Fache des Kontingents deines Tarifs, bei älteren Modellen das 2,5-Fache. Ultrafast verbraucht bei GPT-6.2 das 6-Fache des Kontingents, bei älteren Modellen das 8-Fache, und das 6-Fache der Credits, bei GPT-6.2 bis zum 28. Februar 2027 das 3-Fache.
 - **Grok** bietet **Fast**, das Grok um bevorzugte Bearbeitung auf demselben Modell bittet. Grok berechnet dafür das 2-Fache seines Tokenpreises, und mit einem Grok-Abo kann es auf Grok 4.5 bis 4.7 etwa das 6-Fache der wöchentlichen Credits von **Standard** verbrauchen, auf anderen Modellen das 2-Fache.
 
 Jede Antwort von Grok nennt das Tempo, mit dem sie bearbeitet wurde, und das Feld des Modells zeigt, welches Tempo Grok am letzten Tag zuletzt geliefert hat.
+Antworten von Codex nennen das verwendete Tempo nicht, deshalb steht in der Aktivität der Aufgabe nur, dass das Tempo angefordert und gesendet wurde.
 Ist das gewählte Tempo nicht verfügbar, nutzt die Aufgabe **Standard** auf demselben Modell und Konto und erklärt den Grund in ihrer Aktivität.
 
 ## Persistent-Denkaufwand {#persistent-reasoning}
@@ -306,7 +309,9 @@ Lehnt dein Server die Einstellungen ab, die das **Denkaufwand-Profil** eines Mod
 Drück dort **Beim Prüfen ermitteln**, damit Speichern stattdessen eine vom Server beachtete Einstellung sucht; die **Cache-Aufbewahrung** steht dann auf **Keine**, weil die beantwortete Anfrage keine Cache-Einstellung gesendet hat.
 
 **Cache-Aufbewahrung** bietet nur die Optionen an, die das Protokoll des Modells und sein **Denkaufwand-Profil** erlauben, und eine Zeile darunter sagt, warum die übrigen aus sind.
-Auf Chat Completions oder Responses brauchen **Kurz** und **Lang** ein Profil, das dort zwischenspeichert, wobei der Server trotzdem von sich aus zwischenspeichern kann; auf Anthropic Messages braucht **Lang** ein Profil mit einem Cache von einer Stunde; ein gewähltes Profil, dem eine Option fehlt, sagt das.
+Wenn ein Gateway Claude-Modelle über Chat Completions bereitstellt, wähle **Kurz**: Claude speichert nur zwischen, was eine Anfrage markiert, und **Kurz** sendet diese Markierungen. Am Anfang steht **Keine**.
+**Speichern** prüft, ob dein Server die Markierungen annimmt; lehnt er sie ab, steht das unter **Cache-Aufbewahrung**, und **Auf „Keine“ stellen** schaltet sie aus.
+Auf Responses brauchen **Kurz** und **Lang** ein Profil, das dort zwischenspeichert, wobei der Server trotzdem von sich aus zwischenspeichern kann; auf Chat Completions und Anthropic Messages braucht **Lang** ein Profil mit einem Cache von einer Stunde; ein gewähltes Profil, dem eine Option fehlt, sagt das.
 
 ### Das Kontingent einer eigenen API {#a-custom-apis-allowance}
 
@@ -401,6 +406,7 @@ Mit Tab erreichst du jeden Schalter, und die Leertaste schaltet ihn ein oder aus
 Unter der Liste bietet **Suchdienst hinzufügen** **Brave Search** und **Exa mit deinem Schlüssel** an, für einen Suchdienst, den du mit deinem eigenen API-Schlüssel bezahlst.
 Wähle einen, füge seinen API-Schlüssel ein und wähle **Hinzufügen**; das Feld zeigt den Schlüssel nie, und Escape bricht ab.
 Infinitary bewahrt den Schlüssel in [Geheimnisse](/de/secrets/) auf und sendet ihn nur an diesen Dienst, mit jeder Suche.
+Liegt der Schlüssel schon in den Geheimnissen, bitte stattdessen deinen ersten Offizier, [ihn dem Dienst zu geben](/de/secrets/#when-another-service-needs-one).
 Der Dienst erscheint dann in der Liste nach deinen Abos und vor Exa Free, mit einem eigenen Schalter.
 Lehnt der Dienst deinen Schlüssel ab, sagt seine Zeile das: Entferne den Dienst und füge ihn dann mit einem funktionierenden Schlüssel erneut hinzu.
 Um einen Dienst zu entfernen, wähle **Entfernen** in seiner Zeile und dann **Dienst entfernen**; Infinitary vergisst seinen Schlüssel.

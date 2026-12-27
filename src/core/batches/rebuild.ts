@@ -3,6 +3,7 @@ import type { RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { Forge } from "../forge";
 import type { BatchesOptions } from "./batches";
+import { recordedVersions } from "./branchVersions";
 import {
   batchVersionIn,
   clashesWithBatch,
@@ -43,6 +44,7 @@ export type RebuildOwner = {
     | "merged"
     | "mergedBase"
     | "now"
+    | "parentVersions"
     | "practice"
     | "rebuild"
     | "rebuildApproval"
@@ -205,7 +207,7 @@ export class BatchRebuilds {
       if (change.onBatch && !isFix) {
         const key = `carried:${change.taskId}:${change.head}:${open.head}`;
         if (
-          this.batchStands(record, change.onBatch) ||
+          this.batchStands(record, change) ||
           rebuildTold(record, change) ||
           tried.has(key) ||
           this.practiceJudges(record, change)
@@ -218,6 +220,11 @@ export class BatchRebuilds {
           head: change.head,
           batch: open.head,
           onBatch: change.onBatch.head,
+          own: {
+            taskId: change.taskId,
+            members: change.onBatch.members,
+            stands: (head) => practiceStands(record, [{ taskId: change.taskId, head }], []),
+          },
           ...(record.regenerated !== undefined ? { regenerates: true } : {}),
         });
         tried.add(key);
@@ -246,6 +253,14 @@ export class BatchRebuilds {
         head: change.head,
         batch: open.head,
         ...(merged ? { merged } : {}),
+        unmarked: {
+          taskId: change.taskId,
+          ...(change.after ? { after: change.after } : {}),
+          versions: recordedVersions(record),
+          stands: (carried) => practiceStands(record, [carried], []),
+          practiceJudges: ({ head, members }) =>
+            this.practiceJudges(record, { ...change, onBatch: { head, members } }),
+        },
         ...(record.regenerated !== undefined ? { regenerates: true } : {}),
       });
       // One that cannot be read at this version, as a moved branch, is tried again only once
@@ -331,6 +346,7 @@ export class BatchRebuilds {
         merged: candidate?.after ? options.merged?.(candidate.after) : undefined,
         mergedBase: candidate ? options.mergedBase?.(candidate) : undefined,
         unmergedBase: candidate ? options.unmergedBase?.(candidate) : undefined,
+        parentVersions: candidate ? options.parentVersions?.(candidate) : undefined,
         carriers: candidate?.onBatch?.members.map(({ taskId }) =>
           mergedWith(current, taskId, options.merged),
         ),
@@ -408,7 +424,9 @@ export class BatchRebuilds {
             merged: () => before.merged,
             mergedBase: () => before.mergedBase,
             unmergedBase: () => before.unmergedBase,
+            parentVersions: () => before.parentVersions ?? [],
             mergedWith: (taskId) => mergedWith(record, taskId, options.merged),
+            versions: recordedVersions(record),
             ...(record.regenerated !== undefined ? { regenerates: true } : {}),
           }).catch(() => undefined)
         : undefined;
@@ -597,14 +615,14 @@ export class BatchRebuilds {
   }
 
   /**
-   * Whether every change a rebuilt version was built on still stands where
+   * Whether every other change a rebuilt version was built on still stands where
    * the combine carries it: in the open batch at that version, merged at it,
    * or, for a practice version, waiting in line at it ahead of the next batch.
    */
-  private batchStands(record: BatchRecord, onBatch: NonNullable<BatchChange["onBatch"]>): boolean {
+  private batchStands(record: BatchRecord, change: BatchChange): boolean {
     return practiceStands(
       record,
-      onBatch.members,
+      (change.onBatch?.members ?? []).filter((carried) => carried.taskId !== change.taskId),
       record.line.map(({ taskId, head }) => ({ taskId, head })),
     );
   }
@@ -627,8 +645,10 @@ export class BatchRebuilds {
   private practiceJudges(record: BatchRecord, change: BatchChange): boolean {
     if (!this.host.options.practice || rebuildStands(record, change)) return false;
     if (change.after && !this.mergedBase(record, change.after)) return false;
-    return (change.onBatch?.members ?? []).some((carried) =>
-      record.line.some((entry) => entry.taskId === carried.taskId),
+    return (change.onBatch?.members ?? []).some(
+      (carried) =>
+        carried.taskId !== change.taskId &&
+        record.line.some((entry) => entry.taskId === carried.taskId),
     );
   }
 

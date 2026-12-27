@@ -67,6 +67,8 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     public let parentId: String?
     public let kind: String
     public let title: String
+    /// Its author's short name, which a Tasks row shows in the title's place. Absent on a task without one.
+    public let shortTitle: String?
     public internal(set) var status: String
     public let createdAt: Double
     /// When the Mac last wrote the task, a note on its record included: the take and the return of its browser each
@@ -249,7 +251,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         public struct Part: Decodable, Sendable { public let key: String; public let title: String; public let started: Bool? }
         public struct Named: Decodable, Sendable { public let key: String; public let title: String }
     }
-    public struct Closing: Decodable, Sendable { public let at: Double; public let note: String? }
+    public struct Closing: Sendable { public let at: Double; public let note: String? }
     public struct Hold: Decodable, Sendable { public let title: String; public let text: String }
     public struct Filing: Decodable, Sendable { public let why: String; public let originKey: String; public let verdict: String? }
     public struct Ask: Decodable, Identifiable, Sendable { public let id: String; public let at: Double; public let text: String }
@@ -257,13 +259,14 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     public struct Browser: Decodable, Sendable { public let state: String; public let control: String? }
     public var canSteer: Bool { status == "active" && startedAt != nil }
     /// The Mac's `nowGroupOf` (src/shared/nowPanel.ts) through its generated table. A note's answer, like a card put
-    /// aside, lists under Waiting on you whatever the task's state, as the table's minimized input does.
+    /// aside, lists under Waiting on you whatever the task's state, as the table's minimized input does; a step whose
+    /// card is still held on its waits lists under Queued.
     public var group: PhoneTaskGroup? {
         .reading(status: status, work: kind == "work", required: requiredAction != nil,
                  waiting: waitingCardId != nil,
                  starting: startAttempt?.phase == "preparing" || startAttempt?.phase == "checking" || (status == "active" && activity == "starting"),
                  onRequest: startPolicy == "on-request", minimized: minimizedCardId != nil || answerNoteId != nil,
-                 backlog: backlogSince != nil, handed: firstmate == "handed")
+                 backlog: backlogSince != nil, handed: firstmate == "handed", held: requiredAction.map { !stepAsksCaptain($0) } ?? false)
     }
     public struct StartAttempt: Decodable, Sendable {
         public let phase: String
@@ -498,7 +501,8 @@ public struct PhoneBoard: Decodable, Sendable {
 
     /// INF-1517: the Mac's `presentTask` rule (src/shared/taskWaiting.ts, docs/task-record.md "Minimized cards in
     /// Tasks") for a card put aside: its task lists under Waiting on you, unless the task is active and its author still
-    /// works or owes the card an answer. Presentation only; the card stays minimized until a row brings it back.
+    /// works or owes the card an answer, or the card is a merge card whose Merge is held (`PhoneCard.mergeHeld`).
+    /// Presentation only; the card stays minimized until a row brings it back.
     public func presenting(_ cards: [PhoneCard]) -> PhoneBoard {
         var board = self
         board.tasks = tasks.map { task in
@@ -507,7 +511,7 @@ public struct PhoneBoard: Decodable, Sendable {
                 || (task.workPosture == nil && task.activity == "running")
                 || cards.contains { associated($0) && $0.awaiting == "answer" })
             var shown = task
-            shown.minimizedCardId = authorWorking ? nil : cards.first { $0.minimized && associated($0) }?.id
+            shown.minimizedCardId = authorWorking ? nil : cards.first { $0.minimized && associated($0) && !$0.mergeHeld }?.id
             return shown
         }
         return board
@@ -720,16 +724,36 @@ extension PhoneTask.CardRow {
     }
 }
 
+extension PhoneTask.Closing: Decodable {
+    private enum Keys: String, CodingKey { case at, note, noteSaid }
+
+    /// The app's own words on how a task closed read in the phone's language from the fact beside them (`noteSaid`);
+    /// a note a person or the crew wrote, and one an older Mac sends, reads as the Mac wrote it.
+    public init(from decoder: Decoder) throws {
+        let closing = try decoder.container(keyedBy: Keys.self)
+        let fact = try? closing.decodeIfPresent(PhoneSaid.self, forKey: .noteSaid)
+        self.init(at: try closing.decode(Double.self, forKey: .at),
+                  note: try closing.decodeIfPresent(String.self, forKey: .note).map { text in fact.flatMap { PhoneWords.word($0) } ?? text })
+    }
+}
+
 extension PhoneTask.QueueWait {
-    private enum Keys: String, CodingKey { case line, since, said }
+    private enum Keys: String, CodingKey { case line, since, said, starts }
 
     /// A wait the Mac saved with its fact reads in the phone's language, with when it began (the Mac's `queueWaitOf`);
-    /// an older wait, or one this catalog cannot word, keeps the line the Mac wrote.
+    /// an older wait, or one this catalog cannot word, keeps the line the Mac wrote. A wait for a set time says that
+    /// time alone (`starts`), never when the wait began.
     public init(from decoder: Decoder) throws {
         let wait = try decoder.container(keyedBy: Keys.self)
         let since = try wait.decodeIfPresent(Double.self, forKey: .since)
         let fact = try? wait.decodeIfPresent(PhoneSaid.self, forKey: .said)
-        self.init(line: Self.worded(try wait.decode(String.self, forKey: .line), said: fact ?? nil, since: since), since: since)
+        let line = try wait.decode(String.self, forKey: .line)
+        if let starts = try wait.decodeIfPresent(Double.self, forKey: .starts) {
+            let time = PhoneFormats.monthDayTime(Date(timeIntervalSince1970: starts / 1000))
+            self.init(line: PhoneMessages.taskQueueWaitStarts(time: time), since: since)
+        } else {
+            self.init(line: Self.worded(line, said: fact ?? nil, since: since), since: since)
+        }
     }
 
     static func worded(_ line: String, said: PhoneSaid?, since: Double?) -> String {

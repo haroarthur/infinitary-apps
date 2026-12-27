@@ -11,7 +11,8 @@ import type { PlacedWorkAnswer, PlacedWorkRead } from "../routing/placedWork";
 import type { CardSearchSlice, CardSearchSliceAnswer } from "../storage/cardSearch";
 import type { RecentFamilies } from "../storage/costLimitStore";
 import type { WarmableTable } from "../storage/queryIndexes";
-import type { SavedWorkPage } from "../storage/savedWork";
+import type { RetentionHold } from "../storage/retentionHolds";
+import type { LostSave, SavedWorkPage } from "../storage/savedWork";
 import type { SessionTurnsRead } from "../storage/sessionTurns";
 import type { TaskEventKind } from "../storage/taskEventStore";
 import type {
@@ -21,6 +22,7 @@ import type {
   TaskSelectionInput,
 } from "../storage/taskSelection";
 import type { WindowUsage, WindowUsageInput } from "../storage/windowUsage";
+import type { STARTED_RUN_KEY } from "../tasks/taskOrigin";
 
 export type WarmTableInput = {
   table: WarmableTable;
@@ -46,10 +48,13 @@ export type CostLimitRecentInput = { limitUsd: number | null; since: number };
  */
 export type MergeQuestionInput = {
   tasks: { taskId: string; targets: string[] }[];
-  runKey: string;
+  runKey: typeof STARTED_RUN_KEY;
   kinds: readonly TaskEventKind[];
 };
 export type MergeQuestionAnswer = { rows: number };
+
+/** The paths of live work that hold these closed tasks (`retentionHolds`). */
+export type RetentionHoldsAnswer = { paths: RetentionHold[] };
 
 export type RecordRead =
   | { kind: "tasks"; input: TaskSelectionInput }
@@ -63,7 +68,9 @@ export type RecordRead =
   | { kind: "costLimitRecent"; input: CostLimitRecentInput }
   | { kind: "windowUsage"; input: WindowUsageInput }
   | { kind: "mergeQuestion"; input: MergeQuestionInput }
+  | { kind: "retentionHolds"; input: { candidates: string[] } }
   | { kind: "savedWork"; input: { after: number; limit: number } }
+  | { kind: "lostSaves"; input: Record<string, never> }
   | { kind: "sessionTurns"; input: { path: string } }
   | { kind: "warmTask"; input: { taskId: string } }
   | { kind: "warmTable"; input: WarmTableInput };
@@ -79,7 +86,9 @@ export type RecordAnswer =
   | RecentFamilies
   | WindowUsage
   | MergeQuestionAnswer
+  | RetentionHoldsAnswer
   | SavedWorkPage
+  | LostSave[]
   | SessionTurnsRead
   | WarmTaskAnswer
   | WarmTableAnswer;

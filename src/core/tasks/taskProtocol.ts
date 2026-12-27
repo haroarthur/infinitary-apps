@@ -24,6 +24,7 @@ import {
 import type { WorkPosture } from "@shared/workPosture";
 import type { TaskEvent } from "../storage/taskEventStore";
 import { oldestFirst, type TaskRecord } from "../storage/taskRecords";
+import { atOnce, atOneMoment, type Parts, type TurnOptions } from "../turnParts";
 import {
   type BoardCache,
   type BoardReads,
@@ -32,7 +33,7 @@ import {
   rebuildParts,
   refresh,
 } from "./boardCache";
-import { isProvenanceOnly, taskDetailOf } from "./taskDetail";
+import { isProvenanceOnly, taskDetailParts } from "./taskDetail";
 import { taskFeedLine } from "./taskFeed";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
@@ -576,6 +577,11 @@ export class TaskProtocol {
     );
   }
 
+  /** The views of these rows, in their order, as the board would draw them (Your asks' kept work). */
+  viewsOf(ids: readonly string[]): TaskView[] {
+    return this.foundViews(ids);
+  }
+
   /**
    * The tasks with exactly these keys, live or closed at any age, in one
    * read of the key index: the window's lookup of the keys it draws, never
@@ -591,9 +597,35 @@ export class TaskProtocol {
     );
   }
 
-  /** One record in full, for its record card (`taskDetail.ts`). */
+  /** One record in full, for its record card (`taskDetail.ts`), on this turn. */
   detail(id: string): TaskDetail {
-    return taskDetailOf(this.options, id, (record) => this.liveFacts(record));
+    return atOnce(this.detailParts(id));
+  }
+
+  /**
+   * The same record for a reader that can wait, read over the main thread's
+   * turns, so a long one holds none of them for the whole of it, and again
+   * when a task changed meanwhile (`atOneMoment`). Its sessions are read
+   * ahead of that, once: they take the longest, and what they hold is read
+   * from memory after.
+   */
+  async detailRead(id: string): Promise<TaskDetail> {
+    const { step, tasks } = this.options;
+    const turns: TurnOptions = {
+      nextTurn: this.nextTurn,
+      turn: (run) => (step ? step("task-detail", run) : run()),
+    };
+    const record = tasks.get(id);
+    if (record) await this.options.sessionsAhead?.(record, turns);
+    return atOneMoment(
+      () => this.detailParts(id),
+      () => tasks.boardSeq(),
+      turns,
+    );
+  }
+
+  private detailParts(id: string): Parts<TaskDetail> {
+    return taskDetailParts(this.options, id, (record) => this.liveFacts(record));
   }
 
   /**

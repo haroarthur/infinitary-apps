@@ -249,6 +249,8 @@ export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
 export const CARD_LABEL_FACTS = contractChange("card-label-facts");
 /** A past card's files for the captain (`past-card-files.md`). */
 export const PAST_CARD_FILES = contractChange("past-card-files");
+/** A past card saying its merge note was never shown (`quiet-merge-notes.md`). */
+export const QUIET_MERGE_NOTES = contractChange("quiet-merge-notes");
 export const FIRSTMATE_CARD_EFFORT = contractChange("firstmate-card-effort");
 
 /**
@@ -257,7 +259,8 @@ export const FIRSTMATE_CARD_EFFORT = contractChange("firstmate-card-effort");
  * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
  * `sent-files` gets it without its text files' `files`, one that does not list
  * `past-card-task-key` gets it without its task key, which such a window reads for itself, and one
- * that does not list `past-card-files` gets it without its files for the captain. One that
+ * that does not list `past-card-files` gets it without its files for the captain, and one that does not
+ * list `quiet-merge-notes` reads an unshown merge note as taken down by the app. One that
  * does not list `plan-steps-in-body` draws a plan's steps above the body itself, so it gets the body
  * without the host's panel of them.
  */
@@ -283,6 +286,15 @@ export function pastCardFor(
     "labelSaid" in asSent.ending
   ) {
     const { labelSaid: _fact, ...ending } = asSent.ending;
+    asSent = { ...asSent, ending };
+  }
+  if (
+    !listsChange(changes, QUIET_MERGE_NOTES) &&
+    asSent.ending &&
+    typeof asSent.ending === "object" &&
+    "quietMerge" in asSent.ending
+  ) {
+    const { quietMerge: _unshown, ...ending } = asSent.ending;
     asSent = { ...asSent, ending };
   }
   const record =
@@ -318,6 +330,9 @@ export const THREAD_LINE_SAID = contractChange("thread-line-said");
 
 /** A crewmate card's declared live reads and views (`card-live-reads.md`). */
 export const CARD_LIVE_READS = contractChange("card-live-reads");
+
+/** A note Infinitary wrote from its own copy, marked `appNote` (`card-app-note.md`). */
+export const CARD_APP_NOTE = contractChange("card-app-note");
 
 /** The app's own card answered by the crewmate that asked (`card-answered-by-crewmate.md`). */
 export const CARD_ANSWERED_BY_CREWMATE = contractChange("card-answered-by-crewmate");
@@ -740,6 +755,8 @@ export type CardReads = {
   /** Whether the view reads `kind: "replied"` and `cardId` on `Card.asked` (`CARD_ASKED_REPLIED`). */
   askedReplied?: boolean;
   modelEffort?: boolean;
+  /** Whether the view reads `appNote` on Infinitary's own notes (`CARD_APP_NOTE`). */
+  appNote?: boolean;
 };
 
 function askedFor(asked: unknown, readsAskedReplied: boolean): unknown {
@@ -768,9 +785,11 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       modelEffort,
       actions,
       asked,
+      appNote,
       ...card
     }) => ({
       ...card,
+      ...(reads.appNote && appNote !== undefined ? { appNote } : {}),
       ...(reads.modelEffort && modelEffort !== undefined ? { modelEffort } : {}),
       ...(asked !== undefined ? { asked: askedFor(asked, reads.askedReplied === true) } : {}),
       ...(!reads.planSteps && typeof card.body === "string"
@@ -816,7 +835,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.fseventsd === true &&
     reads.fseventsdAutomatic === true &&
     reads.askedReplied === true &&
-    reads.modelEffort === true
+    reads.modelEffort === true &&
+    reads.appNote === true
   );
 }
 

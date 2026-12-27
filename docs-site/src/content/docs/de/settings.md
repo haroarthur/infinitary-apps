@@ -37,7 +37,7 @@ Wörter wie Posteingang, Design oder Ausgaben finden die Einstellung, auch wenn 
 | **Integrationen** | Deine Anmeldungen bei GitHub, GitLab und Bitbucket, Dienste, die du verbindest, etwa Google, und was jeder ohne Rückfrage darf | [Integrationen](/de/integrations/) |
 | **Geheimnisse** | Werte, die deine Crew nutzt, aber nie sieht, und die Websites, bei denen du dich im Browser einer Aufgabe angemeldet hast | [Geheimnisse](/de/secrets/) |
 | **Geräte** | Deine anderen Computer und Telefone und wie sie den Computer finden, auf dem dein erster Offizier lebt | [Deine anderen Computer](/de/your-other-computers/), [iPhone und iPad](/de/iphone-and-ipad/) |
-| **Community** | Das Projekt auf GitHub, Discord und X | [Unten](#community) |
+| **Community** | Leitfäden und Panels, die andere teilen, und das Projekt auf GitHub, Discord und X | [Unten](#community) |
 
 Auf einem Computer, der deinen ersten Offizier von anderswo steuert, gehören Erscheinungsbild, Tastatur und Panels zu diesem Computer, die anderen Bereiche zu dem Computer, auf dem dein erster Offizier lebt.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
@@ -48,6 +48,7 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 - **Im Dock anzeigen** blendet auf einem Mac das Dock-Symbol aus, wenn es aus ist, während das Fenster bleibt.
 - **Benachrichtigen, wenn mein erster Offizier mich braucht** sendet eine leise Benachrichtigung bei Entscheidungen und Berichten, solange das Fenster im Hintergrund ist.
   Er gilt nur für deine Computer: Telefone und Tablets folgen ihren eigenen Mitteilungseinstellungen.
+  Infinitarys eigene Notizen, etwa „Neu in Infinitary“ nach einem Update, benachrichtigen beim Erscheinen auf keinem Gerät; eine Antwort auf deine Rückmeldung darunter schon.
 - **Persönliche Angaben zeigen** ist von Anfang an aus, also erscheinen E-Mail-Adressen, Netzwerkadressen und Schlüssel als graue Balken, und du kannst deinen Bildschirm teilen, aufnehmen oder streamen, ohne sie zu zeigen.
   Zeig auf einen Balken, um zu sehen, was er verbirgt, und klick darauf oder drück darauf Return, um ihn zu zeigen; Esc verbirgt ihn wieder.
   ⌥⌘S (Ctrl+Alt+S unter Linux und Windows) schaltet den Schalter ein oder aus.
@@ -72,6 +73,12 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
   Ein Computer mit einer älteren Version löscht den temporären Ordner einer Aufgabe weiterhin beim Abschluss und lässt ihre übrigen Dateien an ihrem Platz, bis die Zeit endet.
   Manche Dateien gehen nach ihrer eigenen Regel, egal was du wählst: Dateien von Google nach 30 Tagen, die Arbeitskopie einer Aufgabe beim Abschluss und Dateien, die Infinitary für sich selbst erzeugt.
   Andere liegen außerhalb der Reichweite von Infinitary: die eigenen Dateien der KI-Programme, Entwürfe, die sie im temporären Ordner deines Computers lassen, was KI-Anbieter aufbewahren, Protokolle beim Host deines Projekts und deine Backups.
+- **Alte Kopien von einem Umzug** erscheint, wenn ein Computer etwas aufbewahrt, das ein Umzug deines ersten Offiziers beiseitegelegt hat.
+  Wenn dein erster Offizier auf einen anderen Computer umzieht oder dort die Arbeit übernimmt, wird beiseitegelegt, was vorher dort war, nicht gelöscht, und das kann viel Platz belegen.
+  Jede Zeile nennt den Computer, das Datum und den Platz, den du höchstens zurückbekommst; es kann weniger sein, weil Kopien auf einem Mac sich Platz teilen können.
+  Drück auf **Entfernen** und dann auf **Endgültig löschen**: Was nur diese Kopie enthält, etwa ein nie gepushter Branch, geht mit.
+  Arbeitsdateien, die du behalten wolltest, bleiben, ebenso die Dateien eines Hintergrundjobs, der auf deine Bitte weiterläuft.
+  Eine Kopie, die der Umzug noch braucht, hat noch kein **Entfernen**, und ein Computer, der außer Reichweite ist oder eine ältere Version ausführt, steht nicht in der Liste.
 - **Aufgabendaten endgültig löschen** entfernt jede Aufgabe mit ihrer Arbeitskopie, ihren Notizen, ihren Karten und ihren behaltenen Arbeitsdateien sowie das Wissen, das deine Crew festgehalten hat.
   Deine Projekte, Anmeldungen und Einstellungen bleiben.
   Drück auf **Endgültig löschen** und dann auf **Löschen bestätigen**.
@@ -170,8 +177,13 @@ Siehe [Leitfäden](/de/runbooks/).
 
 ## Community {#community}
 
-Community enthält die Orte, an denen sich Menschen treffen, die Infinitary nutzen.
-Jede Schaltfläche öffnet eine Seite in deinem Browser.
+Community listet die Leitfäden und Panels auf, die andere teilen, und enthält die Orte, an denen sich Menschen treffen, die Infinitary nutzen.
+
+Gib etwas in **Leitfaden oder Panel suchen** ein, um beide Listen zu durchsuchen.
+Drück auf einen Eintrag, um die Dateien eines Leitfadens zu lesen oder zu sehen, was ein Panel liest, mit Lizenz, Repository und **Melden**.
+**Hinzufügen** öffnet dieselbe Karte wie eine Bitte an deinen ersten Offizier, und nichts wird hinzugefügt, bevor du dort **Hinzufügen** drückst.
+
+Jede Schaltfläche unter den Listen öffnet eine Seite in deinem Browser.
 
 - **Infinitary auf GitHub** öffnet die Seite des Projekts, wo du den Stern selbst vergibst.
   Infinitary vergibt nie einen Stern für dich.

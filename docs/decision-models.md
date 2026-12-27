@@ -82,9 +82,9 @@ Then it asks the whole set in one call (`renderTogetherInstruction`): each quest
 That call carries no answer-only output cap, because its reply grows with the set.
 `parseTogether` reads each line against its own question's options, so a missing, repeated or unreadable line fails only its own question, with `unparsed` as its reason, and a failed call fails them all.
 A caller that also sets `working` has the model first write a few lines of its own, each starting `working:`, in which it works out what that sentence names, before the answer lines; `parseTogether` reads only the lines that start with a question's id, so the working is neither read nor kept.
-The computer question's signals set both (`SIGNALS_WORKING`): answering in one word each, a chat model misreads ranges past midnight and weekdays too often to pass the gate, and it passes once it works the hours out first ("Scoring it").
+The computer question's signals set both (`SIGNALS_WORKING`): they are scored with both, a chat model first working out what each direction means for each computer ("Scoring it").
 The tagging question (`decisions/tagQuestion.ts`) is asked together too, and `docs/task-tags-eval.md` measures both ways.
-The hours-end question (`computer-hours-end`, `placed/hoursEnd.ts`) sets both, asking about every watched task on one computer in one call; every other consumer leaves `together` unset.
+Every other consumer leaves `together` unset.
 
 The question is one of the session contract's three presets (the seat's and the crewmate's are the others, `docs/architecture.md` §2): the adapter takes the same `SessionFactories` pair the agent and the supervisor open on (`services.ts`), and binds a candidate's account through a `SessionBinder` (`session/binding.ts`), the account-to-binding step the flagship and the supervisor use too.
 Its walk, rendering, parsing, ledger and wall clock stay the adapter's; the factory sees only the spec.
@@ -136,7 +136,12 @@ Six rules, from design section 6.
    Every call names its use (`DecisionCaller.use`), and the use's switch and the answering model's approval are checked before any model or key is read ("The uses" below).
    A fresh install makes zero requests, which `tests/e2e/decision-models.spec.ts` asserts.
 3. **The user's own key, nowhere else.**
-   Entered only in Settings and kept in Secrets as a hidden entry of the `decision-models` consumer (`decisionKeys.ts`; `docs/secrets.md`, "App sign-ins"); the `decision-keys` setting names it by reference only, and it is never in a log, argv, a feed line or a card, and never read from `TYPESAFE_API_KEY` or any ambient config - the same rule that keeps the app out of `~/.pi`.
+   It is typed in Settings, or given from Secrets with one Allow (`docs/secrets.md`, "The other places a key goes").
+   A given key first answers a test question.
+   A model's first one then turns it on and makes it the model that answers, as Turn on does, and the card shows the three rows below and the pick.
+   A later one changes only the key.
+   Either is kept in Secrets as a hidden entry of the `decision-models` consumer (`decisionKeys.ts`; `docs/secrets.md`, "App sign-ins"), which the `decision-keys` setting names by reference only.
+   It is never in a log, argv, a feed line or a card, and never read from `TYPESAFE_API_KEY` or any ambient config - the same rule that keeps the app out of `~/.pi`.
    Each decision spends it through the `decision-models` broker, which applies it inside Secrets to one request to that model's own address and asks nothing: turning the model on with its key was the person's consent, as signing in is to a sign-in's use, and Secrets' Use history lists each of the newest ten decisions and counts older ones by day (`docs/secrets.md`, "History").
    Infinitary does read it to place it in a header, which is the quota sensor's existing posture for API keys, and this document says so rather than pretending otherwise.
    A key an earlier version kept 0600 under `userData/decisions/<id>/` (`DecisionKeyStore`) moves into Secrets once at launch: the reference is saved first, then the key is kept, then the file goes, so an interrupted move repeats onto the same entry, and until Secrets takes it the model keeps answering from that file.
@@ -252,22 +257,23 @@ The listed uses are:
   or one can while a standing direction applies to its project,
   the questions read the task with its priority,
   the standing directions that apply to its project,
-  the person's local time with its weekday and zone,
   and whether someone is using each computer;
   they answer for each computer whether it can run the task and whether the directions send it there,
   keep it off,
   keep it off for now or say nothing,
   which direction decided,
-  and whether the answer depends on the time or on someone's use,
-  which is asked again at most once a local quarter hour while the task waits;
+  and whether the answer depends on someone's use;
+  an answer that keeps the task off a computer for now is asked again once a local quarter hour while the task waits;
   the app combines those answers with each computer's room,
-  so a direction can keep work off a computer or hold it for a computer's hours;
+  so a direction can keep work off a computer or hold it while someone uses one;
   an answerer that has not passed the scored gate answers the earlier two questions instead,
-  which read no time (`docs/helper.md`,
+  which read neither the priority nor anyone's use (`docs/helper.md`,
   "Which computer a new task starts on");
   a computer's own work hours are checked by the app before either is asked,
-  so no answerer reads them (`docs/devices.md`,
-  "Work hours").
+  so no answerer reads them or is given the time (`docs/devices.md`,
+  "Work hours");
+  the same question decides where a started task goes when its heavy run waits too long in line (`docs/heavy-runs.md`,
+  "Waiting work that moves").
   Off, nothing is asked and the ordinary rules choose.
   It is on by default because, like the reply checks, it reaches only the person's own models or a decision model they approved.
 - `awake`, Keep a computer awake while it works: when work starts on a computer, the questions read the local time, whether that computer is plugged in or on battery and every current standing direction, and answer for plugged in and for battery whether the directions say to keep it awake, let it sleep or say nothing, whether that depends on the time, and which direction decided (`docs/helper.md`, "Staying awake while it works").
@@ -347,10 +353,29 @@ The scorer sits behind Observe's development gate like the other offline tools.
 `pnpm score:computers --cases <cases.jsonl> --decision-model jev --models <models.json> --provider <p> --model <m>` scores the computer question the same way, over labeled cases of a task, its standing directions and its computers' facts, and reports accuracy overall, by scenario, by what the task delivers and by expected answer; `--split dev` or `--split test` keeps wording work on one split and measures it on the other.
 A case may list other answers its directions fit as well (`accept`) and the computer the usual rules would start it on (`usual`), and the report then also scores where each task lands, since an unsure answer the usual rules turn into the expected computer lands it right.
 With `--decision-model jev` it asks Jev with no threshold and applies the catalog's own, so each row also keeps the option Jev leaned to and its confidence.
-`--question cc13` scores the two questions and `--question cc18` the signals, asked in one call as the app asks them; without it, the version the app asks that answerer.
-A case about a direction's hours or someone using a computer sets the local time it is asked at (`now`) and each computer's `using`, expects `hold` for a task the directions keep off every computer now, and may name the computers its directions keep new work off at that time (`keptOff`); the report then counts the answers that start a task on one of them (`outsideHours`), and, for a case naming what its directions move with (`moves`), the answers the app would keep after that changes (`notAskedAgain`): one that depends on neither, or on someone alone where the hours decide; an answer read from the clock never counts, since the app asks it again every quarter hour; it also gives precision, recall and F1 beside accuracy, an answer that names a placement counting as a positive.
+`--question cc13` scores the two questions and `--question cc19` the signals, asked in one call as the app asks them; without it, the version the app asks that answerer.
+No version of the question is given the time, so a case whose direction names a computer's hours expects them to decide nothing: the task is neither held nor kept off a computer for them.
+A case about someone using a computer sets each computer's `using`,
+expects `hold` for a task the directions keep off every computer now,
+and may name the computers its directions keep new work off now (`keptOff`);
+the report then counts the answers that start a task on one of them (`startedKeptOff`),
+and,
+for a case whose directions move with someone's use (`moves`),
+the answers the app would keep after that changes (`notAskedAgain`).
+The report also gives precision, recall and F1 beside accuracy, an answer that names a placement counting as a positive.
 A case may name a computer a direction keeps for urgent and high priority work (`reserved`); the report scores the ordinary cases and the reserved ones apart, counting the answers that name a computer yet land a task wrong (`confidentWrong`) and the normal and low priority tasks an answer starts on the reserved computer (`reservedStarted`).
-An answerer gets the signals (`QUESTION_FOR` in `src/core/placed/computerChoice.ts`) only when, on the ordinary held-out cases, it lands at least as many tasks right as the two questions with no more confident wrong picks, lands at least 95% of the reserved-computer held-out cases right with no normal or low priority task started on the reserved computer, and lands at least 95% of the hour and presence held-out cases right with no task started outside its hours.
+An answerer gets the signals (`QUESTION_FOR` in `src/core/placed/computerChoice.ts`) only when,
+on the ordinary held-out cases,
+it lands at least as many tasks right as the two questions with no more confident wrong picks,
+lands at least 95% of the reserved-computer held-out cases right with no normal or low priority task started on the reserved computer,
+and lands at least 95% of the presence held-out cases right with no task started on a computer someone's use keeps it off.
+A new version of the signals also meets the version it replaces on the same cases: at least as many ordinary tasks landed right, with no more confident wrong picks.
+On cases whose directions name a computer's hours, it lands at least 95% right and holds no task for them.
+Each version is scored over three rounds, a number fixed before the first, and every round is reported.
+The rounds are read together, since one miss in a set of twelve cases puts a round under 95%:
+every ask counts toward a share, and a reply that cannot be read counts as a miss.
+A normal or low priority case the usual rules would start on the reserved computer names that computer as both `usual` and `keptOff`,
+so `startedKeptOff` also counts a start the usual rules make there after such a reply, which `reservedStarted`, about answers alone, does not.
 
 `pnpm score:awake --cases <cases.jsonl> [--split <name>] [--model <Claude model>] [--out report.json]` scores the awake question through the real low-tier Claude adapter, over labeled cases of a computer, its power source, the local time and the standing directions, each labeled keep, sleep or usual for plugged in and for battery, with whether the answer depends on the time and with the direction that decided.
 A decided power source is the positive class: precision counts decided answers that match the label, recall the labeled decisions answered right, F1 combines them, and accuracy needs both power sources, the time answer and the deciding direction right.
@@ -390,6 +415,21 @@ A captain's reply asking for another reach is answered by offering again on the 
 An offer that replaces a kept direction keeps that direction's own reach unless it names another, which moves the direction there with its id and history, and shows its current and proposed wording; a lone Keep that keeps the reach reads Keep new wording.
 Its ordinary first-mate card has its own operation row and never changes the original task's approval or merge controls.
 That card, the Keep card, is worded in the captain's language each time the core draws it (`CORRECTION_OFFER_WORDS` in `src/shared/correctionWords.ts`).
+It says the app keeps the rule as a standing direction,
+not in the project's own documents,
+and who follows it at that reach,
+or for each of two Keeps (INF-19236's plan,
+from the captain's question "is this standing direction or repo file?").
+The wake asks for the rule alone:
+what one task does once,
+such as its order of work,
+stays out of the offer even when the captain's words held both,
+and goes to that task when no crewmate has the reply yet;
+the fold with the captain's words says when the source task's crewmate already has the whole reply.
+An offer names an open task writing the same rule into a project's own documents with `fileTask`, refused when that task is closed or unknown.
+The card links that task and says the direction stays after its merge or, when `untilTask` names the same task, that the app retires it then.
+`fileTask` only draws that line and saves nothing on the direction; a revised offer keeps it while the task is open, and an empty one drops it.
+A revised offer that gives neither field also keeps an `untilTask` naming that same task, so the card's promise to retire the direction stands.
 When the offer replaces a direction, its body holds the current and the proposed wording in the old and new wording figure any card may carry (`docs/card-authoring.md`, "Old and new wording"), which every reader draws side by side, stacked on a narrow card, with the words the new wording removes struck through and the words it adds highlighted.
 A keep choice resolves the card normally but leaves that operation pending until the existing direction writer's exact identifier, wording, scope, revision and heard mark read back successfully.
 The pressed Keep binds the case to its reach: a save at any other reach is never confirmed, and while the case is open the captain's click on its card hears a direction only at that reach, so the host refuses any other, saving nothing (`CardService.keepReach`, read by `CaptainOverrides.directionWords`).

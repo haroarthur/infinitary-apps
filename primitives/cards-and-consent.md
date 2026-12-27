@@ -93,6 +93,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Required actions on a merge card are display-only: they grant no execution permission, and a confirmation runs nothing (`docs/required-actions.md`).
 - A Careful validation question binds its approval to one ordinary action with `emit_card.validation_request` (`docs/delivery-rigor.md`, "Careful live validation").
   A check approval is kept on the check by id while it declares the same resources and cost per run.
+  Several checks share one host-drawn list, named in `checks`, whose ticked rows the click approves; the kept yes lists those checks and covers no other.
   It rests on its own card or on the current consent named in `allowance`: a captain-origin direction of the task's project or everywhere heard from the captain by `d:` id, `standing` for the task's recorded reply, or a kept yes's card.
   An effect others can see starts only once; a named allowance replaces the card only while its consent is current and independent review has cleared that exact effect.
   Prerequisite draft publication still uses its own exact-action card.
@@ -102,7 +103,15 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Card bodies render verbatim with no sanitizer; never reintroduce a tag/attribute/CSS allowlist.
 - Containment is the frame's sandbox, its CSP and the host's bridge validation (`docs/live-prototype-security.md`).
 - A crewmate's or the first mate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the host's cards declare none ([live-reads.md](live-reads.md)).
-- A first mate card names a picture, demo, sound clip, font, data file or file for the captain only by absolute path inside the evidence folder of a task it names in `task_id` or `related` on this computer; the copy goes under that task's id (`docs/live-prototype-security.md`, "Files on the first mate's cards").
+- A first mate card names a picture,
+  demo,
+  sound clip,
+  font,
+  data file,
+  code library,
+  binary file or file for the captain only by absolute path inside the evidence folder of a task it names in `task_id` or `related` on this computer;
+  the copy goes under that task's id (`docs/live-prototype-security.md`,
+  "Files on the first mate's cards").
 - The card lint asks for shape, never a banned-phrase list: it refuses only a typed fact, consent for an effect, a physical limit or a product fact the captain ruled.
 
 ## What a yes covers

@@ -10,7 +10,8 @@ import { basename, join } from "node:path";
 import { formatDate } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { z } from "zod";
-import { lstat, mkdir, rename, rm } from "../plainFs";
+import { lstat, mkdir, rm } from "../plainFs";
+import { makeWritable, renameUnlocking } from "../removePastRefusals";
 import { HANDOVER_IN_DIR_NAME } from "./handoverFiles";
 import { NEVER_KEPT_PARTS, sizeOf, trashParts } from "./taskLeftovers";
 import { OLDER_TEMP_MARKER_NAME, TEMP_DIR_NAME, TEMP_MARKER_NAME } from "./taskTemp";
@@ -152,6 +153,7 @@ export async function dropOutsideWords(
   const files = named.filter((file) => file === basename(file) && file !== "." && file !== "..");
   if (files.length > 0) {
     const handover = join(temp, HANDOVER_IN_DIR_NAME);
+    await makeWritable(handover);
     for (const file of files) await rm(join(handover, file), { force: true });
     gone.push(...files.map((file) => `${TEMP_DIR_NAME}/${HANDOVER_IN_DIR_NAME}/${file}`));
   }
@@ -210,7 +212,7 @@ export async function keepParts(options: {
     const into = await options.into();
     for (const name of keep) {
       const size = await sizeOf(join(folder, name));
-      await rename(join(folder, name), await freeKeptName(into, name));
+      await renameUnlocking(join(folder, name), await freeKeptName(into, name));
       options.kept(size);
       bytes += size;
     }
@@ -232,7 +234,7 @@ export async function keepTempFolder(options: {
   await dropOutsideWords(options.temp, options.outside, options.trash);
   const bytes = await sizeOf(options.temp);
   const into = await options.into();
-  const moved = await rename(options.temp, await freeKeptName(into, TEMP_DIR_NAME)).then(
+  const moved = await renameUnlocking(options.temp, await freeKeptName(into, TEMP_DIR_NAME)).then(
     () => true,
     () => false,
   );

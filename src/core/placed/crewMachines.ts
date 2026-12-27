@@ -4,7 +4,7 @@ import type { LeftoversReport } from "@shared/leftoverPrograms";
 import type { BrowserRuleValues } from "@shared/managedPolicy";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { placedTaskFolders, WorkingCopyBase, WorkOrderResponse } from "@shared/work";
-import type { CheckedOut, Unpushed } from "@shared/workCopies";
+import type { CheckedOut, OwnEarlierAt, Unpushed } from "@shared/workCopies";
 import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { JobExit } from "../jobs/jobManager";
 import type { SaveThere } from "../orchestrator/crewUpdates";
@@ -12,6 +12,7 @@ import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type { ModelSession, SessionFactories } from "../session/session";
 import type { LandingCheck } from "../workspace/landingRehearsal";
+import type { ApprovedVersion } from "../workspace/stackedBase";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import type { PlacedCopy } from "./placedCopies";
 import type { MoveCheckInput } from "./placedRehearsal";
@@ -141,6 +142,13 @@ export type PlacedHost = {
    * read from the record as for a crewmate of this Mac (`CrewToolHooks.appCommandHome`).
    */
   taskCommandFacts?(taskId: string, command: string): Record<string, unknown>;
+  /** The review verdict the task's crewmate knew at its newest report (`TaskRuntime.explicitHeard`). */
+  reportHeard?(taskId: string): number | undefined;
+  /**
+   * A report kept before this Mac restarted was taken again: it keeps the verdict its crewmate
+   * knew when it made it, never the one it knows at the replay (docs/report-sort.md).
+   */
+  reportReplayed?(taskId: string, heard: number | undefined): void;
   /**
    * The model a conversation that opens on `machine` again - after that
    * computer restarted, or a turn ended that an open found running there -
@@ -393,9 +401,18 @@ export type CrewMachines = {
     freshReading?: boolean,
     /** The version a reviewer conversation last read: the answer names the commits and paths since. */
     since?: string,
-    /** Approved versions among a last answer's `commitsUnder`, for the line count alone. */
-    countFrom?: readonly string[],
+    /** Approved versions the change may be built on, for the line count alone (`findsReplays`). */
+    countFrom?: readonly ApprovedVersion[],
+    /** Batch versions' own earlier versions of the change, for the line count alone. */
+    ownEarlier?: readonly OwnEarlierAt[],
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">>;
+  /**
+   * Whether the computer finds approved versions a rebase replayed under a
+   * change (`replayed-line-count.md`), so `revision`'s `countFrom` may name
+   * versions beyond a last answer's `commitsUnder`; false while the home
+   * cannot tell.
+   */
+  findsReplays?(machine: string): boolean;
   /**
    * Whether the computer takes a task with no project (`speaksSeed`); absent
    * where the home cannot tell.

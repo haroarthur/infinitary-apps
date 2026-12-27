@@ -2,7 +2,7 @@ import InfinitaryKit
 import SwiftUI
 
 /// What the card pane does on a press: secret fields, choosing, replying, notes, putting aside and connecting the host.
-/// Split from PhoneCards.swift; the pane's state stays there.
+/// The pane's state stays in PhoneCardPane.swift.
 
 extension PhoneCardPane {
     /// INF-4239 piece 4: one masked field per secret an ask names, as the Mac's SecretAskFields draws them: each under
@@ -62,6 +62,7 @@ extension PhoneCardPane {
     func choose(_ action: PhoneJSON) {
         guard host.cardReady else { return }
         if action["confirmDiscard"].flag { discardOffer = PhoneSwipeCardVersion(card); return }
+        if PhoneTheirs.carefulQuestion(card.value, action: action) != nil { carefulOffer = PhoneSwipeCardVersion(card); return }
         sendChoice(action)
     }
 
@@ -114,13 +115,13 @@ extension PhoneCardPane {
             // INF-2553: the words join the thread at once, marked sending, and the draft clears; a refusal puts the
             // words and photos back. INF-1919: a send from either side shows its line on the back, the first included.
             if reply == text { reply = "" }
-            held.take(from: $photos, $notes)
+            held.take(from: $desk.photos, $desk.notes)
             pointAt = false
             turned = true; replyFocus = nil
             let before = PhoneIntentLedger.captainMessages(session.threads[card.id])
             let delivered = await self.send(.reply(card: card.id, text: PhoneCardNotes.sendingText(text, held.notes), before: before), .reply,
                 [.string(card.id), .object(payload), card.submission(reading: reading, fresh: snapshot.fresh), .bool(replyLeaves)],
-                restore: held.restoring(words: text, $reply, $photos, $notes))
+                restore: held.restoring(words: text, $desk.reply, $desk.photos, $desk.notes))
             if delivered { onSent() }
         }
     }
@@ -166,10 +167,10 @@ extension PhoneCardPane {
         // INF-2553: the card leaves at the tap with its words; a refusal brings it back to its place with them.
         if prepared.clearsDraft {
             if replyWords == prepared.words { reply = "" }
-            held.take(from: $photos, $notes)
+            held.take(from: $desk.photos, $desk.notes)
         }
         return await send(prepared.intent, prepared.channel, prepared.args,
-                          restore: prepared.clearsDraft ? held.restoring(words: prepared.words, $reply, $photos, $notes) : nil)
+                          restore: prepared.clearsDraft ? held.restoring(words: prepared.words, $desk.reply, $desk.photos, $desk.notes) : nil)
     }
 
     /// Sends one change through the session's intent layer, which shows it now and says why when it is taken back,
@@ -293,7 +294,7 @@ extension PhoneCardPane {
         deckBridge.readState = {
             PhoneSwipeCardState(
                 canChange: session.canChange,
-                changing: host.changing || discardOffer != nil,
+                changing: host.changing || discardOffer != nil || carefulOffer != nil,
                 revealed: host.cardReady,
                 showsBack: showsBack,
                 requiredUnanswered: unanswered,
@@ -404,11 +405,11 @@ extension PhoneCardPane {
     func loadPhotos() async {
         guard !photoSelection.isEmpty else { return }
         defer { photoSelection = [] }
-        if let words = await addPickedPhotos(photoSelection, to: $photos, sets: session.homeTakesPictureSets,
+        if let words = await addPickedPhotos(photoSelection, to: $desk.photos, sets: session.homeTakesPictureSets,
                                              failed: PhoneMessages.phoneCardsPhotoNotAdded()) { problem = words }
     }
     func pastePhotos(_ pictures: [Data]) async {
-        if let words = await addPastedPhotos(pictures, to: $photos, sets: session.homeTakesPictureSets,
+        if let words = await addPastedPhotos(pictures, to: $desk.photos, sets: session.homeTakesPictureSets,
                                              failed: PhoneMessages.phoneCardsPhotoNotAdded()) { problem = words }
     }
 }

@@ -129,6 +129,7 @@ try {
   const { offForFocus, panelShowsIn } = await runner.import<typeof import("../src/shared/panelProjects.ts")>(join(REPO_ROOT, "src/shared/panelProjects.ts"));
   const { isPanelHidden } = await runner.import<typeof import("../src/shared/preferences.ts")>(join(REPO_ROOT, "src/shared/preferences.ts"));
   const { OPEN_EXTERNAL_HREF_MAX, splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
+  const { cardOpenCases } = await runner.import<typeof import("../src/shared/linkify.privateSitesCases.ts")>(join(REPO_ROOT, "src/shared/linkify.privateSitesCases.ts"));
   const outputs = {
     "ios/Infinitary/InfinitaryApp/PhoneSceneData.generated.json": {
       orbit: DEFAULT_ORBIT, remoteTrip: REMOTE_TRIP, program: Object.fromEntries(Object.entries(CONSTELLATION).filter(([, value]) => typeof value === "number")),
@@ -166,6 +167,7 @@ try {
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelOrder.generated.json": panelOrderReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelProjects.generated.json": panelProjectsReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneLinkedWords.generated.json": addressReadings(),
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneCardOpens.generated.json": cardOpenReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json": projectFocusReadings(),
   };
   /**
@@ -177,7 +179,7 @@ try {
     return head + "a".repeat(total - head.length);
   }
   function addressReadings() {
-    return [
+    const plain = [
       "Open https://openrouter.ai/settings/keys and sign in.",
       "I kept your harbour reply with this chart. Its survey is at https://www.charts.noaa.gov/ChartCatalog/, and the older copy at http://www.charts.noaa.gov/old.",
       "PR is up: https://github.com/acme/repo.",
@@ -193,6 +195,21 @@ try {
       address(OPEN_EXTERNAL_HREF_MAX),
       address(OPEN_EXTERNAL_HREF_MAX + 1),
     ].map((text) => ({ text, parts: splitCardBodyUrls(text) }));
+    // #660: plain http to a name the captain's Private sites list covers links too; a written-out address never does.
+    const listed: Array<{ text: string; sites: string[] }> = [
+      {
+        text: "Preview at http://macbook:8300/ or http://macbook.tail1234.ts.net:8300/, not http://studio:8300/ or http://192.168.1.20:8300/ or bare macbook:8300.",
+        sites: ["macbook", ".tail1234.ts.net"],
+      },
+      { text: "The NAS is at http://NAS.home.arpa:5000/ and the printer at http://printer.local./status.", sites: ["nas.home.arpa", "printer.local"] },
+      { text: "Someone typed an address into the list: http://10.0.0.5:8080/ stays words, http://wiki.corp.example/ links.", sites: ["10.0.0.5", ".corp.example"] },
+      { text: "With nothing listed, http://macbook:8300/ stays words and http://localhost:8300/ links.", sites: [] },
+    ];
+    return [...plain, ...listed.map(({ text, sites }) => ({ text, sites, parts: splitCardBodyUrls(text, undefined, sites) }))];
+  }
+  /** #660: the rule's own answer on generated addresses and lists, read from the cases' typed table, for the phones' twins to replay (src/core/openExternal.privateSites.test.ts). */
+  function cardOpenReadings() {
+    return cardOpenCases().map(({ address, sites, expected }) => ({ address, sites, opens: expected }));
   }
   /** INF-3830 piece 2: the computer's rails read as one column, left top to right bottom, for the phone's panel order to replay. */
   function panelOrderReadings() {
@@ -705,7 +722,7 @@ try {
     const lines = [
       { kind: "spawn", taskKey: "INF-2", text: "Started: Port the row's word", at: now - 9 * min },
       { kind: "info", text: "First mate answered you", at: now - 8 * min },
-      { kind: "report", taskKey: "HAR-5", text: "Reported: Relight the lamp", at: now - 7 * min },
+      { kind: "report", taskKey: "HAR-5", text: "Relight the lamp", at: now - 7 * min },
       { kind: "spawn", taskKey: "INFRA-3", text: "Started: a key that only begins with INF", at: now - 6 * min },
       { kind: "done", taskKey: "INF-77", text: "Merged: a task the board no longer lists", at: now - 5 * min },
     ];
@@ -746,7 +763,8 @@ try {
       row(2908, "Paint the jetty", { startPolicy: "on-request", startNotice: { reason: "No crewmate could start" },
         queueWait: { line: "Could not start. No crewmate could start · since Nov 6, 8:10 AM", since: now - 50 * min } }),
       row(2909, "Clear the slipway", { startPolicy: "on-request", ...flags(false, true), pinnedAt: now - 40 * min }),
-      row(2910, "Dredge the channel", { startPolicy: "on-request", priority: 0, ...flags(true, false) }),
+      // Only its short name holds "harbour", so a search finds the words a row shows.
+      row(2910, "Dredge the channel", { shortTitle: "Harbour channel", startPolicy: "on-request", priority: 0, ...flags(true, false) }),
       row(2918, "Repair the crane", { ...started(60), ...idle("inactive"), backlogSince: now - 15 * min, startPolicy: "on-request" }),
       row(2920, "Answer the pilot's note", { ...started(70), ...idle("inactive"), answerNoteId: "note-2920", answerSince: now - 95 * min }),
       row(2911, "Survey the harbour floor", { ...done(60), pinnedAt: now - 25 * min }),
@@ -1100,7 +1118,7 @@ try {
         files: filesReading(row),
         crew: crewStateOf(row, live ? { taskId: row.id, text: "", since: live.since } : null),
         attention: recordAttentionOf(row, now),
-        closed: closed ? `${closed.lead}${closed.at !== null ? checksFinishedAgo(closed.at, now) : ""}${closed.change ? ` as ${closed.change.noun} ${closed.change.label}` : ""}${closed.tail}` : null,
+        closed: closed?.map((part) => ("text" in part ? part.text : "at" in part ? checksFinishedAgo(part.at, now) : part.change.words)).join("") ?? null,
         fold: recordWordsFoldName(row), asks: recordAsksOf(row).map((entry) => entry.id),
         drop: end ? { refusal, question } : null };
     }) };

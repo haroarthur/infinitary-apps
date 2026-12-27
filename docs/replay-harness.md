@@ -111,6 +111,12 @@ The engine joins the card to its own recorded task, which must be `done` or `dro
 A reason that is also a declared action id remains a possible captain choice; missing or conflicting closure facts also stay on the ordinary admission path.
 A proven retirement is never an input or a skip, even when the replay never showed the card; its title is listed separately under `details.retired_cards`.
 The replay does not force a retirement onto its live cards: the current host retires them when its own settlement runs.
+A card row with a typed ending (`cards.resolved_how`, `cards.resolved_by`, `src/core/storage/cardRowEnding.ts`) is read by it, never by `chosen_action`'s spelling.
+Its author's withdrawal, sign-off or settle is listed under `details.withdrawn_cards`, and plays when the author's recorded call does.
+A task's retirement, a take-down, a duplicate flag or the app's own choice is listed under `details.retired_cards`.
+The captain's choice plays from the card's chrome and an agent's script choice from its frame, even a declared id spelled `close`; a note read or an answer's Done plays as the read.
+The two rules above, the recorded `close_card` call and the recorded task's close, read only rows saved before those columns.
+The report's cards read the same way: an author's withdrawal is `withdrawn`, a note read or an answer's Done `dismissed`, any other ending `acted`.
 Historical dismissal entries are not first-mate wakes, so skipping them changes no first-mate wake count.
 The current minus writes no closing feed line and selects no refusal or outcome.
 An ordinary note read or a duplicate closure can steer the card's crewmate through `card-closed`; putting a card aside or reading a marked saved answer does not.
@@ -181,6 +187,12 @@ The other 24 are 15 `spawn-not-played` (the rain gauge crew was commissioned on 
 
 Recorded time drives `Date.now` during a run and advances in real time between events, never backwards.
 Dedupe windows, dismiss-within-60 s, and CI freshness behave as they did that night.
+The wait for routine reports is off (`reportHold: null`;
+`docs/inbox.md`,
+"Routine reports ride along"):
+each recorded report had a turn of its own,
+and a captain turn plays no answer to a report it carries.
+So the gate says nothing about that wait, which its own tests and journey check.
 
 ## Metrics
 
@@ -276,7 +288,7 @@ It runs as a step of the `mac` lane in `.github/workflows/verify.yml` - inside e
   `reviews.ts`,
   `taskPlacement.ts` and `workPosture.ts`),
   the owners of its crewmates' cards,
-  their browser door and its integration asks (`crewmateCards.ts`,
+  their browser door and its integration asks (`crewmateCards.ts` with `crewmateCardMerges.ts`,
   `cardBrowserActions.ts` and `integrationAsks.ts`),
   the owners that read its reviews and its story notes (`reviewReads.ts` and `storyNoteReads.ts`),
   the owners that take in its crewmates' reports and do the host's own work in a project's folder (`reportIntake.ts` and `inPlaceWork.ts`),
@@ -331,7 +343,8 @@ It runs as a step of the `mac` lane in `.github/workflows/verify.yml` - inside e
   `firstmateTaskTools.ts`,
   `firstmateTurn.ts`,
   `firstmateLane.ts`,
-  `firstmateSessionEvents.ts` and `firstmateSteers.ts`)
+  `firstmateSessionEvents.ts`,
+  `firstmateSteers.ts` and `firstmateOwnTurns.ts`)
 - the supervisor's placed-session owner (`src/core/orchestrator/crewSessionPlacement.ts`)
 - the routing policy or its classifier (`src/shared/routingPolicy.ts`, `src/core/routing/`)
 - the delivery rigor (`src/shared/rigor.ts`, `src/shared/cardHeadings.ts`)
@@ -392,7 +405,13 @@ What a captain's choice authorizes is a judgment the host never makes (`docs/car
 A person reads the captain's ask and the card as offered and files the choice in `tests/fixtures/approval-labels/labels.jsonl` - the recorded card id, the action chosen, `builds: true|false` and a note saying why - the way the plain-language sample is filed.
 A choice with no row is not scored.
 
-When the first mate answers a labelled choice - an `answer-closed` wake for a plan the choice closed, or a `card-choice` on one of its own cards - the engine reads the plan off the wake's typed facts: the task the choice closed, or, on a builder's own card, the `basis` that builder is grounded on.
+When the first mate answers a labelled choice - an `answer-closed` wake for a plan the choice closed,
+an `answer-chosen` wake for one another card keeps open,
+or a `card-choice` on one of its own cards - the engine reads the plan off the wake's typed facts:
+the task the choice closed,
+or,
+on a builder's own card,
+the `basis` that builder is grounded on.
 It counts the builders grounded on that plan that the answering turn started.
 `approval_handoff_share` is the share of labelled choices answered as labelled: exactly one grounded start for a build approval (none is the plan left on request, two a duplicate builder), none for any other choice.
 A labelled choice the recording never answered is unknown and out of the denominator; one that stops reaching the first mate at all turns the row `n/a`, which the gate fails.

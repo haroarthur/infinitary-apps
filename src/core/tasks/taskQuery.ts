@@ -3,7 +3,7 @@ import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LiveValidation } from "@shared/liveValidation";
 import type { PlanPart } from "@shared/planParts";
-import type { CaptainAction } from "@shared/requiredActions";
+import { type CaptainAction, stepWayBackWords } from "@shared/requiredActions";
 import { foldForSearch } from "@shared/searchText";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import { taskChangeOf } from "@shared/taskFacts";
@@ -11,24 +11,25 @@ import type { TaskListRowKey } from "@shared/taskListRow";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import type { TaskTime, TaskTimeSpan } from "@shared/taskTime";
 import { attachmentPath } from "../attachments";
-import { readerTimeline, servedTaskTitle } from "../orchestrator/readerData";
+import { servedTaskTitle } from "../orchestrator/readerData";
 import type { CardResolution } from "../storage/cardStore";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskEvent, TaskEventActor } from "../storage/taskEventStore";
 import type { MarkerMatch } from "../storage/taskMarkerStore";
-import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
+import type { TaskDelivery, TaskGate, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
 import type { WindowUsage, WindowUsageInput } from "../storage/windowUsage";
+import { atOneMoment, inTurns, type TurnOptions } from "../turnParts";
 import type { TagReader } from "../workspace/tagReader";
+import { type AgentTimelineReader, agentTimeline, agentTimelineParts } from "./agentTimeline";
 import { alreadyAllowed } from "./alreadyAllowed";
 import { crewFilingStateOf, queueWaitOf } from "./queueWait";
-import { servedAskLines } from "./readerAskLines";
-import { servedLinkLines } from "./readerLinkLines";
 import type { ReportEntry } from "./reportEntry";
 import { servedHoldWords } from "./servedHold";
-import { gateFacts, liveGate } from "./taskHolds";
+import { stepWayBack } from "./stepWaits";
+import { askingDecision, gateFacts, liveGate } from "./taskHolds";
 import { TaskService } from "./taskService";
-import type { TaskTimeline } from "./taskTimeline";
+import type { TimelineSourceRead } from "./taskTimeline";
 import {
   servedDecision,
   type TaskWindowFields,
@@ -139,7 +140,7 @@ export type TaskTimeRead = { events: readonly TaskEvent[] } & Partial<TaskReadAh
 export type TaskQueryReach = {
   select?: (input: TaskSelectionInput) => Promise<TaskSelection>;
   pendingResponses?: (taskId: string) => import("@shared/crewResponses").ResponseRequest[];
-  timeline?: Pick<TaskTimeline, "sources" | "replyUnder">;
+  timeline?: AgentTimelineReader;
   /** A project's folder on the computer where the first mate lives. */
   projectFolder?: (repoId: string) => string | undefined;
   /** The tag waits' reader of the project's tags, which a merged task's `first_tag` shares. */
@@ -203,7 +204,7 @@ function queryResolution(resolved: CardResolution, newestBody?: string): TaskQue
 
 export type TaskQueryRow = {
   /** Retained entries and exact sources, shared with Activity. Explicit timeline field reads only. */
-  timeline?: ReturnType<TaskTimeline["sources"]>;
+  timeline?: TimelineSourceRead[];
   /** Every conversation on this task; earlier attempts keep their own lists. By-key only. */
   sessions?: ReturnType<TaskService["archive"]["sessions"]>;
   earlier_attempt?: string;
@@ -631,6 +632,8 @@ async function selectAndQuery(
 ): Promise<ReturnType<typeof queryTasks>> {
   const [tasks, input, , , , reach] = args;
   const one = input.key?.trim() && !input.projects ? tasks.resolve(input.key) : undefined;
+  if (one && input.field === "timeline" && reach?.timeline)
+    return timelineRead(args, one.id, reach, reach.timeline);
   if (one && reach?.ahead) {
     const ahead = await reach.ahead(one);
     const build = () =>
@@ -643,6 +646,37 @@ async function selectAndQuery(
   const selection = await reach.select(asked);
   const build = () => queryTasks(tasks, input, args[2], args[3], args[4], reach, selection);
   return reach.step ? reach.step(build) : build();
+}
+
+/**
+ * A key read of the `timeline` field, over the main thread's turns: a task
+ * weeks old has thousands of entries, and reading them in one go held that
+ * thread for as long as all of them took. What the read waits longest for,
+ * the crewmate's sessions, is read first, once; then the timeline and its
+ * row, as of one moment.
+ */
+async function timelineRead(
+  args: Parameters<typeof queryTasks>,
+  id: string,
+  reach: TaskQueryReach,
+  timeline: AgentTimelineReader,
+): Promise<TaskQueryResult> {
+  const [tasks, input, repoName, cardBody, resolution] = args;
+  const { step = (run) => run() } = reach;
+  // One projection a turn: the tasks a turn's lines name are each read once.
+  const turns: TurnOptions = { turn: (run) => step(() => tasks.readProjection(run)) };
+  const record = tasks.get(id);
+  // Only the rows `reach.ahead` leaves in memory matter here: its turns are for the time, which this row leaves out.
+  await Promise.all([record && reach.ahead?.(record), inTurns(timeline.ahead(id), turns)]);
+  function* row() {
+    const read = tasks.get(id);
+    const entries = read ? yield* agentTimelineParts(tasks, read, timeline) : undefined;
+    yield;
+    return queryTasks(tasks, input, repoName, cardBody, resolution, reach, undefined, {
+      ...(entries ? { timeline: entries } : {}),
+    });
+  }
+  return atOneMoment(row, () => timeline.moment(id), turns);
 }
 
 export function queryTasks(
@@ -658,8 +692,8 @@ export function queryTasks(
   resolution: (taskId: string) => CardResolution | undefined = () => undefined,
   reach: TaskQueryReach = {},
   selection?: TaskSelection,
-  /** What was read of the key's task before this (`TaskQueryReach.ahead`). */
-  ahead?: TaskReadAhead,
+  /** What was read of the key's task before this (`TaskQueryReach.ahead`, `timelineRead`). */
+  { timeline, ...ahead }: Partial<TaskReadAhead> & Pick<TaskQueryRow, "timeline"> = {},
 ): TaskQueryResult {
   if (input.projects) return { rows: [], total: 0, projects: projectRows(tasks, reach) };
   if (input.ids) {
@@ -729,6 +763,9 @@ export function queryTasks(
         });
       })();
   const projectKeys = new Map(tasks.projects.list().map((entry) => [entry.id, entry.key]));
+  // A timeline read serves that field alone, and the card's words and the time
+  // take tens of milliseconds of one turn to work out on a long record.
+  const timelineOnly = one && input.field === "timeline" ? reach.timeline : undefined;
   // One projection composes each task once for the whole page: a row and
   // the parents, blockers and follow-ups its neighbours share (INF-3412).
   const rows = tasks.readProjection(
@@ -751,14 +788,16 @@ export function queryTasks(
             ...row,
             ...(one
               ? {
-                  ...(input.field === "timeline" && reach.timeline
-                    ? { timeline: agentTimeline(tasks, record, reach.timeline) }
+                  ...(timelineOnly
+                    ? { timeline: timeline ?? agentTimeline(tasks, record, timelineOnly) }
                     : {}),
                   ...(reach.pendingResponses
                     ? { response_requests: reach.pendingResponses(record.id) }
                     : {}),
-                  ...cardWordsOf(row.card, reach.cardWords?.(record.id)),
-                  ...(reach.time ? { time: reach.time(record, { events, ...ahead }) } : {}),
+                  ...(timelineOnly ? {} : cardWordsOf(row.card, reach.cardWords?.(record.id))),
+                  ...(reach.time && !timelineOnly
+                    ? { time: reach.time(record, { events, ...ahead }) }
+                    : {}),
                   sessions: tasks.archive.sessions(record.id, reach.sessionFolderOf?.(record)),
                   ...(record.shape?.escalate_from
                     ? {
@@ -841,19 +880,6 @@ function windowRow(
   };
 }
 
-function agentTimeline(
-  tasks: TaskService,
-  record: TaskRecord,
-  timeline: Pick<TaskTimeline, "sources" | "replyUnder">,
-): ReturnType<TaskTimeline["sources"]> {
-  const sources = servedAskLines(
-    servedLinkLines(record.id, timeline.sources(record.id), tasks),
-    tasks,
-    timeline,
-  );
-  return record.shape?.unsafe_data_reader ? readerTimeline(record.id, sources) : sources;
-}
-
 function reportRead(entry: ReportEntry): NonNullable<TaskQueryRow["reports"]>[number] {
   const ask = entry.whole.needsFirstmate ?? entry.declared.needsFirstmate;
   const reason = entry.whole.waitReason ?? entry.declared.waitingOnCaptain?.reason;
@@ -865,6 +891,20 @@ function reportRead(entry: ReportEntry): NonNullable<TaskQueryRow["reports"]>[nu
     ...(reason ? { waiting_on_captain: reason } : {}),
     ...(waitingFor ? { check_back: waitingFor } : {}),
   };
+}
+
+/**
+ * A live captain gate's words in a task read: what it asks the captain, or,
+ * on a step whose card is still held on its waits (`askingDecision`), what
+ * brings that card up, since the step asks nothing until then.
+ */
+function decisionGateWords(tasks: TaskService, record: TaskRecord, gate: TaskGate): string {
+  if (askingDecision(record) !== null) return gate.reason ?? "waiting on you";
+  return (
+    inLanguage(SOURCE_LANGUAGE, () => stepWayBackWords(stepWayBack(tasks.graph, record))) ??
+    // i18n-exempt: served to a model reading the task, not shown to a person
+    "its card comes up once its waits clear"
+  );
 }
 
 function toRow(
@@ -927,7 +967,7 @@ function toRow(
       : undefined) ??
     (gate
       ? gateFacts(gate).decision !== null
-        ? (gate.reason ?? "waiting on you")
+        ? decisionGateWords(tasks, record, gate)
         : gateFacts(gate).allowance !== null
           ? `quota (${gate.ref ?? "unknown scope"})`
           : "a set time"

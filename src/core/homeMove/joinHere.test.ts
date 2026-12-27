@@ -21,6 +21,9 @@ import {
   writeJson,
 } from "../../../tests/helpers/workTakeoverWorld";
 import { AccountVault } from "../pi/accountVault";
+import { dropLeftCopy } from "../standby/leftCopy";
+import { keptJobsAt } from "../tasks/keptJobs";
+import { KeptRunning, keptJobId } from "../tasks/keptRunning";
 import {
   JOIN_FAILED_FILE,
   JOINING_FILE,
@@ -148,6 +151,53 @@ describe("a first mate joining the work service beside it at its start", () => {
       expect(existsSync(join(at.workDir, "running.lock"))).toBe(false);
       // The record's copies served only an undo: none is left once it joined.
       expect(listing(at.root).filter((line) => line.includes(KEPT_COPIES))).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  // Outside report #2391: after an update joined the service beside the first mate, the jobs its
+  // person had asked to keep failed, and Settings could neither check nor remove them.
+  it(
+    "keeps each job the service was asked to keep in its folder, checked and removed on this computer",
+    async () => {
+      const at = await world();
+      const jobs = keptJobsAt(join(at.homeData, "crewmates"));
+      const folders = ["t8", "t9"].map((task) => {
+        const folder = join(at.workDir, "kept", `${task}-s1`);
+        mkdirSync(folder, { recursive: true });
+        const script = join(folder, "job.sh");
+        writeFileSync(script, "echo backed up\n");
+        const keep = { id: "s1", label: `${task}'s backup`, folder, account: "someone" };
+        jobs.record([{ ...keep, check: `sh '${script}'`, remove: `rm '${script}'` }], {
+          computer: DEVICE,
+          task,
+          key: task.toUpperCase(),
+        });
+        return folder;
+      });
+
+      expect(await join_(at)).toBe("joined");
+
+      expect(folders.map((folder) => existsSync(join(folder, "job.sh")))).toEqual([true, true]);
+      const after = keptJobsAt(join(at.homeData, "crewmates"));
+      const kept = new KeptRunning({
+        jobs: after,
+        work: {
+          inReach: () => false,
+          takesCurrentWork: () => false,
+          version: () => undefined,
+          ask: () => Promise.reject(new Error("no computer is asked for a job this one runs")),
+        },
+        computerName: () => undefined,
+        homeName: () => "Mac mini",
+      });
+      const [first = "", second = ""] = after.list().map(keptJobId);
+      expect(await kept.check(first)).toMatchObject({
+        computerName: "Mac mini",
+        checked: { outcome: "running" },
+      });
+      expect(await kept.remove(second)).toMatchObject({ removed: true });
+      expect(folders.map((folder) => existsSync(folder))).toEqual([true, false]);
     },
     TIMEOUT_MS,
   );
@@ -421,6 +471,9 @@ describe("a join taken back", () => {
     async () => {
       const at = await world();
       withBackground(at.workDir);
+      // The copy of the record it kept, which a look for a left one never takes from a join cut short (#2384).
+      const standby = join(at.workDir, "standby");
+      writeJson(join(standby, "copy", "devices", "devices.json"), {});
       const before = filesOf(at.root);
 
       // A cut keeps failing every later step, as a full disk or a lost permission does: part 1 absorbs a
@@ -452,6 +505,7 @@ describe("a join taken back", () => {
           if (how === "end") {
             expect(outcome).toBe("ended");
             expect(existsSync(join(at.homeData, JOINING_FILE))).toBe(true);
+            await dropLeftCopy(at.homeData, () => {});
             // The next start takes it back before anything else.
             expect(await join_(at, { service })).toBe("failed");
           } else expect([step, outcome]).toEqual([step, "failed"]);
@@ -467,6 +521,9 @@ describe("a join taken back", () => {
         if (!reached) break;
       }
       expect(step).toBeGreaterThan(10);
+      expect(existsSync(standby)).toBe(true);
+      await dropLeftCopy(at.homeData, () => {});
+      expect(existsSync(standby)).toBe(false);
       expect(readdirSync(join(at.homeData, MOVED_AWAY_DIR)).length).toBe(1);
     },
     BOUNDED_TIMEOUT_MS,

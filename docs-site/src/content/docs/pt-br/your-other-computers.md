@@ -189,13 +189,16 @@ Enquanto aquele computador estiver fora de alcance, as tarefas do projeto espera
 Um projeto que existe só no computador onde seu imediato mora também pode rodar nos seus outros computadores.
 O Infinitary envia a esse computador o histórico do projeto, e o trabalho de cada tarefa volta para ser mesclado na pasta do projeto.
 
-Com **Automático**, suas diretrizes permanentes podem dizer qual computador pega trabalho, e quando, como “use o MacBook só das 2 às 8 da manhã” ou “não enquanto eu estiver usando”.
-O Automático as compara com o seu horário local e com se alguém está usando cada computador, e uma tarefa espera o horário de um computador quando uma diretriz mantém trabalho novo fora dele por enquanto.
+Quando o app escolhe o computador de uma tarefa, suas diretrizes permanentes podem dizer qual deles pega trabalho, como “faça o trabalho de cobrança no iMac” ou “não enquanto eu estiver usando”.
+Ele as lê quando a tarefa começa, e a tarefa espera enquanto uma diretriz mantém trabalho novo fora de um computador por enquanto.
+Ele só segue uma diretriz sobre alguém usar um computador quando um dos seus próprios modelos faz a escolha, não o **Jev** nem outro modelo de decisão.
 Um computador com Linux não consegue saber se alguém está usando ele.
 Uma tarefa que você começa com **Começar agora** começa mesmo assim.
 Ajustes → **Dispositivos** cita a diretriz na linha de cada computador, e a **Atividade** da tarefa diz qual diretriz ela seguiu.
-O trabalho que já está rodando também as segue: quando o horário de um computador termina, uma tarefa que o Automático começou nele passa, ao fim do seu turno, para um computador que suas diretrizes permitem, ou pausa onde está até que um possa pegá-la, e a **Atividade** dela diz por quê, citando a diretriz.
-Uma diretriz pode dizer em vez disso que esse trabalho termina onde está, muda de computador ou pausa, e uma tarefa que você colocou em um computador, manteve nele ou cuja mudança você cancelou, fica.
+O horário de um computador é um ajuste próprio dele, descrito acima; uma diretriz que cita horas não o define.
+O trabalho que já está rodando fica onde está quando alguém começa a usar o computador dele.
+O horário do computador ainda pode mudá-lo ou pausá-lo, e uma execução pesada que esperou 30 minutos na fila ainda pode mudá-lo.
+Uma tarefa que você colocou em um computador ou manteve nele fica, e também uma cuja mudança você cancelou depois que o horário do computador terminou.
 Quando uma diretriz pede algo sobre seus computadores que nada consegue seguir, como quantas tarefas um deles pega, seu imediato avisa você.
 
 Um computador também pode rodar trabalho como outro usuário no computador onde seu imediato mora.
@@ -236,6 +239,10 @@ O registro da tarefa então mostra uma execução que aguarda a vez, e ela come�
 Desativá-lo enquanto há execuções esperando pede confirmação primeiro e diz quantas começam na hora.
 As execuções já em andamento continuam de qualquer forma.
 Depois da atualização que o trouxe, um computador cuja tripulação tinha execuções esperando ou rodando o manteve ativado; os outros começam com ele desativado.
+
+Quando outro computador pode pegar esse trabalho agora, ele não espera por horas.
+Quando uma execução já esperou 30 minutos, o app passa a tarefa dela para um computador que aceita trabalho, está dentro do seu horário, não tem nenhuma execução pesada e tem espaço para ela, a menos que você tenha escolhido ou mantido o computador da tarefa ou que suas diretrizes digam outra coisa.
+Ela se muda no fim do turno, sua execução mantém o lugar na fila, e a **Atividade** da tarefa diz quanto tempo ela esperou e para onde foi.
 
 ## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
 
@@ -347,7 +354,8 @@ Ali aparece **Assumir** para cada computador que pode executar seu imediato, e d
 
 Quando o computador que se perdeu volta, ele deixa de executar seu imediato e passa a manter uma cópia.
 Em **Passou o posto**, os Ajustes → **Dispositivos** dele listam o que ele salvou depois da cópia, que nunca chegou ao seu imediato.
-Ele guarda esse registro à parte, e nada o abre de novo.
+Ele pôs esse registro de lado, e nada o abre de novo.
+Para liberar o espaço dele, remova-o em **Cópias antigas de uma mudança**, em Ajustes → **Geral**.
 
 Se dois computadores disserem que executam seu imediato, Ajustes → **Dispositivos** pergunta em **Dois imediatos**: **Manter este**, ou manter o outro.
 Em outra janela, cada botão mostra o nome do computador que você vai manter.

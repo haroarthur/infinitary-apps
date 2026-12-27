@@ -52,17 +52,18 @@ import {
 import { crewmateToolDelegate } from "./helpers/crewmateToolDelegate";
 import {
   CREWMATE_BUDGET,
+  CREWMATE_WINDOW_BUDGET,
   fixedTokens as countFixed,
   overLine,
   roomAtHardLine,
+  windowTokens,
 } from "./helpers/promptBudget";
 import { intentsWithoutSentence, type ProtectedIntent } from "./helpers/protectedSentences";
 
 /**
  * The fixed part of every crewmate request: the served prompt (including the
  * per-task notes built with realistic facts, INF-9559 piece F) and the tool
- * list, counted the way the first mate's gauge counts (`fixedTokens` in
- * tests/firstmate-fixed-context.test.ts, characters / 4). Nothing measured
+ * list, counted in real tokens (`fixedTokens` in tests/helpers/promptBudget.ts). Nothing measured
  * this side (INF-411 P3, INF-416 piece J). The client's own coding tools are
  * not the app's text.
  *
@@ -319,6 +320,12 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     home: { command: TASK_AXI_COMMAND, verb: "followup" },
     says: "For a test failure, pass test_failure true and test_path",
   },
+  // The trim after prompt-budget run 51885403788: github_write points at the read's paths.
+  {
+    rule: "a write to your own project takes the read's path for each host",
+    home: { command: FORGE_AXI_COMMAND, verb: "read" },
+    says: "GitLab API after /api/v4: /projects/{id}/..., with id the number or URL-encoded path (group%2Fname). Bitbucket API after /2.0: /repositories/{workspace}/{repo_slug}/..., with page size pagelen. Bitbucket Data Center: the path after the server's address, /rest/api/latest/projects/{KEY}/repos/{slug}/...",
+  },
 ];
 
 async function textOf(
@@ -552,7 +559,7 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     const rows = RUNTIMES.flatMap((runtime) =>
       KINDS.map((kind) => {
         const systemPrompt = `${promptFor(runtime, kind)}\n${block}`;
-        const tokens = Math.ceil((systemPrompt.length + JSON.stringify(readerTools).length) / 4);
+        const tokens = countFixed({ systemPrompt, tools: readerTools });
         return { label: label(runtime, kind), tokens };
       }),
     );
@@ -731,8 +738,11 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
         // INF-2930: a prompt up to the hard line still leaves the
         // conversation the room that line leaves, less than the promised one
         // while an overrun waits for its trim.
-        expect(fits(roomAtHardLine(CREWMATE_BUDGET)), label(runtime, kind)).toBe(true);
-        const room = OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE - fixedTokens(systemPrompt);
+        expect(fits(roomAtHardLine(CREWMATE_WINDOW_BUDGET)), label(runtime, kind)).toBe(true);
+        const room =
+          OLLAMA_MIN_CONTEXT -
+          LOCAL_CONTEXT_RESERVE -
+          windowTokens({ systemPrompt: servedPrompt(systemPrompt), tools });
         expect(fits(room), label(runtime, kind)).toBe(true);
         expect(fits(room + 1), label(runtime, kind)).toBe(false);
       }

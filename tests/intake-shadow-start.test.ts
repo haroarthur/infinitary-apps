@@ -1,6 +1,6 @@
 /**
  * The intake shadow's steps that decide whether an agent starts, run for real
- * (docs/outside-intake.md, "On GitHub, in shadow"): start-check.mjs and agent.mjs against a stand-in
+ * (docs/outside-intake.md, "On GitHub"): start-check.mjs and agent.mjs against a stand-in
  * Claude Code, and the workflow's own shell steps that skip a batch. The intent is INF-17236: run
  * 51522606652 counted 25 batches though Claude Code could not start, 18 of its 25 readers crashed on
  * the broken pipe with no reason or usage record, and every draft and check job failed on a
@@ -28,11 +28,12 @@ afterEach(() => {
 describe("a batch the step before failed", () => {
   // Intent: after a failed read there is nothing to draft or check, and no plan allowance to spend.
   it.each([
-    ["draft", "digest", "digest-7.json", "the read step left no digest"],
-    ["check", "drafts", "drafts-7.json", "the draft step left no drafts"],
+    ["draft", "digest", "digest-7.json", "the read step left no digest", 3],
+    ["check", "drafts", "drafts-7.json", "the draft step left no drafts", 4],
+    ["judge", "picked", "to-judge-7.json", "the check step picked nothing for this batch", 3],
   ])(
     "skips the %s of a batch the step before left nothing for, and says so",
-    (id, look, file, words) => {
+    (id, look, file, words, skippable) => {
       const steps = jobs[id]!.steps;
       const step = steps.findIndex((s) => s.id === look);
       const temp = mkdtempSync(join(tmpdir(), "intake-skip-"));
@@ -54,7 +55,7 @@ describe("a batch the step before failed", () => {
       writeFileSync(join(temp, "in", file), "{}");
       expect(run()).toEqual({ said: "", output: "found=true" });
       const later = steps.slice(step + 1).filter((s) => s.run);
-      expect(later).toHaveLength(3);
+      expect(later).toHaveLength(skippable);
       for (const s of later)
         expect(s.if).toBe(["${{ steps.", look, ".outputs.found == 'true' }}"].join(""));
     },

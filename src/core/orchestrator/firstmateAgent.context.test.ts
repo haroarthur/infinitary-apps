@@ -35,8 +35,9 @@ import {
 import { RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
 import type { TaskSeed } from "../tasks/seedTask";
 import { DELIVERY_CHANGES, DELIVERY_COMPACT, DELIVERY_COMPLETE } from "./contextDelivery";
+import { FOLD_RECOVERY } from "./contextRecovery";
 import type { FirstmateAgent } from "./firstmateAgent";
-import { FOLD_RECOVERY, OPEN_ASKS_LISTED } from "./firstmateContext";
+import { OPEN_ASKS_LISTED } from "./firstmateContext";
 import { IN_TURN } from "./openWork";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -112,6 +113,62 @@ describe("the roster places started children under their parent", () => {
     session.emitTurnEnd("Listed.");
     session.resolveNextPrompt();
     await tick();
+  });
+});
+
+// INF-17075: a step whose card still waits on other work counted as waiting on
+// the captain, so the first mate could tell them it waited on them.
+describe("the backlog's count of work waiting on the captain", () => {
+  it("leaves out a step whose card is held on its waits, named open, and counts it once its card is up", async () => {
+    const seedTasks: TaskSeed[] = [
+      { id: "build", title: "Build the scheduler", status: "queued" },
+      { id: "release", title: "Release the scheduler", status: "completed" },
+    ];
+    const { agent, session, tasks } = setup({ seedTasks });
+    tasks.delivery.declareRequiredActions(
+      "release",
+      {
+        cardId: "card-release",
+        offerId: "offer-release",
+        actions: [
+          {
+            id: "scheduler",
+            target: "your two computers",
+            title: "Set System resource scheduler on your two computers",
+            consequence: "The scheduler stays off.",
+            instructions: ["Open Settings, Computers and turn the scheduler on."],
+            criterion: "Both computers run the scheduler.",
+            prerequisites: ["build"],
+            completion: { kind: "manual", label: "Done" },
+          },
+        ],
+      },
+      true,
+    );
+    const step = tasks.listOpen().find((row) => row.delivery?.captainAction);
+    if (!step) throw new Error("The step filed no row");
+    // Asked beside the step's own row, so the turn also names the step.
+    const ask = async (text: string) => {
+      await agent.converse({ text, taskId: step.id });
+      const prompt = session.prompts.at(-1) ?? "";
+      session.emitTurnEnd("Listed.");
+      session.resolveNextPrompt();
+      await tick();
+      return { about: decodeContext(prompt).about, projects: heldContext(session.prompts).backlog };
+    };
+    const about = `about: ${step.key} "Set System resource scheduler on your two computers"`;
+    const held = await ask("what is open?");
+    expect(held.projects).toEqual([expect.objectContaining({ project: "SCR", unstarted: 2 })]);
+    expect(held.projects?.[0]).not.toHaveProperty("waiting_on_you");
+    expect(held.about).toContain(`${about} (open)`);
+    seedDelivery(tasks, "build", { mergedSha: "a".repeat(40) });
+    tasks.close("build", { status: "done", reason: "merged", actor: "host" });
+    expect(tasks.delivery.presentCaptainAction(step.id)?.state).toBe("ready");
+    const up = await ask("and now?");
+    expect(up.projects).toEqual([
+      expect.objectContaining({ project: "SCR", unstarted: 1, waiting_on_you: 1 }),
+    ]);
+    expect(up.about).toContain(`${about} (waiting on you)`);
   });
 });
 
@@ -713,7 +770,6 @@ describe("INF-1712: a context carries what changed, and a fold's context brings 
       ] satisfies TaskSeed[],
       seedCards: [crewCard("card-t3-1", "t3", "Which oil?", "<p>Two oils would do.</p>")],
       knowledge: true,
-      automaticReadsHours: () => false,
       appToolCommands: () => true,
       now: () => Date.parse("2026-12-22T08:43:41.544Z"),
     };

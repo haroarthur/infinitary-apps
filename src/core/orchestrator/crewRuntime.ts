@@ -74,7 +74,7 @@ export type LaneHold =
   | { kind: "out-of-reach" }
   /** Its computer waits for its person's yes (docs/managed-policy.md, "A yes on this computer"). */
   | { kind: "local-yes"; computer: string }
-  /** The standing directions keep it off its computer now and none they allow can take it (`WorkShape.hours_watch`). */
+  /** Its computer's own work hours ended and no computer inside its hours can take it (`WorkShape.hours_watch`). */
   | { kind: "hours"; computer: string };
 
 /** Who issued a steer, how it arrived, and the decision behind it (R2 capture). */
@@ -194,6 +194,14 @@ export type MoveAsk = {
    * level of its own.
    */
   carryOn?: true;
+  /**
+   * The move off a model its account kept refusing (`CrewRenewals.unstick`):
+   * the app's pick with the current provider left out, as any unnamed move,
+   * and when nothing there can take the task, the pick among that provider's
+   * other models the account has not refused (docs/inbox.md, "Stuck at its
+   * provider"). Names no model or level of its own.
+   */
+  offRefused?: true;
   /** The spent allowance that held the task as a carry-on was asked, which the move's lines name. */
   ranOut?: SpentHold;
 };
@@ -209,7 +217,7 @@ export type MoveTarget = {
   fresh?: true;
 };
 
-/** Whether the running turn leaves its task as it was: a quiet look, or a priority notice alone. */
+/** Whether the running turn leaves its task as it was: it reads a quiet look or a priority notice, and no row that moves it (`leavesTaskAsItWas`). */
 export function isQuietTurn(task: Pick<TaskRuntime, "quietLook" | "priorityTurn">): boolean {
   return task.quietLook !== undefined || task.priorityTurn === true;
 }
@@ -272,6 +280,8 @@ export type TaskRuntime = {
    * call sets it, and it is read only for a turn that made one, so no turn has to clear it.
    */
   explicitHeard?: number;
+  /** The number of its newest report call (`TaskTurns.reportCallsMade`), read as `explicitHeard` is. */
+  explicitCall?: number;
   /**
    * The relay this turn already woke the first mate for, when its report
    * was made (INF-3926's finding 2): the request, the report it rode, when,
@@ -401,14 +411,14 @@ export type TaskRuntime = {
    */
   lastRequestStartedAt?: number;
   /**
-   * The running turn is a quiet look (`quietLook.ts`): the lane row that
-   * started it, which the ledger marks its requests with. Cleared when the
-   * turn ends, or when a report or another row makes it an ordinary turn.
+   * The running turn is a quiet look (`quietLook.ts`): the look's own lane
+   * row, which the ledger marks its requests with. Cleared when the
+   * turn ends, or when a report or a row that moves the task makes it an ordinary turn.
    */
   quietLook?: number;
   /**
-   * The running turn reads only a priority notice (`priorityNotice.ts`), so
-   * it leaves the task as it was, as a look does. Cleared as `quietLook` is.
+   * The running turn reads a priority notice (`priorityNotice.ts`) and no row
+   * that moves the task, so it leaves the task as it was, as a look does. Cleared as `quietLook` is.
    */
   priorityTurn?: true;
   /**

@@ -55,6 +55,7 @@ import {
   renderIntentBrief,
   type SpawnIntent,
 } from "./intentBrief";
+import { dropHeldByCard } from "./keepsOpen";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
@@ -336,8 +337,8 @@ export class TaskIntake {
         input.shape.review_of.trim(),
       );
     }
-    // The title is the first mate's words: past its room it is refused
-    // before anything exists, never cut (docs/task-record.md, "A task's title").
+    // The first mate's tool cuts a long title before it gets here; any other
+    // caller's is refused before anything exists (docs/task-record.md, "A task's title").
     const titleRefused = taskTitleRefusal(input.title);
     if (titleRefused) throw new Error(`${NOTHING_SPAWNED} ${titleRefused}`);
     const shortRefused = input.shortTitle ? shortTitleRefusal(input.shortTitle) : undefined;
@@ -620,8 +621,8 @@ export class TaskIntake {
      */
     quiet?: boolean,
   ): TaskRecord {
-    // The title is its author's words - the first mate's create_task, a
-    // crewmate's start_program: past its room it is refused, never cut.
+    // The first mate's create_task cuts a long title before it gets here; a
+    // crewmate's start_program is refused one, never cut.
     const titleRefused = taskTitleRefusal(input.title);
     if (titleRefused) throw new TaskGraphRefusal(`Nothing was filed. ${titleRefused}`);
     const shortRefused = input.shortTitle ? shortTitleRefusal(input.shortTitle) : undefined;
@@ -1366,6 +1367,8 @@ export class TaskIntake {
       replacedBy?: string;
       /** Who drops it: the crewmate that started a program stops its own. */
       actor?: "firstmate" | "crewmate";
+      /** The first mate's own call, which a card still asking the captain holds (`dropHeldByCard`). */
+      own?: true;
     },
   ): string {
     const actor = input.actor ?? "firstmate";
@@ -1378,6 +1381,10 @@ export class TaskIntake {
       return record.status === "active"
         ? this.startedDropRefusal(record, handle)
         : `${handle} is already ${describeStatus(record)}.`;
+    const asking = input.own
+      ? dropHeldByCard(this.host.cards.snapshot(), record, input.confirm)
+      : undefined;
+    if (asking) return asking;
     const started = this.options.tasks.graph
       .descendants(record.id)
       .filter((child) => child.status === "active");

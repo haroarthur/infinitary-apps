@@ -17,7 +17,9 @@ import {
 } from "./cardMigrations";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import { addCrewResponses } from "./inboxMigrations";
+import { limitLogFile } from "./logFold";
 import { migrateChanges } from "./migrateChanges";
+import { addCardAppNote } from "./migration-steps/card-app-note";
 import { addCardRowEndings } from "./migration-steps/card-row-endings";
 import {
   addHousekeepingIndexes,
@@ -96,6 +98,7 @@ export const CARD_AFTER_MERGE_MIGRATION_VERSION = MIGRATIONS.indexOf(addCardAfte
 export const CARD_FILES_MIGRATION_VERSION = MIGRATIONS.indexOf(addCardFiles) + 1;
 export const CARD_LIVE_READS_MIGRATION_VERSION = MIGRATIONS.indexOf(addCardLiveReads) + 1;
 export const CARD_ROW_ENDINGS_MIGRATION_VERSION = MIGRATIONS.indexOf(addCardRowEndings) + 1;
+export const CARD_APP_NOTE_MIGRATION_VERSION = MIGRATIONS.indexOf(addCardAppNote) + 1;
 export const PLUGIN_KIND_MIGRATION_VERSION = MIGRATIONS.indexOf(addPluginKind) + 1;
 
 /** Named boundaries keep upgrade fixtures tied to their migration, not the newest release. */
@@ -125,7 +128,7 @@ export const RELEASE_WAITS_TO_TAGS_VERSION = MIGRATIONS.indexOf(moveReleaseWaits
 /** The migration that carried plan chains saved before the careful review ticks into the tick reading. */
 export const PLAN_CHAIN_TICKS_VERSION = MIGRATIONS.indexOf(stampPlanChainTicks) + 1;
 
-/** The migration that published the views; every later one re-creates them. */
+/** The migration that published the views: an open that reaches it ends with them built (`migrate`). */
 const VIEWS_VERSION = MIGRATIONS.indexOf(migratePublishedViews) + 1;
 
 /**
@@ -217,6 +220,7 @@ export function openCheckedDatabase(
   mkdirSync(userDataDir, { recursive: true });
   const db = new Database(join(userDataDir, "firstmate.db"));
   db.pragma("journal_mode = WAL");
+  limitLogFile(db);
   db.pragma("foreign_keys = ON");
   // Keep hot housekeeping pages in SQLite instead of repeatedly copying
   // them through the small default cache. Negative units are KiB (128 MiB),
@@ -271,17 +275,22 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
     ),
   );
   const fresh = applied.size === 0;
+  let viewsDropped = false;
   MIGRATIONS.forEach((migration, index) => {
     const version = index + 1;
     if (version > through) return;
     if (applied.has(version)) return;
     const run = db.transaction(() => {
-      // A view pins the columns it reads: a later migration runs with the
-      // views gone and puts them back as its last step (views.ts).
-      if (version > VIEWS_VERSION) dropViews(db);
+      // A view pins the columns it reads, so later migrations run with the
+      // views gone. The first pending one drops them, in its own transaction
+      // so its failure keeps them; rebuilding between migrations would cost
+      // migrations times views (INF-18909).
+      if (version > VIEWS_VERSION && !viewsDropped) {
+        dropViews(db);
+        viewsDropped = true;
+      }
       if (typeof migration === "string") db.exec(migration);
       else migration(db, fresh);
-      if (version > VIEWS_VERSION) createViews(db);
       db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(version);
     });
     run();
@@ -290,7 +299,8 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
     if (deferQueryIndexes && !fresh) markDeferredQueryIndexes(db);
     else createQueryIndexes(db);
   }
-  // An edit to views.ts reaches an existing database without a migration of
-  // its own: the views are derived, so a drift is re-created, never altered.
+  // The one place the views are built, on every open: a quit between
+  // two migrations leaves none, and an edit to views.ts has no migration of
+  // its own. The views are derived, so a drift is re-created, never altered.
   if (through >= VIEWS_VERSION && !viewsCurrent(db)) db.transaction(() => createViews(db))();
 }

@@ -134,11 +134,13 @@ export async function listingsAt(gh, ref) {
   return entries.filter((entry) => entry.name.endsWith(".json")).map((entry) => JSON.parse(entry.object.text));
 }
 
-async function merge(gh, pull, listing) {
+async function merge(gh, pull, listing, takenBack) {
   const path = listingPath(listing.id);
   let refusals = [];
   const merged = await commitRegistry(gh, {
-    message: `List ${listing.id} ${listing.versions.at(-1).version} (#${pull.number})`,
+    message: takenBack
+      ? `Take back ${listing.id} (#${pull.number})`
+      : `List ${listing.id} ${listing.versions.at(-1).version} (#${pull.number})`,
     // With the author's commit as a parent, GitHub reads the pull request as merged.
     parents: [pull.head.sha],
     change: async (at) => {
@@ -220,7 +222,7 @@ export async function settlePull({ gh, number, checked, review }) {
   }
   // Written before the merge: a merge that fails is tried again without another review.
   await say("Passed. It is being listed.", "pass");
-  const refusals = await merge(gh, pull, checked.listing);
+  const refusals = await merge(gh, pull, checked.listing, takenBack);
   if (refusals.length > 0) {
     await say(`Not listed:\n${bullets(refusals)}`, "check-refused");
     return "refused";

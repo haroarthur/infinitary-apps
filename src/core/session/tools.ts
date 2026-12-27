@@ -176,7 +176,7 @@ export type EmittedCardInput = {
     signIn?: true;
   };
   /** Bind the shown ordinary action to a recorded validation request. */
-  validationDecision?: { request: string; action: string; gaps?: string[] };
+  validationDecision?: { request: string; action: string; gaps?: string[]; checks?: string[] };
   /**
    * The ordinary action whose click the app keeps as the captain's yes, and
    * what that yes covers (`allows`, INF-3170 piece 2); `gate` names the
@@ -1000,6 +1000,7 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "integrations", module: "src/core/pi/integrationTools.ts" },
   { name: "use_integration", module: "src/core/pi/integrationTools.ts" },
   { name: "ask_secret", module: "src/core/pi/secretTools.ts" },
+  { name: "give_secret", module: "src/core/pi/secretTools.ts" },
   { name: "say_on_call", module: "src/core/pi/callTool.ts" },
   { name: "correction_case", module: "src/core/pi/correctionTool.ts" },
   { name: "app_state", module: "src/core/pi/appTools.ts" },

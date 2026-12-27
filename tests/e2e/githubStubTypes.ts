@@ -28,6 +28,8 @@ export type StubPull = {
   checksHead?: string;
   /** A draft: GitHub reads it `draft` until it is marked ready for review. */
   draft?: boolean;
+  /** Who opened it, as GitHub's `user`; `octo-crew` with no number unless a spec names one. */
+  author?: { login: string; id: number };
   /** The paths it changes, as GitHub lists its files. */
   files?: string[];
   /** The review GitHub holds it for once it is marked ready, asking its code owners then. */
@@ -129,6 +131,8 @@ export type GitHubStub = {
   env: Record<string, string>;
   /** Every request, `METHOD /path` (query dropped). */
   requests: () => string[];
+  /** The requests that may change something at GitHub: all but a GET and a GraphQL query, which is a POST that only reads. */
+  writes: () => string[];
   /** Every issue GitHub opened, with the repository's path and the JSON body as it came. */
   openedIssues: () => Array<{ path: string; body: string }>;
   /** The comments GitHub keeps on an issue or pull request, by its number, oldest first. */
@@ -182,6 +186,8 @@ export type GitHubStub = {
    * is a workflow another project keeps that a rule set can require.
    */
   setCheckFiles: (files: Record<string, string>) => void;
+  /** Serves `bytes` at a `github.com/user-attachments/assets/` address, as one an author uploaded. */
+  serveAttachment: (address: string, file: { bytes: Buffer; type: string }) => void;
   /** Every read of a check file or the workflow folder answers this status until cleared. */
   setCheckFileReadFailure: (status: number | undefined) => void;
   /**
@@ -221,6 +227,7 @@ export type GitHubStub = {
     draft?: boolean;
     files?: string[];
     readyReview?: StubReview;
+    author?: { login: string; id: number };
   }) => void;
   /**
    * Earlier pull requests ran workflows, while this head has none, so an

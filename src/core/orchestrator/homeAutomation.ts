@@ -23,6 +23,7 @@ import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
 import { Scheduler, type SchedulerOptions } from "./scheduler";
 import { integrationEvents, withTaskEvents } from "./taskEvents";
+import type { WorkCapacityHost } from "./workCapacity";
 
 /**
  * Home wiring for Automation (docs/automation.md): the one scheduler over
@@ -47,6 +48,7 @@ export function startHomeAutomation({
   repos,
   defaultBranchHead,
   offerAnswers,
+  capacity,
 }: {
   db: AppDatabase;
   decisions: DecisionModels;
@@ -76,6 +78,8 @@ export function startHomeAutomation({
   /** A repository folder's default-branch commit, fetched first when asked. */
   defaultBranchHead: (repoDir: string, fetch: boolean) => Promise<string>;
   offerAnswers?: Pick<OfferAnswers, "isDeclined">;
+  /** What work can run on now, beside each beat's rows (docs/automation.md, "What work can run on"). */
+  capacity: WorkCapacityHost;
 }) {
   const scheduleStore = new ScheduleStore(db);
   // A reader over the usage ledger, whose one writer is `homeUsage`'s store.
@@ -112,6 +116,7 @@ export function startHomeAutomation({
           ending: supervisor.askEnding,
           waits: supervisor.waits,
           repos,
+          capacity,
         },
         at,
         line,

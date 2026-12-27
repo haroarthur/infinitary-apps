@@ -209,6 +209,8 @@ export type TurnFacts =
       reviewRest?: true;
       /** Where the earlier conversation's transcript is saved, on the computer it runs on. */
       earlier?: string;
+      /** The turn that reads this may go on with work an earlier one was cut in (`carriesWorkOn`). */
+      carriesOn?: true;
       /**
        * The task's list and policies, read as the turn serving this row is
        * composed (`CrewSessions.withStandingNow`); never queued or saved.
@@ -255,6 +257,7 @@ export function conversationRestartWake(input: {
   brief?: string;
   reviewRest?: true;
   earlier?: string;
+  carriesOn?: true;
 }): TypedWake {
   const restart =
     input.restart.changed === "unopenable" ||
@@ -278,6 +281,7 @@ export function conversationRestartWake(input: {
       ...(input.brief ? { brief: input.brief } : {}),
       ...(input.brief && input.reviewRest ? { reviewRest: true as const } : {}),
       ...(input.earlier ? { earlier: input.earlier } : {}),
+      ...(input.carriesOn ? { carriesOn: true as const } : {}),
     },
     once: conversationRestartOnce(input.restart),
   };

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Server as NetServer, Socket } from "node:net";
 import type { Duplex } from "node:stream";
+import type { CardDraft } from "@shared/cardDrafts";
 import {
   channelIn,
   FIRST_SPELLING,
@@ -69,9 +70,11 @@ import type { CoreActor } from "../dispatcher";
 import type { LoopbackEnds } from "../placed/loopbackCaller";
 import { LocalYesRefusal } from "../policy/localYes";
 import { isLoopback, listenAddresses, listenOn } from "./addresses";
+import { callLiveAbout } from "./callFrames";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
+  CARD_APP_NOTE,
   CARD_ASKED_REPLIED,
   CARD_DRAFTS_CHANGE,
   CARD_FILE_KIND,
@@ -105,7 +108,7 @@ import { CONTRACT_CHANGES, changeLists, contractChange, listsChange } from "./co
 import * as controlOff from "./controlOff";
 import { bindConnectionListener } from "./deviceListener";
 import { answerRequest, type RequestAnswerSeams } from "./deviceRequest";
-import { readsFrameParts } from "./frameParts";
+import { readsCallBetweenParts, readsFrameParts } from "./frameParts";
 import { beat, newHeartbeat } from "./heartbeat";
 import { heldAsks } from "./heldAsks";
 import { answerApp } from "./homeApp";
@@ -125,6 +128,7 @@ import { answerPair } from "./pairRequest";
 import { phoneNamedPush } from "./phoneNamed";
 import { socketRoute } from "./remoteRoute";
 import { readBody } from "./requestBody";
+import { draftFor } from "./reviewModelDraftCompatibility";
 import {
   TERMINAL_STEP,
   type TerminalStepReads,
@@ -597,7 +601,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     // that read them.
     const sendUnnumbered = (
       channel: string,
-      payload: unknown,
+      sent: unknown,
       how: (client: Client) => Unnumbered,
     ) => {
       for (const client of clients) {
@@ -605,6 +609,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         const mode = how(client);
         if (mode === "none") continue;
         const spelled = channelIn(channel, client.spelling);
+        const payload =
+          channel === DRAFTS_CHANNEL ? draftFor(sent as CardDraft, client.changes) : sent;
         if (mode === "live") {
           send(client, JSON.stringify({ t: "live", channel: spelled, payload }), "live");
           continue;
@@ -725,13 +731,14 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             cut(client, CONNECTION_CLOSE.behind, "behind");
             return;
           }
-          client.out.live(
+          client.out.send(
             JSON.stringify({
               t: "live",
               channel: channelIn("inf:call:live", client.spelling),
               payload: live,
             }),
-            () => {},
+            undefined,
+            callLiveAbout(live),
           );
         },
         onGone: (listener) => client.gone.push(listener),
@@ -853,6 +860,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         modelEffort:
           isPhoneSystem(hello.system) || listsChange(hello.changes, FIRSTMATE_CARD_EFFORT),
         askedReplied: isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_ASKED_REPLIED),
+        // An older desktop reads a card strictly; a phone ignores the mark.
+        appNote: isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_APP_NOTE),
       };
       client.sharedCards =
         isPhoneSystem(hello.system) || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -862,6 +871,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.drafts = listsChange(hello.changes, CARD_DRAFTS_CHANGE) ? "live" : "none";
       // From the welcome on, a long frame goes as parts to a device that reads them.
       client.out.parts = readsFrameParts(hello.protocolVersion, hello.changes);
+      client.out.callsBetween = readsCallBetweenParts(hello.protocolVersion, hello.changes);
       if (phone) client.out.longestPart = PHONE_PART_BYTES;
       // A view changes things across majors its floor allows; work only on this home's own.
       // A computer viewing from before the floor (its hello says none) reads closed lists

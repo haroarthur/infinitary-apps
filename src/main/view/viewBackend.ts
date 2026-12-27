@@ -120,6 +120,8 @@ import { OWN_LOOK, settingsNowWithLook } from "./windowLook";
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
 const HOME_SETTINGS = contractChange("home-settings");
+const SHARE_LISTINGS = contractChange("share-listings");
+const COMMUNITY_LISTS = contractChange("community-lists");
 const ADMIN_STEPS = contractChange("admin-steps");
 /** The first mate takes a whole set of pictures in one message (docs/composer.md, "Paste and limits"). */
 const PICTURE_SETS = contractChange("message-picture-sets");
@@ -174,10 +176,9 @@ const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>(
  */
 
 /**
- * The pushes a view shows, with what its Settings follow: a sign-in's steps,
- * the sign-ins where projects live, integrations, Diagnostics, and the
- * computers and phones with their sign-ins (`DEVICES_FROM_A_VIEW`). The
- * rest are the other Mac's own: its look, voice and panels.
+ * The pushes a view shows, with what its Settings follow: a sign-in's steps, the sign-ins where
+ * projects live, integrations, Diagnostics, the Private sites a card's links follow, and computers
+ * and phones with their sign-ins (`DEVICES_FROM_A_VIEW`); the rest are the other Mac's own.
  */
 export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:event",
@@ -194,6 +195,7 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:sharing",
   // Settings -> Sharing lists the first mate's card links.
   "inf:card-links",
+  "inf:browser:private-sites",
   // A shared card's corner counts the votes and notes from its link.
   "inf:card-link-input",
   "inf:devices",
@@ -211,6 +213,8 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:computers:resources",
   // Settings -> Secrets follows the first mate's Secrets (`secrets-from-a-view`); the push carries no secret.
   "inf:secrets:changed",
+  // Settings' rows of added panels and runbooks follow what the first mate's computer read of the public list.
+  "inf:settings:added:changed",
   // The captain's panels, drawn here from the first mate's own files.
   "inf:plugins:personal",
   "inf:plugins:db",
@@ -360,12 +364,17 @@ export type ViewBackendOptions = ViewNetworkOptions & {
 const WORK_SETUP = contractChange("work-setup");
 /** Newer saved work and a copy that was gone, in a work report (`work-setup-newer-work.md`). */
 const WORK_SETUP_NEWER = contractChange("work-setup-newer-work");
+/** Work Windows has not started, in a work report (`work-setup-not-started.md`). */
+const WORK_SETUP_NOT_STARTED = contractChange("work-setup-not-started");
 
-/** A work report as a home reads it: one from before hears neither newer saved work nor a copy that was gone. */
+/** A work report as a home reads it: one from before hears neither newer saved work, a copy that was gone, nor work Windows has not started. */
 function toldHome(
   report: WorkSetupReport,
   changes: Parameters<typeof listsChange>[0],
 ): WorkSetupReport {
+  // The nearest it knows: its line for a start the system refused says the work cannot start.
+  if (report.reason === "not-started" && !listsChange(changes, WORK_SETUP_NOT_STARTED))
+    return toldHome({ ...report, reason: "background-off" }, changes);
   if (listsChange(changes, WORK_SETUP_NEWER)) return report;
   const { copyGone: _gone, ...before } = report;
   return before.reason === "newer-work" ? { ...before, reason: "not-reached" } : before;
@@ -849,6 +858,7 @@ export class ViewBackend {
       ...(listsChange(state.homeChanges, MOVE_FROM_A_VIEW) ? { moveFromView: true as const } : {}),
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
       ...(listsChange(state.homeChanges, HOME_SETTINGS) ? { homeSettings: true as const } : {}),
+      ...(listsChange(state.homeChanges, SHARE_LISTINGS) ? { sharesListings: true as const } : {}),
       ...(listsChange(state.homeChanges, ADMIN_STEPS) ? { adminSteps: true as const } : {}),
       ...(listsChange(state.homeChanges, PICTURE_SETS) ? { pictureSets: true as const } : {}),
       ...(listsChange(state.homeChanges, ANY_FILES) ? { anyFiles: true as const } : {}),
@@ -886,6 +896,9 @@ export class ViewBackend {
       ...(this.homeLacks(DEVICES_FROM_A_VIEW) ? { devicesNeedUpdateThere: true as const } : {}),
       ...(state.homeChanges !== null && !listsChange(state.homeChanges, SECRETS_FROM_A_VIEW)
         ? { secretsNeedUpdateThere: true as const }
+        : {}),
+      ...(state.homeChanges !== null && !listsChange(state.homeChanges, COMMUNITY_LISTS)
+        ? { communityNeedsUpdateThere: true as const }
         : {}),
       ...(this.homeLacks(SIGN_IN_RETURN) ? { returnsNeedUpdateThere: true as const } : {}),
       ...(() => {

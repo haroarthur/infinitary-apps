@@ -17,6 +17,7 @@ import type { AskEnding } from "./askEnding";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardService } from "./cardService";
 import type { CardStage } from "./cardStage";
+import type { AnswerClose } from "./keepsOpen";
 import type { ReworkVerdict } from "./reworkHold";
 import type { MergeBehind, SettleFactsTarget } from "./settleCardFacts";
 
@@ -52,16 +53,20 @@ export type CardServiceHost = {
   cardSlices?: CardSliceRead | undefined;
   /** A card placed, revised or gone on a task: the ladder's captain gate follows. */
   syncCaptainGate(taskId: string, now: number): void;
-  /** An answer task closes on its card's resolution (Task B); whether it did. */
+  /** An answer task closes on its card's resolution (Task B), unless another card on it still asks. */
   closeAnsweredTask(
     card: Card,
     resolved: CardResolved,
     by: CardActor,
     /** What else the captain's choice carried, for the first mate's closing notice. */
     carried?: ChoiceCarriedRecord,
-  ): boolean;
+  ): AnswerClose;
   /** The fact strip a settle card carries (an HTML fragment), as much of it as the card takes. */
   settleFacts(taskId: string, part: TaskFactsPart, target?: SettleFactsTarget): string | undefined;
+  /** Someone else's pull request a card is about, for the mark in its head (`SettleFacts.theirMark`). */
+  theirMark?: (card: Card) => Card["theirs"];
+  /** The card with its author's own story in a fold, for the views alone (`TheirStories.draw`). */
+  withTheirStory?: (card: Card) => Card;
   /** The words a settle card's merge reads now, when the host names it; undefined leaves it. */
   mergeLabel?(card: Card): string | undefined;
   sendOnlyRound?(card: Card): string | null | undefined;
@@ -81,6 +86,12 @@ export type CardServiceHost = {
    * has not merged. Read from typed facts, never the card's words.
    */
   holdsUntilMerge?(card: Card): boolean;
+  /**
+   * Whether a story note never yet shown closes unshown, since its work
+   * merged on its own while its repository's merge notes were off
+   * (`StoryNoteReads.closesUnshown`). Absent, every note shows.
+   */
+  closesUnshown?(card: Card): boolean;
   /**
    * What keeps a reworked merge card in its close-out wait (INF-6241,
    * `reworkHold`), or undefined when it returns as every card does. Read

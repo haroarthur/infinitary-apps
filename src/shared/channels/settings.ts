@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { addedPanelViewSchema, addedUpdateAnswerSchema } from "../addedItems";
 import { approvalModeSchema, crewActionsViewSchema } from "../approvalMode";
 import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
 import { dictationSettingsSchema } from "../dictation";
 import { hookFileTextSchema, hooksChangeSchema, hooksViewSchema } from "../hooks";
 import { imageGenerationRowSchema, imageGenerationViewSchema } from "../imageGeneration";
+import { shareItemSchema, shareStartSchema } from "../listingShare";
+import { listedAddAnswerSchema, listedLookSchema, listingsViewSchema } from "../listings";
 import { managedPolicySchema } from "../managedPolicy";
 import {
   outputReportAnswerSchema,
@@ -435,6 +438,74 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([z.string()]),
     response: z.array(runbookViewSchema),
+  },
+  /** The panels added from elsewhere, with what the public list last said of each (docs/personal-panels.md, "Updates and withdrawals"). */
+  "inf:settings:added-panels:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(addedPanelViewSchema),
+  },
+  /** Removes an added panel by its record, whether or not it draws now. */
+  "inf:settings:added-panels:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: z.array(addedPanelViewSchema),
+  },
+  /** Asks for the newest listed version of an added panel or runbook, as the first mate's add does. */
+  "inf:settings:added:update": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: addedUpdateAnswerSchema,
+  },
+  /** Turns back on an added panel or runbook a harmful withdrawal stopped. */
+  "inf:settings:added:turn-on": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: z.object({ ok: z.literal(true) }),
+  },
+  /**
+   * The public list of shared panels and runbooks as the home keeps it
+   * (docs/personal-panels.md, "Adding a listed one"); true asks for it again
+   * first, else it is asked for only when a day old.
+   */
+  "inf:settings:listings:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.boolean()]),
+    response: listingsViewSchema,
+  },
+  /** Share on a panel or runbook of the captain's own (docs/listing-share.md, "Where it starts"). */
+  "inf:settings:share": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([shareItemSchema]),
+    response: shareStartSchema,
+  },
+  /** A listing's details by its id, read from its files at the listed commit; nothing is added. */
+  "inf:settings:listings:look": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: listedLookSchema,
+  },
+  /** Community's Add: the listed add asking the first mate starts, whose consent card then waits. */
+  "inf:settings:listings:add": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string()]),
+    response: listedAddAnswerSchema,
   },
   /** Settings, General's Crew actions row (docs/managed-policy.md, "Approval modes"). */
   "inf:settings:crew-actions:get": {

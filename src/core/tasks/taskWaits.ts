@@ -5,7 +5,8 @@ import type { CrewStop } from "@shared/tasks";
 import type { TaskWait } from "@shared/taskWaits";
 import type { AccountHold, WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
-import { liveGates } from "./taskHolds";
+import { checksFollowed } from "./checksFollowed";
+import { askingDecision, liveGates } from "./taskHolds";
 
 /** The posture owner supplies these from the same snapshot, including simultaneous jobs and holds. */
 export type TaskWaitFacts = {
@@ -88,14 +89,16 @@ export function taskWaitsOf(input: {
   }));
   const delivery = record.delivery;
   if (record.status === "active") {
-    const watch = delivery?.ciWatch;
+    const watch = checksFollowed(delivery);
     if (watch && watch.head === delivery?.headSha)
       waits.push({
         id: `checks:${watch.head}`,
         kind: "checks",
         label: "Checks",
         since: watch.since,
-        next: { kind: "next-read", at: watch.nextAt },
+        ...(watch.nextAt !== undefined
+          ? { next: { kind: "next-read" as const, at: watch.nextAt } }
+          : {}),
       });
     for (const run of delivery?.runWatches ?? [])
       waits.push({
@@ -106,7 +109,7 @@ export function taskWaitsOf(input: {
         next: { kind: "next-read", at: run.nextAt },
       });
   }
-  const { continuation: gate, allowance, decision: parked } = liveGates(record);
+  const { continuation: gate, allowance } = liveGates(record);
   const back = delivery?.checkBack;
   const job = facts?.job ?? posture?.reason === "job";
   const ownsBack = Boolean(
@@ -120,7 +123,7 @@ export function taskWaitsOf(input: {
     waits.push({
       id: "job",
       kind: "job",
-      label: ownsBack && back ? back.waitingFor : "Background work",
+      label: ownsBack && back ? back.waitingFor : m.taskWaitBackgroundWork(),
       ...(ownsBack && back
         ? { since: back.at, next: { kind: "check-back" as const, at: back.until } }
         : facts?.jobSince !== undefined
@@ -162,8 +165,8 @@ export function taskWaitsOf(input: {
       // A started task's hold names what it waits for (INF-5145).
       label:
         record.status === "open"
-          ? "Scheduled start"
-          : gate.reason?.trim() || "Scheduled continuation",
+          ? m.taskWaitScheduledStart()
+          : gate.reason?.trim() || m.taskWaitScheduledContinuation(),
       ...(record.shape?.start_wait_since?.gate !== undefined
         ? { since: record.shape.start_wait_since.gate }
         : {}),
@@ -171,13 +174,13 @@ export function taskWaitsOf(input: {
     });
   if (
     decision ||
-    (record.status === "open" && parked !== null) ||
+    (record.status === "open" && askingDecision(record) !== null) ||
     (posture?.state === "idle" && posture.reason === "captain")
   )
     waits.push({
       id: "decision",
       kind: "decision",
-      label: "Waiting for your decision",
+      label: m.taskWaitDecision(),
       ...(delivery?.captainWait ? { since: delivery.captainWait.at } : {}),
     });
   // A parent's parts do its work and it has no Start, so it never waits for
@@ -197,7 +200,7 @@ export function taskWaitsOf(input: {
           : m.taskStatusStoppedByCrewmate({ why: stop.why })
         : filing
           ? crewFilingWaitWords(filing)
-          : "Waiting for Start",
+          : m.taskWaitBacklog(),
       ...(record.backlogSince != null
         ? { since: record.backlogSince }
         : record.shape?.start_wait_since?.policy !== undefined

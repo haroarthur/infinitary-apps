@@ -74,6 +74,7 @@ declare module "@infinitary/contracts" {
     | "tasks.board"
     | "tasks.detail"
     | "tasks.search"
+    | "tasks.asks"
     | "feed.recent"
     | "forge.changes"
     | "automation.list"
@@ -90,7 +91,7 @@ declare module "@infinitary/contracts" {
 
   /**
    * Physical-system observations, not task limits or available scheduling capacity.
-   * A panel sees installed memory, the one memory-used figure, Mac pressure and known disks.
+   * A panel sees installed memory, the one memory-used figure, Mac pressure, known disks and graphics use.
    * It does not see the raw counts, so it cannot compute its own RAM used.
    * Unknown never means zero usage. A missing figure is unknown, never zero.
    * Ages come from the home's receiver, not a computer's wall clock.
@@ -115,6 +116,11 @@ declare module "@infinitary/contracts" {
             /** Absent when this reading did not carry a Mac pressure level. */
             memoryPressure?: "normal" | "warning" | "critical";
           };
+          /**
+           * The share of the graphics chip in use, 0 to 1, which a Mac with an
+           * Apple chip reads. Absent means unknown, never zero.
+           */
+          graphics?: { busyFraction: number };
         };
       }
     | {
@@ -278,7 +284,7 @@ declare module "@infinitary/contracts" {
      */
     waitChain?: { on: string; end?: string; until?: number; update?: true };
     /** The home’s dated start-wait line, also read by the first mate. */
-    queueWait?: { line: string; since?: number };
+    queueWait?: { line: string; since?: number; starts?: number };
     /**
      * Started work that went back to the backlog: when it went. It waits for Start with its work
      * kept. Absent otherwise, and on an older home.
@@ -590,7 +596,7 @@ declare module "@infinitary/contracts" {
     practiceOnHeld?: boolean;
     /** Waiting-line practice ran against the early run's commit of the stale held batch ahead. */
     practiceOnTrial?: boolean;
-    /** When the check the line reads from finished, while no newer check has replaced that saved result. */
+    /** When what the line reads was last read, while no newer check has replaced that saved result. */
     practiceAt?: number;
     /** The approved changes waiting, in approval order. */
     line: (PanelBatchTask & {
@@ -605,8 +611,14 @@ declare module "@infinitary/contracts" {
       practiceClashes?: boolean;
       /** No reading: the open batch ahead is stale with no early run to count on. */
       practiceWaitsBatch?: boolean;
-      /** The branch work goes into, which this outside pull request clashes with. */
+      /** The branch work goes into, which it clashes with while no crewmate rebuilds it. */
       practiceClashesWith?: string;
+      /** Key of the change ahead it clashes with while no crewmate rebuilds it. */
+      practiceClashesKey?: string;
+      /** Its first try is under way: it has no result to show yet. */
+      practiceTrying?: boolean;
+      /** Why the batch cannot take it as approved, in the words \`leftOut\` says a reason in. */
+      practiceRefused?: string;
       /** Its pushed branch is no longer at the approved version. */
       practiceMoved?: boolean;
     })[];
@@ -709,6 +721,44 @@ declare module "@infinitary/contracts" {
    * is read for empty words.
    */
   export type PanelTaskSearch = PanelTaskRow[];
+
+  /**
+   * Where a merged or landed task stands in a release. \`build\`: the project's history holds the
+   * commit the first mate's computer runs, so \`holds\` says whether that build holds the merge,
+   * \`version\` is its version and \`lacking\` names each connected computer whose build lacks it.
+   * \`tag\`: the earliest tag holding the merge, or null while none does.
+   */
+  export type PanelReleaseFact =
+    | { kind: "build"; holds: boolean; version: string; lacking: string[] }
+    | { kind: "tag"; tag: string | null };
+
+  /** One of your messages that started work: when you sent it, its words and its own work's tasks. */
+  export type PanelTaskAsk = {
+    id: string;
+    at: number;
+    /** Its words, cut at 280 characters. */
+    words: string;
+    /** Present when \`words\` was cut. */
+    cut?: true;
+    /** Its own work's task ids: the board's rows, or \`PanelTaskAsks.tasks\`' for kept work the board no longer lists. */
+    taskIds: string[];
+  };
+
+  /**
+   * \`tasks.asks\` (\`reads.subscribe("tasks.asks", listener)\`): each followed message of yours whose
+   * own work holds a task the board lists, newest first, at most 200, with each merged task's
+   * release fact. A message stays until seven days after its work is closed and in effect.
+   */
+  export type PanelTaskAsks = {
+    /** Moves each time the answer says something new; a lower one is stale. */
+    seq: number;
+    at: number;
+    asks: PanelTaskAsk[];
+    /** Rows of kept merged work the board no longer lists. */
+    tasks: PanelTaskRow[];
+    /** Each merged or landed task's release fact, by id; none while its tags are unread. */
+    releases: Record<string, PanelReleaseFact>;
+  };
 
   // --- knowledge, in every build ----------------------------------------------
 
@@ -1089,31 +1139,33 @@ declare module "@infinitary/contracts" {
           ? PanelTaskDetail
           : N extends "tasks.search"
             ? PanelTaskSearch
-            : N extends "forge.changes"
-              ? PanelForgeChanges
-              : N extends "automation.list"
-                ? PanelAutomationRules
-                : N extends "automation.kept"
-                  ? PanelKeptJobs
-                  : N extends "batches.list"
-                    ? PanelBatches
-                    : N extends "knowledge.collections"
-                      ? PanelKnowledgeCollections
-                      : N extends "knowledge.graph"
-                        ? PanelKnowledgeGraph
-                        : N extends "knowledge.concepts"
-                          ? PanelKnowledgeConcepts
-                          : N extends "knowledge.findings"
-                            ? PanelKnowledgeFindings
-                            : N extends "knowledge.entry"
-                              ? PanelKnowledgeEntryRead
-                              : N extends "knowledge.directions"
-                                ? PanelKnowledgeDirections
-                                : N extends "knowledge.direction"
-                                  ? PanelKnowledgeDirectionRead
-                                  : N extends "settings.current"
-                                    ? PanelSettings
-                                    : PanelFeedLine[];
+            : N extends "tasks.asks"
+              ? PanelTaskAsks
+              : N extends "forge.changes"
+                ? PanelForgeChanges
+                : N extends "automation.list"
+                  ? PanelAutomationRules
+                  : N extends "automation.kept"
+                    ? PanelKeptJobs
+                    : N extends "batches.list"
+                      ? PanelBatches
+                      : N extends "knowledge.collections"
+                        ? PanelKnowledgeCollections
+                        : N extends "knowledge.graph"
+                          ? PanelKnowledgeGraph
+                          : N extends "knowledge.concepts"
+                            ? PanelKnowledgeConcepts
+                            : N extends "knowledge.findings"
+                              ? PanelKnowledgeFindings
+                              : N extends "knowledge.entry"
+                                ? PanelKnowledgeEntryRead
+                                : N extends "knowledge.directions"
+                                  ? PanelKnowledgeDirections
+                                  : N extends "knowledge.direction"
+                                    ? PanelKnowledgeDirectionRead
+                                    : N extends "settings.current"
+                                      ? PanelSettings
+                                      : PanelFeedLine[];
 
   // --- the app's own record, through SQL -------------------------------------
 
@@ -1587,6 +1639,7 @@ declare module "@infinitary/contracts" {
     | "integration-settings"
     | "kept-job-check"
     | "language"
+    | "live-voice-style"
     | "model-pins"
     | "models-check"
     | "notifications"

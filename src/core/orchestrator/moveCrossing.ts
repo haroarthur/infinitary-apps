@@ -187,6 +187,22 @@ export const MOVE_CROSSING = {
       told: "the files in your temporary folder there",
     },
   },
+  share: {
+    store: "A panel or runbook drafted to share",
+    where: { taskFolder: ["share"] },
+    computer: {
+      madeAgain:
+        "only the first mate's computer drafts one, so a task leaving another computer holds none there",
+    },
+    home: {
+      staysBehind:
+        "its files, its card and what its click sends stay with the first mate's computer (docs/listing-share.md)",
+      told: "the files of a share you drafted, which stay on the first mate's computer, where its card's click still publishes them, though following or drafting one needs this task there",
+    },
+    away: {
+      madeAgain: "only the first mate's computer drafts one, so a computer out of reach holds none",
+    },
+  },
   conversation: {
     store: "Conversation",
     where: {
@@ -489,19 +505,35 @@ export const MOVE_CROSSING = {
     },
   },
   computerChoice: {
-    store: "The captain's keep in line, and the hours a direction gives the computer",
+    store: "The captain's keep in line, and what the app keeps for the computer's work hours",
     where: { record: ["line_kept", "hours_watch"] },
     computer: {
       staysBehind:
-        "each names the computer it was given for, so it no longer applies where the task lands; a move asked for the hours keeps its watch",
+        "each names the computer it was given for, so it no longer applies where the task lands; a move the app asked keeps its hours watch but not Start now's hold",
     },
     home: {
       staysBehind:
-        "each names the computer it was given for, so it no longer applies where the task lands; a move asked for the hours keeps its watch",
+        "each names the computer it was given for, so it no longer applies where the task lands; a move the app asked keeps its hours watch but not Start now's hold",
     },
     away: {
       staysBehind:
-        "each names the computer it was given for, so it no longer applies where the task lands; a move asked for the hours keeps its watch",
+        "each names the computer it was given for, so it no longer applies where the task lands; a move the app asked keeps its hours watch but not Start now's hold",
+    },
+  },
+  waitMoves: {
+    store: "What the app's moves for a wait in line remember",
+    where: { record: ["wait_move"] },
+    computer: {
+      crosses:
+        "when the app last asked, the room that run declares and when it landed are read where the task lands; a stay the captain chose names one computer",
+    },
+    home: {
+      crosses:
+        "when the app last asked, the room that run declares and when it landed are read where the task lands; a stay the captain chose names one computer",
+    },
+    away: {
+      crosses:
+        "when the app last asked, the room that run declares and when it landed are read where the task lands; a stay the captain chose names one computer",
     },
   },
 } as const satisfies Record<string, CrossingRow>;

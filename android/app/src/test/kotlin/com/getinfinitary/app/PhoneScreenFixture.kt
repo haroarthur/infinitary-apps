@@ -10,11 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import com.getinfinitary.app.scene.CrewSceneHost
 import com.getinfinitary.kit.JoinedMac
@@ -80,7 +85,24 @@ abstract class PhoneScreenFixture {
     protected fun asked(computer: StandInComputer, request: PhoneRequest, from: Int = 0) =
         computer.invokes.drop(from).filter { it["channel"].text == request.raw }
 
+    /**
+     * With a card up the last turn shows only while the message box is focused (`docs/android.md`, "The message box and
+     * the Conversation"), so a test of the last turn on Home's fixture focuses the box first.
+     */
+    protected fun focusTheBox() { compose.onNode(hasTestTag("message-input")).requestFocus() }
+
     protected fun showing(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * Whether the drawn `words` lose letters to an ellipsis or the side of their box. Height is not read: a 22 sp line in a
+     * box rounded to whole pixels reads as overflowing by a fraction of a pixel with every letter drawn.
+     */
+    protected fun wordsCut(words: String): Boolean {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        return (0 until layout.lineCount).any { layout.isLineEllipsized(it) || layout.getLineRight(it) > layout.size.width }
+    }
 
     /**
      * A session joined to the stand-in, in reach with the fixture's cards once every first read is answered. With
@@ -105,11 +127,13 @@ abstract class PhoneScreenFixture {
         /** The computer's end each dial opens: `computer` until a test hands the phone another after cutting it. */
         dial: () -> StandInComputer = { computer },
         secrets: com.getinfinitary.kit.PhoneSecrets? = null,
+        /** Hears each draw of the workspace and of a card's page (`LocalDrawn`). */
+        drawn: (String) -> Unit = {},
     ): PhoneSession {
         val session = PhoneSession(mac, { dial() }, scope, "1.0.0", now = now, decoding = decoding)
         val host = scene?.invoke(session)
         val workspace = @Composable {
-            CompositionLocalProvider(LocalFolds provides folds, LocalFoldPrefs provides foldPrefs, LocalSecrets provides secrets) {
+            CompositionLocalProvider(LocalFolds provides folds, LocalFoldPrefs provides foldPrefs, LocalSecrets provides secrets, LocalDrawn provides drawn) {
                 PhoneLook(dark = dark, appearance = appearance) {
                     val home = PhoneHome(context, scope, "1.0.0")
                     if (host == null) PhoneWorkspace(home, session, appearance) else PhoneWorkspace(home, session, appearance, host)

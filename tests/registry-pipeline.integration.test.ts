@@ -7,7 +7,8 @@
  * check; GitHub is ./helpers/registryGitHub.ts and the reviewer's answers are written here.
  */
 
-import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { type AppTools, checkPull, checkReport } from "../scripts/registry/check.ts";
@@ -17,6 +18,7 @@ import { appeal, markGone, sweep } from "../scripts/registry/upkeep.mjs";
 import { checkListing } from "../src/core/plugins/listingCheck";
 import { type Listing, listingIndexSchema, listingSchema } from "../src/shared/listings";
 import { FakeRegistry } from "./helpers/registryGitHub";
+import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
 // Each case compiles a sample panel with the app's own compiler.
@@ -127,6 +129,7 @@ describe("a sample listing", () => {
     const pull = hub.open(1, octocat, file(listing()));
     expect(await run(hub, 1)).toBe("merged");
     expect(pull.merged).toBe(true);
+    expect(hub.message()).toBe("List tokyo-clock 1.0.0 (#1)");
     expect(Object.keys(hub.files()).sort()).toEqual(["index.json", "listings/tokyo-clock.json"]);
     expect(index(hub)).toEqual([listing()]);
     expect(hub.labels(1)).toEqual(["registry listing"]);
@@ -148,6 +151,7 @@ describe("a sample listing", () => {
     expect(
       await run(hub, 2, { dir: panelFolder({ "manifest.json": JSON.stringify(manifest) }) }),
     ).toBe("merged");
+    expect(hub.message()).toBe("List tokyo-clock 1.1.0 (#2)");
     // Its files now hold what a check would refuse: taking it back asks for neither check nor review.
     hub.open(3, octocat, file({ ...next, withdrawn: { reason: "author" } }));
     const ask = async () => {
@@ -157,6 +161,7 @@ describe("a sample listing", () => {
       await run(hub, 3, { dir: panelFolder({ "server.ts": "export default {};\n" }), ask }),
     ).toBe("merged");
     expect(index(hub)[0]?.withdrawn).toEqual({ reason: "author" });
+    expect(hub.message()).toBe("Take back tokyo-clock (#3)");
   });
 
   it("waits for the agreement check, then merges with no second review", async () => {
@@ -175,6 +180,22 @@ describe("a sample listing", () => {
       throw new Error("a passed version is not reviewed again");
     };
     expect(await run(hub, 1, { ask })).toBe("merged");
+  });
+
+  it("starts again after an agreement check only when it waited for one, and otherwise by the hour", async () => {
+    const hub = registry();
+    const waited = hub.open(1, octocat, file(listing()));
+    hub.statuses.set(waited.head.sha, []);
+    expect(await run(hub, 1)).toBe("wait");
+    // Its check job failed before it could answer, so it has no verdict.
+    hub.open(2, mona, file(listing({ author: "mona" })));
+    const gh = hub.client();
+    expect(await sweep({ gh, day: DAY, agreed: true })).toEqual([]);
+    hub.statuses.set(waited.head.sha, [
+      { context: "Contributor License Agreement", state: "success" },
+    ]);
+    expect(await sweep({ gh, day: DAY, agreed: true })).toEqual([{ pull: "1" }]);
+    expect(await sweep({ gh, day: DAY })).toEqual([{ pull: "1" }, { pull: "2" }]);
   });
 
   it("writes nothing when GitHub answers no listings for a branch that holds them", async () => {
@@ -458,6 +479,46 @@ describe("one reading", () => {
     expect(read.answer).toBeUndefined();
     const listed = { listing: listing(), files: [] };
     expect((await review(listed, async () => read)).result).toBe("failed");
+  });
+});
+
+describe("the review job's own step", () => {
+  it("leaves its verdict where the next step uploads it, on a runner that holds no such folder yet", () => {
+    const { jobs } = loadYamlFile(".github/workflows/registry.yml") as {
+      jobs: { review: { steps: { run?: string; with?: { name?: string; path?: string } }[] } };
+    };
+    const { steps } = jobs.review;
+    const step = steps.find(({ run }) => run?.includes("scripts/registry/review.mjs"))?.run ?? "";
+    const upload = steps.find((each) => each.with?.name === "registry-review")?.with?.path ?? "";
+    const temp = scratchDir("registry-runner");
+    const inTemp = (path: string) => path.replace(/^\$\{\{ runner\.temp \}\}/, temp);
+    // What the steps before it leave: the check job's files, and Claude Code.
+    mkdirSync(join(temp, "registry"));
+    writeFileSync(
+      join(temp, "registry/input.json"),
+      JSON.stringify({ listing: listing(), files: [] }),
+    );
+    const bin = join(temp, "claude-code/node_modules/.bin");
+    mkdirSync(bin, { recursive: true });
+    const line = (answer: unknown) =>
+      JSON.stringify({ type: "result", is_error: false, result: JSON.stringify(answer) });
+    writeFileSync(
+      join(bin, "claude"),
+      [
+        `#!${process.execPath}`,
+        'require("node:fs").readFileSync(0);',
+        'const match = process.argv.some((arg) => arg.includes("/match/"));',
+        `console.log(match ? ${JSON.stringify(line(MATCH))} : ${JSON.stringify(line(SAFE))});`,
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    execFileSync("bash", ["-e", "-c", step], {
+      env: { PATH: process.env.PATH, RUNNER_TEMP: temp, CLAUDE_CODE_OAUTH_TOKEN: "stand-in" },
+    });
+    expect(JSON.parse(readFileSync(join(inTemp(upload), "review.json"), "utf8"))).toEqual({
+      result: "pass",
+      reason: MATCH.reason,
+    });
   });
 });
 

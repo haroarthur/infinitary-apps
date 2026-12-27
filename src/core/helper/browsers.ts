@@ -110,6 +110,8 @@ export type ComputerBrowsersOptions = {
   tell: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
   /** Asked until the home answers, under one call id (`HomeLink.ask`). */
   ask: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
+  /** Starts the process that holds a guard's connections to this computer's own servers (`HostCapabilities.localDialProcess`). */
+  localDialProcess?: HostChildSpawner;
   /** How a guard resolves a name; the system's resolver when absent. */
   lookup?: GuardLookup;
   /** Where this computer keeps its list of signed-in sites; with none, it keeps none. */
@@ -210,6 +212,7 @@ export class ComputerBrowsers {
       evidenceDir: options.evidenceDir,
       ...(options.workingCopy ? { workingCopy: options.workingCopy } : {}),
       ...(options.lookup ? { lookup: options.lookup } : {}),
+      ...(options.localDialProcess ? { localDialProcess: options.localDialProcess } : {}),
       // What happens to a task's browser is news on its record at the home,
       // which hears its English: the event carries words alone.
       note: (task, line) =>
@@ -593,12 +596,12 @@ export class ComputerBrowsers {
         return browsers.answerAsk(task, handle, id, answer);
       }
       case "inf:task-browser:return": {
-        const [{ task, handle, rule }] = request as BrowserOrderRequest<"inf:task-browser:return">;
-        return browsers.returnControl(
-          task,
-          handle,
-          rule ? { site: rule.site, automatic: rule.automatic } : {},
-        );
+        const [{ task, handle, rule, hidePage }] =
+          request as BrowserOrderRequest<"inf:task-browser:return">;
+        return browsers.returnControl(task, handle, {
+          ...(rule ? { site: rule.site, automatic: rule.automatic } : {}),
+          ...(hidePage ? { hidePage } : {}),
+        });
       }
       case "inf:task-browser:stop": {
         const [{ task }] = request as BrowserOrderRequest<"inf:task-browser:stop">;
@@ -627,8 +630,9 @@ export class ComputerBrowsers {
       case "inf:task-browser:sign-out":
         return { ok: true };
       case "inf:task-browser:use-sign-in": {
-        const [{ task, handle }] = request as BrowserOrderRequest<"inf:task-browser:use-sign-in">;
-        return browsers.grantSavedSignIn(task, handle);
+        const [{ task, handle, offered }] =
+          request as BrowserOrderRequest<"inf:task-browser:use-sign-in">;
+        return browsers.grantSavedSignIn(task, handle, offered);
       }
       case "inf:task-browser:sign-in-failed": {
         const [{ task, site }] = request as BrowserOrderRequest<"inf:task-browser:sign-in-failed">;

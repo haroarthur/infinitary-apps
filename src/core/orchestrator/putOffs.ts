@@ -8,15 +8,11 @@ import type { ScheduleRecord, ScheduleSpec } from "../storage/scheduleStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { closedIn } from "../tasks/taskCloses";
 import type { TaskService } from "../tasks/taskService";
-import { leavesTaskAsItWas } from "./crewFacts";
+import { carriesWorkOn, leavesTaskAsItWas } from "./crewFacts";
 import { lookOnClose, TASK_CLOSED_EVENT, TASK_EVENTS_ID } from "./taskEvents";
 
-/** Lane rows that carry on an earlier turn or conversation rather than start new work. */
-const CARRIES_ON_KINDS: ReadonlySet<string> = new Set([
-  "conversation-restart",
-  "turn-resumed",
-  "repair-returned",
-]);
+/** Lane rows that carry on an earlier turn rather than start new work. */
+const CARRIES_ON_KINDS: ReadonlySet<string> = new Set(["turn-resumed", "repair-returned"]);
 
 /** The card a captain's choice or thread reply row answers. */
 function rowCardId(row: InboxRow): string | undefined {
@@ -191,8 +187,8 @@ export class PutOffs {
 
   /**
    * Lane rows go out to the task (`CrewTurns.deliverRows`): any but a put-off
-   * card's own choice or a thread reply under one, a standing or priority
-   * notice, or a row carrying on an earlier turn or conversation - so a job's end, a
+   * card's own choice or a thread reply under one, a row that leaves the task
+   * as it was, or a row carrying an earlier turn's work on - so a job's end, a
    * batch's or a pull request's news, another's steer - is a move of the
    * task's own, kept on each of the task's put-offs made before now,
    * since a row no steer sent leaves nothing else on the record.
@@ -204,6 +200,7 @@ export class PutOffs {
     const moves = (row: InboxRow) =>
       !cards.has(rowCardId(row) ?? "") &&
       !leavesTaskAsItWas(row) &&
+      !carriesWorkOn(row) &&
       !CARRIES_ON_KINDS.has(row.facts?.kind ?? "");
     if (!rows.some(moves)) return;
     for (const { card, putOff } of entries)

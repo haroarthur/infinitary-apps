@@ -71,6 +71,7 @@ import type { PurgedFolderHolds } from "./purgedFolders";
 import type { IdleRule, ReportSortRule } from "./reportSort";
 import type { RunReading } from "./runWatch";
 import type { TypedWake, WakeFacts } from "./wakes";
+import type { WatchRound } from "./watchRound";
 
 /** The account a resume binds (`reselectForResume`), with its writes kept apart. */
 export type ResumeAccount = {
@@ -373,22 +374,16 @@ export type CrewSupervisorOptions = {
    */
   cardSlices?: import("../storage/cardSearch").CardSliceRead;
   automaticPlacement?: AutomaticPlacement;
-  /** Whether Automatic follows a direction's hours now (`readsHours`); omitted reads as not. */
-  automaticReadsHours?: () => boolean;
   /**
-   * What the end of a direction's hours reads (`HoursEnd`, docs/helper.md,
-   * "When the hours in a direction end"): the decision model, the
-   * directions that apply to a project and every computer that takes work.
-   * Omitted, work already on a computer is never moved or paused for them.
+   * What the end of a computer's own work hours reads (`HoursEnd`,
+   * docs/helper/computer-work-hours.md). Omitted, work already on a computer
+   * is never moved or paused for them.
    */
   hoursEnd?: {
-    models: import("../placed/computerChoice").ComputerChoiceModels;
-    directions(repoId: string): readonly string[];
-    computers(): readonly import("../placed/hoursEnd").HoursEndComputer[];
+    /** Every computer that takes work, by id, null for the first mate's own. */
+    computers(): readonly (string | null)[];
     /** The hours a computer takes work the app places, null for this one; undefined, any time. */
     hoursOf(computerId: string | null): import("@shared/workHours").WorkHours | undefined;
-    /** The wall clock and the person's zone; absent, `Date.now` and the local zone. */
-    clock?: { now(): number; zone(): string };
   };
   /**
    * Starts the process a program's script runs in (docs/programs.md).
@@ -544,6 +539,15 @@ export type CrewSupervisorOptions = {
    * code host, a wait names the host alone.
    */
   forgeAccountOf?: (host: string, user: string) => { key?: string; login?: string };
+  /**
+   * Every sign-in the app holds on a code host, as the project rule reads
+   * them (`@shared/forgeAccounts`), which tells someone else's pull request
+   * from the captain's own (`pullIsTheirs`). Absent, as in tests with no code
+   * host, no pull request reads as someone else's.
+   */
+  forgeAccounts?: (host: string) => import("@shared/forgeAccounts").HeldAccount[];
+  /** Draws someone else's own story on a card about their pull request; absent, none is drawn. */
+  theirStories?: Pick<import("./theirStory").TheirStories, "draw">;
   /** Resolve a project's contribution destination before starting code work, on either computer. */
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   /** The one task writer (task-system P0): every record change goes through it. */
@@ -916,6 +920,16 @@ export type CrewSupervisorOptions = {
   readMainChecks?: (repoId: string) => Promise<MainBranchReading>;
   readRunWatch?: (taskId: string, runId: number) => Promise<RunReading>;
   /**
+   * The newer run that took a cancelled run's place (`ForgeWorkflows.newerRun`).
+   * Absent means a run watch tells every cancelled run.
+   */
+  readNewerRun?: (taskId: string, runId: number) => Promise<WorkflowRun | undefined>;
+  /**
+   * The minute's batched reads both watches share (docs/forge.md, "Batched
+   * watch reads"). Absent means each watch reads its own run or version.
+   */
+  watchRound?: WatchRound;
+  /**
    * The batch of the captain's approved changes a watched run checks, read
    * from the project's batch record (`runBatchFacts`, INF-4574). Absent
    * means a run watch's wakes name no batch.
@@ -989,6 +1003,7 @@ export type CrewSupervisorOptions = {
         files?: TaskFiles;
         stops?: import("../tasks/taskStops").TaskStopsCommand;
         feedback?: import("../feedback/feedbackCommand").TaskFeedback;
+        share?: import("../listings/shareCommand").TaskShare;
       },
     ) => TaskShell;
     grantAppTools?: (
@@ -1003,6 +1018,8 @@ export type CrewSupervisorOptions = {
    * Feedback runbook's skill tells it how to use. Absent, none does.
    */
   feedback?: { forTask: (taskId: string) => import("../feedback/feedbackCommand").TaskFeedback };
+  /** Sharing a panel or runbook (docs/listing-share.md): every crewmate on this Mac with a task channel gets `infinitary-share-axi`. */
+  share?: { forTask: (taskId: string) => import("../listings/shareCommand").TaskShare };
   /**
    * Each task's registered stops (docs/leftover-programs.md): every crewmate
    * on this Mac with a task channel gets `infinitary-stops-axi`. Absent, none does.
@@ -1082,10 +1099,11 @@ export type CrewSupervisorOptions = {
         turn?: (taskId: string, running: boolean) => void;
         /** The task's browser shows a page this computer serves with no saved start for it. */
         unstarted?: (taskId: string) => boolean;
-        /** The captain's click on a request card's saved sign-in. */
+        /** The captain's click on a request card's saved sign-in, by the site its button offered. */
         grantSavedSignIn?: (
           taskId: string,
           handle: TaskBrowserHandle,
+          offered: string,
         ) => Promise<TaskBrowserCommandResult>;
       }
     | undefined;

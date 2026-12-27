@@ -20,7 +20,6 @@ import type { HomePersonal } from "../personal/homePersonal";
 import type { PersonalExtensions } from "../personal/personalExtensions";
 import type { AccountVault } from "../pi/accountVault";
 import type { PiAuthService } from "../pi/piAuth";
-import { readsHours } from "../placed/computerChoice";
 import { parseAccountKey } from "../placed/placedAccounts";
 import type { WorkDevices } from "../placed/workDevices";
 import type { PluginInstaller } from "../plugins/pluginInstaller";
@@ -35,10 +34,12 @@ import { readSelfSourceAsync, type SelfSourceFacts, selfSourceStamp } from "../s
 import type { SessionFactories } from "../session/session";
 import type { SharingService } from "../sharing/sharingService";
 import type { AgentSql } from "../sql/agentSql";
+import type { StandIns } from "../standIns";
 import type { DecisionStore } from "../storage/decisionStore";
 import type { HomeUsage } from "../storage/homeUsage";
 import type { InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
+import type { UsageStore } from "../storage/usageStore";
 import type { KeptJobs } from "../tasks/keptJobs";
 import type { TaskService } from "../tasks/taskService";
 import type { ProjectChanges } from "../workspace/projectChanges";
@@ -50,8 +51,10 @@ import { askToConfirmDirections } from "./directionsToConfirm";
 import { DirectionsUntilTask } from "./directionsUntilTask";
 import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import { readFirstmateEffort } from "./firstmateEffort";
+import { firstmateUsage } from "./firstmateUsage";
 import type { Flagship } from "./flagship";
 import { HoldsBehind } from "./holdsBehind";
+import { reportHoldOf } from "./routineWakes";
 import type { Scheduler } from "./scheduler";
 import type { SettingPressCards } from "./settingPressCards";
 import type { Ticker } from "./ticker";
@@ -72,6 +75,7 @@ export function startHomeFirstmate({
   ownKeyAt,
   homeComputerName,
   host,
+  standIns,
   runbooks,
   paths,
   inbox,
@@ -111,6 +115,7 @@ export function startHomeFirstmate({
   sourceLocation,
   noteCutOff,
   recordUsage,
+  usageStore,
   ledger,
   preferences,
   personal,
@@ -130,6 +135,7 @@ export function startHomeFirstmate({
   /** This computer as every place names it: the name the person chose, or its own. */
   homeComputerName: () => string;
   host: HostCapabilities;
+  standIns: Pick<StandIns, "reportHoldMs">;
   runbooks: Runbooks;
   paths: AppPaths;
   inbox: InboxStore;
@@ -178,6 +184,7 @@ export function startHomeFirstmate({
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
   noteCutOff: HomeQuota["noteCutOff"];
   recordUsage: HomeUsage["recordUsage"];
+  usageStore: Pick<UsageStore, "cacheReadings">;
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove" | "forgetPressed">;
@@ -215,6 +222,9 @@ export function startHomeFirstmate({
     ...(host.installedKeys ? { installedKeys: host.installedKeys } : {}),
     inbox,
     now: ticker.now,
+    ...(standIns.reportHoldMs !== undefined
+      ? { reportHold: reportHoldOf(standIns.reportHoldMs) }
+      : {}),
     settings,
     onCaptainTurnAccepted: () => onCaptainTurnAccepted(),
     sayOnCall: (askId, words) => sayOnCall(askId, words),
@@ -271,7 +281,6 @@ export function startHomeFirstmate({
     slotsOf: (ref) => slots.slotsOf(ref),
     offeredModels: () => slots.view(),
     routingRung: () => slots.routable(routing.availableModels()).rung,
-    automaticReadsHours: () => readsHours(decisions),
     readsPictures: (ref) => routing.capabilityFor(ref)?.input.includes("image"),
     modelName: (ref) => slots.nameOf(ref),
     quotaModels: () => quota.latestModels(),
@@ -290,17 +299,7 @@ export function startHomeFirstmate({
     selfSourceStamp: () => selfSourceStamp(sourceLocation),
     mainThreadTurn: afterDueTimers,
     noteCutOff,
-    // The orchestrator's own burn is tracked under the conversation surface.
-    recordUsage: ({ accountId, model, usage, wokenBy, observed, sessionId }) =>
-      recordUsage({
-        taskId: "firstmate",
-        ...(accountId ? { accountId } : {}),
-        ...(model ? { model } : {}),
-        usage,
-        ...(wokenBy !== undefined ? { wokenBy } : {}),
-        ...(observed ? { observed } : {}),
-        ...(sessionId ? { sessionId } : {}),
-      }),
+    ...firstmateUsage({ usageStore, recordUsage }),
     supervisionLog: (limit) => ledger.recent(limit),
     flagMissedEscalation: (input) => ledger.flagMissedEscalation(input),
     flagDuplicate: (input) => supervisor.flagDuplicate(input),

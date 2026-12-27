@@ -18,7 +18,6 @@ import { seatTool } from "../axi/appToolWords";
 import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
 import { CAPTAIN_WAIT_WORDS } from "../prompts/captainWait";
 import { START_DIRECTION_HOLDS } from "../prompts/startDirection";
-import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
 import {
   bindTool,
   boundTool,
@@ -41,6 +40,7 @@ import {
   taskListRow,
 } from "../tasks/taskQuery";
 import type { TaskWindowSummary } from "../tasks/taskWindow";
+import { inTurns } from "../turnParts";
 import {
   CONSTRAINTS_PARAM,
   checkInto,
@@ -48,6 +48,7 @@ import {
   PLACEMENT_REQUIREMENTS_PARAM,
   RESULT_SCHEMA_PARAM,
 } from "./crewTools";
+import { carriedWords, handOverTitle, type NamedWords } from "./handOver";
 import { closingWords } from "./taskClosingWords";
 import {
   type EntryRead,
@@ -57,8 +58,22 @@ import {
   parseTaskEntries,
   taskEntryReads,
 } from "./taskEntryPages";
+import {
+  type FieldAs,
+  fitsPage,
+  parseTasksFieldPage,
+  type TasksFieldPage,
+  taskFieldBody,
+  tasksFieldPageParts,
+} from "./taskFieldPages";
 import { MARKER_QUERY_PARAMETERS, MARKERS_PARAM, markerQueryRefusal } from "./taskMarkerTools";
 import { packWindowPage, renderWindowTasks, windowRowThatFits } from "./windowPages";
+
+export {
+  parseTasksFieldPage,
+  renderTasksFieldPage,
+  TASK_QUERY_PAGE_CHARACTERS,
+} from "./taskFieldPages";
 
 /**
  * The Firstmate agent's graph tools (task-system P2, design section 7):
@@ -70,7 +85,7 @@ import { packWindowPage, renderWindowTasks, windowRowThatFits } from "./windowPa
  * an unknown id or malformed input throws, the loud tool error.
  */
 
-export type TaskToolsDelegate = {
+export type TaskToolsDelegate = NamedWords & {
   plan(input: {
     title: string;
     shortTitle?: string;
@@ -265,6 +280,10 @@ const TAGS_PARAM = Type.Array(Type.String(), {
     "Its project's tag names (project-tags): exactly these, an empty list none. Set only as the captain asks.",
 });
 
+/** A short title's room, which a call template shows where the whole description does not fit. */
+// i18n-exempt: served to the crew in English
+export const SHORT_TITLE_ROOM = `Max ${SHORT_TITLE_WORDS} words, ${SHORT_TITLE_MAX} chars`;
+
 /** A task's short title as every tool that writes a title asks for it (docs/task-record.md). */
 export const SHORT_TITLE_DESCRIPTION = `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language, where a label holds only a few words, such as "Bridge alpha". Write one with every title.`;
 
@@ -323,7 +342,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       doer: Type.Optional(
         stringEnum(["firstmate"], {
           description:
-            "firstmate assigns it to you, for work only you can do with your own tools, such as a change in the app: its start hands it to you and no crewmate starts on it. Omit for crew work.",
+            "firstmate: work only you can do with your own tools, such as a change in the app; its start hands it to you, and no crewmate starts on it. Omit for crew work.",
         }),
       ),
       // Their rule is said once, in the served sequences guide (INF-799).
@@ -344,8 +363,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       ),
       side_effect: Type.Optional(
         Type.Boolean({
-          description:
-            "True when its only job is an outside action that waits on work, such as closing a work item.",
+          description: "True if its only job is an outside action waiting on work.",
         }),
       ),
       moment: Type.Optional(
@@ -358,14 +376,13 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<Record<string, unknown>>({
           type: "object",
           additionalProperties: true,
-          description:
-            "A side_effect task's outside event instead of a moment: {integration, event, filter?, why}.",
+          description: "A side_effect task's outside event instead of a moment.",
         }),
       ),
       moment_tag: Type.Optional(
         Type.String({
           description:
-            "With moment tag: a regular expression the tag's name must match, such as ^v[0-9]; never a predicted tag name. Refused when it does not compile.",
+            "With moment tag: a regular expression the tag's name must match, such as ^v[0-9]; never a predicted tag name.",
         }),
       ),
       unsafe_data_reader: Type.Optional(
@@ -418,9 +435,10 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.branch === undefined ? {} : { branch: params.branch }),
         ...(into && "into" in into && into.into ? { into: into.into } : {}),
       };
+      const { words, note: wordsNote } = carriedWords(params, delegate);
       const intent = parseSpawnIntent({
         goal: params.goal,
-        ...(params.user_words !== undefined ? { user_words: params.user_words } : {}),
+        ...(words !== undefined ? { user_words: words } : {}),
         ...(params.constraints ? { constraints: params.constraints } : {}),
         ...(params.delivery_note !== undefined ? { delivery_note: params.delivery_note } : {}),
       });
@@ -436,7 +454,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         return { text: "Nothing was filed. waits_for applies only to a side_effect task." };
       const planned = delegate.plan({
         ...(waitsFor?.success ? { waitsFor: waitsFor.data } : {}),
-        title: params.title,
+        title: handOverTitle(params.title),
         ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
         intent,
         ...(params.repo_id ? { repoId: params.repo_id } : {}),
@@ -452,7 +470,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       if (!planned.taskId) return { text: `${planned.text}${intoNote}` };
       return {
         text: [
-          `${planned.text}${intoNote}`,
+          `${planned.text}${wordsNote}${intoNote}`,
           params.tags !== undefined ? tagsOf(planned.taskId, params.tags) : undefined,
           params.markers?.length ? markersOf(planned.taskId, params.markers) : undefined,
         ]
@@ -496,7 +514,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       captain_part: Type.Optional(
         stringEnum(CAPTAIN_GIVES, {
           description:
-            "On standing work you were woken about: what only the captain gives, recorded once a decision card asks them, as its wake says. The app counts the wakes before that card closes as answered and raises no card of its own while it is up.",
+            "On standing work you were woken about: what only the captain gives, recorded once a decision card asks them, as its wake says.",
         }),
       ),
       // What it records is said on start_policy, so it is served bare.
@@ -576,7 +594,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck or crash-held tasks, move for one a spent allowance holds, or restart for one whose conversation is full: the way its wake names.",
+            "For a provider-stuck, crash-held, spent-allowance or full-conversation task: the way its wake names.",
         }),
       ),
       refusal: Type.Optional(
@@ -620,7 +638,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       runs_on: Type.Optional(
         Type.String({
           description:
-            "Before start, for task and parts: computer name/id, this-mac, automatic, or project to reset. Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it unless the directions served say it reads no hours now. Never pin for a computer's hours: set its device-hours.",
+            "Before start, for task and parts: computer name/id, this-mac, automatic, or project to reset. Name a computer only when the captain names one for this task or crew reports a need; a direction about where work runs keeps automatic, which follows it while the computer decision use is on. Never pin for a computer's hours: set its device-hours.",
         }),
       ),
       direction: Type.Optional(
@@ -649,7 +667,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       correct_required_action: Type.Optional(
         Type.Boolean({
           description:
-            "Captain reports a mistaken confirmation: reopen its durable operation, keeping history. Cancel unneeded actions with drop and reason; never confirm them.",
+            "Captain reports a mistaken confirmation: reopen its operation. Cancel unneeded actions with drop and reason; never confirm them.",
         }),
       ),
       // The prompt's GUIDES line has the start-plan guide read before any start_plan, and the guide
@@ -743,12 +761,13 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       reason: Type.Optional(
         Type.String({
           description:
-            "Why it drops (if another task did or holds the work, covered by its key), why on-request parks started work, or, when policies end the captain's merge click on a card, why, written in that card's thread as your line.",
+            "Why it drops (if another task did or holds the work, covered by its key), why on-request parks started work, or why policies end the captain's merge click on a card, written in its thread as your line.",
         }),
       ),
       confirm: Type.Optional(
         Type.Boolean({
-          description: "After the captain chooses, required to drop a parent with open children",
+          description:
+            "After the captain chooses, required to drop a parent with open children or a card still asking",
         }),
       ),
       replaced_by: Type.Optional(
@@ -1104,16 +1123,6 @@ export const TASKS_QUERY_TOOL_DESCRIPTION = [
 ].join(" ");
 
 /**
- * A page fits the client's unconditional text band (docs/claude-client.md),
- * in characters and in UTF-8 bytes. INF-416 piece K: a longer by-key read
- * pages by field and offset instead of compressing. INF-133's 100,000-token
- * cap stays the outer limit and is not this band. It is the longest answer
- * a crewmate's tool hands its model whole, so a full page reaches the model
- * itself and never goes to a file (`serveAnswerFiles`).
- */
-export const TASK_QUERY_PAGE_CHARACTERS = ANSWER_WHOLE_MAX_CHARACTERS;
-
-/**
  * INF-8684 fix 3: a by-key read keeps each field up to this many characters
  * and names a longer one. The first mate's whole-record reads were a third
  * of what filled its context between folds, and the long parts - brief,
@@ -1134,27 +1143,12 @@ const MORE_PAGES = /\nMore: read with next "[^"]*" for the next page\.$/;
 const LIST_NOTE =
   "This list does not fit one read. Narrow it with status, text, parent or a smaller limit.";
 
-type FieldAs = "text" | "json";
-
 type OmittedField = { field: string; as: FieldAs; length: number };
 /** What a named field holds, said beside its length when its name alone does not. */
 type FieldRoles = Readonly<Record<string, string>>;
 
 function resultHeading(count: number, total: number): string {
   return `${count} of ${total} matching task${total === 1 ? "" : "s"}:\n`;
-}
-
-function fitsPage(text: string): boolean {
-  return (
-    text.length <= TASK_QUERY_PAGE_CHARACTERS &&
-    Buffer.byteLength(text) <= TASK_QUERY_PAGE_CHARACTERS
-  );
-}
-
-/** A string field is its own text. Any other field is JSON, so an offset is stable. */
-export function taskFieldBody(value: unknown): { as: FieldAs; text: string } {
-  if (typeof value === "string") return { as: "text", text: value };
-  return { as: "json", text: JSON.stringify(value) };
 }
 
 /**
@@ -1268,77 +1262,7 @@ const OFFER_IN_CARD: FieldRoles = {
   card_words: "the closing offer's body as words",
 };
 
-/** One field of a by-key row, from a 1-based character offset. nextOffset continues. */
-export function renderTasksFieldPage(row: TaskQueryRow, field: string, offset: number): string {
-  if (!Object.hasOwn(row, field)) {
-    return `No field "${field}". Fields: ${Object.keys(row).join(", ")}.`;
-  }
-  const body = taskFieldBody(row[field as keyof TaskQueryRow]);
-  const past = body.text.length === 0 ? offset > 1 : offset > body.text.length;
-  if (past) return `offset ${offset} is past field ${field} (length ${body.text.length}).`;
-  let low = offset - 1;
-  let high = body.text.length;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    const next = mid < body.text.length ? offset + (mid - (offset - 1)) : null;
-    const text =
-      fieldPageHeader(field, body.as, offset, next, body.text.length) +
-      body.text.slice(offset - 1, mid);
-    if (fitsPage(text)) low = mid;
-    else high = mid - 1;
-  }
-  if (low < offset && body.text.length >= offset) {
-    throw new Error("A task field page header does not fit");
-  }
-  const next = low < body.text.length ? offset + (low - (offset - 1)) : null;
-  return (
-    fieldPageHeader(field, body.as, offset, next, body.text.length) +
-    body.text.slice(offset - 1, low)
-  );
-}
-
-function fieldPageHeader(
-  field: string,
-  as: FieldAs,
-  offset: number,
-  nextOffset: number | null,
-  length: number,
-): string {
-  return `field ${field} as ${as}, offset ${offset}, nextOffset ${nextOffset ?? "none"}, length ${length}\n`;
-}
-
-const FIELD_PAGE =
-  /^field ([A-Za-z0-9_]+) as (text|json), offset (\d+), nextOffset (\d+|none), length (\d+)\n/;
 const OMITTED_FIELD = /^([A-Za-z0-9_]+) as (text|json), (\d+) characters(?:, .+)?$/;
-
-export type TasksFieldPage = {
-  field: string;
-  as: FieldAs;
-  offset: number;
-  nextOffset: number | null;
-  length: number;
-  text: string;
-};
-
-/** One field page, or undefined when the text is a row read or a refusal. */
-export function parseTasksFieldPage(text: string): TasksFieldPage | undefined {
-  const match = FIELD_PAGE.exec(text);
-  if (!match) return undefined;
-  const offset = Number(match[3]);
-  const nextOffset = match[4] === "none" ? null : Number(match[4]);
-  const length = Number(match[5]);
-  const body = text.slice(match[0].length);
-  const expected = nextOffset === null ? length - offset + 1 : nextOffset - offset;
-  if (body.length !== expected) throw new Error("A task field page must stay complete");
-  return {
-    field: match[1]!,
-    as: match[2] as FieldAs,
-    offset,
-    nextOffset,
-    length,
-    text: body,
-  };
-}
 
 export type ParsedTasksQuery = {
   rows: TaskQueryRow[];
@@ -1410,15 +1334,13 @@ const TASKS_QUERY_PARAMETERS = {
   key: Type.Optional(Type.String({ description: "One task by key or id" })),
   field: Type.Optional(
     Type.String({
-      description:
-        "By-key read: one field to page. A string is its text; other fields are JSON. Requires key.",
+      description: "By-key read: one field to page: a string as text, else JSON. Requires key.",
     }),
   ),
   offset: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description:
-        "1-based character offset in that field, oldest first; requires field. nextOffset continues.",
+      description: "1-based character offset in field, oldest first; nextOffset continues.",
     }),
   ),
   text: Type.Optional(Type.String({ description: "Substring over title and goal" })),
@@ -1575,7 +1497,8 @@ function tasksQueryRun(
       if (!onReadCard) return { text: "Card reads are not available here." };
       return { text: await callWithSignal(onReadCard, [card], signal) };
     }
-    const older = params.next !== undefined ? entryReads.next(params.next, params) : undefined;
+    const older =
+      params.next !== undefined ? await inTurns(entryReads.next(params.next, params)) : undefined;
     if (older) return entryPage(older);
     if ((params.field !== undefined || params.offset !== undefined) && !params.key) {
       return { text: "field and offset apply only with a key." };
@@ -1727,10 +1650,14 @@ function tasksQueryRun(
     if (params.field) {
       const row = result.rows[0];
       if (!row) return { text: "No tasks match." };
+      // The query's last part ran on this turn.
+      await nextTurn();
       const newest =
-        params.offset === undefined ? entryReads.first(row, params.field, params.limit) : undefined;
+        params.offset === undefined
+          ? await inTurns(entryReads.first(row, params.field, params.limit))
+          : undefined;
       if (newest) return entryPage(newest);
-      const text = renderTasksFieldPage(row, params.field, params.offset ?? 1);
+      const text = await inTurns(tasksFieldPageParts(row, params.field, params.offset ?? 1));
       if (params.field === "timeline" && params.key) {
         const page = parseTasksFieldPage(text);
         timelines.clear();

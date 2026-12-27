@@ -402,8 +402,8 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
     return {
       cwd: spec.cwd,
       // The app spawns the client, so the session knows when it has exited;
-      // a coding session's client is its task's process root on macOS and
-      // Linux.
+      // on macOS and Linux, what it starts for a coding session is that
+      // task's process root.
       spawnClaudeCodeProcess: claudeClientSpawn({
         stderr: input.stderr,
         ...(coding && hostPlatform() !== "win32" ? { owner: spec.owner } : {}),
@@ -448,6 +448,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
               ...(project?.instructions
                 ? [claudeProjectInstructionsText(project.instructions)]
                 : []),
+              ...(project?.skippedText ? [project.skippedText] : []),
               ...(project?.personalInstructions ? [project.personalInstructions] : []),
             ].join("\n\n"),
           }
@@ -542,7 +543,12 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         attachment.toolGate,
         fenced ? claudeFenceHook(spec.cwd) : undefined,
         attachment.shellFolder,
-        staged && !hooksOff ? claudeSkillHooksGate(skillPlugins) : undefined,
+        staged && !hooksOff
+          ? claudeSkillHooksGate(
+              skillPlugins,
+              project?.skillsPlugin ? { plugin: project.skillsPlugin, cwd: spec.cwd } : undefined,
+            )
+          : undefined,
         coding && !fenced && typeof spec.providerSearch === "function"
           ? claudeWebSearchGate(spec.providerSearch)
           : undefined,

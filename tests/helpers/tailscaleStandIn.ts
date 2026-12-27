@@ -43,6 +43,12 @@ export type StandInTailscaleConfig = {
    * own status.
    */
   statusLines?: string[];
+  /**
+   * Crashes as the helper's Go runtime does, once for each time `triggerFile`
+   * is created: writes `dumpBytes` of goroutine stacks to stderr in one
+   * blocking write, then exits with code 2.
+   */
+  crash?: { triggerFile: string; dumpBytes: number };
 };
 
 /**
@@ -78,15 +84,26 @@ export function writeTailscaleStandIn(dir: string, config: StandInTailscaleConfi
     pidFile: config.pidFile ?? "",
     listenMap: config.listenMap ?? {},
     statusLines: config.statusLines ?? [],
+    crash: config.crash ?? null,
   });
 
-  const source = `import { existsSync, writeFileSync } from "node:fs";
+  const source = `import { existsSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { createInterface } from "node:readline";
 
 const cfg = ${cfgJson};
 if (cfg.pidFile) {
   writeFileSync(cfg.pidFile, String(process.pid), "utf8");
+}
+
+if (cfg.crash) {
+  setInterval(() => {
+    if (!existsSync(cfg.crash.triggerFile)) return;
+    rmSync(cfg.crash.triggerFile);
+    const dump = Buffer.alloc(cfg.crash.dumpBytes, "goroutine 1 [running]:\\n");
+    for (let at = 0; at < dump.length; ) at += writeSync(2, dump, at);
+    process.exit(2);
+  }, 50);
 }
 
 function emit(obj) {

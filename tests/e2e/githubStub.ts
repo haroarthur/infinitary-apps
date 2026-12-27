@@ -91,6 +91,7 @@ export async function startGitHubStub(
 ): Promise<GitHubStub> {
   const webHost = options.host ?? "github.com";
   const log: string[] = [];
+  const writes: string[] = [];
   const openedIssues: Array<{ path: string; body: string }> = [];
   /** The open issue's state, which a PATCH closes or opens again. */
   let openIssueState: "open" | "closed" = "open";
@@ -307,6 +308,8 @@ export async function startGitHubStub(
         const enterprise = /^\/api\/v3(?=\/)/.test(url.pathname);
         const method = req.method ?? "GET";
         log.push(`${method} ${url.pathname}`);
+        if (method !== "GET" && !(path === "/graphql" && isGraphqlRead(raw)))
+          writes.push(`${method} ${url.pathname}`);
         const send = (status: number, json: unknown) => {
           res.writeHead(status, { "content-type": "application/json" });
           res.end(JSON.stringify(json));
@@ -1009,7 +1012,7 @@ export async function startGitHubStub(
             merge_commit_sha: pull.merged ? mergedShaOf(pull) : null,
             draft: pull.draft === true,
             node_id: `PR_${number}`,
-            user: { login: "octo-crew" },
+            user: pull.author ?? { login: "octo-crew" },
             base: { ref: "main" },
             mergeable: undecided ? null : !conflict,
             mergeable_state: undecided
@@ -1422,6 +1425,7 @@ export async function startGitHubStub(
       INFINITARY_GITHUB_ENTERPRISE_API_URL: `${base}/api/v3`,
     },
     requests: () => [...log],
+    writes: () => [...writes],
     openedIssues: () => [...openedIssues],
     commentsOn: (number) => (issueComments.get(number) ?? []).map((row) => row.body),
     openIssueState: () => openIssueState,
@@ -1482,6 +1486,9 @@ export async function startGitHubStub(
     serveNext: (pull) => {
       queued.push({ ...pull });
     },
+    serveAttachment: (address, { bytes, type }) => {
+      evidence.set(address.split("/").at(-1) as string, { bytes, mediaType: type });
+    },
     serveNumbered(pull: {
       number: number;
       branch: string;
@@ -1495,6 +1502,7 @@ export async function startGitHubStub(
       draft?: boolean;
       files?: string[];
       readyReview?: StubReview;
+      author?: { login: string; id: number };
     }) {
       opened.set(pull.branch, { ...pull });
     },
@@ -1628,6 +1636,18 @@ export async function startGitHubStub(
   };
 }
 
+/** Whether a GraphQL request only asks: its operation is a query, named or not. Anything unread counts as a write. */
+function isGraphqlRead(body: string): boolean {
+  try {
+    const { query } = JSON.parse(body) as { query?: unknown };
+    return (
+      typeof query === "string" && /^\s*(?:query\b|\{)/.test(query) && !/\bmutation\b/.test(query)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A workflow run's status from its check runs, as GitHub reads one: finished
  * once every check run is, in progress once a machine runs one, and otherwise
@@ -1649,6 +1669,8 @@ export function seedGitHubSignIn(
   userDataDir: string,
   token = GITHUB_STUB_KEY,
   host = "github.com",
+  /** GitHub's number for the account, as a sign-in made since numbers were kept holds it. */
+  user?: number,
 ): void {
   const dir = join(userDataDir, "forges", host);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -1658,7 +1680,7 @@ export function seedGitHubSignIn(
   const server = host === "github.com" ? {} : { kind: "github", gitUser: "x-access-token" };
   writeFileSync(
     file,
-    `${JSON.stringify({ token, scopes: ["repo"], login: STUB_LOGIN, createdAt: 1, ...server })}\n`,
+    `${JSON.stringify({ token, scopes: ["repo"], login: STUB_LOGIN, createdAt: 1, ...server, ...(user === undefined ? {} : { user: String(user) }) })}\n`,
     { mode: 0o600 },
   );
 }

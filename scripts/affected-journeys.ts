@@ -139,6 +139,7 @@ const HOST_CARD_PATHS = [
   "src/core/orchestrator/cardWriteAsks.ts",
   "src/core/orchestrator/crewmateCards.ts",
   "src/core/orchestrator/crewmateCardChecks.ts",
+  "src/core/orchestrator/crewmateCardMerges.ts",
   "src/renderer/src/design/cards/",
 ];
 export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly string[]; request?: true }[] = [
@@ -167,7 +168,12 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     // app, and no import, hook or word reaches them from the cards' core;
     // INF-7820's weekly audit found them broken in the swept batch.
     paths: HOST_CARD_PATHS,
-    specs: ["secret-ask.spec.ts", "secret-bring.spec.ts", "devices-work-setup.spec.ts"],
+    specs: [
+      "secret-ask.spec.ts",
+      "secret-bring.spec.ts",
+      "secret-bring-page.spec.ts",
+      "devices-work-setup.spec.ts",
+    ],
     request: true,
   },
   {
@@ -286,16 +292,17 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     specs: ["automatic-placement.spec.ts"],
   },
   {
-    // Both journeys meet the first-run screen or its join step on their way
-    // in, and a new step there stopped both on a task branch whose request
-    // ran neither (INF-6224).
+    // These journeys meet the first-run screen or its join step on their way
+    // in, and a new step there stopped the first two on a task branch whose
+    // request ran neither (INF-6224). The source start journey reads that
+    // screen as its first one (INF-17767, batch #2915).
     paths: [
       "src/renderer/src/app/FirstRunGate.tsx",
       "src/renderer/src/app/firstRunGateWords.ts",
       "src/renderer/src/devices/JoinAnotherMac.tsx",
       "src/renderer/src/devices/useFollowAdded.ts",
     ],
-    specs: ["bedrock-provider.spec.ts", "follow-along-owner.spec.ts"],
+    specs: ["bedrock-provider.spec.ts", "follow-along-owner.spec.ts", "source-start.spec.ts"],
     request: true,
   },
   // The rows below answer the weekly audit of Nov 30 to Dec 7 (INF-10224):
@@ -345,8 +352,18 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
   },
   {
     // The unsafe reader calls integrations through the running app (INF-10422).
-    paths: ["src/core/integrations/service.ts"],
+    paths: [
+      "src/core/integrations/service.ts",
+      "src/core/integrations/readerIntegrations.ts",
+    ],
     specs: ["reader-integrations.spec.ts"],
+    request: true,
+  },
+  {
+    // The Google journey waits on and cancels a sign-in through the running app;
+    // an edit to the service requests it by import, one step short of this file (INF-18626).
+    paths: ["src/core/integrations/browserSignInWait.ts"],
+    specs: ["integrations-google.spec.ts"],
     request: true,
   },
   {
@@ -354,6 +371,14 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     // compaction journey does not call those tools (INF-10419).
     paths: ["src/core/orchestrator/firstmateTools.ts", "src/core/orchestrator/firstmateTaskTools.ts"],
     specs: ["custom-context-compaction.spec.ts"],
+    request: true,
+  },
+  {
+    // The crash journey fills the heap inside this file's own write of an answer
+    // to a paired window, so a change to how it writes moves that point
+    // (INF-17245, batch #2929).
+    paths: ["src/core/connection/heldAnswers.ts"],
+    specs: ["crash-file.spec.ts"],
     request: true,
   },
   {

@@ -38,8 +38,9 @@ EXPECTED_EXECUTABLE="Infinitary"
 # docs/run.md, "Opened while it runs"), signed under the app's own identity.
 BACKGROUND_EXECUTABLE="$EXPECTED_EXECUTABLE Background"
 # The only entitlements any executable may carry (docs/architecture.md
-# section 10): JIT for V8 and microphone for hold-to-talk.
-ALLOWED_ENTITLEMENTS="com.apple.security.cs.allow-jit com.apple.security.device.audio-input"
+# section 10): JIT for V8, microphone for dictation, calls and cards, and
+# camera for cards.
+ALLOWED_ENTITLEMENTS="com.apple.security.cs.allow-jit com.apple.security.device.audio-input com.apple.security.device.camera"
 
 fail() {
   echo "verify-app: FAIL: $1" >&2
@@ -82,6 +83,11 @@ plist_get() {
 FSEVENTSD_HELPER="$APP_DIR/Contents/Resources/load-bin/infinitary-fseventsd-restart"
 [[ -x "$FSEVENTSD_HELPER" ]] \
   || fail "the automatic fseventsd restart program (Contents/Resources/load-bin/infinitary-fseventsd-restart) is missing or not executable"
+# A Mac's folder watches go through this program (docs/fseventsd.md); without it the app falls back
+# to watching itself, which a restart of the file change service can freeze.
+FOLDER_WATCH="$APP_DIR/Contents/Resources/load-bin/infinitary-folder-watch"
+[[ -x "$FOLDER_WATCH" ]] \
+  || fail "the folder watch program (Contents/Resources/load-bin/infinitary-folder-watch) is missing or not executable"
 # The app's own git (docs/forge.md): scripts/check-bundled-git.sh, the one
 # check the package smoke (verify.yml) runs on the dev bundle too.
 BUNDLED_GIT_VERSION="$("$SCRIPT_DIR/check-bundled-git.sh" "$APP_DIR")" || exit 1
@@ -191,6 +197,7 @@ check_signature "$APP_DIR"
 check_signature "$APP_DIR/Contents/MacOS/$EXPECTED_EXECUTABLE"
 check_signature "$APP_DIR/Contents/MacOS/$BACKGROUND_EXECUTABLE"
 check_signature "$FSEVENTSD_HELPER"
+check_signature "$FOLDER_WATCH"
 # The requirement the app's reader holds root's copy to after an update
 # (src/core/placed/fseventsdAutoRestart.ts): a helper signed under another
 # identifier would read as off on every opted-in Mac.

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { basename, isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import { isProgressTool } from "@shared/events";
@@ -43,11 +43,14 @@ import {
   type SessionFactory,
   type SessionSpec,
 } from "../session/session";
+import { isFileToken, tokenFileName } from "../session/tokenFile";
 import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { TaskService } from "../tasks/taskService";
 import { provisionTaskTemp } from "../tasks/taskTemp";
 import { openInWords } from "./crewAppCommands";
 import type { CrewCore } from "./crewCore";
+import { waitsForItsOpen } from "./crewFacts";
 import { foldRecoveryText, foldTold, heardFold } from "./crewFolds";
 import { CrewHandover } from "./crewHandover";
 import { crewHostedTools } from "./crewHostedTools";
@@ -60,6 +63,8 @@ import {
   crewmateRenewedNote,
   crewmateResumeToken,
   crewmateSessionSpec,
+  isUnsavedConversation,
+  unsavedConversation,
 } from "./crewSession";
 import { CrewStops } from "./crewStops";
 import type { ResumeAccount } from "./crewSupervisorOptions";
@@ -71,6 +76,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
+import { noteSkippedProjectFiles } from "./skippedProjectFiles";
 import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
 import { accountLeftOut, boundLeftOutWait, openUnderApproval, sayLeftOutOnce } from "./useOnHold";
@@ -94,7 +100,7 @@ const CODEX_WEB_SEARCH = contractChange("codex-web-search");
  * that names none is not shown to be another.
  */
 function distinctFrom(token: string | undefined, from: string): boolean {
-  return token !== undefined && token !== from && basename(token) !== basename(from);
+  return token !== undefined && token !== from && tokenFileName(token) !== tokenFileName(from);
 }
 
 /**
@@ -315,6 +321,7 @@ export class CrewSessions {
     if (crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced)
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
+    spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
     beforeOpen?.(spec.model);
     const session = await factory.open(spec);
     if (spec.personalResources)
@@ -361,7 +368,7 @@ export class CrewSessions {
         : this.core.options.machines?.folders(machine, task.id);
     // A Claude or Antigravity token is not a path. Its durable copy belongs to the computer
     // running the session, not to this computer's copy of the transcript.
-    const file = isAbsolute(token)
+    const file = isFileToken(token)
       ? token
       : folders
         ? join(folders.sessions, `${recordNameOf(token)}.jsonl`)
@@ -520,6 +527,10 @@ export class CrewSessions {
     const review = prompt !== undefined;
     const brief = prompt !== undefined ? served?.slice(prompt.length).trimStart() : served;
     const earlier = this.savedConversation(taskId, machine, restart.from);
+    // Known here for a restart whose open may wait or fail, leaving the lane's sweep to serve it.
+    // Any other cuts no work by itself, a move of an idle task included: `CrewLane` marks
+    // the one whose work was stopped for it.
+    const carriesOn = waitsForItsOpen(restart) && !this.core.options.tasks.turns.waitStands(taskId);
     this.core.options.inbox.enqueueWake(
       taskId,
       conversationRestartWake({
@@ -528,6 +539,7 @@ export class CrewSessions {
         ...(brief ? { brief } : {}),
         ...(review ? { reviewRest: true as const } : {}),
         ...(earlier ? { earlier } : {}),
+        ...(carriesOn ? { carriesOn: true as const } : {}),
       }),
       "agent",
       taskId,
@@ -644,10 +656,11 @@ export class CrewSessions {
    * on, when that is known: on this Mac only once the file is there.
    */
   savedConversation(taskId: string, machine: string, token: string): string | undefined {
+    if (isUnsavedConversation(token)) return undefined;
     // A Pi conversation's token is its file; a Claude or Antigravity one's
     // names the app's record in the task's sessions folder.
     const named = (dir: string) =>
-      isAbsolute(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
+      isFileToken(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
     if (machine === LOCAL_MACHINE_ID) {
       const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
       return existsSync(path) ? path : undefined;
@@ -670,14 +683,7 @@ export class CrewSessions {
       const facts = row.facts;
       if (facts?.kind !== "conversation-restart") continue;
       const restart = facts.restart;
-      if (
-        (restart.changed === "context" ||
-          restart.changed === "refused" ||
-          restart.changed === "crashed" ||
-          restart.changed === "repair") &&
-        restart.from === record.sessionFile
-      )
-        return restart;
+      if (waitsForItsOpen(restart) && restart.from === record.sessionFile) return restart;
     }
     return undefined;
   }
@@ -879,7 +885,7 @@ export class CrewSessions {
               : {}),
           }
         : undefined);
-    if (!record.sessionFile) {
+    if (!TaskService.canOpen(record) && !record.sessionFile) {
       throw new Error(`Task ${taskId} has no session to resume. Spawn a follow-up instead.`);
     }
     // A context or refusal restart is kept on its lane before anything can
@@ -922,11 +928,15 @@ export class CrewSessions {
       machine !== LOCAL_MACHINE_ID &&
       !refusedThere &&
       this.core.options.machines?.reattachOnly?.(machine) === true;
+    // The record names no conversation and none is asked for there, so this opens the task's own
+    // new one, never one a computer that runs work still holds.
+    const unsaved = !record.sessionFile && !fresh && !reattaching;
     // An older computer's open may reattach to a conversation open there,
     // or open it again on the model it had: a removed model waits instead.
     const attach =
       !known &&
       !reattaching &&
+      !unsaved &&
       !refusedThere &&
       machine !== LOCAL_MACHINE_ID &&
       !fresh &&
@@ -1085,8 +1095,10 @@ export class CrewSessions {
           taskId: record.id,
           machineId: machine,
           cwd,
-          ...(fresh || move?.fresh ? {} : { resumeToken: record.sessionFile }),
-          ...(restarting || move?.fresh ? { fresh: true } : {}),
+          ...(fresh || move?.fresh || !record.sessionFile
+            ? {}
+            : { resumeToken: record.sessionFile }),
+          ...(restarting || move?.fresh || unsaved ? { fresh: true } : {}),
           ...(reattaching ? { reattach: true } : {}),
           ...asked,
           ...this.core.toolHooks.crewmateHooks(task, livePersonal),
@@ -1215,6 +1227,18 @@ export class CrewSessions {
     }
     this.endIfLetGo(task);
     this.acceptOpened(session);
+    // One restart still waiting on the lane already says it.
+    const told = this.core.options.inbox
+      .allFor(record.id)
+      .some((row) => row.facts?.kind === "conversation-restart");
+    if (unsaved && !told)
+      this.carryRestart(
+        task,
+        machine,
+        session,
+        unsavedConversation(this.core.now()),
+        target?.providerName,
+      );
     this.core.moves.openedThere(record.id);
     // Every open reads the task's own effort: one that opened at an effort
     // change still waiting spends it, so the turn's end reopens nothing more.
@@ -1341,9 +1365,13 @@ export class CrewSessions {
   private disposeSession(runtime: TaskRuntime, ended = false): void {
     const session = runtime.session;
     // A copy replaced by an update waits for every client to be gone, so
-    // each conversation is written down before the new copy reads it.
-    if (session?.isStreaming() || (session && this.core.updates.savedHere())) {
+    // each conversation is written down before the new copy reads it. A
+    // quit also waits for how each background task of the client ended.
+    const ending = this.core.jobEnds.clientEnding(runtime.id);
+    if (session && (session.isStreaming() || ending || this.core.updates.savedHere())) {
       const unsubscribe = session.subscribe((event) => {
+        if (ending && event.type === "background_work_changed")
+          this.core.jobEnds.clientNamed(runtime.id, event.tasks);
         if (event.type === "turn_end" || event.type === "tool_end") {
           if (event.usage) this.core.turns.recordUsage(runtime, event.usage);
           if (event.observed) this.core.turns.recordUsage(runtime, event.observed, true);

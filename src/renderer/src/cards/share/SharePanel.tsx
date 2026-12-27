@@ -359,19 +359,21 @@ export function SharePanel({ cardId, onClose }: { cardId: string; onClose: () =>
                 >
                   <span style={{ minWidth: 0, display: "grid" }}>
                     <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-                      {KIND_WORDS[detail.kind]()} ·{" "}
-                      {m.cardShareDetailCount({ count: detail.count })}
+                      {detail.kind === "key" && detail.text !== undefined
+                        ? m.cardShareKindNamed()
+                        : KIND_WORDS[detail.kind]()}{" "}
+                      · {m.cardShareDetailCount({ count: detail.count })}
                     </span>
                     <span
                       className="inf-mono"
                       style={{ ...QUIET, overflowWrap: "anywhere", color: "var(--fg-1)" }}
                     >
-                      {detail.kind === "key" ? m.cardShareKeyNeverShown() : detail.text}
+                      {detail.text ?? m.cardShareKeyNeverShown()}
                     </span>
                   </span>
-                  {detail.kind === "key" ? null : (
+                  {detail.text === undefined ? null : (
                     <Switch
-                      aria-label={m.cardShareDetailShow({ text: detail.text ?? "" })}
+                      aria-label={m.cardShareDetailShow({ text: detail.text })}
                       checked={detail.shown}
                       onChange={(on) =>
                         change({

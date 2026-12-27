@@ -12,6 +12,7 @@ import {
   searchWords,
   type WindowCommandRunner,
 } from "./keyboardCommandShape.ts";
+import { MESSAGE_FIELD_COMMANDS } from "./keyboardMessageCommands.ts";
 
 export {
   type CommandRisk,
@@ -149,6 +150,21 @@ export const KEYBOARD_COMMANDS = {
     keys: [{ key: "4", meta: true }],
     get searchWords() {
       return searchWords(m.commandCardsChoice4Words());
+    },
+  },
+  // The shown card's review button's model menu (docs/delivery-rigor.md,
+  // "Choosing the model that reviews"): opens it, which starts nothing.
+  "cards.review-model": {
+    get label() {
+      return m.commandCardsReviewModel();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "2", meta: true, alt: true }],
+    get searchWords() {
+      return searchWords(m.commandCardsReviewModelWords());
     },
   },
   // The window's parts in turn (docs/keyboard.md, "Parts of the window"):
@@ -822,6 +838,46 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandCardsSoundWords());
+    },
+  },
+  // The shown card's camera and microphone (docs/live-prototype-security.md, "Camera and microphone"), chosen by name.
+  "cards.capture-allow": {
+    get label() {
+      return m.commandCardsCaptureAllow();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsCaptureAllowWords());
+    },
+  },
+  "cards.capture-not-now": {
+    get label() {
+      return m.commandCardsCaptureNotNow();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsCaptureNotNowWords());
+    },
+  },
+  "cards.capture-stop": {
+    get label() {
+      return m.commandCardsCaptureStop();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsCaptureStopWords());
     },
   },
   // The shown task card's tabs (docs/task-card-tabs.md): Info, Cards,
@@ -1652,6 +1708,20 @@ export const KEYBOARD_COMMANDS = {
     risk: "navigate",
     keys: [],
   },
+  // Chosen by name, with no default key, as Go to a card is; a call's voice names the section instead (`runVoiceMove`).
+  "cards.show-section": {
+    get label() {
+      return m.commandCardsShowSection();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsShowSectionWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
   // Chosen by name, with no default key, as Go to a card is.
   "settings.find": {
     get label() {
@@ -1666,73 +1736,5 @@ export const KEYBOARD_COMMANDS = {
     risk: "navigate",
     keys: [],
   },
-  "message.delete-to-line-start": {
-    get label() {
-      return m.commandMessageDeleteToLineStart();
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "edit",
-    keys: [{ key: "u", ctrl: true }],
-  },
-  "message.delete-to-line-end": {
-    get label() {
-      return m.commandMessageDeleteToLineEnd();
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "edit",
-    keys: [{ key: "k", ctrl: true }],
-  },
-  "message.delete-word-before": {
-    get label() {
-      return m.commandMessageDeleteWordBefore();
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "edit",
-    keys: [{ key: "w", ctrl: true }],
-  },
-  "message.put-back-deleted": {
-    get label() {
-      return m.commandMessagePutBackDeleted();
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "edit",
-    keys: [{ key: "y", ctrl: true }],
-  },
-  "message.scroll-card-down": {
-    get label() {
-      return m.commandMessageScrollCardDown();
-    },
-    get searchWords() {
-      return searchWords(m.commandMessageScrollCardDownWords());
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "view",
-    keys: [{ key: "PageDown" }],
-  },
-  "message.scroll-card-up": {
-    get label() {
-      return m.commandMessageScrollCardUp();
-    },
-    get searchWords() {
-      return searchWords(m.commandMessageScrollCardUpWords());
-    },
-    scope: "message-field",
-    repeat: true,
-    risk: "view",
-    keys: [{ key: "PageUp" }],
-  },
-  "message.recall": {
-    get label() {
-      return m.commandMessageRecall();
-    },
-    scope: "main-message",
-    repeat: false,
-    risk: "edit",
-    keys: [{ key: "ArrowUp" }, { key: "p", ctrl: true }],
-  },
+  ...MESSAGE_FIELD_COMMANDS,
 } as const satisfies Record<string, KeyboardCommand>;

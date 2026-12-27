@@ -40,6 +40,7 @@ import { CardRefusedLink } from "./CardRefusedLink";
 import { closeCardFindFrom } from "./cardFind";
 import { recordOpenSections, recordReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import type { HtmlCardBody } from "./PrototypeBody";
+import { privateSitesNow } from "./privateSitesView";
 import { RecordCost } from "./RecordCost";
 import { RecordAttention, RecordDelivered, RecordGoal, RecordRelations } from "./RecordHead";
 import { RecordModelValue, RecordTierValue } from "./RecordModelMenu";
@@ -128,18 +129,28 @@ function deliveryWordsOf(detail: TaskDetail): string {
   ].join(" · ");
 }
 
-/** The key of the task `id` is part of, as its own record says it; undefined until read. */
-function useParentKey(id: string | null): string | undefined {
+/**
+ * The key of the task this one is part of. A home from before records carried
+ * it (`task-parent-key.md`) has it only in that task's own record, which is
+ * read for it then; undefined until read.
+ */
+function useParentKey(detail: Pick<TaskDetail, "parentId" | "parentKey"> | null) {
+  const id = detail?.parentId ?? null;
+  const carried = detail?.parentKey;
+  const unread = carried === undefined ? id : null;
   const [parent, setParent] = useState<{ id: string; key: string }>();
   useEffect(() => {
-    if (!id) return;
+    if (!unread) return;
     return appReadExecutor().subscribe(
       "tasks.detail",
-      { id },
-      { onValue: (value) => setParent({ id, key: (value as TaskDetail).key }), onError: () => {} },
+      { id: unread },
+      {
+        onValue: (value) => setParent({ id: unread, key: (value as TaskDetail).key }),
+        onError: () => {},
+      },
     );
-  }, [id]);
-  return parent && parent.id === id ? parent.key : undefined;
+  }, [unread]);
+  return carried ?? (parent && parent.id === id ? parent.key : undefined);
 }
 
 /**
@@ -221,7 +232,7 @@ export function RecordCard({
   }, [active, taskId, detail?.filing, detail?.filingNew]);
 
   // The task keys its body writes link to their tasks, its own key aside (FI3-1271).
-  const parentKey = useParentKey(detail?.parentId ?? null);
+  const parentKey = useParentKey(detail);
   const words = useMemo(() => recordWords(detail, parentKey), [detail, parentKey]);
   const links = useTaskLinks(words, taskId);
 
@@ -343,6 +354,11 @@ export function RecordCard({
     if (detail?.startAttempt || detail?.status === "active") setOptimisticStart(false);
   }, [detail]);
 
+  // The core decides whether Done closes the task, on the answer note's own button.
+  const answerNoteId = shown?.answerNoteId;
+  const doneCloses = useShellStore(
+    (s) => s.cards.find((card) => card.id === answerNoteId)?.noteDone?.closesTask === true,
+  );
   const minute = useMinute();
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
@@ -369,7 +385,7 @@ export function RecordCard({
   const [refusedState, setRefusedState] = useState<{ taskId: string; href: string } | null>(null);
   const refusedLink = refusedState?.taskId === taskId ? refusedState.href : null;
   const openLink = (href: string) => {
-    if (!isSafeCardHref(href)) {
+    if (!isSafeCardHref(href, privateSitesNow())) {
       setRefusedState({ taskId, href });
       return;
     }
@@ -459,6 +475,7 @@ export function RecordCard({
             effects={shown.dropEffects ?? null}
             taskId={taskId}
             taskKey={shown.key}
+            doneCloses={doneCloses}
             revision={shown}
             notice={start?.notice ?? undefined}
             onRun={runOp}

@@ -1,13 +1,6 @@
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import {
-  DICTATION_KEY_PICKING,
-  type DictationSettings,
-  dictationKeyCap,
-  dictationKeyChoices,
-  dictationKeyLabel,
-  dictationKeySchema,
-} from "@shared/dictation";
+import { type DictationSettings, dictationKeyCap, dictationKeySchema } from "@shared/dictation";
 import * as m from "@shared/i18n/messages.generated";
 import { catalogEntry, catalogServesRole } from "@shared/providers";
 import type { PiModelRefView } from "@shared/quota";
@@ -29,6 +22,7 @@ import { LocalSeatSection } from "./LocalSeatSection";
 import { OffPanelList } from "./OffPanelList";
 import { OrganizationSection } from "./OrganizationSection";
 import { ResetRow } from "./ResetRow";
+import { SetAsideRow } from "./SetAsideRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SettingRow } from "./settingRows";
 import { HomeChannelRow, UpdateChannelRow } from "./UpdateChannelRow";
@@ -468,8 +462,10 @@ function DictationRow({ remote }: { remote: boolean }) {
       description={
         picking
           ? m.settingsGeneralDictationPicking({
-              choices: dictationKeyChoices(desktop.keys),
-              key: dictationKeyLabel(key, desktop.keys),
+              first: dictationKeyCap("AltRight", desktop.keys),
+              second: dictationKeyCap("MetaRight", desktop.keys),
+              third: dictationKeyCap("ControlRight", desktop.keys),
+              key: dictationKeyCap(key, desktop.keys),
             })
           : remote
             ? m.settingsGeneralDictationOnView()
@@ -487,7 +483,7 @@ function DictationRow({ remote }: { remote: boolean }) {
             onClick={() => useShellStore.setState({ pickingDictationKey: true })}
           >
             {picking ? (
-              DICTATION_KEY_PICKING
+              m.settingsGeneralDictationPickingKey()
             ) : (
               <>
                 {m.settingsGeneralDictationRight()}{" "}
@@ -749,6 +745,7 @@ export function GeneralTab() {
           <HooksRow />
           {(!remote || thisMac.homeSettings) && <YourPanelsRow />}
           <KeptFilesRow remote={remote} purges={purges} />
+          <SetAsideRow />
         </SettingGroup>
         <SettingRow
           id="purge-task-data"

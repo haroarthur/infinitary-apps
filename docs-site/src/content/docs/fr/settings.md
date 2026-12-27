@@ -37,7 +37,7 @@ Des mots comme boîte de réception, thème ou dépenses trouvent le réglage m�
 | **Intégrations** | Vos connexions à GitHub, GitLab et Bitbucket, les services que vous connectez comme Google, et ce que chacun peut faire sans vous demander | [Intégrations](/fr/integrations/) |
 | **Secrets** | Des valeurs qu’utilise votre équipage sans jamais les voir, et les sites auxquels vous vous êtes connecté dans le navigateur d’une tâche | [Secrets](/fr/secrets/) |
 | **Appareils** | Vos autres ordinateurs et téléphones, et la façon dont ils trouvent l’ordinateur où vit votre second | [Vos autres ordinateurs](/fr/your-other-computers/), [iPhone et iPad](/fr/iphone-and-ipad/) |
-| **Communauté** | Le projet sur GitHub, Discord et X | [Ci-dessous](#community) |
+| **Communauté** | Les procédures et panneaux que les gens partagent, et le projet sur GitHub, Discord et X | [Ci-dessous](#community) |
 
 Sur un ordinateur qui pilote votre second depuis ailleurs, Apparence, Clavier et Panneaux appartiennent à cet ordinateur, et les autres sections à l’ordinateur où vit votre second.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
@@ -48,6 +48,7 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Afficher dans le Dock**, sur un Mac, masque l’icône du Dock quand il est désactivé, tandis que la fenêtre reste.
 - **M’avertir quand mon second a besoin de moi** envoie une notification discrète pour les décisions et les rapports pendant que la fenêtre est à l’arrière-plan.
   Il ne concerne que vos ordinateurs : les téléphones et les tablettes suivent leurs propres réglages de notifications.
+  Les notes d’Infinitary lui-même, comme les nouveautés après une mise à jour, n’envoient de notification sur aucun appareil à leur arrivée ; une réponse à ce que vous écrivez sous l’une d’elles en envoie une.
 - **Afficher les données personnelles** est désactivé dès le départ : les adresses e-mail, les adresses réseau et les clés s’affichent en barres grises, et tu peux partager, enregistrer ou diffuser ton écran sans les montrer.
   Pointe une barre pour voir ce qu’elle masque, puis clique dessus, ou appuie sur Retour dessus, pour l’afficher ; Échap la masque à nouveau.
   ⌥⌘S (Ctrl+Alt+S sous Linux et Windows) active ou désactive l’interrupteur.
@@ -72,6 +73,12 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Un ordinateur qui exécute une version plus ancienne supprime toujours le dossier temporaire d’une tâche à sa clôture, et laisse ses autres fichiers en place jusqu’à la fin de la durée.
   Certains fichiers partent selon leur propre règle, quoi que vous choisissiez : les fichiers venus de Google au bout de 30 jours, la copie de travail d’une tâche à sa clôture, et les fichiers qu’Infinitary construit pour lui-même.
   D’autres sont hors de portée d’Infinitary : les fichiers propres aux programmes d’IA, les brouillons qu’ils laissent dans le dossier temporaire de votre ordinateur, ce que gardent les fournisseurs d’IA, les journaux chez l’hébergeur de votre projet et vos sauvegardes.
+- **Anciennes copies d’un déplacement** apparaît quand un ordinateur garde ce qu’un déplacement de votre second a mis de côté.
+  Quand votre second se déplace vers un autre ordinateur ou y reprend le travail, ce qui s’y trouvait avant est mis de côté, pas supprimé, et peut prendre beaucoup de place.
+  Chaque ligne nomme l’ordinateur, la date et l’espace que vous récupérez au plus ; ce peut être moins, car les copies sur un Mac peuvent partager de l’espace.
+  Appuyez sur **Retirer**, puis sur **Supprimer définitivement** : ce qui n’existe que dans cette copie, comme une branche jamais poussée, disparaît aussi.
+  Les fichiers de travail que vous avez choisi de garder restent, tout comme les fichiers d’un programme en arrière-plan que vous avez demandé de laisser tourner.
+  Une copie dont le déplacement a encore besoin n’a pas encore **Retirer**, et un ordinateur hors de portée ou sur une version plus ancienne n’est pas listé.
 - **Effacer les données des tâches** supprime chaque tâche, avec sa copie de travail, ses notes, ses cartes et ses fichiers de travail gardés, ainsi que les connaissances enregistrées par votre équipage.
   Vos projets, connexions et réglages restent.
   Appuyez sur **Effacer**, puis sur **Confirmer l’effacement**.
@@ -170,8 +177,13 @@ Voir [Procédures](/fr/runbooks/).
 
 ## Communauté {#community}
 
-Communauté réunit les lieux où se retrouvent les personnes qui utilisent Infinitary.
-Chaque bouton ouvre une page dans votre navigateur.
+Communauté liste les procédures et panneaux que les gens partagent, et réunit les lieux où se retrouvent les personnes qui utilisent Infinitary.
+
+Écrivez dans **Rechercher une procédure ou un panneau** pour chercher dans les deux listes.
+Appuyez sur un élément pour lire les fichiers d’une procédure ou voir ce que lit un panneau, avec sa licence, son dépôt et **Signaler**.
+**Ajouter** ouvre la même carte qu’une demande à votre second, et rien n’est ajouté tant que vous n’y avez pas appuyé sur **L’ajouter**.
+
+Chaque bouton sous les listes ouvre une page dans votre navigateur.
 
 - **Infinitary sur GitHub** ouvre la page du projet, où vous pouvez ajouter l’étoile vous-même.
   Infinitary n’ajoute jamais d’étoile à votre place.

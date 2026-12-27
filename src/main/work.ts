@@ -4,11 +4,12 @@ import { dirname, join } from "node:path";
 import { inspect } from "node:util";
 import { runCli } from "@core/helper/cli";
 import { buildIdentityOf } from "@core/helper/sourceBuild";
-import { watchRunStop } from "@core/helper/windowsTask";
+import { watchWorkRunStop } from "@core/helper/windowsTask";
 import { helperWords } from "@core/helper/words";
 import type { HostKeychain } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
 import { fseventsdHelperPath } from "@core/placed/fseventsdAutoRestart";
+import { silenceGuardHost } from "@core/silence/serverSide";
 import { dataFolderRefusal } from "@core/storage/dataFolderRefusal";
 import { keepDataFolderPrivate } from "@core/storage/ownerOnly";
 import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
@@ -19,14 +20,17 @@ import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/
 import { electronAwakePort } from "./awakeHold";
 import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
 import { keepCrashFile } from "./crashFile";
+import { watchThroughShippedProgram } from "./folderWatchProgram";
 import { registerFrameScheme } from "./frames/frameScheme";
 import { askNotification } from "./host/askNotification";
 import { createAxiProcessSpawner } from "./host/axiProcess";
 import { diskDiscovery } from "./host/diskDiscovery";
 import { hostProbes } from "./host/hostProbes";
+import { createLocalDialProcessSpawner } from "./host/localDialProcess";
 import { keepServerUnpaused } from "./host/macPauseMark";
 import { nativeStandbyLock } from "./host/nativeSecrets";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
+import { createSilenceGuardSpawner } from "./host/silenceGuardProcess";
 import { createTaskBrowserHost } from "./host/taskBrowser";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading } from "./presence";
@@ -34,6 +38,7 @@ import { errorText } from "./processErrors";
 import { followProcessesGone } from "./processesGone";
 import { openWindowOnReopen } from "./runReopen";
 import { onStopSignals } from "./stopSignals";
+import { keepThroughShippedProgram } from "./taskKeeper";
 import { windowsStdin } from "./windowsStdin";
 import { workContext } from "./workContext";
 
@@ -192,6 +197,8 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   // the work folder, never in the app's own userData: the folder the work is
   // in now, whose `chromium/` the one-time move leaves behind.
   app.setPath("userData", join(place.dataDir, "chromium"));
+  watchThroughShippedProgram();
+  keepThroughShippedProgram();
   const letGoOfCrashFiles = args[0] === "run" ? keepCrashFile() : undefined;
   // Terminal shows only what the work mode says to its person; the notes
   // its parts leave go to the folder's own log, in the folder the work is
@@ -228,7 +235,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   // so its Task Scheduler entry's removal and pause ask through the folder
   // instead (`requestRunStop`, @core/helper/windowsTask), as `<app> run` is asked.
   if (hostPlatform() === "win32" && args[0] === "run")
-    watchRunStop(place.dataDir, new Date(), () => stop());
+    watchWorkRunStop(place.dataDir, new Date(), () => stop());
 
   if (args[0] === "run") keepServerUnpaused(app.whenReady());
 
@@ -242,6 +249,10 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
         flavor: place.flavor,
       });
 
+  const guardHost = silenceGuardHost(
+    createSilenceGuardSpawner(join(mainDir, "silenceGuardProcess.js")),
+    { packaged: app.isPackaged, setting: settingFrom(process.env, "SILENCE_GUARD") },
+  );
   // The yes at this computer asks its person with a notification while the work runs here.
   const ask = askNotification({ isolated, packaged: app.isPackaged });
   void runCli(args, {
@@ -327,6 +338,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     browser: {
       host: createTaskBrowserHost(),
       spawner: createAxiProcessSpawner(join(mainDir, "axiProcess.js")),
+      localDialProcess: createLocalDialProcessSpawner(join(mainDir, "localDialProcess.js")),
       binDir: app.isPackaged
         ? join(process.resourcesPath, "axi-bin")
         : join(app.getAppPath(), "resources", "axi-bin"),
@@ -335,6 +347,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     // own, so the copy never drops this process's locks (docs/files.md).
     diskDiscovery: diskDiscovery(join(mainDir, "diskVolumeProcess.js")),
     setAsideProcess: createSetAsideProcessSpawner(join(mainDir, "setAsideProcess.js")),
+    ...(guardHost ? { silenceGuard: { ...guardHost, ready: app.whenReady() } } : {}),
     env: process.env,
     stdin: hostPlatform() === "win32" ? windowsStdin() : process.stdin,
     stdout: process.stdout,

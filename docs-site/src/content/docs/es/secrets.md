@@ -28,6 +28,12 @@ Desde entonces, los programas que se ejecutan con tu cuenta pueden leerlos.
 Cifra el disco para protegerlos si alguien se lleva el ordenador.
 systemd 250–255: Los demás miembros del grupo tss también pueden abrirlos.
 
+En Ubuntu 24.04, por ejemplo, la tarjeta de reinicio puede ofrecerte `sudo usermod -aG tss` seguido del nombre de tu cuenta.
+Esto da a tu cuenta acceso a todo el TPM.
+Elige **Ejecutar por SSH** desde una computadora que controle a tu primer oficial, o elige **Copiar línea**, ejecuta el comando y elige **Lo ejecuté por mi cuenta**.
+Si el comando se ejecuta correctamente, reinicia la computadora Linux y desbloquea el llavero una vez para que el TPM pueda abrir Secretos en los siguientes reinicios.
+Si la tarjeta indica que faltan paquetes, instálalos primero.
+
 Los secretos se quedan en la computadora donde vive tu primer oficial.
 En una computadora que controla a tu primer oficial desde otro lugar, **Configuración** y luego **Secretos** muestra los mismos secretos.
 Ahí puedes agregar, reemplazar y olvidar un secreto, terminar un acceso, revisar o cancelar una petición en espera, y exportar o eliminar el **Historial de uso**.
@@ -134,6 +140,30 @@ Una petición que Infinitary hace para sí mismo, no para un tripulante, conserv
 Un teléfono, una Mac o una PC con Windows que aprueba por la computadora donde vive tu primer oficial permite todas las ejecuciones marcadas con una pulsación y una confirmación en ella, como Face ID, Touch ID o Windows Hello, para esta vez o para cada tarea.
 Uno con una versión anterior de Infinitary permite una ejecución marcada por cada pulsación.
 
+### Cuando una conexión necesita uno {#when-a-connection-needs-one}
+
+Un servidor MCP que ejecuta un programa puede necesitar una clave que ya guardas en Secretos.
+Pide a tu primer oficial que se la dé: Infinitary muestra una tarjeta con el secreto, la conexión, su programa y la variable en la que llega la clave.
+**Permitir** te pide confirmar una vez, y desde entonces la conexión recibe la clave en cada inicio sin más preguntas.
+Lo que tenías allí en Permitir siempre se mantiene, y puedes añadir un servidor nuevo con la misma pulsación.
+Si el programa no se inicia con la clave, nada cambia.
+La conexión guarda su propia copia: **Reemplazar** la actualiza también allí, mientras que **Olvidar** la deja allí hasta que elimines la conexión.
+
+### Cuando otro servicio necesita uno {#when-another-service-needs-one}
+
+Tu primer oficial también puede dar un secreto guardado a cualquier otra cosa de Configuración que pida una clave, así que nunca tienes que pegarla allí:
+
+- un servicio de **Búsqueda web**, Gemini en **Voz en vivo**, un modelo de decisiones y los **Informes de uso**
+- el bot de Discord, tu propio cliente de Google y tu propia aplicación para un servidor MCP
+- un sitio que aloja código, como GitLab, y una API personalizada
+
+La tarjeta nombra el secreto, qué lo recibe y cada dirección a la que se envía la clave.
+**Permitir** te pide confirmar una vez; después Infinitary prueba la clave allí y guarda una copia solo si funciona.
+La copia se usa sin más preguntas hasta que la quites en Configuración.
+Google y un servidor MCP te siguen pidiendo iniciar sesión en tu navegador después.
+**Reemplazar** actualiza la copia también allí, mientras que **Olvidar** la deja allí y dice dónde.
+Todavía puedes escribir tú una clave en Configuración.
+
 ## Decisiones guardadas {#saved-decisions}
 
 Abre **Acceso, historial y recuperación** debajo de la lista de secretos, y luego **Decisiones guardadas**.
@@ -198,6 +228,19 @@ La tarjeta sigue apareciendo en la computadora donde vive tu primer oficial, con
 Cuando eliges **Traer a Secretos**, esa computadora ejecuta el comando y envía solo los secretos que marcaste, una vez, por la conexión entre tus computadoras.
 **Leerlo** envía una vez cada valor que contiene el archivo, para que la tarjeta pueda enumerar sus nombres, y Secretos sigue guardando solo lo que marcas.
 Cuando ese comando necesita una clave que guarda Secretos, lo confirmas de la misma manera, e Infinitary envía la clave a esa computadora solo para esa ejecución.
+
+## Traer una clave de un sitio web {#move-a-key-from-a-website}
+
+Cuando creas una clave nueva en un sitio del navegador de una tarea, el tripulante ve que la página muestra una clave, nunca la clave en sí.
+Puede poner una tarjeta que trae la clave a Secretos, así que no copias nada.
+
+1. Lee la tarjeta: nombra el sitio, la página, las palabras junto a la clave, el nombre con que se guarda y por qué.
+2. Elige **Traer a Secretos**, o **No traer**.
+
+Cuando eliges, Infinitary vuelve a leer la clave de la página, y no guarda nada si la página cambió.
+El tripulante recibe el nombre de la clave, nunca la clave.
+El texto escrito en una página, como un número de tarjeta, un código o una contraseña, nunca se trae así.
+Cuando un sitio solo da su clave con su propio botón Copiar o dentro de un cuadro de texto, el tripulante te pide en una tarjeta que la pegues en Secretos.
 
 ## Claves de tus integraciones {#keys-for-your-integrations}
 
