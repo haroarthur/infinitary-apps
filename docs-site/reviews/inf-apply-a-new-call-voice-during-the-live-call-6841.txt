@@ -1,0 +1,11 @@
+reviewed ar/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed de/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed es/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed fr/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed ja/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed ko/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed pt-br/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed ru/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed vi/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed zh-hans/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
+reviewed zh-hant/the-first-mate.md #call-your-first-mate read=b7916d504717645d lines=47105a5e,3cad0c3f
