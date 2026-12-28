@@ -5,12 +5,11 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { BacklogStart } from "@shared/taskQueue";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGate } from "../tasks/taskHolds";
-import { REQUESTED_GO_LINES } from "../tasks/taskStarts";
 import { isBuildRowShape } from "./buildRows";
 import type { CrewCore } from "./crewCore";
 import { handToFirstmate } from "./firstmateHandoff";
 import { servedTaskTitle, withReaderDataReminder } from "./readerData";
-import { firstStartTakesGo } from "./readyGo";
+import { recordAskedGo } from "./readyGo";
 import type { StartSettle } from "./startSettle";
 import type { CrewStarts } from "./starts";
 import { withDeliverable, workShape } from "./workShape";
@@ -102,15 +101,7 @@ export class RequestedStarts {
       const hasGo = audience === "tool" || options.direct === true || pending !== undefined;
       if (hasGo) {
         if (asCaptain || options.captainAsked) this.captainStarts.add(record.id);
-        if (record.status === "open" && firstStartTakesGo(record)) {
-          const asker = asCaptain ? "captain" : "firstmate";
-          this.core.options.tasks.starts.recordGo(
-            record.id,
-            asker,
-            REQUESTED_GO_LINES[asker],
-            false,
-          );
-        }
+        recordAskedGo(this.core, record.id, asCaptain ? "captain" : "firstmate");
       }
       this.core.options.tasks.starts.queueForStart(record.id);
       if (liveGate(record))

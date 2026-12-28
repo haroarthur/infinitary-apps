@@ -86,7 +86,7 @@ when a start someone asked for ends short of its claim,
 waiting for its computer,
 a sign-in,
 setup,
-an update or a cost limit (`keepAskedGo`);
+an update or a cost limit (`recordAskedGo`);
 the captain's drag to Queued,
 a folded line whose go waits for the task's waits to end (`TaskStarts.recordGo`);
 and the start as is's Activity note.

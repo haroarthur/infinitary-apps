@@ -684,7 +684,8 @@ export class TaskStarts {
    * the first mate's answer (INF-3060) or kept under a standing cost hold,
    * so a quit before the start finishes or a cost-hold release leaves it for
    * the sweep. A failure puts it back in the backlog (`returnStart`), and a
-   * start puts it back on request (`keepOnRequest`).
+   * start begun behind the first mate's answer puts it back on request
+   * (`keepOnRequest`).
    */
   queueForStart(id: string): void {
     const run = this.writer.write(() => {
