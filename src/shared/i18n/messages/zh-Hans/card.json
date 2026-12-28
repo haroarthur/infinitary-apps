@@ -628,6 +628,7 @@
   "cardReviewAdviceAgain": "再次征求意见",
   "cardReviewAdviceBlock": "来自 {model} 的意见。审查在答复之前已关闭。",
   "cardReviewAdviceBlocked": "意见：未进行，因为顾问无法读取卡片或更改：{reason}",
+  "cardReviewAdviceCostLimit": "这项工作已因费用上限暂停。请在费用上限卡片上允许增加支出，然后再次点击“征求意见”。",
   "cardReviewAdviceDone": "意见：已在 {model} 上完成。发现：{findings}。正确：{correct}。不同选择：{picks}。新选项：{options}。",
   "cardReviewAdviceEarlier": "意见：已在 {model} 上完成，针对此卡片的较早版本。",
   "cardReviewAdviceFailed": "意见：未进行，因为应用无法启动它。",

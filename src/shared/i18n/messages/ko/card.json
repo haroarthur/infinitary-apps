@@ -628,6 +628,7 @@
   "cardReviewAdviceAgain": "다시 조언",
   "cardReviewAdviceBlock": "{model}의 조언. 검토가 답하기 전에 닫혔습니다.",
   "cardReviewAdviceBlocked": "조언: 실행 안 됨. 조언자가 카드나 변경을 읽지 못했습니다: {reason}",
+  "cardReviewAdviceCostLimit": "이 작업은 비용 한도에 도달해 멈춰 있습니다. 비용 한도 카드에서 추가 지출을 허용한 뒤 다시 「조언」을 누르세요.",
   "cardReviewAdviceDone": "조언: {model}에서 완료. 발견한 점: {findings}. 맞음: {correct}. 다른 선택: {picks}. 새 선택지: {options}.",
   "cardReviewAdviceEarlier": "조언: {model}에서 완료, 이 카드의 이전 버전에 대해.",
   "cardReviewAdviceFailed": "조언: 실행 안 됨. 앱이 시작하지 못했습니다.",

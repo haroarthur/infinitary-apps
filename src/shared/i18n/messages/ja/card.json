@@ -628,6 +628,7 @@
   "cardReviewAdviceAgain": "もう一度助言",
   "cardReviewAdviceBlock": "{model}からの助言。レビューは答える前に終了しました。",
   "cardReviewAdviceBlocked": "助言：未実行。助言役がカードまたは変更を読めませんでした：{reason}",
+  "cardReviewAdviceCostLimit": "この作業は費用上限で停止しています。費用上限のカードで追加の費用を許可してから、もう一度「助言」を押してください。",
   "cardReviewAdviceDone": "助言：{model}で完了。指摘：{findings}。正しい：{correct}。別の選択：{picks}。新しい選択肢：{options}。",
   "cardReviewAdviceEarlier": "助言：{model}で完了（このカードの以前の版に対して）。",
   "cardReviewAdviceFailed": "助言：未実行。アプリが開始できませんでした。",

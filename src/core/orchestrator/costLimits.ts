@@ -143,9 +143,27 @@ export class CostLimits {
     const record = hold && this.options.tasks.get(hold.taskId);
     const store = this.options.costLimits?.store;
     if (!hold || !record || !store) return false;
-    if (!this.cardOpen(record.id)) {
-      const spent = store.familySpend(record.id);
-      this.raise(record, hold.limitUsd, spent.usd, spent.unpriced, this.host.now());
+    const spent = store.familySpend(record.id);
+    const effective = limitUsd(this.limitFor(record)?.limit ?? { none: true });
+    if (
+      effective === null ||
+      spent.usd < effective ||
+      overridePasses(record.delivery, "cost-limit", record.delivery?.headSha)
+    ) {
+      this.release(record.id);
+      return false;
+    }
+    const changed = hold.limitUsd !== effective;
+    if (changed) {
+      store.placeHold({
+        taskId: record.id,
+        limitUsd: effective,
+        spentUsd: spent.usd,
+        at: hold.at,
+      });
+    }
+    if (changed || !this.cardOpen(record.id)) {
+      this.raise(record, effective, spent.usd, spent.unpriced, this.host.now());
     }
     return true;
   }

@@ -659,6 +659,7 @@
   "cardReviewAdviceAgain": "Erneut beraten",
   "cardReviewAdviceBlock": "Rat von {model}. Das Review wurde geschlossen, bevor es antworten konnte.",
   "cardReviewAdviceBlocked": "Rat: nicht gelaufen, weil der Berater die Karte oder die Änderung nicht lesen konnte: {reason}",
+  "cardReviewAdviceCostLimit": "Diese Arbeit wurde am Kostenlimit angehalten. Erlaube auf der Karte zum Kostenlimit weitere Ausgaben und drücke dann erneut auf „Beraten“.",
   "cardReviewAdviceDone": "Rat: fertig auf {model}. Befunde: {findings}. Richtig: {correct}. Andere Wahl: {picks}. Neue Optionen: {options}.",
   "cardReviewAdviceEarlier": "Rat: fertig auf {model}, für eine frühere Fassung dieser Karte.",
   "cardReviewAdviceFailed": "Rat: nicht gelaufen, weil die App ihn nicht starten konnte.",

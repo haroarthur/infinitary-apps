@@ -659,6 +659,7 @@
   "cardReviewAdviceAgain": "Advise again",
   "cardReviewAdviceBlock": "Advice from {model}. The review closed before it could answer.",
   "cardReviewAdviceBlocked": "Advice: not run, because the advisor could not read the card or the change: {reason}",
+  "cardReviewAdviceCostLimit": "This work is stopped at its cost limit. Allow more spending on the cost limit card, then press Advise again.",
   "cardReviewAdviceDone": "Advice: done on {model}. Findings: {findings}. Correct: {correct}. Different picks: {picks}. New options: {options}.",
   "cardReviewAdviceEarlier": "Advice: done on {model}, on an earlier version of this card.",
   "cardReviewAdviceFailed": "Advice: not run, because the app could not start it.",

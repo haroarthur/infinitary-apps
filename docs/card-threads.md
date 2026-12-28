@@ -351,7 +351,7 @@ Every return to the stage, early or not, ends the send-away for good (`endCritiq
 
 ## A finding card away for its advice
 
-The captain's Advise press on a reviewer's Review finding card sends it away and brings it back by the same rules as a critiqued plan (`secondReadHolds`),
+An Advise press that starts advice on a reviewer's Review finding card sends it away and brings it back by the same rules as a critiqued plan (`secondReadHolds`),
 read from the builder's record (`docs/delivery-rigor.md`,
 "Advising on review findings").
 The builder's task view names the card as away,

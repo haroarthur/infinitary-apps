@@ -690,6 +690,7 @@
   "cardReviewAdviceAgain": "Aconselhar de novo",
   "cardReviewAdviceBlock": "Conselho do {model}. A revisão foi fechada antes de poder responder.",
   "cardReviewAdviceBlocked": "Conselho: não feito, porque o conselheiro não conseguiu ler o cartão ou a mudança: {reason}",
+  "cardReviewAdviceCostLimit": "Este trabalho está parado no limite de gastos. Permita mais gastos no cartão do limite de gastos e pressione \"Aconselhar\" novamente.",
   "cardReviewAdviceDone": "Conselho: feito no {model}. Constatações: {findings}. Corretas: {correct}. Escolhas diferentes: {picks}. Opções novas: {options}.",
   "cardReviewAdviceEarlier": "Conselho: feito no {model}, sobre uma versão anterior deste cartão.",
   "cardReviewAdviceFailed": "Conselho: não feito, porque o app não conseguiu iniciá-lo.",

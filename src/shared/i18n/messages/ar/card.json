@@ -783,6 +783,7 @@
   "cardReviewAdviceAgain": "مشورة مرة أخرى",
   "cardReviewAdviceBlock": "مشورة من {model}. أُغلقت المراجعة قبل أن تتمكن من الرد عليها.",
   "cardReviewAdviceBlocked": "المشورة: لم تجرِ، لأن المستشار لم يستطع قراءة البطاقة أو التغيير: {reason}",
+  "cardReviewAdviceCostLimit": "هذا العمل متوقف عند حدّ التكلفة. اسمح بمزيد من الإنفاق من بطاقة حدّ التكلفة، ثم اضغط على «مشورة» مجدداً.",
   "cardReviewAdviceDone": "المشورة: انتهت على {model}. النتائج: {findings}. الصحيحة: {correct}. اختيارات مختلفة: {picks}. خيارات جديدة: {options}.",
   "cardReviewAdviceEarlier": "المشورة: انتهت على {model}، على إصدار سابق من هذه البطاقة.",
   "cardReviewAdviceFailed": "المشورة: لم تجرِ، لأن التطبيق لم يستطع بدءها.",

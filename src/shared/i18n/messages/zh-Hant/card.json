@@ -628,6 +628,7 @@
   "cardReviewAdviceAgain": "再次徵求意見",
   "cardReviewAdviceBlock": "來自 {model} 的意見。審查在答覆之前已關閉。",
   "cardReviewAdviceBlocked": "意見：未進行，因為顧問無法讀取卡片或變更：{reason}",
+  "cardReviewAdviceCostLimit": "這項工作已因費用上限暫停。請在費用上限卡片上允許增加支出，然後再次點擊「徵求意見」。",
   "cardReviewAdviceDone": "意見：已在 {model} 上完成。發現：{findings}。正確：{correct}。不同選擇：{picks}。新選項：{options}。",
   "cardReviewAdviceEarlier": "意見：已在 {model} 上完成，針對此卡片的較早版本。",
   "cardReviewAdviceFailed": "意見：未進行，因為應用程式無法啟動它。",

@@ -7,7 +7,7 @@
  * harness (tests/helpers/crewHarness.ts) over a real usage ledger.
  */
 import { onStage } from "@shared/cards";
-import { DEFAULT_COST_LIMIT } from "@shared/costLimit";
+import { type CostLimit, DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import * as m from "@shared/i18n/messages.generated";
 import { isPlanCritique, PLAN_CRITIQUE_ACTION } from "@shared/planCritique";
 import { threadWait } from "@shared/threadWait";
@@ -22,8 +22,10 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import type { FakeSessionOptions } from "../../../tests/helpers/fakeSession";
+import { reviewedFinding } from "../../../tests/helpers/findingBench";
 import { heldSteerText } from "../pi/crewTools";
 import { CostLimitStore } from "../storage/costLimitStore";
+import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import { UsageStore } from "../storage/usageStore";
 import { seedTask } from "../tasks/seedTask";
 import { costCardId } from "./costLimits";
@@ -50,12 +52,13 @@ function costSetup(crewmates: ReturnType<typeof fakeCrewmate>[] = []) {
   });
   let usage: UsageStore | undefined;
   let store: CostLimitStore | undefined;
+  let appLimit: CostLimit = DEFAULT_COST_LIMIT;
   const h = setup(crewmate, {
     crewmates,
     costLimits: (db) => {
       usage = new UsageStore(db);
       store = new CostLimitStore(db);
-      return { store, appLimit: () => DEFAULT_COST_LIMIT };
+      return { store, appLimit: () => appLimit };
     },
     recordUsage: (input) => usage?.record({ ...input, at: Date.now() }),
   });
@@ -78,6 +81,9 @@ function costSetup(crewmates: ReturnType<typeof fakeCrewmate>[] = []) {
     crewmate,
     respond,
     resumeRows,
+    setAppLimit: (next: CostLimit) => {
+      appLimit = next;
+    },
     store: () => store as CostLimitStore,
     usage: () => usage as UsageStore,
   };
@@ -283,9 +289,10 @@ describe("CostLimits", () => {
   });
 
   it.each(["sweep", "captain", "firstmate"] as const)(
-    "keeps a never-started part queued under its parent's cost hold on %s",
+    "keeps a never-started part queued under its parent's cost hold on %s and starts it once after Allow more",
     async (source) => {
-      const h = await heldTask();
+      const partCrewmate = fakeCrewmate({ sessionId: "part-session" });
+      const h = await heldTask([], [partCrewmate]);
       try {
         const part = seedTask(h.tasks, {
           id: "queued-part",
@@ -313,14 +320,102 @@ describe("CostLimits", () => {
         await tick();
         expect(h.tasks.get(part.id)?.status).toBe("open");
         expect(h.crewmate.promptCalls).toHaveLength(count);
+        expect(partCrewmate.promptCalls).toHaveLength(0);
         expect(h.cards().filter((card) => card.id === costId)).toHaveLength(
           source === "sweep" ? 0 : 1,
         );
+        if (source === "sweep") {
+          h.supervisor.costLimits.reask(h.taskId);
+          await tick();
+        }
+        h.supervisor.cardActions.act(costId, "allow-more");
+        await tick();
+        expect(h.tasks.get(part.id)?.status).toBe("active");
+        expect(partCrewmate.promptCalls).toHaveLength(1);
       } finally {
         await h.supervisor.disposeAll();
       }
     },
   );
+
+  it("clears both pendingStarts and startAttempt when a waiting Start hits a standing cost hold", async () => {
+    const h = await heldTask();
+    try {
+      h.supervisor.setFirstmateHooks({
+        notifyOp: (wake, origin, ref) =>
+          h.inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref),
+        firstmateCannotAnswer: () => undefined,
+        retryConverse: vi.fn(),
+      });
+      const part = seedTask(h.tasks, {
+        id: "waiting-part",
+        title: "Importer tests",
+        status: "queued",
+        parentId: h.taskId,
+        intent: intentOf("test the importer"),
+        startPolicy: "on-request",
+      });
+      const costId = costCardId(h.taskId);
+      h.crewmate.stops[0]?.();
+      await tick();
+      h.supervisor.cardActions.act(costId, "stop-here");
+      await tick();
+
+      expect(h.supervisor.hostOps.askFirstmateFirst(part)).toBe(true);
+      expect(h.supervisor.hostOps.pendingStarts.has(part.id)).toBe(true);
+      expect(h.tasks.starts.startAttemptOf(part.id)).toBeDefined();
+
+      const answer = await h.supervisor.starts.startQueuedNow(part.id, { audience: "tool" });
+      await tick();
+      expect(answer).toContain("cost limit");
+      expect(h.supervisor.hostOps.pendingStarts.has(part.id)).toBe(false);
+      expect(h.tasks.starts.startAttemptOf(part.id)).toBeUndefined();
+      const updated = h.tasks.get(part.id);
+      if (!updated) throw new Error("expected queued part");
+      expect(h.supervisor.hostOps.startRefusal(updated, "captain")).toBeUndefined();
+      expect(h.cards().filter((card) => card.id === costId)).toHaveLength(1);
+    } finally {
+      await h.supervisor.disposeAll();
+    }
+  });
+
+  it("checks the current Settings limit on reask: shows an updated limit when still passed and releases when raised past spend", async () => {
+    const h = await heldTask();
+    try {
+      const costId = costCardId(h.taskId);
+      h.crewmate.stops[0]?.();
+      await tick();
+      h.supervisor.cardActions.act(costId, "stop-here");
+      await tick();
+      const stopped = h.tasks.get(h.taskId);
+      if (!stopped) throw new Error("expected stopped task");
+      const prompts = h.crewmate.promptCalls.length;
+
+      // Raised slightly in Settings, still below the $51.50 spent: card names the new $51 limit.
+      h.setAppLimit({ usd: 51 });
+      h.supervisor.hostOps.startFromBacklog(stopped, "captain");
+      await tick();
+      const reopened = h.cards().find((card) => card.id === costId);
+      expect(reopened?.title).toContain("$51");
+      expect(h.store().hold(h.taskId)?.limitUsd).toBe(51);
+      expect(h.crewmate.promptCalls).toHaveLength(prompts);
+
+      // Stop here again, then raise Settings limit past the $51.50 spent: Start releases the hold and resumes.
+      h.supervisor.cardActions.act(costId, "stop-here");
+      await tick();
+      h.setAppLimit({ usd: 100 });
+      const stoppedAgain = h.tasks.get(h.taskId);
+      if (!stoppedAgain) throw new Error("expected stopped task");
+      h.supervisor.hostOps.startFromBacklog(stoppedAgain, "captain");
+      await tick();
+      expect(h.store().hold(h.taskId)).toBeUndefined();
+      expect(h.cards().filter((card) => card.id === costId)).toHaveLength(0);
+      expect(h.tasks.get(h.taskId)?.backlogSince).toBeNull();
+      expect(h.crewmate.promptCalls).toHaveLength(prompts + 1);
+    } finally {
+      await h.supervisor.disposeAll();
+    }
+  });
 
   it("sends a directly started part's brief once, only after Allow more", async () => {
     const reviewer = fakeCrewmate({ sessionId: "review-session" });
@@ -714,5 +809,49 @@ describe("CostLimits", () => {
     ).toHaveLength(0);
     expect(critic.promptCalls).toHaveLength(0);
     await h.supervisor.disposeAll();
+  });
+
+  it("keeps the finding card on the stack and re-asks on the cost card when Advise is pressed after Stop here", async () => {
+    let usage: UsageStore | undefined;
+    let store: CostLimitStore | undefined;
+    const advisor = fakeCrewmate({ sessionId: "advice-session" });
+    const h = await reviewedFinding({
+      advisors: [advisor],
+      extras: {
+        costLimits: (db) => {
+          usage = new UsageStore(db);
+          store = new CostLimitStore(db);
+          return { store, appLimit: () => DEFAULT_COST_LIMIT };
+        },
+        recordUsage: (input) => usage?.record({ ...input, at: Date.now() }),
+      },
+    });
+    try {
+      usage?.record({
+        taskId: h.builderId,
+        usage: { input: 90_000, output: 3_000, cost: 51.42 },
+        at: Date.now(),
+      });
+      h.supervisor.costLimits.recorded(h.builderId);
+      await tick();
+      h.supervisor.cardActions.act(costCardId(h.builderId), "stop-here");
+      await tick();
+
+      expect(h.stacked()).toBe(true);
+      expect(() => h.press("Check the second option")).toThrow(m.cardReviewAdviceCostLimit());
+      await tick();
+
+      expect(h.stacked()).toBe(true);
+      expect(
+        h.tasks
+          .get(h.builderId)
+          ?.delivery?.reviewAdvice?.find((entry) => entry.cardId === h.cardId)?.run,
+      ).toBeUndefined();
+      expect(h.cards().filter((card) => card.id === costCardId(h.builderId))).toHaveLength(1);
+      expect(h.advices()).toHaveLength(0);
+      expect(advisor.promptCalls).toHaveLength(0);
+    } finally {
+      await h.supervisor.disposeAll();
+    }
   });
 });

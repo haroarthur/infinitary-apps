@@ -94,7 +94,14 @@ export class RequestedStarts {
       );
     }
     if (this.core.costLimits.reask(record.id)) {
-      this.core.hostOps.pendingStarts.delete(record.id);
+      this.core.hostOps.forgetPendingStart(record.id);
+      this.core.options.tasks.starts.queueForStart(record.id);
+      if (liveGate(record))
+        this.core.options.tasks.placement.setGate(
+          record.id,
+          null,
+          said("recordStatusStartedOnRequest"),
+        );
       if (audience === "captain") return "";
       // i18n-exempt: this response is only read by the first mate's start tools
       return `${handle} stays queued under its cost limit. The cost card is open for a spending decision.`;

@@ -721,6 +721,7 @@
   "cardReviewAdviceAgain": "Poradit znovu",
   "cardReviewAdviceBlock": "Rada od modelu {model}. Posouzení se uzavřelo dřív, než na ni mohlo odpovědět.",
   "cardReviewAdviceBlocked": "Rada: neproběhla, protože poradce nemohl přečíst kartu nebo změnu: {reason}",
+  "cardReviewAdviceCostLimit": "Tato práce je zastavena na limitu nákladů. Povolte vyšší výdaje na kartě limitu nákladů a pak znovu stiskněte „Poradit“.",
   "cardReviewAdviceDone": "Rada: hotová na modelu {model}. Nálezy: {findings}. Správné: {correct}. Jiné volby: {picks}. Nové možnosti: {options}.",
   "cardReviewAdviceEarlier": "Rada: hotová na modelu {model}, pro dřívější verzi této karty.",
   "cardReviewAdviceFailed": "Rada: neproběhla, protože ji aplikace nemohla spustit.",

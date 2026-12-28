@@ -554,7 +554,7 @@ no agent declares it,
 a body's script cannot press it,
 and Decide automatically and a phone's swipe never press it (`asksSecondRead` in `src/shared/reviewAdvice.ts`,
 which Critique shares).
-The button is away while advice runs and once advice read the version shown, and reads Advise again once finished advice read an earlier one.
+The button is away while advice runs and once advice read the version shown, and reads Advise again once finished advice read an earlier one. Under a standing cost hold, pressing Advise is refused so the finding card stays on screen with any typed words and the cost card comes up.
 The advice is kept on the builder the card asks about,
 not on its review,
 because the card outlives the review (`delivery.reviewAdvice`,

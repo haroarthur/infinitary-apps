@@ -628,6 +628,7 @@
   "cardReviewAdviceAgain": "Tư vấn lại",
   "cardReviewAdviceBlock": "Tư vấn từ {model}. Phần rà soát đã đóng trước khi kịp trả lời.",
   "cardReviewAdviceBlocked": "Tư vấn: chưa chạy, vì người tư vấn không đọc được thẻ hoặc thay đổi: {reason}",
+  "cardReviewAdviceCostLimit": "Công việc này đang dừng ở giới hạn chi phí. Hãy cho phép chi thêm trên thẻ giới hạn chi phí rồi nhấn lại \"Tư vấn\".",
   "cardReviewAdviceDone": "Tư vấn: xong trên {model}. Phát hiện: {findings}. Đúng: {correct}. Lựa chọn khác: {picks}. Phương án mới: {options}.",
   "cardReviewAdviceEarlier": "Tư vấn: xong trên {model}, cho một phiên bản trước của thẻ này.",
   "cardReviewAdviceFailed": "Tư vấn: chưa chạy, vì ứng dụng không khởi động được.",
