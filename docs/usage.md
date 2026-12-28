@@ -418,7 +418,10 @@ An open record refreshes after model responses (including a part's), project con
   A turn already past its limit when the response arrives can spend up to one more turn's cost before it stops, and the card says so.
 - The host raises one card, `card-cost-<task>`, which the first mate answers: Allow more raises the task's own limit by one step, the nearest answer above it or its project's or the app's limit, past what it has spent; No limit for this task lifts it; Stop here sends the family's started work to the backlog with its work kept.
   Stop here closes the answered card but keeps the cost hold, so replies and Got it on that family's notes wait without starting a turn.
-  Start on stopped work or a queued part under its hold compares the family's spend with the limit in force now: when that limit is no longer passed, it releases the hold and goes on; otherwise it brings back the cost card naming the current limit without starting a turn.
+  Start on stopped work or a queued part under its hold compares the family's spend with the limit in force now:
+  when that limit is no longer passed,
+  it releases the hold and goes on;
+  otherwise it brings back the cost card naming the current limit without starting a turn.
   A queued part's Start is kept, so it starts once when the hold is released.
   An automatic start leaves a queued part waiting without reopening the card.
   Allow more or No limit for this task then releases the hold and delivers the waiting messages with the `turn-resumed` row.
