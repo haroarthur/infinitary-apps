@@ -336,6 +336,7 @@ export class ChangeStore {
       task.updatedAt,
       (recorded) => projectChange(task, repo, recorded, importing),
       events.filter((event) => event.own && (!event.repoId || event.repoId === task.repoId)),
+      this.duplicateMergedReceipt(task, existing, repo),
     );
     if (task.delivery?.contribution?.destination === "upstream")
       this.retireContributionDuplicate(task.id, this.rowForTask(task.id));
@@ -386,30 +387,37 @@ export class ChangeStore {
       if (!sameRequestLink(row.handle_url, own.handle_url)) continue;
       this.db.transaction(() => {
         this.moveContributionVersions(own.id, row.id);
-        this.moveContributionReceipt(own.id, row.id);
         // i18n-exempt: SQL, never shown to a person
         prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
       })();
     }
   }
 
-  private moveContributionReceipt(ownId: string, duplicateId: string): void {
+  private duplicateMergedReceipt(
+    task: TaskRecord,
+    own: ChangeRow | undefined,
+    repo: ChangeRepo,
+  ): ChangeReceipt | null {
+    if (task.delivery?.contribution?.destination !== "upstream") return null;
+    if (parsed<ChangeReceipt>(own?.receipt_json ?? null)?.outcome === "merged") return null;
+    const projected = projectChange(task, repo, []);
+    const handle = projected.handle;
+    if (!handle?.number || !handle.url) return null;
     const rows = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      "SELECT id, receipt_json FROM changes WHERE id = ? OR id = ?",
-    ).all(ownId, duplicateId) as Pick<ChangeRow, "id" | "receipt_json">[];
-    const ownReceipt = parsed<ChangeReceipt>(
-      rows.find((row) => row.id === ownId)?.receipt_json ?? null,
-    );
-    const duplicate = rows.find((row) => row.id === duplicateId);
-    const duplicateReceipt = parsed<ChangeReceipt>(duplicate?.receipt_json ?? null);
-    if (ownReceipt?.outcome === "merged" || duplicateReceipt?.outcome !== "merged") return;
-    prepared(
-      this.db,
-      // i18n-exempt: SQL, never shown to a person
-      "UPDATE changes SET receipt_json = ? WHERE id = ?",
-    ).run(duplicate?.receipt_json ?? null, ownId);
+      `SELECT handle_url, receipt_json FROM changes
+       WHERE task_id = ? AND repo_id = ? AND head_branch = ? AND handle_number = ? AND id != ?`,
+    ).all(task.id, projected.repoId, projected.head.branch, handle.number, own?.id ?? "") as Pick<
+      ChangeRow,
+      "handle_url" | "receipt_json"
+    >[];
+    for (const row of rows) {
+      if (!sameRequestLink(row.handle_url, handle.url)) continue;
+      const receipt = parsed<ChangeReceipt>(row.receipt_json);
+      if (receipt?.outcome === "merged") return receipt;
+    }
+    return null;
   }
 
   private moveContributionVersions(ownId: string, duplicateId: string): void {
@@ -449,6 +457,7 @@ export class ChangeStore {
     at: number,
     project: (recorded: readonly string[]) => ProjectedChange,
     events: readonly MergeEvent[],
+    earlier?: ChangeReceipt | null,
   ): void {
     const id = existing?.id ?? this.freshId();
     const known = new Map(
@@ -466,10 +475,11 @@ export class ChangeStore {
       !sameRequestLink(existing.handle_url, change.handle.url);
     const samePull = (change.handle?.number ?? existing?.handle_number) === existing?.handle_number;
     if (existing && !samePull) this.keepEarlier(existing, at);
-    const previous =
+    const stored =
       existing && samePull && !requestReplaced
         ? parsed<ChangeReceipt>(existing.receipt_json)
         : null;
+    const previous = stored?.outcome === "merged" ? stored : (earlier ?? stored);
     const relevant = events.filter(
       (event) =>
         event.number === undefined || !change.handle || change.handle.number === event.number,

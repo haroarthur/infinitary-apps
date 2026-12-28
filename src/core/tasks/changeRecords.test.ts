@@ -1207,7 +1207,7 @@ describe("the change a task carries after the upgrade", () => {
   });
 
   // primitives/changes.md: a fact the task no longer names is kept, never erased.
-  it("moves a duplicate contribution's merged receipt onto the own row before removing the duplicate", () => {
+  it("keeps a duplicate contribution's merge commit and time when the folding write closes the task as merged", () => {
     const { db, tasks } = setup();
     addProject(db, "chart", "github");
     const store = new TaskStore(db);
@@ -1250,49 +1250,57 @@ describe("the change a task carries after the upgrade", () => {
       .find((change) => change.receipt?.outcome === "merged");
     expect(duplicate?.receipt).toEqual(kept);
     expect(duplicate?.id).not.toBe(store.changes.forTask("work")?.id);
-    seedDelivery(tasks, "work", {
-      presentation: {
-        branch,
-        revisions: [
-          {
-            ...storyFixture(),
-            taskId: "work",
-            base: "c".repeat(40),
-            head,
-            destination: {
-              host: "github.com",
-              projectId: 723,
-              fullName: "octo/chart",
-              visibility: "public",
+    tasks.close("work", {
+      status: "done",
+      reason: "merged",
+      actor: "captain",
+      delivery: {
+        checkTarget: undefined,
+        mergeReviews: [],
+        presentation: {
+          branch,
+          revisions: [
+            {
+              ...storyFixture(),
+              taskId: "work",
+              base: "c".repeat(40),
+              head,
+              destination: {
+                host: "github.com",
+                projectId: 723,
+                fullName: "octo/chart",
+                visibility: "public",
+              },
             },
+          ],
+          receipts: [],
+          published: {
+            revision: 1,
+            head,
+            state: "confirmed",
+            region: "story",
+            regionHash: "a".repeat(64),
+            number: 88,
           },
-        ],
-        receipts: [],
-        published: {
-          revision: 1,
-          head,
-          state: "confirmed",
-          region: "story",
-          regionHash: "a".repeat(64),
-          number: 88,
         },
-      },
-      contribution: {
-        destination: "upstream",
-        fork: {
-          id: 912,
-          fullName: "sample/chart",
-          origin: "https://github.com/sample/chart.git",
-        },
-        upstream: {
-          id: 723,
-          fullName: "octo/chart",
-          origin: "https://github.com/octo/chart.git",
+        contribution: {
+          destination: "upstream",
+          fork: {
+            id: 912,
+            fullName: "sample/chart",
+            origin: "https://github.com/sample/chart.git",
+          },
+          upstream: {
+            id: 723,
+            fullName: "octo/chart",
+            origin: "https://github.com/octo/chart.git",
+          },
         },
       },
     });
     const own = store.changes.forTask("work");
     expect(store.changes.allForTask("work").map((change) => change.id)).toEqual([own?.id]);
-    expect(own?.receipt).toEqual(kept);
+    expect(own?.receipt).toEqual({ ...kept, reason: "merged" });
+    expect(own?.receipt?.at).not.toBe(tasks.get("work")?.closedAt);
   });
 });
