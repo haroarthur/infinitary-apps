@@ -386,10 +386,30 @@ export class ChangeStore {
       if (!sameRequestLink(row.handle_url, own.handle_url)) continue;
       this.db.transaction(() => {
         this.moveContributionVersions(own.id, row.id);
+        this.moveContributionReceipt(own.id, row.id);
         // i18n-exempt: SQL, never shown to a person
         prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
       })();
     }
+  }
+
+  private moveContributionReceipt(ownId: string, duplicateId: string): void {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT id, receipt_json FROM changes WHERE id = ? OR id = ?",
+    ).all(ownId, duplicateId) as Pick<ChangeRow, "id" | "receipt_json">[];
+    const ownReceipt = parsed<ChangeReceipt>(
+      rows.find((row) => row.id === ownId)?.receipt_json ?? null,
+    );
+    const duplicate = rows.find((row) => row.id === duplicateId);
+    const duplicateReceipt = parsed<ChangeReceipt>(duplicate?.receipt_json ?? null);
+    if (ownReceipt?.outcome === "merged" || duplicateReceipt?.outcome !== "merged") return;
+    prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "UPDATE changes SET receipt_json = ? WHERE id = ?",
+    ).run(duplicate?.receipt_json ?? null, ownId);
   }
 
   private moveContributionVersions(ownId: string, duplicateId: string): void {

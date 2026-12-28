@@ -14,6 +14,7 @@ import {
   REPAIRED,
   setup,
 } from "../../../tests/helpers/changeRecordFixtures";
+import { storyFixture } from "../../../tests/helpers/savedStory";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { taskPullRequestsOf } from "../storage/changeProjection";
 import { openDatabase } from "../storage/db";
@@ -1203,5 +1204,95 @@ describe("the change a task carries after the upgrade", () => {
     store.delete("work");
     expect(store.changes.list()).toEqual([]);
     expect(db.prepare("SELECT COUNT(*) AS n FROM change_versions").get()).toEqual({ n: 0 });
+  });
+
+  // primitives/changes.md: a fact the task no longer names is kept, never erased.
+  it("moves a duplicate contribution's merged receipt onto the own row before removing the duplicate", () => {
+    const { db, tasks } = setup();
+    addProject(db, "chart", "github");
+    const store = new TaskStore(db);
+    const branch = "fm/task-work";
+    const head = "e".repeat(40);
+    const sha = "f".repeat(40);
+    const mergedAt = 7_700;
+    const kept = {
+      outcome: "merged" as const,
+      at: mergedAt,
+      origin: "found" as const,
+      approved: false,
+      head,
+      sha,
+    };
+    seedTask(tasks, {
+      id: "work",
+      title: "Publish the chart contribution",
+      status: "idle",
+      repoId: "chart",
+      branch,
+    });
+    const review: MergeReview = {
+      ...KEPT_REVIEW,
+      branch,
+      headRepo: "sample/chart",
+      headRepoId: 912,
+      receipt: { head, sha, at: mergedAt },
+    };
+    seedDelivery(tasks, "work", {
+      mode: "direct-pr",
+      prNumber: 88,
+      prUrl: "https://github.com/octo/chart/pull/88",
+      changeLabel: "#88",
+      checkTarget: review,
+      mergeReviews: [review],
+    });
+    const duplicate = store.changes
+      .allForTask("work")
+      .find((change) => change.receipt?.outcome === "merged");
+    expect(duplicate?.receipt).toEqual(kept);
+    expect(duplicate?.id).not.toBe(store.changes.forTask("work")?.id);
+    seedDelivery(tasks, "work", {
+      presentation: {
+        branch,
+        revisions: [
+          {
+            ...storyFixture(),
+            taskId: "work",
+            base: "c".repeat(40),
+            head,
+            destination: {
+              host: "github.com",
+              projectId: 723,
+              fullName: "octo/chart",
+              visibility: "public",
+            },
+          },
+        ],
+        receipts: [],
+        published: {
+          revision: 1,
+          head,
+          state: "confirmed",
+          region: "story",
+          regionHash: "a".repeat(64),
+          number: 88,
+        },
+      },
+      contribution: {
+        destination: "upstream",
+        fork: {
+          id: 912,
+          fullName: "sample/chart",
+          origin: "https://github.com/sample/chart.git",
+        },
+        upstream: {
+          id: 723,
+          fullName: "octo/chart",
+          origin: "https://github.com/octo/chart.git",
+        },
+      },
+    });
+    const own = store.changes.forTask("work");
+    expect(store.changes.allForTask("work").map((change) => change.id)).toEqual([own?.id]);
+    expect(own?.receipt).toEqual(kept);
   });
 });

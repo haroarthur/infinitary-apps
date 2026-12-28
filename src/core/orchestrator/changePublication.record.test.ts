@@ -367,6 +367,157 @@ describe("the review record at the end of a published story", () => {
     },
   );
 
+  // The brief expansion reads the contribution's first base only after the older selection is cleared.
+  it("prepares a brief story from the contribution's first base after a saved selection and a changed start", async () => {
+    const id = "ab12cd34";
+    const branch = "fix-meter-example";
+    const at = setup();
+    const { repo } = await at.repos.setup({ kind: "init", name: "meter" });
+    const dir = repo.path;
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+    git("config", "user.name", "Sample Contributor");
+    git("config", "user.email", "contributor@example.test");
+    const commit = (text: string, title: string) => {
+      writeFileSync(join(dir, "README.md"), `${text}\n`);
+      git("add", "README.md");
+      git("commit", "--no-gpg-sign", "-qm", title);
+      return git("rev-parse", "HEAD");
+    };
+    const original = commit("Meter readings are saved.", "docs: describe the meter");
+    const main = git("branch", "--show-current");
+    git("switch", "-qc", branch);
+    const first = commit("Meter readings are saved in litres.", "docs: clarify the meter example");
+    const upstream = {
+      id: 723,
+      fullName: "meter-studio/meter",
+      origin: "https://github.com/meter-studio/meter.git",
+    };
+    const source = {
+      id: 912,
+      fullName: "sample-contributor/meter",
+      origin: "https://github.com/sample-contributor/meter.git",
+    };
+    at.repos.configure(repo.id, {
+      origin: upstream.origin,
+      delivery: "direct-pr",
+      rigor: "standard",
+    });
+    insertTask(at.tasks, { id, branch, repoId: repo.id, repoDir: dir, worktreeDir: dir });
+    const contribution = { fork: source, upstream, destination: "upstream" } as const;
+    seedDelivery(at.tasks, id, { contribution });
+    const pullNumber = 151;
+    const projectPath = `/repos/${upstream.fullName}`;
+    const title = "docs: clarify the meter example";
+    let head = first;
+    const { forge } = await stub(
+      {
+        [`GET ${projectPath}`]: () => ({
+          json: {
+            id: upstream.id,
+            full_name: upstream.fullName,
+            private: false,
+            visibility: "public",
+            permissions: { push: false },
+            default_branch: main,
+          },
+        }),
+        [`GET ${projectPath}/pulls/${pullNumber}`]: () => ({
+          json: {
+            number: pullNumber,
+            title,
+            state: "open",
+            merged: false,
+            mergeable: true,
+            mergeable_state: "clean",
+            html_url: `https://github.com/${upstream.fullName}/pull/${pullNumber}`,
+            base: { ref: main },
+            head: { ref: branch, sha: head, repo: { id: source.id, full_name: source.fullName } },
+          },
+        }),
+        [`GET ${projectPath}/pulls`]: () => ({ json: [] }),
+      },
+      undefined,
+      { owner: "meter-studio", name: "meter", source },
+    );
+    const service = createChangeDelivery({
+      ...at,
+      forgeFor: () => forge,
+      validateRange: async () => {},
+    });
+    at.readHead.mockImplementation(async () => git("rev-parse", "HEAD"));
+    const { risk } = storyFixture();
+    const staged = async (from: string, atHead: string, brief = false) => {
+      const prepared = await stageChangePresentation(
+        {
+          title,
+          base: from,
+          head: atHead,
+          publishable: true,
+          why: ["The example does not give the unit."],
+          whatChanged: ["The example names the unit used for meter readings."],
+          before: ["The example omits the unit."],
+          after: ["The example names litres."],
+          noPicture: "This changes the text of a meter example.",
+          views: [],
+          checked: [{ check: "Example wording", result: "The example names the unit." }],
+          verification: [],
+          risk,
+          requiredActions: [],
+          unfinished: [],
+          validationRows: [],
+        },
+        { taskId: id, worktree: dir, dir: at.paths },
+      );
+      return brief ? { ...prepared, brief: true as const } : prepared;
+    };
+    const firstStory = await service.publication.prepareStory(id, await staged(original, first));
+    expect(firstStory.revision, firstStory.said).toBe(1);
+    at.tasks.delivery.updateChangePresentation(id, (current) => {
+      if (!current) throw new Error("The first story was not saved.");
+      return {
+        ...current,
+        published: {
+          revision: 1,
+          head: first,
+          state: "confirmed",
+          region: "story",
+          regionHash: "a".repeat(64),
+          number: pullNumber,
+        },
+      };
+    });
+    git("switch", "-q", main);
+    writeFileSync(join(dir, "SOURCE.md"), "The meter names its source.\n");
+    git("add", "SOURCE.md");
+    git("commit", "--no-gpg-sign", "-qm", "docs: name the meter's source");
+    git("switch", "-q", branch);
+    git("rebase", main);
+    head = git("rev-parse", "HEAD");
+    const target: MergeReview = {
+      id: "mr58e81453ccc4",
+      kind: "github",
+      host: "github.com",
+      owner: "meter-studio",
+      name: "meter",
+      number: pullNumber,
+      branch,
+      base: main,
+      headSha: first,
+      headRepo: source.fullName,
+      headRepoId: source.id,
+      title,
+      method: "squash",
+      at: Date.now(),
+    };
+    seedDelivery(at.tasks, id, { checkTarget: target, mergeReviews: [target] });
+    const measured = git("merge-base", main, head);
+    expect(measured).not.toBe(original);
+    const brief = await service.publication.prepareStory(id, await staged(measured, head, true));
+    expect(brief.revision, brief.said).toBe(2);
+    expect(at.tasks.delivery.changePresentation(id, branch)?.revisions.at(-1)?.base).toBe(original);
+  });
+
   // INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted
   // as no-mistakes in those PR enforcements". Since INF-1876 the records decide, not the care's
   // name: a passed review and accepted live proof at the version write the lines at any care.

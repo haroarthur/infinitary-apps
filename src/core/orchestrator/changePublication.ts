@@ -213,16 +213,16 @@ export class ChangePublication {
     const said = (text: string) => ({ said: text });
     let staged = given;
     try {
-      if (given.brief) {
-        if (this.takesFullStory(taskId)) return said(CAREFUL_STORY_WORDS());
-        staged = await this.fromItsStart(taskId, given);
-      }
       const record = this.options.tasks.get(taskId);
       let fork = record?.delivery?.checkTarget;
       if (record && fork && ownContributionRequest(record, fork)) {
         const refusal = await this.restoreContribution(record.id, fork);
         if (refusal) return said(refusal);
         fork = undefined;
+      }
+      if (given.brief) {
+        if (this.takesFullStory(taskId)) return said(CAREFUL_STORY_WORDS());
+        staged = await this.fromItsStart(taskId, given);
       }
       if (!fork || !isForkReview(fork)) {
         const contribution = await this.options.prepareContribution?.(taskId);
