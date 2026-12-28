@@ -331,15 +331,19 @@ export class ChangeStore {
     const existing = this.rowForTask(task.id);
     const repo = this.repo(task.repoId);
     if (!repo || (!existing && !carriesChange(task, repo))) return;
+    const duplicates = this.contributionDuplicates(task, existing, repo);
+    const saved = duplicates
+      .map((row) => parsed<ChangeReceipt>(row.receipt_json))
+      .find((receipt) => receipt?.outcome === "merged");
     this.write(
       existing,
       task.updatedAt,
       (recorded) => projectChange(task, repo, recorded, importing),
       events.filter((event) => event.own && (!event.repoId || event.repoId === task.repoId)),
-      this.duplicateMergedReceipt(task, existing, repo),
+      saved ?? null,
     );
-    if (task.delivery?.contribution?.destination === "upstream")
-      this.retireContributionDuplicate(task.id, this.rowForTask(task.id));
+    const own = this.rowForTask(task.id);
+    if (own && duplicates.length) this.foldContributionDuplicates(own.id, duplicates);
     for (const number of otherChangeNumbers(task)) {
       // A request number is assigned by its forge repository, not by the managed project.
       const elsewhere = otherChangeRepoId(task, number);
@@ -372,52 +376,36 @@ export class ChangeStore {
     }
   }
 
-  private retireContributionDuplicate(taskId: string, own: ChangeRow | undefined): void {
-    if (!own?.handle_number || !own.handle_url) return;
-    const rows = prepared(
-      this.db,
-      // i18n-exempt: SQL, never shown to a person
-      `SELECT id, handle_url FROM changes
-       WHERE task_id = ? AND repo_id = ? AND head_branch = ? AND handle_number = ? AND id != ?`,
-    ).all(taskId, own.repo_id, own.head_branch, own.handle_number, own.id) as Pick<
-      ChangeRow,
-      "id" | "handle_url"
-    >[];
-    for (const row of rows) {
-      if (!sameRequestLink(row.handle_url, own.handle_url)) continue;
-      this.db.transaction(() => {
-        this.moveContributionVersions(own.id, row.id);
-        // i18n-exempt: SQL, never shown to a person
-        prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
-      })();
-    }
-  }
-
-  private duplicateMergedReceipt(
+  private contributionDuplicates(
     task: TaskRecord,
     own: ChangeRow | undefined,
     repo: ChangeRepo,
-  ): ChangeReceipt | null {
-    if (task.delivery?.contribution?.destination !== "upstream") return null;
-    if (parsed<ChangeReceipt>(own?.receipt_json ?? null)?.outcome === "merged") return null;
+  ): Pick<ChangeRow, "id" | "handle_url" | "receipt_json">[] {
+    if (task.delivery?.contribution?.destination !== "upstream") return [];
     const projected = projectChange(task, repo, []);
-    const handle = projected.handle;
-    if (!handle?.number || !handle.url) return null;
+    const number = projected.handle?.number ?? own?.handle_number ?? null;
+    const url = projected.handle?.url ?? own?.handle_url ?? null;
+    if (number === null || !url) return [];
     const rows = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT handle_url, receipt_json FROM changes
+      `SELECT id, handle_url, receipt_json FROM changes
        WHERE task_id = ? AND repo_id = ? AND head_branch = ? AND handle_number = ? AND id != ?`,
-    ).all(task.id, projected.repoId, projected.head.branch, handle.number, own?.id ?? "") as Pick<
+    ).all(task.id, projected.repoId, projected.head.branch, number, own?.id ?? "") as Pick<
       ChangeRow,
-      "handle_url" | "receipt_json"
+      "id" | "handle_url" | "receipt_json"
     >[];
-    for (const row of rows) {
-      if (!sameRequestLink(row.handle_url, handle.url)) continue;
-      const receipt = parsed<ChangeReceipt>(row.receipt_json);
-      if (receipt?.outcome === "merged") return receipt;
-    }
-    return null;
+    return rows.filter((row) => sameRequestLink(row.handle_url, url));
+  }
+
+  private foldContributionDuplicates(ownId: string, rows: readonly Pick<ChangeRow, "id">[]): void {
+    this.db.transaction(() => {
+      for (const row of rows) {
+        this.moveContributionVersions(ownId, row.id);
+        // i18n-exempt: SQL, never shown to a person
+        prepared(this.db, "DELETE FROM changes WHERE id = ?").run(row.id);
+      }
+    })();
   }
 
   private moveContributionVersions(ownId: string, duplicateId: string): void {

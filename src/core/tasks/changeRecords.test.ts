@@ -1303,4 +1303,87 @@ describe("the change a task carries after the upgrade", () => {
     expect(own?.receipt).toEqual({ ...kept, reason: "merged" });
     expect(own?.receipt?.at).not.toBe(tasks.get("work")?.closedAt);
   });
+
+  // primitives/changes.md: a fact the task no longer names is kept, never erased.
+  it("keeps a duplicate contribution's merge when another request is selected at the folding write", () => {
+    const { db, tasks } = setup();
+    addProject(db, "chart", "github");
+    const store = new TaskStore(db);
+    const branch = "fm/task-work";
+    const head = "e".repeat(40);
+    const sha = "f".repeat(40);
+    const kept = {
+      outcome: "merged" as const,
+      at: 7_700,
+      origin: "found" as const,
+      approved: false,
+      head,
+      sha,
+    };
+    const review: MergeReview = {
+      ...KEPT_REVIEW,
+      branch,
+      headRepo: "sample/chart",
+      headRepoId: 912,
+      receipt: { head, sha, at: kept.at },
+    };
+    const other: MergeReview = {
+      ...KEPT_REVIEW,
+      id: "review-other",
+      number: 91,
+      branch: "fm/task-other",
+      headRepo: "sample/other",
+      headRepoId: 44,
+    };
+    seedTask(tasks, {
+      id: "work",
+      title: "Publish the chart contribution",
+      status: "idle",
+      repoId: "chart",
+      branch,
+    });
+    seedDelivery(tasks, "work", {
+      mode: "direct-pr",
+      prNumber: 88,
+      prUrl: "https://github.com/octo/chart/pull/88",
+      changeLabel: "#88",
+    });
+    expect(store.changes.forTask("work")?.handle?.number).toBe(88);
+    seedDelivery(tasks, "work", {
+      checkTarget: review,
+      mergeReviews: [review],
+    });
+    const duplicate = store.changes
+      .allForTask("work")
+      .find((change) => change.receipt?.outcome === "merged");
+    expect(duplicate?.receipt).toEqual(kept);
+    expect(duplicate?.id).not.toBe(store.changes.forTask("work")?.id);
+    tasks.close("work", {
+      status: "done",
+      reason: "merged",
+      actor: "captain",
+      delivery: {
+        checkTarget: other,
+        mergeReviews: [review, other],
+        contribution: {
+          destination: "upstream",
+          fork: {
+            id: 912,
+            fullName: "sample/chart",
+            origin: "https://github.com/sample/chart.git",
+          },
+          upstream: {
+            id: 723,
+            fullName: "octo/chart",
+            origin: "https://github.com/octo/chart.git",
+          },
+        },
+      },
+    });
+    const own = store.changes.forTask("work");
+    expect(own?.receipt).toEqual(kept);
+    expect(store.changes.allForTask("work").some((change) => change.id === duplicate?.id)).toBe(
+      false,
+    );
+  });
 });
