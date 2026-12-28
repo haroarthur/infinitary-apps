@@ -843,9 +843,8 @@ describe("CostLimits", () => {
 
       expect(h.stacked()).toBe(true);
       expect(
-        h.tasks
-          .get(h.builderId)
-          ?.delivery?.reviewAdvice?.find((entry) => entry.cardId === h.cardId)?.run,
+        h.tasks.get(h.builderId)?.delivery?.reviewAdvice?.find((entry) => entry.cardId === h.cardId)
+          ?.run,
       ).toBeUndefined();
       expect(h.cards().filter((card) => card.id === costCardId(h.builderId))).toHaveLength(1);
       expect(h.advices()).toHaveLength(0);
