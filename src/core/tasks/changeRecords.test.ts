@@ -1363,8 +1363,37 @@ describe("the change a task carries after the upgrade", () => {
       reason: "merged",
       actor: "captain",
       delivery: {
+        prNumber: 91,
+        prUrl: "https://github.com/octo/chart/pull/91",
+        changeLabel: "#91",
         checkTarget: other,
         mergeReviews: [review, other],
+        presentation: {
+          branch,
+          revisions: [
+            {
+              ...storyFixture(),
+              taskId: "work",
+              base: "c".repeat(40),
+              head,
+              destination: {
+                host: "github.com",
+                projectId: 723,
+                fullName: "octo/chart",
+                visibility: "public",
+              },
+            },
+          ],
+          receipts: [],
+          published: {
+            revision: 1,
+            head,
+            state: "confirmed",
+            region: "story",
+            regionHash: "a".repeat(64),
+            number: 88,
+          },
+        },
         contribution: {
           destination: "upstream",
           fork: {
@@ -1380,10 +1409,104 @@ describe("the change a task carries after the upgrade", () => {
         },
       },
     });
+    const rows = store.changes.allForTask("work");
     const own = store.changes.forTask("work");
+    expect(rows.map((change) => change.handle?.number).sort()).toEqual([88, 91]);
+    expect(own?.handle?.number).toBe(88);
     expect(own?.receipt).toEqual(kept);
-    expect(store.changes.allForTask("work").some((change) => change.id === duplicate?.id)).toBe(
-      false,
-    );
+    expect(rows.find((change) => change.handle?.number === 91)?.id).not.toBe(own?.id);
+  });
+
+  // primitives/changes.md: a fact the task no longer names is kept, never erased.
+  it("keeps an unrecognized contribution review's merge and row when later writes still list its number", () => {
+    const { db, tasks } = setup();
+    addProject(db, "chart", "github");
+    const store = new TaskStore(db);
+    const branch = "fm/task-work";
+    const head = "e".repeat(40);
+    const sha = "f".repeat(40);
+    const kept = {
+      outcome: "merged" as const,
+      at: 7_700,
+      origin: "found" as const,
+      approved: false,
+      head,
+      sha,
+    };
+    const review: MergeReview = {
+      ...KEPT_REVIEW,
+      branch,
+      headRepo: "sample/chart",
+      receipt: { head, sha, at: kept.at },
+    };
+    seedTask(tasks, {
+      id: "work",
+      title: "Publish the chart contribution",
+      status: "idle",
+      repoId: "chart",
+      branch,
+    });
+    seedDelivery(tasks, "work", {
+      mode: "direct-pr",
+      prNumber: 88,
+      prUrl: "https://github.com/octo/chart/pull/88",
+      changeLabel: "#88",
+    });
+    seedDelivery(tasks, "work", {
+      checkTarget: review,
+      mergeReviews: [review],
+    });
+    const row = store.changes
+      .allForTask("work")
+      .find((change) => change.receipt?.outcome === "merged");
+    expect(row?.receipt).toEqual(kept);
+    expect(row?.id).not.toBe(store.changes.forTask("work")?.id);
+    const again = {
+      checkTarget: review,
+      mergeReviews: [review],
+      presentation: {
+        branch,
+        revisions: [
+          {
+            ...storyFixture(),
+            taskId: "work",
+            base: "c".repeat(40),
+            head,
+            destination: {
+              host: "github.com",
+              projectId: 723,
+              fullName: "octo/chart",
+              visibility: "public",
+            },
+          },
+        ],
+        receipts: [],
+        published: {
+          revision: 1,
+          head,
+          state: "confirmed" as const,
+          region: "story",
+          regionHash: "a".repeat(64),
+          number: 88,
+        },
+      },
+      contribution: {
+        destination: "upstream" as const,
+        fork: {
+          id: 912,
+          fullName: "sample/chart",
+          origin: "https://github.com/sample/chart.git",
+        },
+        upstream: {
+          id: 723,
+          fullName: "octo/chart",
+          origin: "https://github.com/octo/chart.git",
+        },
+      },
+    };
+    seedDelivery(tasks, "work", again);
+    seedDelivery(tasks, "work", { ...again, changeLabel: "#88 read again" });
+    const keptRow = store.changes.allForTask("work").find((change) => change.id === row?.id);
+    expect(keptRow?.receipt).toEqual(kept);
   });
 });

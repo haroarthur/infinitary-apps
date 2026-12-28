@@ -385,7 +385,7 @@ export class ChangeStore {
     const projected = projectChange(task, repo, []);
     const number = projected.handle?.number ?? own?.handle_number ?? null;
     const url = projected.handle?.url ?? own?.handle_url ?? null;
-    if (number === null || !url) return [];
+    if (number === null || !url || otherChangeNumbers(task).includes(number)) return [];
     const rows = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
