@@ -903,13 +903,15 @@ export class HostOps {
       ...(basis ? { basis } : {}),
     });
     if (!left) return `${handle} is not in the backlog.`;
-    const costHeld = this.core.costLimits.reask(record.id);
     // Words its computer refused after Not now go with this Start, which asks the person there again,
     // once that Not now has ended (`CrewFacts.waitForYes`).
     this.core.facts.startedAfterYesWait(record.id);
     this.core.steer.announceReach(record.id);
     const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor, basis));
     this.core.facts.admit(record.id, line);
+    // Re-ask after the backlog-left line is queued and admitted so a release
+    // sweeps it together with any pending turn-resumed row in one turn.
+    const costHeld = this.core.costLimits.reask(record.id);
     const task = this.core.tasks.get(record.id);
     if (task?.session && !task.turn.closing) {
       this.core.turns.deliverPendingToTask(task);

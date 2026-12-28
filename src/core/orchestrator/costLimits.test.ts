@@ -425,6 +425,8 @@ describe("CostLimits", () => {
       expect(h.store().hold(h.taskId)).toBeUndefined();
       expect(h.cards().filter((card) => card.id === costId)).toHaveLength(0);
       expect(h.tasks.get(h.taskId)?.backlogSince).toBeNull();
+      await endTurn(h.crewmate, h.taskId, "Resumed after raising the limit.");
+      await tick();
       expect(h.crewmate.promptCalls).toHaveLength(prompts + 1);
     } finally {
       await h.supervisor.disposeAll();
