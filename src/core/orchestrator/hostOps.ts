@@ -1130,8 +1130,9 @@ export class HostOps {
   }
 
   /**
-   * Ends the captain's pending Start on a task without starting it: start_plan
-   * filed its plan's chain in its place, so the turn's end starts nothing.
+   * Ends the captain's pending Start on a task without starting it: either
+   * start_plan filed its plan's chain in its place, or a standing cost hold
+   * kept the Start queued until spending is approved.
    */
   forgetPendingStart(taskId: string): boolean {
     if (!this.pendingStarts.delete(taskId)) return false;

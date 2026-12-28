@@ -294,6 +294,14 @@ describe("CostLimits", () => {
       const partCrewmate = fakeCrewmate({ sessionId: "part-session" });
       const h = await heldTask([], [partCrewmate]);
       try {
+        if (source === "firstmate") {
+          h.supervisor.setFirstmateHooks({
+            notifyOp: (wake, origin, ref) =>
+              h.inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref),
+            firstmateCannotAnswer: () => undefined,
+            retryConverse: vi.fn(),
+          });
+        }
         const part = seedTask(h.tasks, {
           id: "queued-part",
           title: "Importer tests",
@@ -332,6 +340,12 @@ describe("CostLimits", () => {
         await tick();
         expect(h.tasks.get(part.id)?.status).toBe("active");
         expect(partCrewmate.promptCalls).toHaveLength(1);
+        if (source === "firstmate") {
+          const readyWakes = h.inbox
+            .allFor(FIRSTMATE_RECIPIENT)
+            .filter((row) => row.facts?.kind === "ready-start");
+          expect(readyWakes).toHaveLength(0);
+        }
       } finally {
         await h.supervisor.disposeAll();
       }

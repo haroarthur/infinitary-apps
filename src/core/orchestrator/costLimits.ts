@@ -92,6 +92,25 @@ export class CostLimits {
   }
 
   /**
+   * Whether a task's family currently passes its effective cost limit (taking
+   * task, project, app limits and active captain overrides into account).
+   */
+  private limitState(record: TaskRecord): {
+    limit: number | null;
+    spent: { usd: number; unpriced: number };
+    exceeded: boolean;
+  } {
+    const facts = this.options.costLimits;
+    const spent = facts?.store.familySpend(record.id) ?? { usd: 0, unpriced: 0 };
+    const limit = limitUsd(this.limitFor(record)?.limit ?? { none: true });
+    const exceeded =
+      limit !== null &&
+      !overridePasses(record.delivery, "cost-limit", record.delivery?.headSha) &&
+      spent.usd >= limit;
+    return { limit, spent, exceeded };
+  }
+
+  /**
    * A response was recorded for this task: the outermost task above it, or
    * itself, whose family reached its limit is held, unless a hold already
    * stands over it. A turn running in a held family stops at a safe point.
@@ -107,13 +126,9 @@ export class CostLimits {
     }
     for (const record of [...chain].reverse()) {
       if (TaskService.isClosed(record)) continue;
-      const limit = this.limitFor(record);
-      const usd = limit ? limitUsd(limit.limit) : null;
-      if (usd === null) continue;
-      if (overridePasses(record.delivery, "cost-limit", record.delivery?.headSha)) continue;
-      const spent = facts.store.familySpend(record.id);
-      if (spent.usd < usd) continue;
-      this.hold(record, usd, spent.usd, spent.unpriced);
+      const state = this.limitState(record);
+      if (!state.exceeded || state.limit === null) continue;
+      this.hold(record, state.limit, state.spent.usd, state.spent.unpriced);
       return;
     }
   }
@@ -143,27 +158,22 @@ export class CostLimits {
     const record = hold && this.options.tasks.get(hold.taskId);
     const store = this.options.costLimits?.store;
     if (!hold || !record || !store) return false;
-    const spent = store.familySpend(record.id);
-    const effective = limitUsd(this.limitFor(record)?.limit ?? { none: true });
-    if (
-      effective === null ||
-      spent.usd < effective ||
-      overridePasses(record.delivery, "cost-limit", record.delivery?.headSha)
-    ) {
+    const state = this.limitState(record);
+    if (!state.exceeded || state.limit === null) {
       this.release(record.id);
       return false;
     }
-    const changed = hold.limitUsd !== effective;
+    const changed = hold.limitUsd !== state.limit;
     if (changed) {
       store.placeHold({
         taskId: record.id,
-        limitUsd: effective,
-        spentUsd: spent.usd,
+        limitUsd: state.limit,
+        spentUsd: state.spent.usd,
         at: hold.at,
       });
     }
     if (changed || !this.cardOpen(record.id)) {
-      this.raise(record, effective, spent.usd, spent.unpriced, this.host.now());
+      this.raise(record, state.limit, state.spent.usd, state.spent.unpriced, this.host.now());
     }
     return true;
   }
@@ -319,11 +329,8 @@ export class CostLimits {
     this.options.tasks.note(taskId, words, { news: true });
     // An answer above a part also changes the limit beneath an already raised card.
     for (const member of this.family(taskId)) {
-      const hold = facts.store.hold(member.id);
-      if (!hold) continue;
-      const effective = limitUsd(this.limitFor(member)?.limit ?? { none: true });
-      if (effective === null || facts.store.familySpend(member.id).usd < effective)
-        this.release(member.id);
+      if (!facts.store.hold(member.id)) continue;
+      if (!this.limitState(member).exceeded) this.release(member.id);
     }
   }
 
