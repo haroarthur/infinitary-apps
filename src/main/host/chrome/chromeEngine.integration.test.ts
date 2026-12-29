@@ -2,19 +2,23 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
+import { BrowserViews } from "@core/browser/browserViews";
 import { HIDDEN_PAGE_WORDS } from "@core/browser/crewmateCommands";
 import { decidePageRequest, headersOf } from "@core/browser/destinations";
 import { TaskBrowsers } from "@core/browser/taskBrowsers";
+import { cookiesOfSite, siteOrigins } from "@core/browser/webSignIns";
 import {
   FORM_RESEND,
   type HostAskKind,
   type HostBrowserOpen,
   type HostBrowserPage,
+  type HostCookie,
   type HostDialogAnswer,
   type HostPageDialog,
 } from "@core/host";
 import { createOrgTelemetry } from "@core/usageReport/createOrgTelemetry";
 import { type BrowserRules, NO_BROWSER_RULES } from "@shared/browserRules";
+import type { TaskBrowserFrame } from "@shared/taskBrowser";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   APP,
@@ -41,6 +45,7 @@ import {
   until,
 } from "../../../../tests/helpers/chromeEngineSite";
 import { customApiCaFixture } from "../../../../tests/helpers/customApiCaFixture";
+import { jpegSize } from "../../../../tests/helpers/jpegSize";
 import {
   closeCollectors,
   collector,
@@ -48,6 +53,7 @@ import {
   records,
 } from "../../../../tests/helpers/otlpCollector";
 import { scratchDir } from "../../../../tests/helpers/scratchDirs";
+import { workComputerBrowsers } from "../../../../tests/helpers/workComputerBrowsers";
 import { chromeMajor } from "./chromeEngine";
 
 /**
@@ -65,21 +71,6 @@ import { chromeMajor } from "./chromeEngine";
 vi.setConfig({ testTimeout: 15_000 });
 
 serveChromeEngineSite();
-
-/** A JPEG's own width and height, from its start-of-frame segment. */
-function jpegSize(data: Buffer): { width: number; height: number } | undefined {
-  for (let at = 2; at + 9 < data.length; ) {
-    if (data[at] !== 0xff) return undefined;
-    const marker = data[at + 1] ?? 0;
-    const length = data.readUInt16BE(at + 2);
-    // SOF0 to SOF15, less DHT (C4), JPG (C8) and DAC (CC), which share the range.
-    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-      return { height: data.readUInt16BE(at + 5), width: data.readUInt16BE(at + 7) };
-    }
-    at += 2 + length;
-  }
-  return undefined;
-}
 
 describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", () => {
   it("opens a page in this computer's Chrome that sites see as Google Chrome, not automation", async () => {
@@ -169,6 +160,162 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     const last = frames.at(-1);
     stop();
     expect(last).toEqual({ label: "1866x681", drawn: "1866x681" });
+    page.close();
+  });
+
+  // Outside request #1382's approved plan, part 1: a resting page gives a small
+  // view one picture at two pixels per point, "with no resize seen by the page".
+  // Its lab lost half the resizes sent beside a still. Linux and Windows take no still.
+  it.runIf(process.platform === "darwin")(
+    "takes a sharp still the page sees nothing of, and loses no resize or picture beside one",
+    async () => {
+      const { open } = await opening();
+      const running = engine();
+      const page = await running.open(open);
+      await page.load(local("/rests"));
+      const reading = running.pages()[0];
+      const streamed = new Set<string>();
+      let last = "";
+      let lastSize = "";
+      const stop = page.watch((frame) => {
+        lastSize = `${frame.width}x${frame.height}`;
+        streamed.add(lastSize);
+        last = frame.data;
+      });
+      await until(() => last || undefined);
+      const resting = last;
+      const sizeOf = (still: string | undefined) => jpegSize(Buffer.from(still ?? "", "base64"));
+      for (let taken = 0; taken < 5; taken += 1)
+        expect(sizeOf(await page.still())).toEqual({ width: 2560, height: 1600 });
+      const said = "JSON.stringify([resizes, ratios.length, innerWidth, innerHeight])";
+      expect(await reading?.evaluate(said)).toBe("[0,1,1280,800]");
+      expect([...streamed]).toEqual(["1280x800"]);
+      for (let round = 0; round < 10; round += 1) {
+        const size = round % 2 ? { width: 1280, height: 800 } : { width: 390, height: 640 };
+        await Promise.all([page.still(), page.resize(size)]);
+        expect(await reading?.evaluate("innerWidth")).toBe(size.width);
+        await until(() => lastSize === `${size.width}x${size.height}` || undefined);
+      }
+      const [picture] = await Promise.all([page.capture({ fullPage: false }), page.still()]);
+      expect(picture).toMatchObject({ width: 1280, height: 800 });
+      await until(() => last === resting || undefined);
+      // No still reached the stream at its own size, and the stream goes on after one beside a crewmate's picture.
+      expect([...streamed].sort()).toEqual(["1280x800", "390x640"]);
+      // A change drawn as a still begins reaches the stream too, whose last picture is the page now.
+      const painted = (color: string) =>
+        reading?.evaluate(`void (document.body.style.background = "${color}")`);
+      await painted("blue");
+      const blue = await until(() => (last !== resting ? last : undefined));
+      await painted("red");
+      const red = await until(() => (last !== blue ? last : undefined));
+      await painted("blue");
+      await until(() => last === blue || undefined);
+      await painted("red");
+      await page.still();
+      await until(() => last === red || undefined);
+      stop();
+      page.close();
+    },
+  );
+
+  // The review of the same plan's part 1: an input beside a still was lost, by
+  // measure in Chrome every one sent 20 ms into it, on the page as in a frame.
+  it.skipIf(process.platform !== "darwin")(
+    "loses no press, click or key beside a still, on the page or in another site's frame",
+    async () => {
+      const { open } = await opening();
+      const running = engine();
+      const page = await running.open(open);
+      await page.load(local("/signs-in"));
+      await until(() => targetNamed(page, "Your vault password").catch(() => undefined));
+      const reading = running.pages()[0];
+      await reading?.evaluate(
+        "window.heard = []; for (const type of ['mousedown', 'mouseup', 'keydown']) addEventListener(type, (event) => { heard.push([type, event.key ?? [event.clientX, event.clientY].join()].join(' ')); }, true); void 0",
+      );
+      const pointer = (type: "move" | "down" | "up", x: number, y: number) =>
+        page.input({
+          kind: "pointer",
+          type,
+          x,
+          y,
+          button: type === "move" ? "none" : "left",
+          clickCount: type === "move" ? 0 : 1,
+          modifiers: 0,
+        });
+      const beside = async (intoIt: number, send: () => Promise<unknown>) => {
+        const still = page.still();
+        await new Promise((resolve) => setTimeout(resolve, intoIt));
+        await send();
+        expect(jpegSize(Buffer.from((await still) ?? "", "base64"))).toEqual({
+          width: 2560,
+          height: 1600,
+        });
+      };
+      for (const intoIt of [0, 5, 20, 40]) {
+        for (let round = 0; round < 5; round += 1) {
+          await reading?.evaluate("void (heard.length = 0)");
+          await beside(intoIt, async () => {
+            // Sent together, as a quick press is: the release never overtakes its press.
+            await Promise.all([
+              pointer("move", 700, 500),
+              pointer("down", 700, 500),
+              pointer("up", 700, 500),
+            ]);
+          });
+          await beside(intoIt, () => page.click({ x: 640, y: 420 }));
+          await beside(intoIt, () => page.press("Escape"));
+          // A still that begins while the button is held.
+          await pointer("down", 710, 510);
+          await beside(intoIt, () => pointer("up", 710, 510));
+          expect(JSON.parse(String(await reading?.evaluate("JSON.stringify(heard)")))).toEqual([
+            "mousedown 700,500",
+            "mouseup 700,500",
+            "mousedown 640,420",
+            "mouseup 640,420",
+            "keydown Escape",
+            "mousedown 710,510",
+            "mouseup 710,510",
+          ]);
+          expect(await page.field()).toBeNull();
+          await beside(intoIt, async () => {
+            await pointer("move", 130, 140);
+            await pointer("down", 130, 140);
+            await pointer("up", 130, 140);
+          });
+          expect((await page.field())?.kind).toBe("password");
+        }
+      }
+      page.close();
+    },
+    60_000,
+  );
+
+  // The same plan: "Never its value, name or label", also in a frame from another site.
+  it("names the focused field by its kind and box alone, inside another site's frame and a closed shadow root", async () => {
+    const { open } = await opening();
+    const running = engine();
+    const page = await running.open(open);
+    await page.load(local("/signs-in"));
+    expect(await page.field()).toBeNull();
+    await page.focus(
+      await until(() => targetNamed(page, "Your vault password").catch(() => undefined)),
+    );
+    await page.insertText("hunter2");
+    expect(await page.field()).toEqual({
+      kind: "password",
+      box: { x: 30, y: 120, width: 200, height: 40 },
+    });
+    await page.load(local("/fields"));
+    const reading = running.pages()[0];
+    await reading?.evaluate("shut.querySelector('input').focus()");
+    expect(await page.field()).toMatchObject({ kind: "email" });
+    await until(() => reading?.evaluate("Boolean(frames[0]?.document.getElementById('code'))"));
+    await reading?.evaluate("frames[0].document.getElementById('code').focus()");
+    expect(await page.field()).toMatchObject({ kind: "code" });
+    await reading?.evaluate("document.getElementById('note').focus()");
+    expect(await page.field()).toMatchObject({ kind: "multiline" });
+    await reading?.evaluate("document.activeElement.blur()");
+    expect(await page.field()).toBeNull();
     page.close();
   });
 
@@ -620,6 +767,101 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     expect(await until(() => textOf(two, "stored"))).toBe("stored null");
     two.close();
   });
+
+  // INF-21928: Remove said a site was signed out while the cookie it set in a
+  // frame on another site's page stayed, so that frame was still signed in.
+  it.each(["running", "stopped"])(
+    "signs the kept profile out of a site signed in inside another site's page, with its Chrome %s",
+    async (chromeIs) => {
+      const dir = scratchDir("chrome-engine-");
+      const { open } = await opening();
+      const names = ["localhost", "127.0.0.1"];
+      /** The cookies each name was sent in its frame on the other's page. */
+      const sentEmbedded = async (page: HostBrowserPage): Promise<Record<string, string>> => {
+        seen.length = 0;
+        for (const name of names) await page.load(`http://${name}:${site.port}/embeds-account`);
+        const asked = await until(() => {
+          const frames = seen.filter((request) => request.path === "/embedded-account");
+          return frames.length === names.length ? frames : undefined;
+        });
+        return Object.fromEntries(
+          asked.map(({ headers }) => [
+            String(headers?.host).replace(`:${site.port}`, ""),
+            headers?.cookie ?? "",
+          ]),
+        );
+      };
+      const signedIn = engine(dir, { kept: true });
+      const one = await signedIn.open(open);
+      for (const name of names) await one.load(`http://${name}:${site.port}/embeds-sign-in`);
+      expect(await sentEmbedded(one)).toEqual({ localhost: "sid=sam", "127.0.0.1": "sid=sam" });
+      one.close();
+      if (chromeIs === "stopped") await signedIn.stop();
+      const removing = chromeIs === "stopped" ? engine(dir, { kept: true }) : signedIn;
+      const removed = `localhost:${site.port}`;
+      await removing.forget?.((all) => cookiesOfSite(all, removed), siteOrigins(removed));
+      const two = await removing.open(open);
+      expect(await sentEmbedded(two)).toEqual({ localhost: "", "127.0.0.1": "sid=sam" });
+      two.close();
+    },
+  );
+
+  // INF-21928's rule, over every kind of cookie a site can hold: whichever
+  // page a cookie was set inside, Remove takes the site's and no other site's.
+  it("takes every cookie of a removed site and none of another's, whichever page each was set inside", async () => {
+    const kept = engine(undefined, { kept: true });
+    const { open } = await opening();
+    const page = await kept.open(open);
+    const own = "https://club.example";
+    const partitions: HostCookie["partitionKey"][] = [
+      undefined,
+      { topLevelSite: own, hasCrossSiteAncestor: false },
+      // Its own page again, in a frame inside another site's frame.
+      { topLevelSite: own, hasCrossSiteAncestor: true },
+      { topLevelSite: "https://shop.example", hasCrossSiteAncestor: true },
+      { topLevelSite: "https://news.example", hasCrossSiteAncestor: true },
+    ];
+    const tomorrow = Math.floor(Date.now() / 1_000) + 86_400;
+    const cookies = ["club.example", "members.club.example", "shop.example"].flatMap((host) =>
+      partitions.flatMap((partitionKey) =>
+        [true, false].flatMap((hostOnly) =>
+          ["/", "/account"].flatMap((path) =>
+            [true, false].map(
+              (lasting): HostCookie => ({
+                // One name in every partition, as a site signing in on several pages has.
+                name: lasting ? "remembered" : "session",
+                value: "sam",
+                domain: hostOnly ? host : `.${host}`,
+                hostOnly,
+                path,
+                secure: true,
+                httpOnly: lasting,
+                ...(lasting ? { expirationDate: tomorrow } : {}),
+                sameSite: "no_restriction",
+                ...(partitionKey ? { partitionKey } : {}),
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    const listed = (some: readonly HostCookie[]): string[] =>
+      some
+        .map(({ name, domain, path, partitionKey }) =>
+          [name, domain, path, partitionKey?.topLevelSite, partitionKey?.hasCrossSiteAncestor].join(
+            " ",
+          ),
+        )
+        .sort();
+    await page.cookies.set(cookies);
+    expect(cookies).toHaveLength(120);
+    expect(listed(await page.cookies.all())).toEqual(listed(cookies));
+    await kept.forget?.((all) => cookiesOfSite(all, "club.example"), siteOrigins("club.example"));
+    expect(listed(await page.cookies.all())).toEqual(
+      listed(cookies.filter((cookie) => cookie.domain.endsWith("shop.example"))),
+    );
+    page.close();
+  });
 });
 
 /**
@@ -758,7 +1000,8 @@ describe.skipIf(!chrome)("the organization's rules in Chrome", () => {
   const HEADER = "X-GoogApps-Allowed-Domains";
   const ruled = async () => {
     const { open, recorded } = await opening();
-    const origin = `http://127.0.0.1:${site.port}`;
+    // The browser opened the site under both names, and the rules name one.
+    const opened = new Set([`http://127.0.0.1:${site.port}`, `http://localhost:${site.port}`]);
     const rules: BrowserRules = {
       ...NO_BROWSER_RULES,
       blocked: [`127.0.0.1:${site.port}/blocked`],
@@ -767,14 +1010,7 @@ describe.skipIf(!chrome)("the organization's rules in Chrome", () => {
     const ruledOpen: HostBrowserOpen = {
       ...open,
       allow: (request) => {
-        const decision = decidePageRequest(
-          request,
-          new Set([origin]),
-          new Set(),
-          undefined,
-          undefined,
-          rules,
-        );
+        const decision = decidePageRequest(request, opened, new Set(), undefined, undefined, rules);
         if (!decision.allowed) recorded.blocked.push(request.url);
         return decision.allowed;
       },
@@ -822,6 +1058,24 @@ describe.skipIf(!chrome)("the organization's rules in Chrome", () => {
       page.close();
     },
   );
+
+  /**
+   * Intent: a fault found while fixing INF-19369: a request the header was
+   * added to told the site it was redirected to the page's whole address,
+   * which can hold a sign-in's code, where the page's referrer policy names
+   * only its origin.
+   */
+  it("tells a site such a request is redirected to only the page's origin, as the page's referrer policy does", async () => {
+    const { open } = await ruled();
+    const page = await engine().open(open);
+    seen.length = 0;
+    await page.load(local("/rules-hop"));
+    await until(() => asked("/hopped").length > 0 || undefined);
+    expect(asked("/hop-elsewhere")[0]?.headers?.[HEADER.toLowerCase()]).toBe("example.com");
+    expect(asked("/hop-elsewhere")[0]?.headers?.referer).toBe(local("/rules-hop"));
+    expect(asked("/hopped")[0]?.headers?.referer).toBe(local("/"));
+    page.close();
+  });
 });
 
 // Hiding the page at Return control (docs/task-browser.md, "Hiding the
@@ -857,6 +1111,54 @@ describe.skipIf(!chrome)("a page hidden at Return control in Google Chrome", () 
     } finally {
       browsers.closeAll();
     }
+  });
+});
+
+// Outside request #1382's approved plan, part 1: orders to a computer that runs
+// work carry a small view's options, and one without the change sends its
+// stream, which the home still paces.
+describe.skipIf(!chrome)("a work computer's page in Google Chrome, watched from the home", () => {
+  it.each([
+    { there: "with the change", changes: ["paced-browser-pictures"] },
+    { there: "without the change", changes: [] },
+  ])("paces a phone's pictures beside a window's stream, $there", async ({ changes }) => {
+    const chromeEngine = engine();
+    const { home, computer } = await workComputerBrowsers({
+      url: local("/ticking"),
+      changes,
+      open: (input) => chromeEngine.open(input),
+    });
+    const views = new BrowserViews(() => home);
+    const watched = () => {
+      const seen: TaskBrowserFrame[] = [];
+      return {
+        seen,
+        view: { show: (frame: TaskBrowserFrame) => void seen.push(frame), onGone: () => {} },
+      };
+    };
+    const phone = watched();
+    const desktop = watched();
+    const began = performance.now();
+    views.watch(phone.view, "t1", { everyMs: 100, still: true });
+    views.watch(desktop.view, "t1");
+    await until(() => phone.seen.length > 15);
+    expect(phone.seen.length).toBeLessThanOrEqual(1 + (performance.now() - began) / 100);
+    expect(desktop.seen.length).toBeGreaterThan(phone.seen.length);
+    expect(
+      phone.seen.every((frame) => (changes.length ? frame.field === null : !("field" in frame))),
+    ).toBe(true);
+    await computer.browsers.forTask("t1").navigate({ url: local("/rests") });
+    // Only a Mac takes a still; elsewhere, and without the change, the stream's last picture stands.
+    const sharp = changes.length > 0 && process.platform === "darwin";
+    await until(() =>
+      sharp ? phone.seen.at(-1)?.sharp : phone.seen.at(-1)?.data === desktop.seen.at(-1)?.data,
+    );
+    const last = phone.seen.at(-1);
+    expect(jpegSize(Buffer.from(last?.data ?? "", "base64"))).toEqual(
+      sharp ? { width: 2560, height: 1600 } : { width: 1280, height: 800 },
+    );
+    expect(last).toMatchObject({ width: 1280, height: 800 });
+    expect(desktop.seen.some((frame) => "field" in frame || "sharp" in frame)).toBe(false);
   });
 });
 

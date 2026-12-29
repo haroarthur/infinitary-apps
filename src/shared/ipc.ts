@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { browsersViewSchema } from "./browsers";
 import { callAskSchema, sharedCallSchema } from "./callShare";
 import { captureEndedSchema } from "./capture";
 import { cardDraftSchema } from "./cardDrafts";
@@ -37,6 +38,7 @@ import {
 import { dictationSettingsSchema } from "./dictation";
 import { fmEventSchema } from "./events";
 import { firstMatesViewSchema } from "./firstMates";
+import { firstmateTurnSchema } from "./firstmateTurn";
 import { forgesViewSchema } from "./forges";
 import { homeMoveProgressSchema } from "./homeMove";
 import { integrationsViewSchema } from "./integrations";
@@ -207,7 +209,7 @@ export const HOST_INVOKE_CHANNELS = INVOKE_CHANNELS.filter(
  * ChannelReach): one rule for every view, whatever started its first mate
  * (docs/connection.md, "Requests").
  */
-type ViewInvokeChannel = {
+export type ViewInvokeChannel = {
   [C in CoreInvokeChannel]: (typeof invokeContract)[C]["reach"] extends "views" ? C : never;
 }[CoreInvokeChannel];
 
@@ -359,6 +361,11 @@ export const pushContract = {
   /** What the public list says of an added panel or runbook changed: Settings reads its rows again. */
   "inf:settings:added:changed": { payload: z.object({}), surface: "core" },
   "inf:event": { payload: fmEventSchema, surface: "core" },
+  // The turn a window can interrupt, whole, whenever it reads differently.
+  "inf:firstmate:turn": {
+    payload: z.object({ turn: firstmateTurnSchema.nullable() }),
+    surface: "core",
+  },
   // Desktop transport only: the core and paired computers keep individual events.
   "inf:events": { payload: z.array(fmEventSchema), surface: "host" },
   "inf:cards": { payload: cardsSnapshotSchema, surface: "core" },
@@ -416,6 +423,8 @@ export const pushContract = {
   // reads of a computer that runs work (docs/devices.md, "Your devices").
   "inf:computers:presence": { payload: z.array(computerPresenceSchema), surface: "core" },
   "inf:devices": { payload: z.array(deviceViewSchema), surface: "core" },
+  // The paired browsers and where one finds this computer, whole, after any change (docs/browser-door.md).
+  "inf:browsers": { payload: browsersViewSchema, surface: "core" },
   "inf:computers:resources": { payload: computerResourcesSchema, surface: "core" },
   // Where devices find this Mac, whole, after it reads differently - the
   // captain's choice, or this Mac's network moving (docs/devices.md).
@@ -505,6 +514,10 @@ export const pushContract = {
   // program untouched in the moments before says nobody is at its computer
   // until its next touch (`inf:window:someone-here`; docs/phone-push.md).
   "inf:window:captain-on-phone": { payload: z.strictObject({}), surface: "core" },
+  // A change is made, but the first mate's disk did not confirm its save (docs/composer.md,
+  // "Recall and a failed send"): told to every window and phone for work a card's press
+  // started, and by a window's own link for a change that window asked.
+  "inf:save:unconfirmed": { payload: z.strictObject({}), surface: "core" },
   ...ownWindowPushes,
 } as const;
 

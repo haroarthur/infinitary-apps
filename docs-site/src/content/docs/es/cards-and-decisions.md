@@ -266,7 +266,7 @@ La misma pregunta puede aparecer cuando permites la cámara a un sitio web en el
 Ese sí vale para todos los programas que inicia Infinitary, así que Infinitary detiene el programa de un tripulante que abre la cámara o el micrófono y lo nombra en la Actividad de la tarea.
 Actúa justo después de que el programa los abre, no antes, y solo en una cuenta de administrador.
 
-Una tarjeta en tu teléfono, una tarjeta anterior y una tarjeta compartida como enlace no pueden usar ninguno de los dos.
+Una tarjeta en tu teléfono, una tarjeta en un navegador, una tarjeta anterior y una tarjeta compartida como enlace no pueden usar ninguno de los dos.
 
 ## Compartir una tarjeta {#sharing-a-card}
 
@@ -313,7 +313,8 @@ Si su registro ya cubre la versión ofrecida, **Revisar con cuidado** pregunta o
 **Los botones.**
 **Fusionar la solicitud de incorporación de cambios** la fusiona, **Revisar con cuidado** pide primero una revisión independiente, y **Descartar** pide confirmación antes de terminar la tarea sin fusionar los cambios.
 Tu trabajo queda guardado.
-**Revisar con cuidado** también aparece en un proyecto que fusiona por su cuenta cuando el tripulante, siguiendo una de tus directrices, te deja esta fusión a ti.
+**Revisar con cuidado** también aparece en un proyecto que fusiona por su cuenta siempre que una fusión espera tu clic, por ejemplo cuando una de tus directrices te la deja a ti o Infinitary no puede determinar qué dicen tus directrices sobre ella.
+Si después Infinitary fusiona el cambio por su cuenta, los botones de la tarjeta desaparecen.
 Cuando el servidor del proyecto todavía necesita la revisión de una persona, el botón dice **Fusionar cuando se apruebe**: tu clic se guarda, la tarea espera a los revisores que nombra, y el cambio se fusiona en cuanto lo aprueban. Si GitHub permite a tu sesión fusionar sin la revisión, el botón sigue diciendo **Fusionar la solicitud de incorporación de cambios**, la línea **Aprobación** dice que tu sesión puede fusionar sin ella, y tu clic fusiona en el acto.
 Cuando las fusiones de un proyecto necesitan revisión, su solicitud de incorporación de cambios se abre como un borrador, y el botón dice **Enviar a revisión**: tu clic la marca como lista para las personas que nombra la tarjeta, o la tarjeta dice quién puede aprobarla cuando el servicio no pide revisión a nadie, y el cambio se fusiona cuando se aprueba.
 Consulta [Tu primera tarea](/es/your-first-task/) para saber qué hace cada botón mientras las comprobaciones están en curso o después de que fallan.
@@ -333,9 +334,20 @@ Una línea de crítica al final de la tarjeta, justo encima de sus botones, dice
 Después de que el plan cambie, el botón dice **Criticar de nuevo**.
 Decidir automáticamente y deslizar nunca lo pulsan.
 
-**Criticar** y **Revisar con cuidado** tienen cada uno una pequeña flecha junto a sus palabras que elige el modelo que hace la revisión.
+**Criticar**, **Aconsejar** y **Revisar con cuidado** tienen cada uno una pequeña flecha junto a sus palabras que elige el modelo que hace la revisión.
 **Auto**, el valor por defecto, deja que la app elija como antes; un nivel o un modelo que elijas aparece en el botón, como **Criticar con Grok 5 Heavy**, y no inicia nada hasta que pulses el botón.
 Elige **Auto** otra vez, o pulsa Suprimir sobre la flecha, para borrarlo.
+
+## Pedir consejo sobre los hallazgos de una revisión {#get-advice-on-a-reviews-findings}
+
+Cuando una revisión independiente necesita tu elección, su tarjeta **Hallazgo de la revisión** tiene un botón **Aconsejar** a la izquierda de su botón principal.
+Púlsalo para que otro modelo sopese los hallazgos antes de que respondas: lee el cambio, la tarjeta, tus palabras y los informes, nunca la conversación del revisor ni la de quien construyó el cambio, y dice para cada pregunta si el hallazgo es correcto, qué opción elegiría y si falta una mejor.
+No se responde ni se cierra nada.
+La tarjeta sale de tu pila y vuelve cuando el revisor ha respondido al consejo, o al instante si el consejo no pudo hacerse; puedes abrirla antes de las mismas formas que un plan que está fuera por su crítica.
+El revisor revisa la misma tarjeta: mueve su recomendación, añade una opción o retira un hallazgo donde está de acuerdo, dice por qué donde no lo está y pliega el consejo en la tarjeta.
+Si la revisión ya se cerró, la tarjeta muestra el consejo tal como se dio.
+Después de que la tarjeta cambie, el botón dice **Aconsejar de nuevo**.
+Decidir automáticamente y deslizar nunca lo pulsan.
 
 ## Cosas que solo tú puedes hacer {#things-only-you-can-do}
 

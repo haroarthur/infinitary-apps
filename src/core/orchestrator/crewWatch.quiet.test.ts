@@ -547,8 +547,12 @@ describe("fleet hygiene (interaction P0, WI-7)", () => {
     expect(tasks.get("unlanded")?.workspaceState).toBe("removed");
     expect(tasks.get("kept")?.workspaceState).toBe("present");
     expect(workspace.removeTaskWorktree).toHaveBeenCalledTimes(2);
-    // The boot line is the surfacing; no per-task feed line on top of it.
-    expect(tasks.timeline("kept").some((event) => event.data?.kept)).toBe(false);
+    // The boot line is the surfacing; the task's own line stays off the feed.
+    // Its record still says why the copy stays, since the close that left it
+    // answered before the save (docs/task-record.md, "After the close answers").
+    expect(tasks.timeline("kept").filter((event) => event.data?.kept)).toMatchObject([
+      { feed: false, data: { reason: "fatal: bad object HEAD" } },
+    ]);
     expect(events).toContainEqual({
       type: "firstmate_note",
       text: '1 closed task keeps its working copy because its work could not be saved first: "Kept".',
@@ -668,7 +672,7 @@ describe("the served text of every remaining wake (the typed envelope, P3)", () 
     await tick();
     await reportTurn(crewmate, taskId, "Meter fixed; two follow-ups filed.");
     expect(ops).toEqual([
-      `[fm-op] crewmate 1 reported on task ${taskId} "Fix the meter": Meter fixed; two follow-ups filed. Filed this turn: SCR-2 "Flaky meter test" (not blocking), SCR-3 "Unblock" (blocks this task). Each waits on request, discovered from this task. It waits on SCR-3 "Unblock" (not started); nothing starts that work by itself. Its cards on the captain's screen: card-${taskId}-1 (note) "PR 58 is merged", card-${taskId}-2 (note) "Also merged".`,
+      `[fm-op] crewmate 1 reported on task ${taskId} "Fix the meter": Meter fixed; two follow-ups filed. Filed this turn: SCR-2 "Flaky meter test" (normal priority, not blocking), SCR-3 "Unblock" (high priority, blocks this task). Each waits on request, discovered from this task. It waits on SCR-3 "Unblock" (not started); nothing starts that work by itself. Its cards on the captain's screen: card-${taskId}-1 (note) "PR 58 is merged", card-${taskId}-2 (note) "Also merged".`,
     ]);
 
     const plain = fakeCrewmate();

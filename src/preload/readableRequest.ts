@@ -20,6 +20,8 @@ const SAVE_FILES = {
   prefix: "",
 } as const;
 
+const CARD_PRESS = { fallback: m.projectFilesApplyFailed(), prefix: "" } as const;
+
 const PROJECT_CHANGE = {
   fallback: "Could not save this project change. Please try again.",
   prefix: "",
@@ -73,6 +75,8 @@ export const REQUEST_COPY = {
     fallback: "Could not read your repos. Please try again.",
     prefix: "",
   },
+  // A computer's row shows its refused sign-out itself, such as a computer out of reach.
+  "inf:forges:sign-out": { fallback: m.settingsForgeSignOutFailed(), prefix: "" },
   "inf:accounts:custom:review": {
     fallback: "Could not review this server address. Please try again.",
     prefix: "Could not review this server address: ",
@@ -104,6 +108,10 @@ export const REQUEST_COPY = {
     prefix: "Could not check this connection: ",
   },
   "inf:cards:act": { fallback: "Could not use this choice. Please try again.", prefix: "" },
+  // A refused press shows the first mate's computer's own words on the card it returns.
+  "inf:cards:minimize": CARD_PRESS,
+  "inf:cards:close": CARD_PRESS,
+  "inf:cards:note-done": CARD_PRESS,
   "inf:cards:reply": { fallback: "Could not send this reply. Please try again.", prefix: "" },
   // The Crewmate tab words a failure with no reason itself, in the window's language.
   "inf:task:steer": { fallback: "", prefix: "" },
@@ -295,6 +303,8 @@ export const REQUEST_COPY = {
   "inf:retention:kept-files:set": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:retention:kept-files:remove": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:retention:set-aside:remove": { fallback: m.settingsGeneralSetAsideFailed(), prefix: "" },
+  // Stop shows why it asked nothing, in the first mate's language.
+  "inf:app:stop-command": { fallback: m.settingsCommandStopFailed(), prefix: "" },
   "inf:app:open-kept-files": { fallback: m.settingsRunbooksOpenFailed(), prefix: "" },
   "inf:keyboard:save": {
     fallback: "Could not save these keys. Please try again.",

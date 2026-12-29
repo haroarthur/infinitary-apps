@@ -266,7 +266,7 @@ La même question peut apparaître quand vous autorisez la caméra à un site we
 Ce oui vaut pour tous les programmes que lance Infinitary : Infinitary arrête donc le programme d’un équipier qui ouvre la caméra ou le micro et le nomme dans l’Activité de la tâche.
 Il agit juste après l’ouverture, pas avant, et seulement sur un compte administrateur.
 
-Une carte sur votre téléphone, une carte passée et une carte partagée sous forme de lien ne peuvent utiliser ni l'un ni l'autre.
+Une carte sur votre téléphone, une carte dans un navigateur, une carte passée et une carte partagée sous forme de lien ne peuvent utiliser ni l'un ni l'autre.
 
 ## Partager une carte {#sharing-a-card}
 
@@ -313,7 +313,8 @@ Si son relevé couvre déjà la version proposée, **Revoir minutieusement** red
 **Les boutons.**
 **Fusionner la demande de tirage** la fusionne, **Revoir minutieusement** demande d’abord une revue indépendante, et **Abandonner** demande confirmation avant de terminer la tâche sans fusion.
 Votre travail reste enregistré.
-**Revoir minutieusement** apparaît aussi sur un projet qui fusionne de lui-même quand l’équipier, suivant l’une de vos consignes, vous laisse cette fusion.
+**Revoir minutieusement** apparaît aussi sur un projet qui fusionne de lui-même chaque fois qu’une fusion attend votre clic, par exemple quand l’une de vos consignes vous la laisse ou qu’Infinitary ne peut pas déterminer ce que vos consignes en disent.
+Si Infinitary fusionne ensuite la modification lui-même, les boutons de la carte disparaissent.
 Quand l’hébergeur du projet attend encore la revue d’une personne, le bouton indique **Fusionner une fois approuvée** : votre clic est conservé, la tâche attend les relecteurs qu’il nomme, et la modification est fusionnée dès qu’ils l’approuvent. Si GitHub laisse votre connexion fusionner sans la revue, le bouton reste **Fusionner la demande de tirage**, la ligne **Approbation** indique que votre connexion peut fusionner sans elle, et votre clic fusionne aussitôt.
 Quand les fusions d’un projet demandent une revue, sa demande de tirage s’ouvre en brouillon, et le bouton indique **Envoyer en revue** : votre clic la marque comme prête pour les personnes que la carte nomme, ou la carte indique qui peut l’approuver quand l’hébergeur ne sollicite personne, et la modification est fusionnée une fois approuvée.
 Voir [Votre première tâche](/fr/your-first-task/) pour ce que fait chaque bouton pendant que les vérifications tournent ou après leur échec.
@@ -333,9 +334,20 @@ Une ligne Critique en bas de la carte, juste au-dessus de ses boutons, dit où e
 Une fois le plan changé, le bouton devient **Critiquer à nouveau**.
 Décider automatiquement et le balayage ne l’appuient jamais.
 
-**Critiquer** et **Revoir minutieusement** ont chacun une petite flèche à côté de leurs mots qui choisit le modèle qui fait la revue.
+**Critiquer**, **Conseiller** et **Revoir minutieusement** ont chacun une petite flèche à côté de leurs mots qui choisit le modèle qui fait la revue.
 **Auto**, le réglage par défaut, laisse l’app choisir comme avant ; un niveau ou un modèle que tu choisis s’affiche dans le bouton, comme **Critiquer avec Grok 5 Heavy**, et ne lance rien tant que tu n’appuies pas sur le bouton.
 Choisis de nouveau **Auto**, ou appuie sur Suppr sur la flèche, pour l’effacer.
+
+## Demander conseil sur les constats d’une revue {#get-advice-on-a-reviews-findings}
+
+Quand une revue indépendante a besoin de ton choix, sa carte **Constat de la revue** a un bouton **Conseiller** à gauche de son bouton principal.
+Appuie dessus pour qu’un autre modèle pèse les constats avant que tu répondes : il lit le changement, la carte, tes mots et les rapports, jamais la conversation du relecteur ni celle de qui a construit le changement, et dit pour chaque question si le constat est exact, quelle option il choisirait et s’il en manque une meilleure.
+Rien n’est répondu ni fermé.
+La carte quitte ta pile et revient une fois que le relecteur a répondu au conseil, ou tout de suite si le conseil n’a pas pu se faire ; tu peux l’ouvrir plus tôt des mêmes façons qu’un plan parti pour sa critique.
+Le relecteur révise la même carte : il déplace sa recommandation, ajoute une option ou retire un constat là où il est d’accord, dit pourquoi là où il ne l’est pas, et replie le conseil dans la carte.
+Si la revue est déjà fermée, la carte montre le conseil tel qu’il a été donné.
+Une fois la carte changée, le bouton devient **Conseiller à nouveau**.
+Décider automatiquement et le balayage ne l’appuient jamais.
 
 ## Ce que vous seul pouvez faire {#things-only-you-can-do}
 

@@ -961,7 +961,7 @@
   }
   const duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
   const guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-  const uuid$1 = (version2) => {
+  const uuid = (version2) => {
     if (!version2)
       return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
     return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
@@ -992,7 +992,7 @@
   function time(args) {
     return new RegExp(`^${timeSource(args)}$`);
   }
-  function datetime$1(args) {
+  function datetime(args) {
     const opts = ["Z"];
     if (args.offset)
       opts.push(`([+-](?:[01]\\d|2[0-3]):[0-5]\\d)`);
@@ -1320,39 +1320,6 @@
       });
     };
   });
-  function handleCheckPropertyResult(result, payload, property) {
-    if (result.issues.length) {
-      payload.issues.push(...prefixIssues(property, result.issues));
-    }
-  }
-  const $ZodCheckProperties = /* @__PURE__ */ $constructor("$ZodCheckProperties", (inst, def) => {
-    $ZodCheck.init(inst, def);
-    hide(inst, Symbol.iterator, function* () {
-      yield inst;
-    });
-    let entries;
-    inst._zod.check = (payload) => {
-      if (payload.value == null) {
-        payload.issues.push({ expected: "object", code: "invalid_type", input: payload.value, inst });
-        return void 0;
-      }
-      entries ?? (entries = Reflect.ownKeys(def.shape).map((key) => [key, def.shape[key]]));
-      const input2 = payload.value;
-      let proms;
-      for (const [key, schema] of entries) {
-        const result = schema._zod.run({ value: input2[key], issues: [] }, {});
-        if (result instanceof Promise) {
-          proms ?? (proms = []);
-          proms.push(result.then((result2) => handleCheckPropertyResult(result2, payload, key)));
-        } else {
-          handleCheckPropertyResult(result, payload, key);
-        }
-      }
-      if (proms)
-        return Promise.all(proms).then(() => void 0);
-      return void 0;
-    };
-  });
   const $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (inst, def) => {
     $ZodCheck.init(inst, def);
     inst._zod.check = (payload) => {
@@ -1385,8 +1352,8 @@
       const lines = content.split("\n").filter((x) => x);
       const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
       const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-      for (const line2 of dedented) {
-        this.content.push(line2);
+      for (const line of dedented) {
+        this.content.push(line);
       }
     }
     compile() {
@@ -1576,9 +1543,9 @@ ${content.join("\n")}
       const v = versionMap[def.version];
       if (v === void 0)
         throw new Error(`Invalid UUID version: "${def.version}"`);
-      def.pattern ?? (def.pattern = uuid$1(v));
+      def.pattern ?? (def.pattern = uuid(v));
     } else
-      def.pattern ?? (def.pattern = uuid$1());
+      def.pattern ?? (def.pattern = uuid());
     $ZodStringFormat.init(inst, def);
   });
   const $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
@@ -1727,7 +1694,7 @@ ${content.join("\n")}
     $ZodStringFormat.init(inst, def);
   });
   const $ZodISODateTime = /* @__PURE__ */ $constructor("$ZodISODateTime", (inst, def) => {
-    def.pattern ?? (def.pattern = datetime$1(def));
+    def.pattern ?? (def.pattern = datetime(def));
     $ZodStringFormat.init(inst, def);
   });
   const $ZodISODate = /* @__PURE__ */ $constructor("$ZodISODate", (inst, def) => {
@@ -2247,15 +2214,15 @@ ${content.join("\n")}
       const syms = normalized.symbolKeys;
       const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
       const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-      const prefixStr = (id2, k) => `
-          let ${id2}_ab = false;
-          for (let i = 0; i < ${id2}.issues.length; i++) {
-            const iss = ${id2}.issues[i];
+      const prefixStr = (id, k) => `
+          let ${id}_ab = false;
+          for (let i = 0; i < ${id}.issues.length; i++) {
+            const iss = ${id}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id2}_ab = true;
+            if (iss.continue !== true) ${id}_ab = true;
           }
-          if (${id2}_ab && ctx && ctx.abortEarly) {
+          if (${id}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -2269,34 +2236,34 @@ ${content.join("\n")}
       for (const key of normalized.allKeys) {
         if (key === "__proto__")
           continue;
-        const id2 = ids[key];
+        const id = ids[key];
         const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
         const isPresent = `${k} in input`;
         const schema = shape[key];
         const optin = schema?._zod?.optin;
         const isOptionalIn = optin !== void 0;
         const isOptionalOut = schema?._zod?.optout === "optional";
-        doc.write(`const ${id2} = ${parseStr(k)};`);
+        doc.write(`const ${id} = ${parseStr(k)};`);
         if (isOptionalIn && isOptionalOut) {
-          const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
+          const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
           doc.write(`
-        const ${id2}_present = ${isPresent};
-        if (!${id2}.issues.length || ${id2}_present) {
-          if (${id2}.issues.length) {${prefixStr(id2, k)}
+        const ${id}_present = ${isPresent};
+        if (!${id}.issues.length || ${id}_present) {
+          if (${id}.issues.length) {${prefixStr(id, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id2}.value;
+            newResult[${k}] = ${id}.value;
           }
         }
 
       `);
         } else if (!isOptionalIn) {
           doc.write(`
-        const ${id2}_present = ${isPresent};
-        if (${id2}.issues.length) {${prefixStr(id2, k)}
+        const ${id}_present = ${isPresent};
+        if (${id}.issues.length) {${prefixStr(id, k)}
         }
-        if (!${id2}_present && !${id2}.issues.length) {
+        if (!${id}_present && !${id}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -2309,22 +2276,22 @@ ${content.join("\n")}
           }
         }
 
-        if (${id2}_present) {
-          newResult[${k}] = ${id2}.value;
+        if (${id}_present) {
+          newResult[${k}] = ${id}.value;
         }
 
       `);
         } else {
           doc.write(`
-        if (${id2}.issues.length) {${prefixStr(id2, k)}
+        if (${id}.issues.length) {${prefixStr(id, k)}
         }
       `);
           if (optin === "defaulted") {
-            doc.write(`newResult[${k}] = ${id2}.value;`);
+            doc.write(`newResult[${k}] = ${id}.value;`);
           } else {
             doc.write(`
-        if (${id2}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id2}.value;
+        if (${id}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id}.value;
         }
       `);
           }
@@ -2625,129 +2592,6 @@ ${content.join("\n")}
     }
     result.value = merged.data;
     return result;
-  }
-  const $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
-    $ZodType.init(inst, def);
-    const items = def.items;
-    const memo2 = globalConfig.memoizer;
-    memo2?.attach(inst);
-    inst._zod.parse = (payload, ctx) => {
-      const input2 = payload.value;
-      if (!Array.isArray(input2)) {
-        payload.issues.push({
-          input: input2,
-          inst,
-          expected: "tuple",
-          code: "invalid_type"
-        });
-        return payload;
-      }
-      payload.value = memo2 ? memo2.alloc(inst, payload, [], ctx) : [];
-      const proms = [];
-      const optinStart = getTupleOptStart(items, "optin");
-      const optoutStart = getTupleOptStart(items, "optout");
-      if (!def.rest) {
-        if (input2.length < optinStart) {
-          payload.issues.push({
-            code: "too_small",
-            minimum: optinStart,
-            inclusive: true,
-            input: input2,
-            inst,
-            origin: "array"
-          });
-          return payload;
-        }
-        if (input2.length > items.length) {
-          payload.issues.push({
-            code: "too_big",
-            maximum: items.length,
-            inclusive: true,
-            input: input2,
-            inst,
-            origin: "array"
-          });
-        }
-      }
-      const itemResults = new Array(items.length);
-      const abortEarly = def.rest ? ctx?.abortEarly : void 0;
-      let itemAborted = false;
-      for (let i = 0; i < items.length; i++) {
-        const r = items[i]._zod.run({ value: input2[i], issues: [] }, ctx);
-        if (r instanceof Promise) {
-          proms.push(r.then((rr) => {
-            itemResults[i] = rr;
-          }));
-        } else {
-          itemResults[i] = r;
-          if (abortEarly && !itemAborted && r.issues.length)
-            itemAborted = aborted(r);
-        }
-      }
-      if (def.rest && !itemAborted) {
-        let i = items.length - 1;
-        const rest = input2.slice(items.length);
-        let seen = payload.issues.length;
-        for (const el of rest) {
-          if (abortEarly && payload.issues.length !== seen) {
-            if (aborted(payload, seen))
-              break;
-            seen = payload.issues.length;
-          }
-          i++;
-          const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
-          if (result instanceof Promise) {
-            proms.push(result.then((r) => handleTupleResult(r, payload, i)));
-          } else {
-            handleTupleResult(result, payload, i);
-          }
-        }
-      }
-      if (proms.length) {
-        return Promise.all(proms).then(() => handleTupleResults(itemResults, payload, items, input2, optoutStart));
-      }
-      return handleTupleResults(itemResults, payload, items, input2, optoutStart);
-    };
-  });
-  function getTupleOptStart(items, key) {
-    for (let i = items.length - 1; i >= 0; i--) {
-      const omittable = key === "optin" ? items[i]._zod.optin !== void 0 : items[i]._zod.optout === "optional";
-      if (!omittable)
-        return i + 1;
-    }
-    return 0;
-  }
-  function handleTupleResult(result, final, index) {
-    if (result.issues.length) {
-      final.issues.push(...prefixIssues(index, result.issues));
-    }
-    final.value[index] = result.value;
-  }
-  function handleTupleResults(itemResults, final, items, input2, optoutStart) {
-    for (let i = 0; i < items.length; i++) {
-      const r = itemResults[i];
-      const isPresent = i < input2.length;
-      if (!isPresent && i >= optoutStart && items[i]._zod.optin === "optional") {
-        final.value.length = i;
-        break;
-      }
-      if (r.issues.length) {
-        if (!isPresent && i >= optoutStart) {
-          final.value.length = i;
-          break;
-        }
-        final.issues.push(...prefixIssues(i, r.issues));
-      }
-      final.value[i] = r.value;
-    }
-    for (let i = final.value.length - 1; i >= input2.length; i--) {
-      if (items[i]._zod.optout === "optional" && final.value[i] === void 0) {
-        final.value.length = i;
-      } else {
-        break;
-      }
-    }
-    return final;
   }
   const $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
     $ZodType.init(inst, def);
@@ -4104,14 +3948,6 @@ ${content.join("\n")}
     });
   }
   // @__NO_SIDE_EFFECTS__
-  function _properties(shape, params) {
-    return new $ZodCheckProperties({
-      check: "properties",
-      shape,
-      ...normalizeParams(params)
-    });
-  }
-  // @__NO_SIDE_EFFECTS__
   function _overwrite(tx) {
     return new $ZodCheckOverwrite({
       check: "overwrite",
@@ -4225,13 +4061,13 @@ ${content.join("\n")}
       external: params?.external ?? void 0
     };
   }
-  function handleUnrepresentable(schema, ctx, json2, params, message) {
+  function handleUnrepresentable(schema, ctx, json, params, message) {
     const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
     if (result === "any")
       return false;
     if (result === void 0 || result === "throw")
       throw new Error(message);
-    Object.assign(json2, result);
+    Object.assign(json, result);
     return true;
   }
   function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
@@ -4294,37 +4130,37 @@ ${content.join("\n")}
     return segment.replace(/~/g, "~0").replace(/\//g, "~1");
   }
   function extractDefs(ctx, schema) {
-    const root2 = ctx.seen.get(schema);
-    if (!root2)
+    const root = ctx.seen.get(schema);
+    if (!root)
       throw new Error("Unprocessed schema. This is a bug in Zod.");
     if (ctx.external && ctx.sharedDefsExtractedFor === ctx.external)
       return;
     const idToSchema = /* @__PURE__ */ new Map();
     for (const entry2 of ctx.seen.entries()) {
-      const id2 = ctx.metadataRegistry.get(entry2[0])?.id;
-      if (id2) {
-        const existing = idToSchema.get(id2);
+      const id = ctx.metadataRegistry.get(entry2[0])?.id;
+      if (id) {
+        const existing = idToSchema.get(id);
         if (existing && existing !== entry2[0]) {
-          throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+          throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
         }
-        idToSchema.set(id2, entry2[0]);
+        idToSchema.set(id, entry2[0]);
       }
     }
     const makeURI = (entry2) => {
       const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
       if (ctx.external) {
         const externalId = ctx.external.registry.get(entry2[0])?.id;
-        const uriGenerator = ctx.external.uri ?? ((id3) => id3);
+        const uriGenerator = ctx.external.uri ?? ((id2) => id2);
         if (externalId) {
           return { ref: uriGenerator(externalId) };
         }
-        const id2 = entry2[1].defId ?? entry2[1].schema.id ?? `schema${ctx.counter++}`;
-        entry2[1].defId = id2;
-        return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
+        const id = entry2[1].defId ?? entry2[1].schema.id ?? `schema${ctx.counter++}`;
+        entry2[1].defId = id;
+        return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
       }
       const uriPrefix = `#`;
       const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
-      if (entry2[1] === root2 && !entry2[1].schema.id) {
+      if (entry2[1] === root && !entry2[1].schema.id) {
         return { ref: uriPrefix };
       }
       const defId = entry2[1].schema.id ?? `__schema${ctx.counter++}`;
@@ -4368,8 +4204,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           continue;
         }
       }
-      const id2 = ctx.metadataRegistry.get(entry2[0])?.id;
-      if (id2) {
+      const id = ctx.metadataRegistry.get(entry2[0])?.id;
+      if (id) {
         extractToDef(entry2);
         continue;
       }
@@ -4467,12 +4303,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return folded;
   }
-  function foldIntersection(json2) {
-    const allOf = json2.allOf;
+  function foldIntersection(json) {
+    const allOf = json.allOf;
     if (!Array.isArray(allOf) || allOf.length < 2)
       return;
     for (const key of FOLDABLE_KEYS)
-      if (key in json2)
+      if (key in json)
         return;
     const unions = allOf.filter((m2) => UNION_KEYS.some((k) => Array.isArray(m2[k])));
     let folded = null;
@@ -4491,12 +4327,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     if (!folded)
       return;
-    delete json2.allOf;
-    assignProps(json2, folded);
+    delete json.allOf;
+    assignProps(json, folded);
   }
   function finalize(ctx, schema) {
-    const root2 = ctx.seen.get(schema);
-    if (!root2)
+    const root = ctx.seen.get(schema);
+    if (!root)
       throw new Error("Unprocessed schema. This is a bug in Zod.");
     const flattenRef = (zodSchema) => {
       const seen = ctx.seen.get(zodSchema);
@@ -4574,20 +4410,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       if (ctx.intersections.length) {
         const carriers = /* @__PURE__ */ new Map();
         for (const seen of ctx.seen.values()) {
-          for (const json2 of [seen.schema, seen.def]) {
-            const allOf = json2?.allOf;
+          for (const json of [seen.schema, seen.def]) {
+            const allOf = json?.allOf;
             if (!Array.isArray(allOf))
               continue;
             const existing = carriers.get(allOf);
             if (existing)
-              existing.push(json2);
+              existing.push(json);
             else
-              carriers.set(allOf, [json2]);
+              carriers.set(allOf, [json]);
           }
         }
         for (const allOf of ctx.intersections) {
-          for (const json2 of carriers.get(allOf) ?? [])
-            foldIntersection(json2);
+          for (const json of carriers.get(allOf) ?? [])
+            foldIntersection(json);
         }
       }
     }
@@ -4601,12 +4437,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     } else if (ctx.target === "openapi-3.0") ;
     else ;
     if (ctx.external?.uri) {
-      const id2 = ctx.external.registry.get(schema)?.id;
-      if (!id2)
+      const id = ctx.external.registry.get(schema)?.id;
+      if (!id)
         throw new Error("Schema is missing an `id` property");
-      result.$id = ctx.external.uri(id2);
+      result.$id = ctx.external.uri(id);
     }
-    assignProps(result, root2.defId ? root2.schema : root2.def ?? root2.schema);
+    assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
     const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
     if (rootMetaId !== void 0 && result.id === rootMetaId)
       delete result.id;
@@ -4819,29 +4655,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   ]);
   const exactPattern = (p) => exactPatterns.get(p) ?? p;
   const stringProcessor = (schema, ctx, _json, _params) => {
-    const json2 = _json;
-    json2.type = "string";
+    const json = _json;
+    json.type = "string";
     const { minimum, maximum, format, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
     if (typeof minimum === "number")
-      json2.minLength = minimum;
+      json.minLength = minimum;
     if (typeof maximum === "number")
-      json2.maxLength = maximum;
+      json.maxLength = maximum;
     if (format) {
-      json2.format = formatMap[format] ?? format;
-      if (json2.format === "")
-        delete json2.format;
+      json.format = formatMap[format] ?? format;
+      if (json.format === "")
+        delete json.format;
       if (format === "time" || laxFormat) {
-        delete json2.format;
+        delete json.format;
       }
     }
     if (contentEncoding)
-      json2.contentEncoding = contentEncoding;
+      json.contentEncoding = contentEncoding;
     if (patterns && patterns.size > 0) {
       const patternList = [...patterns].map(exactPattern);
       if (patternList.length === 1)
-        json2.pattern = patternList[0].source;
+        json.pattern = patternList[0].source;
       else if (patternList.length > 1) {
-        json2.allOf = [
+        json.allOf = [
           ...patternList.map((regex) => ({
             ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
             pattern: regex.source
@@ -4851,31 +4687,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
   const numberProcessor = (schema, ctx, _json, params) => {
-    const json2 = _json;
+    const json = _json;
     const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
-    json2.type = isInt ? "integer" : "number";
+    json.type = isInt ? "integer" : "number";
     const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
     const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
     const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
     if (exMin) {
       if (legacy) {
-        json2.minimum = exclusiveMinimum;
-        json2.exclusiveMinimum = true;
+        json.minimum = exclusiveMinimum;
+        json.exclusiveMinimum = true;
       } else {
-        json2.exclusiveMinimum = exclusiveMinimum;
+        json.exclusiveMinimum = exclusiveMinimum;
       }
     } else if (typeof minimum === "number") {
-      json2.minimum = minimum;
+      json.minimum = minimum;
     }
     if (exMax) {
       if (legacy) {
-        json2.maximum = exclusiveMaximum;
-        json2.exclusiveMaximum = true;
+        json.maximum = exclusiveMaximum;
+        json.exclusiveMaximum = true;
       } else {
-        json2.exclusiveMaximum = exclusiveMaximum;
+        json.exclusiveMaximum = exclusiveMaximum;
       }
     } else if (typeof maximum === "number") {
-      json2.maximum = maximum;
+      json.maximum = maximum;
     }
     if (multipleOf) {
       const divisors = /* @__PURE__ */ new Set();
@@ -4883,61 +4719,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         if (Number.isFinite(divisor) && divisor !== 0)
           divisors.add(Math.abs(divisor));
         else
-          handleUnrepresentable(schema, ctx, json2, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+          handleUnrepresentable(schema, ctx, json, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
       }
       const [first, ...rest] = divisors;
       if (first !== void 0)
-        json2.multipleOf = first;
+        json.multipleOf = first;
       if (rest.length)
-        json2.allOf = [...json2.allOf ?? [], ...rest.map((m2) => ({ multipleOf: m2 }))];
+        json.allOf = [...json.allOf ?? [], ...rest.map((m2) => ({ multipleOf: m2 }))];
     }
   };
-  const booleanProcessor = (_schema, _ctx, json2, _params) => {
-    json2.type = "boolean";
+  const booleanProcessor = (_schema, _ctx, json, _params) => {
+    json.type = "boolean";
   };
-  const nullProcessor = (_schema, ctx, json2, _params) => {
+  const nullProcessor = (_schema, ctx, json, _params) => {
     if (ctx.target === "openapi-3.0") {
-      json2.type = "string";
-      json2.nullable = true;
-      json2.enum = [null];
+      json.type = "string";
+      json.nullable = true;
+      json.enum = [null];
     } else {
-      json2.type = "null";
+      json.type = "null";
     }
   };
-  const undefinedProcessor = (schema, ctx, json2, params) => {
-    handleUnrepresentable(schema, ctx, json2, params, "Undefined cannot be represented in JSON Schema");
+  const undefinedProcessor = (schema, ctx, json, params) => {
+    handleUnrepresentable(schema, ctx, json, params, "Undefined cannot be represented in JSON Schema");
   };
-  const neverProcessor = (_schema, _ctx, json2, _params) => {
-    json2.not = {};
+  const neverProcessor = (_schema, _ctx, json, _params) => {
+    json.not = {};
   };
   const unknownProcessor = (_schema, _ctx, _json, _params) => {
   };
-  const enumProcessor = (schema, _ctx, json2, _params) => {
+  const enumProcessor = (schema, _ctx, json, _params) => {
     const def = schema._zod.def;
     const values = getEnumValues(def.entries);
     if (values.length === 0) {
-      json2.not = {};
+      json.not = {};
       return;
     }
     if (values.every((v) => typeof v === "number"))
-      json2.type = "number";
+      json.type = "number";
     if (values.every((v) => typeof v === "string"))
-      json2.type = "string";
-    json2.enum = values;
+      json.type = "string";
+    json.enum = values;
   };
-  const literalProcessor = (schema, ctx, json2, params) => {
+  const literalProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     if (def.values.length === 0) {
-      json2.not = {};
+      json.not = {};
       return;
     }
     const vals = [];
     for (const val of def.values) {
       if (val === void 0) {
-        if (handleUnrepresentable(schema, ctx, json2, params, "Literal `undefined` cannot be represented in JSON Schema"))
+        if (handleUnrepresentable(schema, ctx, json, params, "Literal `undefined` cannot be represented in JSON Schema"))
           return;
       } else if (typeof val === "bigint") {
-        if (handleUnrepresentable(schema, ctx, json2, params, "BigInt literals cannot be represented in JSON Schema"))
+        if (handleUnrepresentable(schema, ctx, json, params, "BigInt literals cannot be represented in JSON Schema"))
           return;
         vals.push(Number(val));
       } else {
@@ -4947,40 +4783,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (vals.length === 0) ;
     else if (vals.length === 1) {
       const val = vals[0];
-      json2.type = val === null ? "null" : typeof val;
+      json.type = val === null ? "null" : typeof val;
       if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
-        json2.enum = [val];
+        json.enum = [val];
       } else {
-        json2.const = val;
+        json.const = val;
       }
     } else {
       if (vals.every((v) => typeof v === "number"))
-        json2.type = "number";
+        json.type = "number";
       if (vals.every((v) => typeof v === "string"))
-        json2.type = "string";
+        json.type = "string";
       if (vals.every((v) => typeof v === "boolean"))
-        json2.type = "boolean";
+        json.type = "boolean";
       if (vals.every((v) => v === null))
-        json2.type = "null";
-      json2.enum = vals;
+        json.type = "null";
+      json.enum = vals;
     }
   };
-  const customProcessor = (schema, ctx, json2, params) => {
-    handleUnrepresentable(schema, ctx, json2, params, "Custom types cannot be represented in JSON Schema");
+  const customProcessor = (schema, ctx, json, params) => {
+    handleUnrepresentable(schema, ctx, json, params, "Custom types cannot be represented in JSON Schema");
   };
-  const transformProcessor = (schema, ctx, json2, params) => {
-    handleUnrepresentable(schema, ctx, json2, params, "Transforms cannot be represented in JSON Schema");
+  const transformProcessor = (schema, ctx, json, params) => {
+    handleUnrepresentable(schema, ctx, json, params, "Transforms cannot be represented in JSON Schema");
   };
   const arrayProcessor = (schema, ctx, _json, params) => {
-    const json2 = _json;
+    const json = _json;
     const def = schema._zod.def;
     const { minimum, maximum } = aggregateChecks(schema);
     if (typeof minimum === "number")
-      json2.minItems = minimum;
+      json.minItems = minimum;
     if (typeof maximum === "number")
-      json2.maxItems = maximum;
-    json2.type = "array";
-    json2.items = processSchema(def.element, ctx, {
+      json.maxItems = maximum;
+    json.type = "array";
+    json.items = processSchema(def.element, ctx, {
       ...params,
       path: [...params.path, "items"]
     });
@@ -4996,17 +4832,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return schema._zod.optin;
   }
   const objectProcessor = (schema, ctx, _json, params) => {
-    const json2 = _json;
+    const json = _json;
     const def = schema._zod.def;
     const shape = def.shape;
     const symbolKeys = Object.getOwnPropertySymbols(shape);
-    if (symbolKeys.length && handleUnrepresentable(schema, ctx, json2, params, "Symbol keys cannot be represented in JSON Schema")) {
+    if (symbolKeys.length && handleUnrepresentable(schema, ctx, json, params, "Symbol keys cannot be represented in JSON Schema")) {
       return;
     }
-    json2.type = "object";
-    json2.properties = {};
+    json.type = "object";
+    json.properties = {};
     for (const key in shape) {
-      assignProp(json2.properties, key, processSchema(shape[key], ctx, {
+      assignProp(json.properties, key, processSchema(shape[key], ctx, {
         ...params,
         path: [...params.path, "properties", key]
       }));
@@ -5019,21 +4855,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       }
     }
     if (requiredKeys.length > 0) {
-      json2.required = requiredKeys;
+      json.required = requiredKeys;
     }
     if (def.catchall?._zod.def.type === "never") {
-      json2.additionalProperties = false;
+      json.additionalProperties = false;
     } else if (!def.catchall) {
       if (ctx.io === "output")
-        json2.additionalProperties = false;
+        json.additionalProperties = false;
     } else if (def.catchall) {
-      json2.additionalProperties = processSchema(def.catchall, ctx, {
+      json.additionalProperties = processSchema(def.catchall, ctx, {
         ...params,
         path: [...params.path, "additionalProperties"]
       });
     }
   };
-  const unionProcessor = (schema, ctx, json2, params) => {
+  const unionProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     const isExclusive = def.inclusive === false;
     const options = def.options.map((x, i) => processSchema(x, ctx, {
@@ -5041,12 +4877,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
     }));
     if (isExclusive) {
-      json2.oneOf = options;
+      json.oneOf = options;
     } else {
-      json2.anyOf = options;
+      json.anyOf = options;
     }
   };
-  const intersectionProcessor = (schema, ctx, json2, params) => {
+  const intersectionProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     const a = processSchema(def.left, ctx, {
       ...params,
@@ -5061,98 +4897,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       ...isSimpleIntersection(a) ? a.allOf : [a],
       ...isSimpleIntersection(b) ? b.allOf : [b]
     ];
-    json2.allOf = allOf;
+    json.allOf = allOf;
     ctx.intersections.push(allOf);
   };
-  const tupleProcessor = (schema, ctx, _json, params) => {
-    const json2 = _json;
-    const def = schema._zod.def;
-    json2.type = "array";
-    const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
-    const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
-    const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
-      ...params,
-      path: [...params.path, prefixPath, i]
-    }));
-    const rest = def.rest ? processSchema(def.rest, ctx, {
-      ...params,
-      path: [...params.path, restPath, ...ctx.target === "openapi-3.0" ? [def.items.length] : []]
-    }) : null;
-    let minItems = def.items.length;
-    while (minItems > 0) {
-      const item = def.items[minItems - 1];
-      const optional2 = ctx.io === "input" ? inputOptin(item) !== void 0 : item._zod.optout === "optional";
-      if (!optional2)
-        break;
-      minItems--;
-    }
-    const maxItems = def.items.length;
-    const isClosed = !def.rest;
-    if (ctx.target === "draft-2020-12") {
-      json2.prefixItems = prefixItems;
-      if (isClosed) {
-        json2.items = false;
-      } else if (rest) {
-        json2.items = rest;
-      }
-      if (minItems > 0)
-        json2.minItems = minItems;
-      if (isClosed)
-        json2.maxItems = maxItems;
-    } else if (ctx.target === "openapi-3.0") {
-      json2.items = {
-        anyOf: prefixItems
-      };
-      if (rest) {
-        json2.items.anyOf.push(rest);
-      }
-      if (minItems > 0)
-        json2.minItems = minItems;
-      if (isClosed)
-        json2.maxItems = maxItems;
-    } else {
-      json2.items = prefixItems;
-      if (isClosed) {
-        json2.additionalItems = false;
-      } else if (rest) {
-        json2.additionalItems = rest;
-      }
-      if (minItems > 0)
-        json2.minItems = minItems;
-      if (isClosed)
-        json2.maxItems = maxItems;
-    }
-    const { minimum, maximum } = aggregateChecks(schema);
-    if (typeof minimum === "number")
-      json2.minItems = minimum;
-    if (typeof maximum === "number")
-      json2.maxItems = maximum;
-  };
-  function stringifyKeyNames(bySchema, json2, visited) {
-    if (json2.$ref) {
-      if (visited.has(json2))
-        return json2;
-      visited.add(json2);
-      const def = bySchema.get(json2)?.def;
+  function stringifyKeyNames(bySchema, json, visited) {
+    if (json.$ref) {
+      if (visited.has(json))
+        return json;
+      visited.add(json);
+      const def = bySchema.get(json)?.def;
       if (!def)
-        return json2;
+        return json;
       const inlined = stringifyKeyNames(bySchema, def, visited);
-      return inlined === def ? json2 : inlined;
+      return inlined === def ? json : inlined;
     }
     for (const keyword of ["anyOf", "oneOf"]) {
-      const branches = json2[keyword];
+      const branches = json[keyword];
       if (!Array.isArray(branches))
         continue;
       const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
       if (mapped.some((branch, i) => branch !== branches[i]))
-        json2 = { ...json2, [keyword]: mapped };
+        json = { ...json, [keyword]: mapped };
     }
-    const types = Array.isArray(json2.type) ? json2.type : [json2.type];
+    const types = Array.isArray(json.type) ? json.type : [json.type];
     const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
-    const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
+    const values = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
     if (!numericType && !values?.some((v) => typeof v === "number"))
-      return json2;
-    const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json2;
+      return json;
+    const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json;
     if (rest.enum)
       rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
     else if (typeof rest.const === "number")
@@ -5192,9 +4964,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   }
   const recordProcessor = (schema, ctx, _json, params) => {
-    const json2 = _json;
+    const json = _json;
     const def = schema._zod.def;
-    json2.type = "object";
+    json.type = "object";
     const keyType = def.keyType;
     const patterns = aggregateChecks(keyType).patterns;
     if (def.mode === "loose" && patterns && patterns.size > 0) {
@@ -5202,13 +4974,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         ...params,
         path: [...params.path, "patternProperties", "*"]
       });
-      json2.patternProperties = {};
+      json.patternProperties = {};
       for (const pattern of patterns) {
-        assignProp(json2.patternProperties, exactPattern(pattern).source, valueSchema);
+        assignProp(json.patternProperties, exactPattern(pattern).source, valueSchema);
       }
     } else {
       if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
-        json2.propertyNames = processSchema(def.keyType, ctx, {
+        json.propertyNames = processSchema(def.keyType, ctx, {
           ...params,
           path: [...params.path, "propertyNames"]
         });
@@ -5220,7 +4992,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         }
         pending.push(schema);
       }
-      json2.additionalProperties = processSchema(def.valueType, ctx, {
+      json.additionalProperties = processSchema(def.valueType, ctx, {
         ...params,
         path: [...params.path, "additionalProperties"]
       });
@@ -5230,19 +5002,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (keyValues && !def.partial && !omittableOnInput) {
       const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
       if (validKeyValues.length > 0) {
-        json2.required = validKeyValues.map(String);
+        json.required = validKeyValues.map(String);
       }
     }
   };
-  const nullableProcessor = (schema, ctx, json2, params) => {
+  const nullableProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     const inner = processSchema(def.innerType, ctx, params);
     const seen = ctx.seen.get(schema);
     if (ctx.target === "openapi-3.0") {
       seen.ref = def.innerType;
-      json2.nullable = true;
+      json.nullable = true;
     } else {
-      json2.anyOf = [inner, { type: "null" }];
+      json.anyOf = [inner, { type: "null" }];
     }
   };
   const nonoptionalProcessor = (schema, ctx, _json, params) => {
@@ -5252,7 +5024,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     seen.ref = def.innerType;
   };
   const UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
-  function serializeDefaultValue(value, schema, ctx, json2, params) {
+  function serializeDefaultValue(value, schema, ctx, json, params) {
     let unrepresentable = false;
     const serialized = JSON.stringify(value, (_, val) => {
       if (typeof val !== "bigint")
@@ -5262,30 +5034,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
     if (!unrepresentable)
       return JSON.parse(serialized);
-    handleUnrepresentable(schema, ctx, json2, params, "BigInt defaults cannot be represented in JSON Schema");
+    handleUnrepresentable(schema, ctx, json, params, "BigInt defaults cannot be represented in JSON Schema");
     return UNREPRESENTABLE_DEFAULT;
   }
-  const defaultProcessor = (schema, ctx, json2, params) => {
+  const defaultProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     processSchema(def.innerType, ctx, params);
     const seen = ctx.seen.get(schema);
     seen.ref = def.innerType;
-    const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
+    const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
     if (value !== UNREPRESENTABLE_DEFAULT)
-      json2.default = value;
+      json.default = value;
   };
-  const prefaultProcessor = (schema, ctx, json2, params) => {
+  const prefaultProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     processSchema(def.innerType, ctx, params);
     const seen = ctx.seen.get(schema);
     seen.ref = def.innerType;
     if (ctx.io !== "input")
       return;
-    const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
+    const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
     if (value !== UNREPRESENTABLE_DEFAULT)
-      json2._prefault = value;
+      json._prefault = value;
   };
-  const catchProcessor = (schema, ctx, json2, params) => {
+  const catchProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     processSchema(def.innerType, ctx, params);
     const seen = ctx.seen.get(schema);
@@ -5294,10 +5066,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     try {
       catchValue = def.catchValue(void 0);
     } catch {
-      handleUnrepresentable(schema, ctx, json2, params, "Dynamic catch values are not supported in JSON Schema");
+      handleUnrepresentable(schema, ctx, json, params, "Dynamic catch values are not supported in JSON Schema");
       return;
     }
-    json2.default = catchValue;
+    json.default = catchValue;
   };
   const pipeProcessor = (schema, ctx, _json, params) => {
     const def = schema._zod.def;
@@ -5307,12 +5079,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const seen = ctx.seen.get(schema);
     seen.ref = innerType;
   };
-  const readonlyProcessor = (schema, ctx, json2, params) => {
+  const readonlyProcessor = (schema, ctx, json, params) => {
     const def = schema._zod.def;
     processSchema(def.innerType, ctx, params);
     const seen = ctx.seen.get(schema);
     seen.ref = def.innerType;
-    json2.readOnly = true;
+    json.readOnly = true;
   };
   const optionalProcessor = (schema, ctx, _json, params) => {
     const def = schema._zod.def;
@@ -5569,7 +5341,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     (inst, def) => {
       $ZodString.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json2, params) => stringProcessor(inst, ctx, json2);
+      inst._zod.processJSONSchema = (ctx, json, params) => stringProcessor(inst, ctx, json);
     },
     /* @__PURE__ */ derived({
       format: (inst) => aggregateChecks(inst).format ?? null,
@@ -5741,9 +5513,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     $ZodUUID.init(inst, def);
     ZodStringFormat.init(inst, def);
   });
-  function uuid(params) {
-    return /* @__PURE__ */ _uuid(ZodUUID, params);
-  }
   const ZodURL = /* @__PURE__ */ $constructor("ZodURL", (inst, def) => {
     $ZodURL.init(inst, def);
     ZodStringFormat.init(inst, def);
@@ -5813,7 +5582,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     (inst, def) => {
       $ZodNumber.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json2, params) => numberProcessor(inst, ctx, json2, params);
+      inst._zod.processJSONSchema = (ctx, json, params) => numberProcessor(inst, ctx, json, params);
       inst.isFinite = true;
     },
     /* @__PURE__ */ derived({
@@ -5891,7 +5660,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
     $ZodBoolean.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => booleanProcessor(inst, ctx, json2);
+    inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
   });
   function boolean(params) {
     return /* @__PURE__ */ _boolean(ZodBoolean, params);
@@ -5899,7 +5668,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodUndefined = /* @__PURE__ */ $constructor("ZodUndefined", (inst, def) => {
     $ZodUndefined.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => undefinedProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => undefinedProcessor(inst, ctx, json, params);
   });
   function _undefined(params) {
     return /* @__PURE__ */ _undefined$1(ZodUndefined, params);
@@ -5907,7 +5676,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
     $ZodNull.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => nullProcessor(inst, ctx, json2);
+    inst._zod.processJSONSchema = (ctx, json, params) => nullProcessor(inst, ctx, json);
   });
   function _null(params) {
     return /* @__PURE__ */ _null$1(ZodNull, params);
@@ -5915,7 +5684,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
     $ZodUnknown.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => unknownProcessor();
+    inst._zod.processJSONSchema = (ctx, json, params) => unknownProcessor();
   });
   function unknown() {
     return /* @__PURE__ */ _unknown(ZodUnknown);
@@ -5923,7 +5692,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
     $ZodNever.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => neverProcessor(inst, ctx, json2);
+    inst._zod.processJSONSchema = (ctx, json, params) => neverProcessor(inst, ctx, json);
   });
   function never(params) {
     return /* @__PURE__ */ _never(ZodNever, params);
@@ -5932,7 +5701,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     _ensureDefaultMemoizer();
     $ZodArray.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => arrayProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => arrayProcessor(inst, ctx, json, params);
     inst.element = def.element;
   }, {
     min(n, params) {
@@ -5958,7 +5727,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     _ensureDefaultMemoizer();
     $ZodObjectJIT.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => objectProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => objectProcessor(inst, ctx, json, params);
     installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
   }, {
     keyof() {
@@ -6023,7 +5792,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
     $ZodUnion.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => unionProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => unionProcessor(inst, ctx, json, params);
     inst.options = def.options;
   });
   function union(options, params) {
@@ -6048,7 +5817,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
     $ZodIntersection.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => intersectionProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => intersectionProcessor(inst, ctx, json, params);
   });
   function intersection(left, right) {
     return new ZodIntersection({
@@ -6057,44 +5826,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       right
     });
   }
-  const ZodTuple = /* @__PURE__ */ $constructor("ZodTuple", (inst, def) => {
-    _ensureDefaultMemoizer();
-    $ZodTuple.init(inst, def);
-    ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => tupleProcessor(inst, ctx, json2, params);
-  }, {
-    rest(rest) {
-      return this.clone({
-        ...this._zod.def,
-        rest
-      });
-    },
-    partial() {
-      const def = this._zod.def;
-      if (def.checks?.length)
-        throw new Error(".partial() cannot be used on tuple schemas containing refinements");
-      return this.clone({
-        ...def,
-        items: def.items.map((item) => new ZodOptional({ type: "optional", innerType: item }))
-      });
-    }
-  });
-  function tuple(items, _paramsOrRest, _params) {
-    const hasRest = _paramsOrRest instanceof $ZodType;
-    const params = hasRest ? _params : _paramsOrRest;
-    const rest = hasRest ? _paramsOrRest : null;
-    return new ZodTuple({
-      type: "tuple",
-      items,
-      rest,
-      ...normalizeParams(params)
-    });
-  }
   const ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
     _ensureDefaultMemoizer();
     $ZodRecord.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => recordProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => recordProcessor(inst, ctx, json, params);
     inst.keyType = def.keyType;
     inst.valueType = def.valueType;
   });
@@ -6114,19 +5850,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       ...normalizeParams(params)
     });
   }
-  function partialRecord(keyType, valueType, params) {
-    return new ZodRecord({
-      type: "record",
-      keyType,
-      valueType,
-      ...normalizeParams(params),
-      partial: true
-    });
-  }
   const ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
     $ZodEnum.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => enumProcessor(inst, ctx, json2);
+    inst._zod.processJSONSchema = (ctx, json, params) => enumProcessor(inst, ctx, json);
     inst.enum = def.entries;
     inst.options = [...inst._zod.values];
     const keys = new Set(Object.keys(def.entries));
@@ -6172,7 +5899,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
     $ZodLiteral.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => literalProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => literalProcessor(inst, ctx, json, params);
     inst.values = new Set(def.values);
     Object.defineProperty(inst, "value", {
       get() {
@@ -6194,7 +5921,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     _ensureDefaultMemoizer();
     $ZodTransform.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => transformProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => transformProcessor(inst, ctx, json, params);
     inst._zod.parse = (payload, _ctx) => {
       if (_ctx.direction === "backward") {
         throw new $ZodEncodeError(inst.constructor.name);
@@ -6233,7 +5960,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
     $ZodOptional.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function optional(innerType) {
@@ -6245,7 +5972,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
     $ZodExactOptional.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function exactOptional(innerType) {
@@ -6257,7 +5984,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
     $ZodNullable.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => nullableProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => nullableProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function nullable(innerType) {
@@ -6269,7 +5996,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
     $ZodDefault.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => defaultProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => defaultProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
     inst.removeDefault = inst.unwrap;
   });
@@ -6285,7 +6012,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
     $ZodPrefault.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => prefaultProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => prefaultProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function prefault(innerType, defaultValue) {
@@ -6300,7 +6027,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
     $ZodNonOptional.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => nonoptionalProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => nonoptionalProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function nonoptional(innerType, params) {
@@ -6313,7 +6040,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
     $ZodCatch.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => catchProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => catchProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
     inst.removeCatch = inst.unwrap;
   });
@@ -6327,7 +6054,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
     $ZodPipe.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => pipeProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => pipeProcessor(inst, ctx, json, params);
     inst.in = def.in;
     inst.out = def.out;
   });
@@ -6342,7 +6069,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
     $ZodReadonly.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => readonlyProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => readonlyProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.innerType;
   });
   function readonly(innerType) {
@@ -6354,7 +6081,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodLazy = /* @__PURE__ */ $constructor("ZodLazy", (inst, def) => {
     $ZodLazy.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => lazyProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => lazyProcessor(inst, ctx, json, params);
     inst.unwrap = () => inst._zod.def.getter();
   });
   function lazy(getter) {
@@ -6366,7 +6093,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
     $ZodCustom.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json2, params) => customProcessor(inst, ctx, json2, params);
+    inst._zod.processJSONSchema = (ctx, json, params) => customProcessor(inst, ctx, json, params);
   });
   function refine(fn, _params = {}) {
     return /* @__PURE__ */ _refine(ZodCustom, fn, _params);
@@ -6374,314 +6101,56 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function superRefine(fn, params) {
     return /* @__PURE__ */ _superRefine(fn, params);
   }
-  const ZodInstanceOf = /* @__PURE__ */ $constructor("ZodInstanceOf", (inst, def) => {
-    ZodCustom.init(inst, def);
-  }, {
-    properties(shape, params) {
-      return this.check(/* @__PURE__ */ _properties(shape, params));
-    }
-  });
-  function _instanceof(cls, params = {}) {
-    const inst = new ZodInstanceOf({
-      type: "custom",
-      check: "custom",
-      fn: (data) => data instanceof cls,
-      abort: true,
-      ...normalizeParams(params)
-    });
-    inst._zod.bag.Class = cls;
-    inst._zod.check = (payload) => {
-      if (!(payload.value instanceof cls)) {
-        payload.issues.push({
-          code: "invalid_type",
-          expected: cls.name,
-          input: payload.value,
-          inst,
-          path: [...inst._zod.def.path ?? []]
-        });
-      }
-    };
-    return inst;
-  }
-  function json(params) {
-    const jsonSchema = lazy(() => {
-      return union([string(params), number$1(), boolean(), _null(), array(jsonSchema), record(string(), jsonSchema)]);
-    });
-    return jsonSchema;
-  }
-  function datetime(params) {
-    return /* @__PURE__ */ _isoDateTime(ZodISODateTime, params);
-  }
-  const PANEL_CHANGES = {
-    "project-setup": [
-      "ruling",
-      "Adding a project stays on its own setup card and Settings → Projects (FI3-1531)"
-    ],
-    "project-remove": ["destructive", "Takes a project off the list and ends its planned work"],
-    "project-settings": true,
-    "project-move": true,
-    "project-name": true,
-    "project-tags": [
-      "destructive",
-      "Removing a tag takes it off every task for good; tags are not panel data yet"
-    ],
-    "project-tag-check": [
-      "not-a-setting",
-      "Starts or stops a run of decision model requests; nothing is set"
-    ],
-    "project-runs-on": true,
-    "device-invite": ["credential", "Makes a joining link for a new computer"],
-    "private-site-allow": ["consent", "Widens what every task browser may reach"],
-    "device-remove": ["destructive", "Removes a computer and the work it holds"],
-    "device-rename": true,
-    "device-hours": true,
-    "device-ability": [
-      "consent",
-      "Decides whether another computer may control your first mate or take work"
-    ],
-    "device-scheduler": ["consent", "Decides whether heavy runs on a computer wait their turn"],
-    "device-update": ["other-computer", "Installs a new version on another computer"],
-    "device-sign-in": ["credential", "Signs another computer in to a subscription"],
-    "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
-    "device-added-address": ["other-computer", "Changes where other computers look for this one"],
-    "device-tailscale": [
-      "consent",
-      // i18n-exempt: inventory reason read by panel-changes check, never shown
-      "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices"
-    ],
-    theme: true,
-    font: true,
-    panel: true,
-    "voice-model": true,
-    "account-sign-in": ["credential", "A provider's sign-in"],
-    "custom-connection": ["credential", "A custom connection's key"],
-    "decision-key": ["credential", "A decision model's key"],
-    "panel-remove": ["destructive", "Removes a panel and its folder from the rail"],
-    "task-actions": ["crew-only", "A panel moves tasks through its own moves grant"],
-    settle: ["consent", "A merge or discard stays on its task's own card"],
-    "card-close": ["consent", "Closing a card stays the captain's on that card"],
-    "plugin-consent": ["consent", "A panel never answers its own or another panel's approval card"],
-    recovery: ["consent", "Recovery buttons stay on the recovery card"],
-    "ask-first-merge": ["consent", "An ask-first project's merge stays on its merge card"],
-    "show-card": ["crew-only", "A panel brings a card forward through its own pointing"],
-    "card-aside": [
-      "window",
-      "Putting a card aside stays the captain's minus, their voice and the first mate on their ask"
-    ],
-    "show-whats-new": true,
-    direction: [
-      "consent",
-      "A standing direction instructs every agent; only the captain's words or the first mate write one"
-    ],
-    "start-at-login": true,
-    "show-in-dock": true,
-    "release-page": true,
-    "integration-add": ["credential", "Connecting an integration signs in to it"],
-    "integration-add-mcp": ["consent", "Runs a program the captain names on this computer"],
-    "integration-remove": ["destructive", "Forgets an integration and its sign-in"],
-    "delete-outside": ["destructive", "Deletes saved Google or X content"],
-    "integration-settings": true,
-    "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
-    "integration-group-rule": ["consent", "A group's allowance is the captain's consent"],
-    hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
-    "integration-key": ["credential", "An integration's key"],
-    "integration-check": true,
-    "forge-commit-identity": [
-      "consent",
-      "Commit attribution requires an explicit identity from the person"
-    ],
-    "forge-sign-out": ["credential", "Ends a project host's sign-in"],
-    diagnostics: ["consent", "Diagnostics is the captain's consent to share"],
-    contribution: ["consent", "Contribution is the captain's consent to share"],
-    "sharing-ask": ["consent", "The sharing ask is the captain's own answer"],
-    purge: ["destructive", "Erases this conversation"],
-    "kept-files": ["destructive", "A shorter time deletes kept working files at once"],
-    "panels-switch": ["consent", "The panels switch is the captain's consent to run panels at all"],
-    dictation: true,
-    "firstmate-model": true,
-    "firstmate-account": true,
-    "crew-slots": true,
-    "crew-speed": true,
-    "crew-reasoning": true,
-    "crew-slots-reset": true,
-    "model-pins": true,
-    "decision-model": true,
-    "live-voice-style": true,
-    "refresh-usage": true,
-    "account-rename": true,
-    "account-pause": true,
-    "account-prefer": true,
-    "account-use-on": true,
-    "account-keep-going": ["consent", "Keep going on credits spends money past the plan"],
-    "account-budget": ["consent", "Sets how much routed work may spend on a pay-per-use account"],
-    "account-use-reset": ["consent", "Spends one of an account's saved resets"],
-    "account-use-saved-resets": [
-      "consent",
-      "Lets work spend an account's saved resets with no click"
-    ],
-    "account-disconnect": ["credential", "Forgets an account's sign-in"],
-    "allowance-reader-offer": [
-      "not-a-setting",
-      "The first mate's own record of its offer to have a crewmate write a reader, not a setting"
-    ],
-    "spent-start": [
-      "consent",
-      "Answering the app's spent-start card stays the captain's, by its buttons or their words"
-    ],
-    "projects-folder": true,
-    "custom-connection-file": true,
-    "project-batch-answer": true,
-    "project-batch-control": true,
-    "cost-limit": true,
-    "summary-point": true,
-    "crew-actions": [
-      "consent",
-      "Crew actions is the captain's choice of how much the crew does without a yes"
-    ],
-    notifications: true,
-    runbook: true,
-    "runbook-copy": true,
-    "personal-resources": true,
-    "personal-skill": true,
-    "window-wash": true,
-    "window-size": true,
-    "crew-model-names": true,
-    "crew-labels": true,
-    "crew-grouping": true,
-    "side-by-side-views": true,
-    "card-view": true,
-    "ambient-music": true,
-    // Saves only: panelChange.ts refuses a panel's `remove`, since a panel never deletes.
-    "ambient-own-style": true,
-    "own-theme": [
-      "destructive",
-      "Saving under a saved theme's name replaces its colors for good, and remove deletes one"
-    ],
-    "ambient-away": true,
-    "card-size": true,
-    language: true,
-    "usage-unit": true,
-    "key-reminders": [
-      "window",
-      "The key reminder is kept by each window's own program, which a panel's change does not reach"
-    ],
-    "panel-collapse": true,
-    "automation-edit": true,
-    "automation-state": true,
-    "automation-pause-all": true,
-    "automation-notes": ["crew-only", "An automation's notes are written by its run's crewmate"],
-    "automation-delete": ["destructive", "Deletes an automation and its run history"],
-    "automation-apply": ["consent", "Applies a project file's change the captain looked at"],
-    "project-file-apply": [
-      "consent",
-      "Applies a change to a repository's settings file the captain looked at"
-    ],
-    "kept-job-remove": ["destructive", "Runs a kept job's remove"],
-    "device-change-address": ["other-computer", "Changes how this computer reaches another"],
-    "home-move": ["other-computer", "Moves the first mate's whole record to another computer"],
-    "standby-keep": ["other-computer", "Keeps a copy of the record on another computer"],
-    "device-forge-sign-in": ["credential", "Signs another computer in to GitHub"],
-    "keep-home": ["other-computer", "Chooses which of two first mates keeps the record"],
-    "kept-job-forget": ["destructive", "Forgets a kept job whose remove did not finish"],
-    "secrets-page": ["credential", "Secrets stay in Settings → Secrets"],
-    "show-task": ["crew-only", "A panel opens a task's record through its own pointing"],
-    "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
-    "update-channel": true,
-    "update-check": true,
-    "models-check": true,
-    "inbox-link": true,
-    "panel-retry": [
-      "consent",
-      "Starting a panel's stopped background work again is the captain's call on that panel"
-    ],
-    "panel-ask-again": ["consent", "A panel's integration ask is answered on its own card"],
-    "decision-use-off": true,
-    "private-site-remove": true,
-    "secret-end-read": ["credential", "A permission to read secrets"],
-    "device-keep": true,
-    "home-move-cancel": true,
-    "copy-stop": true,
-    "device-fix-work": true,
-    "device-try-again": true,
-    "device-restart": ["other-computer", "Restarts Infinitary on another computer"],
-    "kept-job-check": true
-  };
-  const PANEL_CHANGE_NAMES = Object.keys(PANEL_CHANGES).filter((name) => PANEL_CHANGES[name] === true);
-  const SQL_VIEWS = [
-    "v_version_v1",
-    "v_tasks_v1",
-    "v_task_events_v1",
-    "v_usage_v1",
-    "v_feed_v1",
-    "v_quota_windows_v1",
-    "v_routing_v1",
-    "v_placements_v1",
-    "v_projects_v1",
-    "v_repos_v1",
-    "v_task_time_v1",
-    "v_task_links_v1",
-    "v_task_tags_v1",
-    "v_cards_v1",
-    "v_card_answers_v1",
-    "v_card_threads_v1",
-    "v_captain_messages_v1"
-  ];
-  const SQL_VIEW_NAME_PATTERN = /^v_[a-z][a-z0-9_]*_v[1-9][0-9]*$/;
-  const sqlViewNameSchema = string().regex(SQL_VIEW_NAME_PATTERN, {
-    message: "a versioned view name, such as v_usage_v1"
-  });
-  const SQL_LIMITS = {
-    /** UTF-8 bytes of SQL text. */
-    textBytes: 4096,
-    params: 32,
-    /** UTF-8 bytes of one string param. */
-    paramBytes: 4096
-  };
-  function utf8Bytes(text2) {
-    return new TextEncoder().encode(text2).byteLength;
-  }
-  const sqlParamSchema = union([
-    string().refine((value) => utf8Bytes(value) <= SQL_LIMITS.paramBytes, "a param is at most 4 KB"),
-    number$1().finite(),
-    _null()
+  const PERSONAL_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+  const PERSONAL_ID_MAX_LENGTH = 48;
+  const personalIdSchema = string().min(2).max(PERSONAL_ID_MAX_LENGTH).regex(PERSONAL_ID_PATTERN);
+  const PERSONAL_PLUGIN_PREFIX = "personal-";
+  const INSTALLED_PLUGIN_PREFIX = "installed-";
+  const PERSONAL_STORE_VALUE_MAX_BYTES = 262144;
+  const PERSONAL_STORE_KEY_MAX_LENGTH = 128;
+  const storeValueSchema$1 = lazy(
+    () => union([
+      _null(),
+      boolean(),
+      number$1().finite(),
+      string(),
+      array(storeValueSchema$1),
+      record(string(), storeValueSchema$1)
+    ])
+  );
+  const storeKeySchema = string().min(1).max(PERSONAL_STORE_KEY_MAX_LENGTH);
+  const draftFlag = literal(true).optional();
+  const personalStoreRequestSchema = discriminatedUnion("op", [
+    object({
+      op: literal("get"),
+      extensionId: personalIdSchema,
+      key: storeKeySchema,
+      draft: draftFlag
+    }),
+    object({
+      op: literal("set"),
+      extensionId: personalIdSchema,
+      key: storeKeySchema,
+      value: storeValueSchema$1,
+      draft: draftFlag
+    }),
+    object({
+      op: literal("delete"),
+      extensionId: personalIdSchema,
+      key: storeKeySchema,
+      draft: draftFlag
+    }),
+    object({
+      op: literal("list"),
+      extensionId: personalIdSchema,
+      prefix: string().max(PERSONAL_STORE_KEY_MAX_LENGTH).optional(),
+      draft: draftFlag
+    })
   ]);
-  const sqlTextSchema = string().min(1).refine((value) => utf8Bytes(value) <= SQL_LIMITS.textBytes, "a query is at most 4 KB");
-  const sqlQuerySchema = strictObject({
-    sql: sqlTextSchema,
-    params: array(sqlParamSchema).max(SQL_LIMITS.params).optional()
-  });
-  strictObject({
-    sql: sqlTextSchema,
-    params: array(sqlParamSchema).max(SQL_LIMITS.params).optional(),
-    views: array(sqlViewNameSchema).max(64)
-  });
-  const SQL_REFUSAL_CODES = [
-    "sql_view_not_declared",
-    "sql_not_readonly",
-    "sql_invalid",
-    "sql_timeout",
-    "sql_too_large"
-  ];
-  const sqlValueSchema = union([string(), number$1(), _null()]);
-  const sqlRowsSchema = object({
-    columns: array(string()),
-    rows: array(record(string(), sqlValueSchema)),
-    truncated: boolean(),
-    elapsedMs: number$1()
-  });
-  const sqlRefusalSchema = object({
-    refused: _enum(SQL_REFUSAL_CODES),
-    message: string()
-  });
-  union([sqlRefusalSchema, sqlRowsSchema]);
-  function sameSqlAnswer(a, b) {
-    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
-    const left = a;
-    const right = b;
-    if ("refused" in left || "refused" in right) {
-      return left.refused === right.refused && left.message === right.message;
-    }
-    return left.truncated === right.truncated && JSON.stringify(left.columns) === JSON.stringify(right.columns) && JSON.stringify(left.rows) === JSON.stringify(right.rows);
+  const BUILTIN_PLUGIN_ID = "firstmate";
+  const GATED_PLUGIN_ID = "firstmate-gated";
+  function isAppPlugin(pluginId) {
+    return pluginId === BUILTIN_PLUGIN_ID || pluginId.startsWith(`${GATED_PLUGIN_ID}-`);
   }
   const SOURCE_LANGUAGE = "en";
   const RIGHT_TO_LEFT_SCRIPTS = /* @__PURE__ */ new Set([
@@ -6731,2715 +6200,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (items.length <= 1) return items.join("");
     return `${items.slice(0, -1).join(", ")} ${join} ${items.at(-1)}`;
   }
-  const saidTimeSchema = strictObject({ time: number$1() });
-  const leafFillSchema = union([string(), number$1(), saidTimeSchema]);
-  const saidPartSchema = strictObject({
-    m: string(),
-    a: record(string(), leafFillSchema).optional()
-  });
-  const saidSchema = strictObject({
-    m: string(),
-    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
-  });
-  const SAID_LIST = "[list]";
-  function wordNumbered(fills) {
-    const given = fills ?? {};
-    const items = [];
-    for (let at = 0; given[String(at)] !== void 0; at++) {
-      const name = given[String(at)];
-      if (typeof name !== "string") return void 0;
-      const lead = `${at}.`;
-      const own2 = Object.entries(given).flatMap(
-        ([key, value]) => key.startsWith(lead) ? [[key.slice(lead.length), value]] : []
-      );
-      const item = wordSaid(own2.length ? { m: name, a: Object.fromEntries(own2) } : { m: name });
-      if (item === void 0) return void 0;
-      items.push(item);
-    }
-    return items.length ? items : void 0;
-  }
-  function wordList(fills) {
-    const items = wordNumbered(fills);
-    return items && formatList(items);
-  }
-  const SAID_TALLY = "[tally]";
-  function wordTally(fills) {
-    return wordNumbered(fills)?.join(" · ");
-  }
-  const SAID_WORDS = "[words]";
-  const SAID_NOTED = "[noted]";
-  // @__NO_SIDE_EFFECTS__
-  function saidPart(m2, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m: m2, a } : { m: m2 };
-  }
-  function isMessage(name) {
-    return Object.hasOwn(m.MESSAGES, name);
-  }
-  function fillOf(value) {
-    if (typeof value === "string" || typeof value === "number") return value;
-    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
-    if (value.m === SAID_LIST) return wordList(value.a);
-    if (value.m === SAID_TALLY) return wordTally(value.a);
-    return wordSaid(value);
-  }
-  function wordSaid(fact) {
-    if (fact.m === SAID_LIST) return wordList(fact.a);
-    if (fact.m === SAID_TALLY) return wordTally(fact.a);
-    if (fact.m === SAID_WORDS) {
-      const words2 = fact.a?.[PhoneCardCatalog_current.currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
-      return typeof words2 === "string" ? words2 : void 0;
-    }
-    if (fact.m === SAID_NOTED) {
-      const text2 = wordNumbered(fact.a)?.[0];
-      return text2 === void 0 ? void 0 : m.MESSAGES.feedNoted({ text: text2 });
-    }
-    if (!isMessage(fact.m)) return void 0;
-    const given = fact.a ?? {};
-    const input2 = {};
-    for (const blank of m.MESSAGE_FILLS[fact.m]) {
-      const value = given[blank];
-      if (value === void 0) return void 0;
-      const filled = fillOf(value);
-      if (filled === void 0) return void 0;
-      input2[blank] = filled;
-    }
-    const word = m.MESSAGES[fact.m];
-    return word(input2);
-  }
-  // @__NO_SIDE_EFFECTS__
-  function englishOf(fact) {
-    return PhoneCardCatalog_current.inLanguage(SOURCE_LANGUAGE, () => wordSaid(fact)) ?? "";
-  }
-  function wordedLine(line2) {
-    if (!line2.said) return line2.text;
-    return wordSaid(line2.said) ?? line2.text;
-  }
-  array(union([string(), saidSchema])).min(1);
-  array(strictObject({ text: string(), said: saidSchema }));
-  function searchWords(words2) {
-    return words2.split(/[,、，]/).map((word) => word.trim()).filter(Boolean);
-  }
-  const MESSAGE_FIELD_COMMANDS = {
-    "message.delete-to-line-start": {
-      get label() {
-        return m.commandMessageDeleteToLineStart();
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "edit",
-      keys: [{ key: "u", ctrl: true }]
-    },
-    "message.delete-to-line-end": {
-      get label() {
-        return m.commandMessageDeleteToLineEnd();
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "edit",
-      keys: [{ key: "k", ctrl: true }]
-    },
-    "message.delete-word-before": {
-      get label() {
-        return m.commandMessageDeleteWordBefore();
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "edit",
-      keys: [{ key: "w", ctrl: true }]
-    },
-    "message.put-back-deleted": {
-      get label() {
-        return m.commandMessagePutBackDeleted();
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "edit",
-      keys: [{ key: "y", ctrl: true }]
-    },
-    "message.scroll-card-down": {
-      get label() {
-        return m.commandMessageScrollCardDown();
-      },
-      get searchWords() {
-        return searchWords(m.commandMessageScrollCardDownWords());
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "view",
-      keys: [{ key: "PageDown" }]
-    },
-    "message.scroll-card-up": {
-      get label() {
-        return m.commandMessageScrollCardUp();
-      },
-      get searchWords() {
-        return searchWords(m.commandMessageScrollCardUpWords());
-      },
-      scope: "message-field",
-      repeat: true,
-      risk: "view",
-      keys: [{ key: "PageUp" }]
-    },
-    "message.recall": {
-      get label() {
-        return m.commandMessageRecall();
-      },
-      scope: "main-message",
-      repeat: false,
-      risk: "edit",
-      keys: [{ key: "ArrowUp" }, { key: "p", ctrl: true }]
-    }
-  };
-  const KEYBOARD_COMMANDS = {
-    // The window's own commands, in the order command search lists them.
-    "commands.search": {
-      get label() {
-        return m.commandCommandsSearch();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "k", meta: true }]
-    },
-    // The way back from wherever focus is, a card's or a panel's frame included.
-    "focus.main-message": {
-      get label() {
-        return m.commandFocusMainMessage();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "l", meta: true }]
-    },
-    // The card's one field (INF-924): a reply, or words for a choice.
-    "focus.card-reply": {
-      get label() {
-        return m.commandFocusCardReply();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "l", meta: true, shift: true }],
-      get searchWords() {
-        return searchWords(m.commandFocusCardReplyWords());
-      }
-    },
-    // The shown card's own places (docs/keyboard.md, "Cards and frames"):
-    // its body to read and answer, and its buttons. No key of their own yet:
-    // chosen by name, and a person may give them one.
-    "focus.card-body": {
-      get label() {
-        return m.commandFocusCardBody();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Focus only: a button is pressed by its own key, through the click's checks.
-    "focus.card-actions": {
-      get label() {
-        return m.commandFocusCardActions();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // The shown card's footer choices (docs/keyboard.md): ⌘1 the default,
-    // so the recommended step is always the same key, then the rest from the
-    // right edge leftward. A digit with ⌘ never types, so a reply and a card
-    // body keep their characters. The button's own click still decides: an
-    // unanswered question is not sent, and a pending or disabled button does
-    // not run.
-    "cards.choice-1": {
-      get label() {
-        return m.commandCardsChoice1();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: [{ key: "1", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsChoice1Words());
-      }
-    },
-    "cards.choice-2": {
-      get label() {
-        return m.commandCardsChoice2();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: [{ key: "2", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsChoice2Words());
-      }
-    },
-    "cards.choice-3": {
-      get label() {
-        return m.commandCardsChoice3();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: [{ key: "3", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsChoice3Words());
-      }
-    },
-    "cards.choice-4": {
-      get label() {
-        return m.commandCardsChoice4();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: [{ key: "4", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsChoice4Words());
-      }
-    },
-    // The shown card's review button's model menu (docs/delivery-rigor.md,
-    // "Choosing the model that reviews"): opens it, which starts nothing.
-    "cards.review-model": {
-      get label() {
-        return m.commandCardsReviewModel();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "2", meta: true, alt: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsReviewModelWords());
-      }
-    },
-    // The window's parts in turn (docs/keyboard.md, "Parts of the window"):
-    // F6 as other desktop apps move between their panes. A function key needs
-    // no modifier; on a Mac it may need Fn, so it can be changed like any key.
-    "regions.next": {
-      get label() {
-        return m.commandRegionsNext();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "F6" }]
-    },
-    "regions.previous": {
-      get label() {
-        return m.commandRegionsPrevious();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "F6", shift: true }]
-    },
-    // The part of the window in a direction from the one focus is in
-    // (docs/keyboard.md, "Parts of the window"), read from where each part is
-    // drawn now. No key of their own: chosen by name, or given one.
-    "regions.left": {
-      get label() {
-        return m.commandRegionsLeft();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandRegionsLeftWords());
-      }
-    },
-    "regions.down": {
-      get label() {
-        return m.commandRegionsDown();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandRegionsDownWords());
-      }
-    },
-    "regions.up": {
-      get label() {
-        return m.commandRegionsUp();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandRegionsUpWords());
-      }
-    },
-    "regions.right": {
-      get label() {
-        return m.commandRegionsRight();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandRegionsRightWords());
-      }
-    },
-    // A key of a person's own for the arrows, Home, End, the page keys and
-    // Escape (docs/keyboard.md, "Moving by a key of your own"): each presses
-    // its key where focus is, so it does what that key does there. The main
-    // process runs them, because only it can press a real key in the window's
-    // page. No key of their own: given one, or chosen by name.
-    "move.left": {
-      get label() {
-        return m.commandMoveLeft();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveLeftWords());
-      }
-    },
-    "move.down": {
-      get label() {
-        return m.commandMoveDown();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveDownWords());
-      }
-    },
-    "move.up": {
-      get label() {
-        return m.commandMoveUp();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveUpWords());
-      }
-    },
-    "move.right": {
-      get label() {
-        return m.commandMoveRight();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveRightWords());
-      }
-    },
-    "move.first": {
-      get label() {
-        return m.commandMoveFirst();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveFirstWords());
-      }
-    },
-    "move.last": {
-      get label() {
-        return m.commandMoveLast();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMoveLastWords());
-      }
-    },
-    "move.page-up": {
-      get label() {
-        return m.commandMovePageUp();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMovePageUpWords());
-      }
-    },
-    "move.page-down": {
-      get label() {
-        return m.commandMovePageDown();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMovePageDownWords());
-      }
-    },
-    cancel: {
-      get label() {
-        return m.commandCancel();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCancelWords());
-      }
-    },
-    "crew.browse": {
-      get label() {
-        return m.commandCrewBrowse();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "c", meta: true, shift: true }]
-    },
-    "computers.previous": {
-      get label() {
-        return m.commandComputersPrevious();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    "computers.next": {
-      get label() {
-        return m.commandComputersNext();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // The top bar's project pill (docs/project-focus.md): its row opens with
-    // focus on the pills, and focus leaves by name.
-    "project-focus.open": {
-      get label() {
-        return m.commandProjectFocusOpen();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "p", meta: true, shift: true }],
-      get searchWords() {
-        return searchWords(m.commandProjectFocusOpenWords());
-      }
-    },
-    "project-focus.clear": {
-      get label() {
-        return m.commandProjectFocusClear();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandProjectFocusClearWords());
-      }
-    },
-    // The top line's switcher between kept first mates (docs/view.md, "Several first mates").
-    "first-mates.open": {
-      get label() {
-        return m.commandFirstMatesOpen();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "i", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandFirstMatesOpenWords());
-      }
-    },
-    // ⇧⌘[ as a Mac reports it while ⌘ is down (`[` with Shift), and as the
-    // shifted character other input reports (`{` with Shift).
-    "cards.previous": {
-      get label() {
-        return m.commandCardsPrevious();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [
-        { key: "[", meta: true, shift: true },
-        { key: "{", meta: true, shift: true }
-      ]
-    },
-    "cards.next": {
-      get label() {
-        return m.commandCardsNext();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [
-        { key: "]", meta: true, shift: true },
-        { key: "}", meta: true, shift: true }
-      ]
-    },
-    // INF-4541: "N new" in keys - the next new card besides the shown one,
-    // beside ⇧⌘] for the next card; ⌥ held as a Mac reports it while ⌘ is down.
-    "cards.next-new": {
-      get label() {
-        return m.commandCardsNextNew();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsNextNewWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [
-        { key: "]", meta: true, alt: true, shift: true },
-        { key: "}", meta: true, alt: true, shift: true }
-      ]
-    },
-    // The list view of the main stage (docs/renderer.md, "The list view"),
-    // shared by every window; the key is the switch beside the pager's.
-    "cards.view": {
-      get label() {
-        return m.commandCardsView();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsViewWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "u", meta: true, shift: true }]
-    },
-    // The stage's views in their row, list, stack and conversation
-    // (docs/renderer.md, "The center views"). On a Ctrl system Ctrl+Alt and
-    // an arrow is the desktop's (`systemChord`), so there they have no key.
-    "views.left": {
-      get label() {
-        return m.commandViewsLeft();
-      },
-      get searchWords() {
-        return searchWords(m.commandViewsLeftWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "ArrowLeft", meta: true, alt: true }]
-    },
-    "views.right": {
-      get label() {
-        return m.commandViewsRight();
-      },
-      get searchWords() {
-        return searchWords(m.commandViewsRightWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "ArrowRight", meta: true, alt: true }]
-    },
-    "cards.minimize": {
-      get label() {
-        return m.commandCardsMinimize();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "m", meta: true, shift: true }]
-    },
-    // INF-4002: every entry on the stage gets what its own minus does, in one
-    // move; on an empty stage the same key brings back every card put aside.
-    // ⌥ means every, as ⌥⌘M minimizes every window of a Mac app.
-    "cards.minimize-all": {
-      get label() {
-        return m.commandCardsMinimizeAll();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsMinimizeAllWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "m", meta: true, alt: true, shift: true }]
-    },
-    "cards.done": {
-      get label() {
-        return m.commandCardsDone();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsDoneWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: []
-    },
-    // INF-3108: the shown decision's way to say no, the app's Decline or the
-    // author's own, chosen by name; ⌘1-⌘4 also reach it by its place.
-    "cards.decline": {
-      get label() {
-        return m.commandCardsDecline();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsDeclineWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: []
-    },
-    "cards.maximize": {
-      get label() {
-        return m.commandCardsMaximize();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsMaximizeWords());
-      }
-    },
-    // Share in the card's menu (docs/card-links.md, "The Share panel"): opens the shown card's Share panel. INF-15064
-    // gives it ⇧⌘S once Share moved into the ⋯ menu, a key no other command, preset or system key holds.
-    "cards.share": {
-      get label() {
-        return m.commandCardsShare();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "s", meta: true, shift: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsShareWords());
-      }
-    },
-    // What came in from the link (docs/card-links.md, "What came in from the link"): opens the shown card's From the
-    // link view; chosen by name.
-    "cards.link-input": {
-      get label() {
-        return m.commandCardsLinkInput();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsLinkInputWords());
-      }
-    },
-    // INF-5167's plan: ⌘F finds words in the shown card, as ⌘F finds in a
-    // page; ⇧⌘F stays Find a task. ⌘G and ⇧⌘G step through the matches, as
-    // on every Mac app.
-    "cards.find": {
-      get label() {
-        return m.commandCardsFind();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsFindWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "f", meta: true }]
-    },
-    "cards.find-next": {
-      get label() {
-        return m.commandCardsFindNext();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsFindWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "g", meta: true }]
-    },
-    "cards.find-previous": {
-      get label() {
-        return m.commandCardsFindPrevious();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsFindWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "g", meta: true, shift: true }]
-    },
-    // INF-8998's plan: Vim's / searches what is in front of the person, the
-    // shown card, or the tasks when no card is shown. One key runs one
-    // command, so this is its own command, with no key outside Vim and tmux.
-    "cards.find-or-task": {
-      get label() {
-        return m.commandCardsFindOrTask();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsFindWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Vim's normal-mode cursor in the shown card's body (docs/keyboard.md, "Selecting words by keys").
-    "cards.cursor": {
-      get label() {
-        return m.commandCardsCursor();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsCursorWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
-    "cards.select-words": {
-      get label() {
-        return m.commandCardsSelectWords();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsSelectWordsWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    "cards.next-revision": {
-      get label() {
-        return m.commandCardsNextRevision();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsNextRevisionWords());
-      }
-    },
-    // Moving between the questions a card's body asks (docs/keyboard.md,
-    // "Moving between a card's questions"): the footer's stepper in keys.
-    "cards.next-question": {
-      get label() {
-        return m.commandCardsNextQuestion();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "j", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsQuestionWords());
-      }
-    },
-    "cards.previous-question": {
-      get label() {
-        return m.commandCardsPreviousQuestion();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "j", meta: true, shift: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsQuestionWords());
-      }
-    },
-    "cards.unanswered-question": {
-      get label() {
-        return m.commandCardsUnansweredQuestion();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsQuestionWords());
-      }
-    },
-    // The shown card's thread folded into the card's foot, or beside it again
-    // (docs/card-threads.md, "The shell"): ⌘\ as a sidebar is shown or hidden.
-    "cards.point-at": {
-      get label() {
-        return m.commandCardsPointAt();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "a", meta: true, shift: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsPointAtWords());
-      }
-    },
-    // The picture viewer's Save to Downloads, on the picture it shows (the
-    // design skill's PictureViewer, "The picture's menu"), and the file
-    // viewer's, on the file it shows (FileViewer).
-    "viewer.save-picture": {
-      get label() {
-        return m.commandViewerSavePicture();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "s", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandViewerSavePictureWords());
-      }
-    },
-    "cards.thread": {
-      get label() {
-        return m.commandCardsThread();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "\\", meta: true }],
-      get searchWords() {
-        return searchWords(m.commandCardsThreadWords());
-      }
-    },
-    // The shown card's jump down in its thread, while the captain reads above
-    // its foot (docs/card-threads.md, "Keeping your place"): chosen by name.
-    "cards.thread-new": {
-      get label() {
-        return m.commandCardsThreadNew();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsThreadNewWords());
-      }
-    },
-    // The shown card's sound strip (docs/card-authoring.md, "Sound clips"):
-    // its Play or Pause, chosen by name.
-    "cards.sound": {
-      get label() {
-        return m.commandCardsSound();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsSoundWords());
-      }
-    },
-    // The shown card's camera and microphone (docs/live-prototype-security.md, "Camera and microphone"), chosen by name.
-    "cards.capture-allow": {
-      get label() {
-        return m.commandCardsCaptureAllow();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsCaptureAllowWords());
-      }
-    },
-    "cards.capture-not-now": {
-      get label() {
-        return m.commandCardsCaptureNotNow();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsCaptureNotNowWords());
-      }
-    },
-    "cards.capture-stop": {
-      get label() {
-        return m.commandCardsCaptureStop();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsCaptureStopWords());
-      }
-    },
-    // The shown task card's tabs (docs/task-card-tabs.md): Info, Cards,
-    // Activity (INF-2261), the crewmate's session and the browser's pages,
-    // and on a card about a task its way to them (INF-358). No key of their
-    // own yet: chosen by name.
-    "cards.show-info": {
-      get label() {
-        return m.commandCardsShowInfo();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowInfoWords());
-      }
-    },
-    "cards.show-timeline": {
-      get label() {
-        return m.commandCardsShowTimeline();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowTimelineWords());
-      }
-    },
-    "cards.show-cards": {
-      get label() {
-        return m.commandCardsShowCards();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowCardsWords());
-      }
-    },
-    "cards.show-files": {
-      get label() {
-        return m.commandCardsShowFiles();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowFilesWords());
-      }
-    },
-    "cards.show-activity": {
-      get label() {
-        return m.commandCardsShowActivity();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowActivityWords());
-      }
-    },
-    "cards.show-crewmate": {
-      get label() {
-        return m.commandCardsShowCrewmate();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowCrewmateWords());
-      }
-    },
-    "browser.control": {
-      get label() {
-        return m.commandBrowserControl();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandBrowserControlWords());
-      }
-    },
-    // The shown browser's address field while the captain holds its page
-    // (docs/task-browser.md, "Typing an address"): ⌘L stays the way to the
-    // main message, so a browser's ⌘L, ⌘V, Enter never sends a link there.
-    "browser.address": {
-      get label() {
-        return m.commandBrowserAddress();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "l", meta: true, alt: true }],
-      get searchWords() {
-        return searchWords(m.commandBrowserAddressWords());
-      }
-    },
-    // From the request docked beside a browser's page back to the page
-    // (docs/task-browser.md, "Asking for help"); ⇧⌘L goes the other way, to
-    // the request's field. Chosen by name.
-    "browser.page": {
-      get label() {
-        return m.commandBrowserPage();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandBrowserPageWords());
-      }
-    },
-    // From a card docked beside a browser's page to the card itself, where its
-    // choices are (docs/task-browser.md, "A card beside the page"). Chosen by
-    // name.
-    "browser.card": {
-      get label() {
-        return m.commandBrowserCard();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandBrowserCardWords());
-      }
-    },
-    // The shown task record's Move to a computer (docs/helper.md, "Moving a
-    // started task"): opens its picker, which saves nothing until Move.
-    "task.move-computer": {
-      get label() {
-        return m.commandTaskMoveComputer();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandTaskMoveComputerWords());
-      }
-    },
-    // The shown task record's model menu (docs/task-record.md, "The model
-    // menu"): opens it, which switches nothing until a pick.
-    "task.switch-model": {
-      get label() {
-        return m.commandTaskSwitchModel();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandTaskSwitchModelWords());
-      }
-    },
-    // The shown task record's Close as done (INF-3169's plan, piece 3): opens
-    // its one confirm, which closes nothing until its own Close as done.
-    "task.close-done": {
-      get label() {
-        return m.commandTaskCloseDone();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandTaskCloseDoneWords());
-      }
-    },
-    // The shown task record's Edit tags (docs/task-tags.md): opens its menu
-    // of the project's tags, each ticked on or off.
-    "task.edit-tags": {
-      get label() {
-        return m.commandTaskEditTags();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandTaskEditTagsWords());
-      }
-    },
-    "cards.show-browser": {
-      get label() {
-        return m.commandCardsShowBrowser();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsShowBrowserWords());
-      }
-    },
-    "cards.next-tab": {
-      get label() {
-        return m.commandCardsNextTab();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsNextTabWords());
-      }
-    },
-    "cards.previous-tab": {
-      get label() {
-        return m.commandCardsPreviousTab();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCardsPreviousTabWords());
-      }
-    },
-    "settings.open": {
-      get label() {
-        return m.commandSettingsOpen();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: ",", meta: true }]
-    },
-    // Chosen by name, and from the app menu's Keyboard Settings…, which no
-    // change of keys can take away.
-    "settings.keyboard": {
-      get label() {
-        return m.commandSettingsKeyboard();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Settings → Panels (INF-2344), chosen by name: no default key.
-    "settings.panels": {
-      get label() {
-        return m.commandSettingsPanels();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsPanelsWords());
-      }
-    },
-    // The update notice is also reached by name; opening it grants no installation consent.
-    "updates.show": {
-      get label() {
-        return m.commandUpdatesShow();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandUpdatesShowWords());
-      }
-    },
-    // INF-2245: the update notice's Update later, chosen by name while an
-    // update saves the crew's work; a person may give it a key.
-    "updates.later": {
-      get label() {
-        return m.commandUpdatesLater();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandUpdatesLaterWords());
-      }
-    },
-    // INF-2073: Settings → General's Check for updates, chosen by name; a person may give it a key.
-    "updates.check": {
-      get label() {
-        return m.commandUpdatesCheck();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandUpdatesCheckWords());
-      }
-    },
-    // INF-4012 direction 1: on a Mac that controls another, Settings → General's
-    // row for the first mate's computer's update, chosen by name; it asks before
-    // anything installs.
-    "updates.home": {
-      get label() {
-        return m.commandHomeUpdate();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandHomeUpdateWords());
-      }
-    },
-    // The newest release note again (docs/release-notes.md "Reading a note
-    // again"): chosen by name, and from the Help menu's What's New, like
-    // Keyboard settings; a person may give it a key.
-    "whats-new.show": {
-      get label() {
-        return m.commandWhatsNewShow();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandWhatsNewShowWords());
-      }
-    },
-    // /feedback in the main message box (docs/feedback.md): chosen by name,
-    // and from the Help menu's Send Feedback; a person may give it a key.
-    "feedback.start": {
-      get label() {
-        return m.commandFeedbackStart();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandFeedbackStartWords());
-      }
-    },
-    // The conversation at the front, at its newest round (docs/composer.md
-    // "The conversation"): chosen by name, so it opens after the line above
-    // the input has faded too. Its id is the one the reply note had, so a key
-    // the captain bound to it keeps working.
-    "firstmate.reply": {
-      get label() {
-        return m.commandFirstmateReply();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandFirstmateReplyWords());
-      }
-    },
-    // A call with the first mate (docs/live-voice.md): the same key starts
-    // one and ends the one on.
-    "call.toggle": {
-      get label() {
-        return m.commandCallToggle();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [{ key: "c", meta: true, alt: true }],
-      get searchWords() {
-        return searchWords(m.commandCallToggleWords());
-      },
-      section: "calls"
-    },
-    // Mute on a call (docs/live-voice.md, "Mute"): the dictation key is its
-    // everyday key, so it has no default key of its own.
-    "call.mute": {
-      get label() {
-        return m.commandCallMute();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCallMuteWords());
-      },
-      section: "calls"
-    },
-    // Taking back the newest message within a minute of sending it
-    // (docs/composer.md "The last turn"): chosen by name, with no default key.
-    "message.take-back": {
-      get label() {
-        return m.commandMessageTakeBack();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "close",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandMessageTakeBackWords());
-      }
-    },
-    "settings.runbooks": {
-      get label() {
-        return m.commandSettingsRunbooks();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsRunbooksWords());
-      }
-    },
-    "runbooks.open-folder": {
-      get label() {
-        return m.commandRunbooksOpenFolder();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandRunbooksOpenFolderWords());
-      }
-    },
-    // Settings → Community, chosen by name: it has no default key.
-    "settings.community": {
-      get label() {
-        return m.commandSettingsCommunity();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsCommunityWords());
-      }
-    },
-    // Settings → Usage (docs/usage.md), chosen by name: it has no default key.
-    "settings.usage": {
-      get label() {
-        return m.commandSettingsUsage();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsUsageWords());
-      }
-    },
-    // Settings → Automation (docs/automation.md), chosen by name: no default key.
-    "settings.automation": {
-      get label() {
-        return m.commandSettingsAutomation();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsAutomationWords());
-      }
-    },
-    // Settings → Integrations (docs/integrations.md), chosen by name: no default key.
-    "settings.integrations": {
-      get label() {
-        return m.commandSettingsIntegrations();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsIntegrationsWords());
-      }
-    },
-    "settings.secrets": {
-      get label() {
-        return m.commandSettingsSecrets();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSettingsSecretsWords());
-      },
-      section: "secretsTab"
-    },
-    // INF-4718's plan, piece 2: starts the ask to move secrets from another tool
-    // in the message box, for the captain to name the tool; no default key.
-    "secrets.move": {
-      get label() {
-        return m.commandSecretsMove();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandSecretsMoveWords());
-      },
-      section: "secrets"
-    },
-    // INF-9424's plan, part 3: picks a kunchenguid/firstmate folder (or drafts
-    // the words alone in a view) and goes home with the migration ask drafted in
-    // the message box without sending; no default key.
-    "projects.move-from-firstmate": {
-      get label() {
-        return m.commandProjectsMoveFromFirstmate();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandProjectsMoveFromFirstmateWords());
-      }
-    },
-    // Every running automation paused at once, as Settings → Automation's
-    // Pause all does; it opens Automation so the change is seen. No default key.
-    "automation.pause-all": {
-      get label() {
-        return m.commandAutomationPauseAll();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandAutomationPauseAllWords());
-      }
-    },
-    // The ambient music on or off (docs/ambient-music.md), kept for this
-    // window like Settings → Appearance's switch. ⌥⌘P, P for play (INF-5053).
-    "ambient.toggle": {
-      get label() {
-        return m.commandAmbientToggle();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "p", meta: true, alt: true }],
-      get searchWords() {
-        return searchWords(m.commandAmbientToggleWords());
-      }
-    },
-    // The sound button's style list (docs/ambient-music.md), open on the
-    // chosen style; it turns the music on first if it was off. No default key.
-    "ambient.style": {
-      get label() {
-        return m.commandAmbientStyle();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandAmbientStyleWords());
-      }
-    },
-    // Shows or hides emails, network addresses and keys on screen
-    // (docs/private-details.md), like Settings → General's switch. ⌥⌘S, S for
-    // show.
-    "private.toggle": {
-      get label() {
-        return m.commandPrivateToggle();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [{ key: "s", meta: true, alt: true }],
-      get searchWords() {
-        return searchWords(m.commandPrivateToggleWords());
-      }
-    },
-    // Settings → Appearance's Group crew animation, one command for each of its
-    // three choices (docs/crew-orbits.md, "Grouping the crew"). No default keys.
-    "crew-grouping.computer": {
-      get label() {
-        return m.commandCrewGroupingComputer();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCrewGroupingComputerWords());
-      }
-    },
-    "crew-grouping.project": {
-      get label() {
-        return m.commandCrewGroupingProject();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCrewGroupingProjectWords());
-      }
-    },
-    "crew-grouping.none": {
-      get label() {
-        return m.commandCrewGroupingNone();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandCrewGroupingNoneWords());
-      }
-    },
-    // Tokens or estimated dollars, everywhere in Usage at once; it opens
-    // Usage, so the switch is seen, and the core remembers the choice.
-    "usage.unit": {
-      get label() {
-        return m.commandUsageUnit();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandUsageUnitWords());
-      }
-    },
-    // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
-    // picture to post. No default key.
-    "usage.wrapped": {
-      get label() {
-        return m.commandUsageWrapped();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandUsageWrappedWords());
-      }
-    },
-    // Every account's allowance read again, as the spent-allowance card's
-    // Recheck allowance and Subscriptions' Refresh do: a login switched
-    // elsewhere is read first (docs/quota.md "A changed login"). No default key.
-    "allowance.recheck": {
-      get label() {
-        return m.commandAllowanceRecheck();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandAllowanceRecheckWords());
-      }
-    },
-    // The allowance reader sheet on the first Claude Code access row of this
-    // Mac's, with focus on its command (docs/quota.md, "An allowance reader").
-    // No default key.
-    "allowance.reader": {
-      get label() {
-        return m.commandAllowanceReader();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandAllowanceReaderWords());
-      }
-    },
-    // The spending budget sheet on the first pay-per-use account of the first
-    // mate's computer that takes one, with focus on its amount
-    // (docs/quota.md, "A spending budget"). No default key.
-    "allowance.budget": {
-      get label() {
-        return m.commandAllowanceBudget();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandAllowanceBudgetWords());
-      }
-    },
-    // Check for new models on every account of this Mac's that has a free read,
-    // as each row's menu item does, opening Subscriptions so each row says how
-    // its check ended (docs/model-lists.md, "Checking one account now"). No default key.
-    "models.check": {
-      get label() {
-        return m.commandModelsCheck();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "view",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandModelsCheckWords());
-      }
-    },
-    // This Mac's own SSH connections to the Macs it added by their address,
-    // each it stopped trying tried once more (docs/devices.md, "Through the
-    // home's SSH"); chosen by name, and only where Devices shows.
-    "devices.try-again": {
-      get label() {
-        return m.commandDevicesTryAgain();
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: [],
-      get searchWords() {
-        return searchWords(m.commandDevicesTryAgainWords());
-      },
-      section: "devices"
-    },
-    // Control too, as the window always took it; the menu shows the first.
-    "size.larger": {
-      get label() {
-        return m.commandSizeLarger();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "view",
-      keys: [
-        { key: "+", meta: true },
-        { key: "=", meta: true },
-        { key: "+", ctrl: true },
-        { key: "=", ctrl: true }
-      ]
-    },
-    "size.smaller": {
-      get label() {
-        return m.commandSizeSmaller();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "view",
-      keys: [
-        { key: "-", meta: true },
-        { key: "-", ctrl: true }
-      ]
-    },
-    "size.reset": {
-      get label() {
-        return m.commandSizeReset();
-      },
-      scope: "window",
-      runs: "main",
-      repeat: true,
-      risk: "view",
-      keys: [
-        { key: "0", meta: true },
-        { key: "0", ctrl: true }
-      ]
-    },
-    "cards.go-to": {
-      get label() {
-        return m.commandCardsGoTo();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsGoToWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Chosen by name, with no default key, as Go to a card is; a call's voice names the section instead (`runVoiceMove`).
-    "cards.show-section": {
-      get label() {
-        return m.commandCardsShowSection();
-      },
-      get searchWords() {
-        return searchWords(m.commandCardsShowSectionWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    // Chosen by name, with no default key, as Go to a card is.
-    "settings.find": {
-      get label() {
-        return m.commandSettingsFind();
-      },
-      get searchWords() {
-        return searchWords(m.commandSettingsFindWords());
-      },
-      scope: "window",
-      runs: "shell",
-      repeat: false,
-      risk: "navigate",
-      keys: []
-    },
-    ...MESSAGE_FIELD_COMMANDS
-  };
-  function isWindowCommand(id2) {
-    return KEYBOARD_COMMANDS[id2].scope === "window";
-  }
-  function isShellCommand(id2) {
-    const command = KEYBOARD_COMMANDS[id2];
-    return command.runs === "shell";
-  }
-  const COMMAND_IDS = Object.keys(KEYBOARD_COMMANDS);
-  COMMAND_IDS.filter(isShellCommand);
-  COMMAND_IDS.filter(
-    (id2) => isWindowCommand(id2) && !isShellCommand(id2)
-  );
-  function systemChord(chord, system) {
-    if (system === "mac" || !chord.meta && !chord.ctrl) return chord;
-    if (chord.ctrl) return null;
-    if (chord.alt && DESKTOP_ARROWS.has(chord.key)) return null;
-    return {
-      key: chord.key,
-      ctrl: true,
-      ...chord.alt ? { alt: true } : {},
-      ...chord.shift ? { shift: true } : {}
-    };
-  }
-  const DESKTOP_ARROWS = /* @__PURE__ */ new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
-  [...DESKTOP_ARROWS].map((key) => ({
-    key,
-    ctrl: true,
-    alt: true
-  }));
-  function systemKeys(keys, system) {
-    if (system === "mac") return keys;
-    const pressed2 = [];
-    for (const binding of keys) {
-      const first = systemChord(binding, system);
-      const second = binding.second ? systemChord(binding.second, system) : void 0;
-      if (!first || second === null) continue;
-      const next = {
-        ...first,
-        ...second ? { second } : {},
-        ...binding.when ? { when: binding.when } : {}
-      };
-      if (!pressed2.some((kept) => JSON.stringify(kept) === JSON.stringify(next))) pressed2.push(next);
-    }
-    return pressed2;
-  }
-  function catalogKeys(id2, system = "mac") {
-    return systemKeys(KEYBOARD_COMMANDS[id2].keys, system);
-  }
-  function catalogBindings(system) {
-    return Object.fromEntries(
-      COMMAND_IDS.map((id2) => [id2, catalogKeys(id2, system)])
-    );
-  }
-  catalogBindings("mac");
-  const PANEL_CARD_WIDTHS = ["regular", "wide", "full"];
-  const panelCardWidthSchema = _enum(PANEL_CARD_WIDTHS);
-  const PANEL_CARD_HEIGHTS = ["content", "fill"];
-  const panelCardHeightSchema = _enum(PANEL_CARD_HEIGHTS);
-  const PANEL_HEADER_ICONS = [
-    "open",
-    "search",
-    "add",
-    "list",
-    "note",
-    "filter",
-    "clock",
-    "chart"
-  ];
-  const panelHeaderIconSchema = _enum(PANEL_HEADER_ICONS);
-  const PANEL_HEADER_MAX = 3;
-  const PANEL_COMMANDS_MAX = 16;
-  const PANEL_CARD_VIEWS_MAX = 16;
-  const PANEL_CARD_DATA_MAX_BYTES = 3072;
-  const PANEL_CARD_KEPT_MAX_BYTES = 4096;
-  const PANEL_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-  const panelNameSchema = string().min(1).max(32).regex(PANEL_NAME_PATTERN, "kebab-case");
-  const PANEL_CARD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
-  const panelCardIdSchema = string().regex(PANEL_CARD_ID_PATTERN, "a plain id");
-  const panelCardTitleSchema = string().min(1).max(80);
-  const storeValueSchema$1 = lazy(
-    () => union([
-      _null(),
-      boolean(),
-      number$1().finite(),
-      string(),
-      array(storeValueSchema$1),
-      record(string(), storeValueSchema$1)
-    ])
-  );
-  const panelCardDataSchema = storeValueSchema$1.refine(
-    (value) => JSON.stringify(value).length <= PANEL_CARD_DATA_MAX_BYTES,
-    `a card's data is at most ${PANEL_CARD_DATA_MAX_BYTES} bytes of JSON`
-  );
-  const panelCardKeptSchema = storeValueSchema$1.refine(
-    (value) => new TextEncoder().encode(JSON.stringify(value)).byteLength <= PANEL_CARD_KEPT_MAX_BYTES,
-    `a card keeps at most ${PANEL_CARD_KEPT_MAX_BYTES} bytes of JSON`
-  );
-  const panelCardDeclarationSchema = strictObject({
-    view: panelNameSchema,
-    title: panelCardTitleSchema,
-    width: panelCardWidthSchema.optional(),
-    height: panelCardHeightSchema.optional(),
-    data: panelCardDataSchema.optional()
-  });
-  const panelHeaderButtonSchema = strictObject({
-    id: panelNameSchema,
-    icon: panelHeaderIconSchema,
-    label: string().min(1).max(40),
-    emits: panelNameSchema.optional(),
-    data: panelCardDataSchema.optional()
-  });
-  const PANEL_COMMAND_WORDS_MAX = 8;
-  const PANEL_COMMAND_WORD_MAX = 24;
-  const panelCommandDeclarationSchema = strictObject({
-    id: panelNameSchema,
-    label: string().min(1).max(60),
-    emits: panelNameSchema.optional(),
-    presses: panelNameSchema.optional(),
-    asks: panelNameSchema.optional(),
-    data: panelCardDataSchema.optional(),
-    key: string().min(1).max(12).refine((key) => parseSuggestedKey(key) !== null, "a key as a Mac writes it, such as ⌘B").optional(),
-    words: array(string().min(1).max(PANEL_COMMAND_WORD_MAX).regex(/^\S+$/, "one word")).max(PANEL_COMMAND_WORDS_MAX).optional()
-  }).refine(
-    (command) => [command.emits, command.presses, command.asks].filter((name) => name !== void 0).length === 1,
-    "a command either emits a card, presses a header button or asks the panel"
-  );
-  const panelCardEmitSchema = strictObject({
-    id: panelCardIdSchema.optional(),
-    view: panelNameSchema,
-    title: panelCardTitleSchema,
-    width: panelCardWidthSchema.optional(),
-    height: panelCardHeightSchema.optional(),
-    data: panelCardDataSchema.optional()
-  });
-  const panelCardsDeclarationSchema = record(panelNameSchema, panelCardDeclarationSchema).refine(
-    (cards) => Object.keys(cards).length <= PANEL_CARD_VIEWS_MAX,
-    `at most ${PANEL_CARD_VIEWS_MAX} named cards`
-  );
-  const panelHeaderSchema = array(panelHeaderButtonSchema).max(PANEL_HEADER_MAX);
-  const panelCommandsSchema = array(panelCommandDeclarationSchema).max(PANEL_COMMANDS_MAX);
-  const MODIFIER_GLYPHS = {
-    "⌃": "ctrl",
-    "⌥": "alt",
-    "⇧": "shift",
-    "⌘": "meta"
-  };
-  function parseSuggestedKey(text2) {
-    const chord = { key: "" };
-    let rest = text2;
-    while (rest.length > 0) {
-      const modifier = MODIFIER_GLYPHS[rest[0]];
-      if (!modifier) break;
-      if (chord[modifier]) return null;
-      chord[modifier] = true;
-      rest = rest.slice(1);
-    }
-    if (/^F([1-9]|1[0-9]|2[0-4])$/.test(rest)) return { ...chord, key: rest };
-    if ([...rest].length !== 1 || /\s/.test(rest)) return null;
-    return { ...chord, key: /^[A-Za-z]$/.test(rest) ? rest.toLowerCase() : rest };
-  }
-  const KEBAB_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-  const pluginIdSchema = string().min(2).max(64).regex(KEBAB_ID, "kebab-case id");
-  const contributionIdSchema = string().min(1).max(64).regex(KEBAB_ID, "kebab-case id");
-  const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
-  const cardChromeSchema = _enum(["decision", "note", "attention", "record"]);
-  const cardKindEntrySchema = strictObject({
-    /** The presentation this describes (`cardPresentation` in cards.ts), or a plugin's own. */
-    kind: contributionIdSchema,
-    chrome: cardChromeSchema,
-    body: strictObject({
-      /**
-       * Legacy compatibility field, accepted but no longer read: `plain` showed the body as linked
-       * text (a report mid-flight), `html` renders it in the frame as usual.
-       */
-      streaming: _enum(["plain", "html"])
-    })
-  });
-  const settingsSectionEntrySchema = strictObject({
-    id: contributionIdSchema,
-    /** Tab label, sentence case. */
-    label: string().min(1).max(24),
-    /** Lower sorts first; ties break on id. */
-    order: number$1().int().min(0).max(1e3),
-    /** Settings is one centred column. Default is the Intelligence wide shell. */
-    width: _enum(["standard", "wide"]).default("wide")
-  });
-  const railSideSchema = _enum(["left", "right"]);
-  const railYSchema = _enum(["top", "bottom"]);
-  const sidePanelPlacementSchema = strictObject({
-    x: railSideSchema,
-    y: railYSchema
-  });
-  const sidePanelSizeSchema = _enum(["content", "fill"]);
-  const sidePanelEntrySchema = strictObject({
-    id: contributionIdSchema,
-    /** Host-rendered panel title, sentence case. */
-    title: string().min(1).max(40),
-    /** A preference; the host decides final placement (D5). */
-    preferredPlacement: sidePanelPlacementSchema,
-    order: number$1().int().min(0).max(1e3),
-    size: sidePanelSizeSchema.default("content"),
-    /**
-     * The panel reads newest last. When the window gives it less room than its
-     * page asks, the host shows the page's end, so the newest line stays in
-     * sight without the page asking the window to scroll.
-     */
-    newestLast: boolean().default(false),
-    /**
-     * The panel's cards on the main card stack (docs/ui-plugins.md, "A
-     * panel's cards"): its card views, the cards its header buttons and
-     * commands put up by name, the buttons the host draws in its header, and
-     * the commands it adds to command search. Data the host reads and draws
-     * as its own chrome; a panel without them has none.
-     */
-    cardViews: array(string().regex(PANEL_NAME_PATTERN)).max(PANEL_CARD_VIEWS_MAX).optional(),
-    cards: panelCardsDeclarationSchema.optional(),
-    header: panelHeaderSchema.optional(),
-    commands: panelCommandsSchema.optional()
-  });
-  function uniqueIds(items, id2, ctx, slot) {
-    const seen = /* @__PURE__ */ new Set();
-    for (const item of items) {
-      const key = id2(item);
-      if (seen.has(key)) {
-        ctx.addIssue({ code: "custom", message: `duplicate ${slot} id "${key}"` });
-      }
-      seen.add(key);
-    }
-  }
-  const contributionsSchema = strictObject({
-    cardKinds: array(cardKindEntrySchema).default([]).superRefine((items, ctx) => uniqueIds(items, (item) => item.kind, ctx, "card-kind")),
-    settingsSections: array(settingsSectionEntrySchema).default([]).superRefine((items, ctx) => uniqueIds(items, (item) => item.id, ctx, "settings-section")),
-    sidePanels: array(sidePanelEntrySchema).default([]).superRefine((items, ctx) => uniqueIds(items, (item) => item.id, ctx, "side-panel"))
-  });
-  const STORAGE_KV_MAX_BYTES = 1048576;
-  function retiredGrantWords(key) {
-    return `"${key}" is retired: a panel reaches a service outside your projects only through an integration. Name the connection, its actions and why under "integrations".`;
-  }
-  const integrationWordSchema = string().min(1).max(64).regex(/^[^\s/][^/]*$/, "a name with no slash");
-  const eventWordSchema = string().min(1).max(48).regex(/^[^\s/][^/]*$/, "a name with no slash");
-  const panelIntegrationUseSchema = strictObject({
-    integration: integrationWordSchema,
-    actions: array(integrationWordSchema).optional(),
-    events: array(eventWordSchema).optional(),
-    why: string().trim().min(1)
-  }).superRefine((use, ctx) => {
-    if (!use.actions?.length && !use.events?.length)
-      ctx.addIssue({
-        code: "custom",
-        message: `"${use.integration}" names no action and no event`
-      });
-  });
-  const panelIntegrationsSchema = array(panelIntegrationUseSchema).superRefine((uses, ctx) => {
-    const seen = /* @__PURE__ */ new Set();
-    for (const use of uses) {
-      const key = use.integration.trim().toLowerCase();
-      if (seen.has(key))
-        ctx.addIssue({ code: "custom", message: `"${use.integration}" is named twice` });
-      seen.add(key);
-    }
-  });
-  const readNameSchema = string().min(1).max(64).regex(/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/, "dotted read-catalog name");
-  const actionNameSchema = string().min(1).max(64).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
-  const capabilitiesSchema = strictObject({
-    /** Retired: refused with `retiredGrantWords`. */
-    net: never({ message: retiredGrantWords("net") }).optional(),
-    /** Retired: refused with `retiredGrantWords`. */
-    secrets: never({ message: retiredGrantWords("secrets") }).optional(),
-    /** The integrations it uses, each under that action's own rule in Settings. */
-    integrations: panelIntegrationsSchema.optional(),
-    storage: strictObject({
-      kv: strictObject({
-        maxBytes: number$1().int().positive().max(STORAGE_KV_MAX_BYTES)
-      })
-    }).optional(),
-    /** Read-catalog entry names (phase 1 names the catalog; the host validates). */
-    reads: array(readNameSchema).max(64).optional(),
-    /**
-     * The views of the app's record the plugin may query through the `sql`
-     * read, by their exact versioned names (`v_usage_v1`; src/shared/sql.ts).
-     * Naming at least one is what serves the read; `reads: ["sql"]` is not.
-     */
-    sql: array(sqlViewNameSchema).max(SQL_VIEWS.length).optional(),
-    /**
-     * It moves the captain's tasks - start, stop, continue, drop, queue,
-     * unqueue - each only on his click or key in it (docs/ui-plugins.md, "A
-     * panel's cards"). Never merge or discard.
-     */
-    moves: literal(true).optional(),
-    /**
-     * The app settings it may change, by the action catalog's line names,
-     * each only on the captain's own press in it (docs/ui-plugins.md,
-     * "Changing settings"); the host serves only the lines on its allowlist
-     * (`PANEL_CHANGES`, src/shared/panelChanges.ts).
-     */
-    actions: array(actionNameSchema).max(PANEL_CHANGE_NAMES.length).optional()
-  });
-  strictObject({
-    id: pluginIdSchema,
-    /** Human name; the host renders it as the attribution on every contribution. */
-    name: string().min(1).max(40),
-    version: string().regex(SEMVER, "semver"),
-    contributes: contributionsSchema,
-    capabilities: capabilitiesSchema
-  });
-  const PERSONAL_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-  const PERSONAL_ID_MAX_LENGTH = 48;
-  const personalIdSchema = string().min(2).max(PERSONAL_ID_MAX_LENGTH).regex(PERSONAL_ID_PATTERN);
-  const PERSONAL_PLUGIN_PREFIX = "personal-";
-  const INSTALLED_PLUGIN_PREFIX = "installed-";
-  const PLUGIN_SOURCES = ["yours", "installed"];
-  const PERSONAL_STORE_VALUE_MAX_BYTES = 262144;
-  const PERSONAL_STORE_KEY_MAX_LENGTH = 128;
-  const PANEL_READ_NAMES = [
-    "computers.resources",
-    "quota.snapshot",
-    "tasks.board",
-    "tasks.detail",
-    "tasks.search",
-    "tasks.asks",
-    "feed.recent",
-    "forge.changes",
-    "automation.list",
-    "automation.kept",
-    "batches.list",
-    "knowledge.collections",
-    "knowledge.graph",
-    "knowledge.concepts",
-    "knowledge.directions",
-    "knowledge.findings",
-    "knowledge.entry",
-    "knowledge.direction",
-    "settings.current"
-  ];
-  const panelReadNameSchema = _enum(PANEL_READ_NAMES);
-  const panelSettingNameSchema$1 = _enum(
-    PANEL_CHANGE_NAMES
-  );
-  const storeValueSchema = lazy(
-    () => union([
-      _null(),
-      boolean(),
-      number$1().finite(),
-      string(),
-      array(storeValueSchema),
-      record(string(), storeValueSchema)
-    ])
-  );
-  const storeEntrySchema = object({
-    key: string(),
-    value: storeValueSchema,
-    updatedAt: number$1()
-  });
-  const personalPresenceSchema = union([
-    strictObject({ always: literal(true) }),
-    strictObject({
-      store: string().min(1).max(PERSONAL_STORE_KEY_MAX_LENGTH),
-      when: literal("nonEmpty")
-    }),
-    strictObject({ code: literal(true) })
-  ]);
-  const personalPlacementSchema = strictObject({
-    x: _enum(["left", "right"]),
-    y: _enum(["top", "bottom"])
-  });
-  const personalTitleSchema = string().min(1).max(40);
-  strictObject({
-    api: union([literal(1), literal(2)], {
-      message: "this panel is written for a version of the panel API this app does not serve"
-    }).optional(),
-    name: string().min(1).max(40).optional(),
-    version: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "semver").optional(),
-    title: personalTitleSchema.optional(),
-    placement: personalPlacementSchema.optional(),
-    order: number$1().int().min(0).max(1e3).optional(),
-    size: _enum(["content", "fill"]).optional(),
-    /** Reads newest last: the window keeps the panel's end in sight when it gives the panel less room than its page asks. */
-    newestLast: boolean().optional(),
-    presence: personalPresenceSchema.optional(),
-    cards: panelCardsDeclarationSchema.optional(),
-    header: panelHeaderSchema.optional(),
-    commands: panelCommandsSchema.optional(),
-    reads: array(panelReadNameSchema).max(PANEL_READ_NAMES.length).optional(),
-    moves: literal(true).optional(),
-    actions: array(panelSettingNameSchema$1).max(PANEL_CHANGE_NAMES.length).optional(),
-    sql: array(sqlViewNameSchema).max(64).optional(),
-    integrations: panelIntegrationsSchema.optional(),
-    /** Retired: a panel reaches a service through an integration (`retiredGrantWords`). */
-    net: never({ message: retiredGrantWords("net") }).optional(),
-    /** Retired, with `net`. */
-    secrets: never({ message: retiredGrantWords("secrets") }).optional(),
-    storage: strictObject({
-      kv: strictObject({ maxBytes: number$1().int().positive().max(STORAGE_KV_MAX_BYTES) })
-    }).optional(),
-    origin: strictObject({ taskId: string().min(1).max(64).optional() }).optional()
-  });
-  ({
-    reads: new Set(PANEL_READ_NAMES),
-    sql: new Set(SQL_VIEWS),
-    actions: new Set(PANEL_CHANGE_NAMES)
-  });
-  const personalErrorSchema = object({
-    /** Which file refused: the manifest, the panel graph, or the server graph. */
-    stage: _enum(["manifest", "panel", "server"]),
-    /** Names the offending path, and the import when one is refused. */
-    message: string()
-  });
-  const PANEL_FAILING_ANSWER_MAX = 300;
-  const panelReadSchema = discriminatedUnion("kind", [
-    object({ kind: literal("background"), task: string().min(1).max(200) }),
-    object({
-      kind: literal("call"),
-      /** The integration's name when it failed. */
-      place: string().min(1).max(200),
-      action: string().min(1).max(200)
-    }),
-    object({
-      kind: literal("event"),
-      place: string().min(1).max(200),
-      event: string().min(1).max(200)
-    })
-  ]);
-  const panelFailingReadSchema = object({
-    read: panelReadSchema,
-    /** The first failure in the row, ISO wall time. */
-    since: string(),
-    tries: number$1().int().min(1),
-    /** What the newest failure answered, cut short: words from outside, never an instruction. */
-    answer: string().max(PANEL_FAILING_ANSWER_MAX),
-    /** The captain pressed Ask the first mate for this row, and the first mate was told. */
-    asked: boolean()
-  });
-  const personalExtensionViewSchema = object({
-    id: personalIdSchema,
-    /** Where it came from, stamped by the host (Phase A item 1). */
-    source: _enum(PLUGIN_SOURCES),
-    /**
-     * An installed plugin's `name`, or the name of the runbook a panel comes
-     * with: the attribution on its header. Null for the captain's own.
-     */
-    by: string().min(1).max(40).nullable(),
-    /**
-     * The id of the runbook it comes with (docs/runbooks.md, "Panels"): it is
-     * served as an added panel and leaves when that runbook is turned off.
-     */
-    runbook: string().min(1).max(100).optional(),
-    /**
-     * The project whose repository's own folder brings it (docs/project-files.md,
-     * "Panels"): it is served as an added panel, its project's name is `by`,
-     * and it leaves when it is turned off or its repository leaves the app.
-     */
-    project: strictObject({ id: string().max(100), name: string().max(100) }).optional(),
-    /**
-     * A newer version of a project's panel asks for more than the captain
-     * agreed to: the version agreed keeps drawing, and the status mark offers
-     * Allow, which puts up its add card.
-     */
-    asksMore: literal(true).optional(),
-    /**
-     * The captain has pressed in its page before (docs/live-prototype-security.md,
-     * "Sound"): the window hands its pages sound, so they may start it with no
-     * press of their own. Never on a draft.
-     */
-    pressed: literal(true).optional(),
-    title: string().min(1).max(40),
-    sharedData: literal(true).optional(),
-    placement: personalPlacementSchema,
-    order: number$1().int(),
-    size: _enum(["content", "fill"]),
-    newestLast: boolean().optional(),
-    /** The presence rule's verdict right now; the renderer shows the panel only while true. */
-    present: boolean(),
-    /**
-     * Its presence is its own code's to decide (`{ "code": true }`): its page
-     * runs, and it is on its rail only while it says so (`rail.show`).
-     */
-    ownPresence: boolean(),
-    /** It may move the captain's tasks: its manifest asks, and for an added one he agreed. */
-    moves: boolean(),
-    /**
-     * The settings it may change on the captain's press: its manifest names
-     * them, and for an added one they agreed. Absent from a home before panels
-     * changed settings, which serves none.
-     */
-    actions: array(panelSettingNameSchema$1).optional(),
-    /** A task on this extension is active: the header shows the running dot. */
-    running: boolean(),
-    /** The app's own reads the manifest declared; the panel is served these and no other. */
-    reads: array(panelReadNameSchema),
-    /**
-     * The views of the app's record the manifest declared (`sql`), every one
-     * published by this version - a manifest naming one it does not publish is
-     * an error and mounts nothing. The panel's queries reach these and no other.
-     */
-    sql: array(sqlViewNameSchema),
-    /**
-     * Always null: it named a compiled panel the window imported in-process,
-     * which no panel is any more (INF-2205 piece C). Kept so an older reader
-     * still parses the snapshot; it reads `frame`.
-     */
-    panel: object({ url: string(), version: string() }).nullable(),
-    /**
-     * The compiled panel the frame realm draws contained (Phase A item 4;
-     * INF-2205 piece C), whatever its source: the version of the graph the
-     * frame will load. Null when it has no panel, or its panel failed.
-     */
-    frame: object({ version: string() }).nullable(),
-    /**
-     * Its card views (`cards/<view>.tsx`), compiled beside its panel: the
-     * views `cards.emit` may name. Empty for a panel with none.
-     */
-    cardViews: array(string().regex(PANEL_NAME_PATTERN)).max(PANEL_CARD_VIEWS_MAX),
-    /** The cards its header buttons and commands put up, by name, as its manifest declares them. */
-    cards: panelCardsDeclarationSchema,
-    /** The buttons the app draws in its header. */
-    header: panelHeaderSchema,
-    /** The commands it adds to command search. */
-    commands: panelCommandsSchema,
-    /** What `server.ts` exported, after clamping, or null when there is none (or it failed). */
-    server: object({
-      actions: array(string()),
-      background: array(object({ id: string(), everyMs: number$1() }))
-    }).nullable(),
-    error: personalErrorSchema.nullable(),
-    /**
-     * The app stopped its background work (INF-2205 piece B): it went silent
-     * or ended on its own. The stop holds across reloads and restarts until
-     * the captain's Retry; absent while nothing is stopped.
-     */
-    stopped: object({
-      reason: _enum(["unresponsive", "exited"]),
-      /** When it was noticed, ISO wall time. */
-      at: string(),
-      version: string()
-    }).optional(),
-    /**
-     * The app refused its `server.ts` before it ran, because it is written for
-     * a panel API this version no longer serves (INF-2470). The panel still
-     * draws; the window says its background work is paused, with Update panel.
-     * Absent while nothing is refused.
-     */
-    paused: object({
-      /** The panel API its manifest names; 1 when it names none. */
-      api: number$1().int().min(1),
-      /** The panel APIs this version serves a `server.ts`. */
-      serves: array(number$1().int().min(1)),
-      /** The captain pressed Update panel and the first mate was told, for this code. */
-      asked: boolean()
-    }).optional(),
-    /**
-     * Its integration calls waiting on the captain or turned down
-     * (docs/integrations.md, "Panels"): one line each, which the window draws
-     * with Ask again. Absent while none is.
-     */
-    integrationAsks: array(
-      object({
-        /** The integration's id, as Ask again names it. */
-        integration: string().min(1).max(200),
-        /** Its name when asked. */
-        place: string().min(1).max(200),
-        action: string().min(1).max(200),
-        /** The action's few words, such as "Read from GitHub". */
-        label: string().min(1).max(200),
-        /** Its approval card is up, or the captain chose Not now. */
-        state: _enum(["asking", "declined"])
-      })
-    ).optional(),
-    /**
-     * Its reads that keep failing (docs/personal-panels.md, "Reads that keep
-     * failing"): each one the app saw fail at least twice across an hour and
-     * not work since, which the window marks by the panel's name. Absent while
-     * none is.
-     */
-    failing: array(panelFailingReadSchema).optional()
-  });
-  const PERSONAL_REFUSED_MAX = 500;
-  object({
-    extensions: array(personalExtensionViewSchema),
-    /**
-     * The captain's own panels as the crewmates building them have them now
-     * (docs/personal-panels.md, "Built apart"): the working files, run apart
-     * from the rails, which keep each panel's last commit until the build's
-     * report. Absent while nothing is being built.
-     */
-    drafts: array(personalExtensionViewSchema).optional(),
-    /**
-     * The runbooks' panels left off the rails (docs/runbooks.md, "Panels"):
-     * each by its id, its runbook's id and name, and why, such as another
-     * panel holding its id. Absent when none is.
-     */
-    refused: array(
-      object({
-        id: string().min(1).max(100),
-        runbook: string().min(1).max(100),
-        by: string().max(100),
-        why: string().min(1).max(500)
-      })
-    ).max(PERSONAL_REFUSED_MAX).optional()
-  });
-  object({
-    extensionId: personalIdSchema,
-    key: string(),
-    /** The change was to the store of the extension's draft, never its panel's own. */
-    draft: literal(true).optional()
-  });
-  const storeKeySchema = string().min(1).max(PERSONAL_STORE_KEY_MAX_LENGTH);
-  const draftFlag = literal(true).optional();
-  const personalStoreRequestSchema = discriminatedUnion("op", [
-    object({
-      op: literal("get"),
-      extensionId: personalIdSchema,
-      key: storeKeySchema,
-      draft: draftFlag
-    }),
-    object({
-      op: literal("set"),
-      extensionId: personalIdSchema,
-      key: storeKeySchema,
-      value: storeValueSchema,
-      draft: draftFlag
-    }),
-    object({
-      op: literal("delete"),
-      extensionId: personalIdSchema,
-      key: storeKeySchema,
-      draft: draftFlag
-    }),
-    object({
-      op: literal("list"),
-      extensionId: personalIdSchema,
-      prefix: string().max(PERSONAL_STORE_KEY_MAX_LENGTH).optional(),
-      draft: draftFlag
-    })
-  ]);
-  object({
-    /** `get`: the value, absent when the key is unset. */
-    value: storeValueSchema.optional(),
-    /** `list`: the entries under the prefix, key order. */
-    entries: array(storeEntrySchema).optional()
-  });
-  object({ draft: draftFlag });
-  discriminatedUnion("op", [
-    object({ op: literal("list") }),
-    object({ op: literal("show"), name: string().min(1).max(200) }),
-    object({
-      op: literal("call"),
-      name: string().min(1).max(200),
-      action: string().min(1).max(200),
-      input: unknown().optional()
-    })
-  ]);
-  union([
-    object({ text: string(), refused: _enum(["refused", "invalid"]).optional() }),
-    array(record(string(), unknown())),
-    record(string(), unknown())
-  ]);
-  union([
-    object({ ok: literal(true), result: unknown() }),
-    object({ ok: literal(false), error: string() })
-  ]);
-  const BUILTIN_PLUGIN_ID = "firstmate";
-  const GATED_PLUGIN_ID = "firstmate-gated";
-  function isAppPlugin(pluginId) {
-    return pluginId === BUILTIN_PLUGIN_ID || pluginId.startsWith(`${GATED_PLUGIN_ID}-`);
-  }
-  const AFTER_MERGE_TITLE_PREFIX = "Continue: ";
-  const AFTER_MERGE_TITLE_ROOM = 64 - AFTER_MERGE_TITLE_PREFIX.length;
-  const taskRef = string().trim().min(1).max(64);
-  const AFTER_MERGE_DOERS = ["crewmate", "firstmate"];
-  object({
-    /** Who does it: a crewmate (the default) or the first mate, for a change in the app itself. */
-    doer: _enum(AFTER_MERGE_DOERS).optional(),
-    /** An existing open task the merge starts, in place of a new one (title, goal, why). */
-    task: taskRef.optional(),
-    title: string().min(1).max(AFTER_MERGE_TITLE_ROOM).optional(),
-    goal: string().min(1).max(1e3).optional(),
-    why: string().min(1).max(4e3).optional(),
-    /** The project a new step is filed in, by key; the origin's when absent. */
-    project: taskRef.optional(),
-    /**
-     * The repository a new step works in, by name (INF-4220): needed when the
-     * step's project is not the origin's and holds several; in the origin's
-     * project, the origin's repository when absent.
-     */
-    repository: taskRef.optional(),
-    /** Tasks whose merge the step waits for, by key: each a `blocks` link into it. */
-    blockedBy: array(taskRef).optional(),
-    /**
-     * Tasks waiting on this change that still need the step's work, by key
-     * (INF-3846 piece 4): the merge moves each one's wait onto the step, so it
-     * keeps waiting for the rest instead of being told to carry on.
-     */
-    holds: array(taskRef).optional(),
-    /**
-     * What the step will use that needs the captain's yes - the resource, the
-     * check and its possible cost or change (INF-4574, the captain's yes to
-     * merge_click_allows_listed_step): drawn under the step on its merge card,
-     * and the captain's own merge click records it as already allowed on the
-     * task the step starts. A merge the app makes on its own records nothing.
-     */
-    uses: string().trim().min(1).max(1e3).optional()
-  });
-  const afterMergeShownSchema = object({
-    doer: _enum(AFTER_MERGE_DOERS).optional(),
-    title: string().min(1).max(500),
-    goal: string().max(4e3).optional(),
-    key: string().max(64).optional(),
-    waitsFor: array(string().max(64)).optional(),
-    uses: string().max(1e3).optional()
-  });
-  const afterMergeShownListSchema = array(afterMergeShownSchema);
-  m.cardAfterMergeLead();
-  const REFERENCED_FILE_MAX_BYTES = 1024 * 1024 * 1024;
-  const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-  function hasControlChars(value) {
-    for (let i = 0; i < value.length; i++) {
-      const code = value.charCodeAt(i);
-      if (code < 32 || code === 127) return true;
-    }
-    return false;
-  }
-  const attachmentRefSchema = strictObject({
-    id: string().min(1).max(64),
-    kind: _enum(["image"]),
-    name: string().max(120),
-    mimeType: _enum(IMAGE_TYPES),
-    bytes: number$1().int().nonnegative(),
-    sha256: string().length(64),
-    /** The copy's path relative to the attachments folder: `<message id>/<file>`. */
-    file: string().min(1).max(200)
-  });
-  const keptFileRefSchema = discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("file"),
-      name: string().max(120),
-      path: string().min(1).max(4096),
-      bytes: number$1().int().nonnegative(),
-      sha256: string().length(64)
-    }),
-    strictObject({
-      kind: literal("reference"),
-      name: string().max(120),
-      path: string().min(1).max(4096).refine((value) => !hasControlChars(value)),
-      bytes: number$1().int().positive().max(REFERENCED_FILE_MAX_BYTES),
-      sha256: string().length(64),
-      /** Display name of the computer where the file stays (e.g. "home" or a paired computer's name). */
-      computer: string().min(1).max(128),
-      /** Machine id (`local` or paired device id) of the computer where the file stays. */
-      computerId: string().min(1).max(128).optional()
-    })
-  ]);
-  discriminatedUnion("kind", [
-    object({
-      kind: literal("regular"),
-      path: string().min(1).max(4096),
-      bytes: number$1().int().nonnegative().optional(),
-      sha256: string().length(64).optional()
-    }),
-    object({ kind: literal("no-path") }),
-    /** A folder, with its path: the main message box offers it as a project (docs/composer.md, "Files"). */
-    object({ kind: literal("folder"), path: string().min(1).max(4096).optional() }),
-    object({ kind: literal("shortcut") }),
-    object({ kind: literal("other") })
-  ]);
-  discriminatedUnion("kind", [
-    object({
-      kind: literal("image"),
-      name: string().max(120),
-      mimeType: _enum(IMAGE_TYPES),
-      data: _instanceof(Uint8Array)
-    }),
-    object({
-      kind: literal("text"),
-      name: string().max(120),
-      data: _instanceof(Uint8Array)
-    }),
-    /** A non-text file, or text over 5 MB / not strict UTF-8, up to 25 MB: carried as a chip. */
-    object({
-      kind: literal("file"),
-      name: string().max(120),
-      data: _instanceof(Uint8Array),
-      path: string().min(1).max(4096).optional()
-    }),
-    /** A non-picture file over 25 MB up to 1 GB: stays on its computer and is copied later by reference. */
-    object({
-      kind: literal("reference"),
-      name: string().max(120),
-      path: string().min(1).max(4096),
-      bytes: number$1().int().positive().max(REFERENCED_FILE_MAX_BYTES),
-      sha256: string().length(64)
-    }),
-    /** A non-picture file over 1 GB: too large for a crewmate to copy. */
-    object({ kind: literal("over-limit"), name: string().max(120) }),
-    /** Legacy unsupported path fallback. */
-    object({
-      kind: literal("unsupported"),
-      name: string().max(120),
-      path: string().min(1).max(4096)
-    }),
-    object({ kind: literal("too-big"), name: string().max(120) }),
-    object({ kind: literal("folder"), name: string().max(120) }),
-    object({ kind: literal("shortcut"), name: string().max(120) }),
-    object({ kind: literal("unreadable"), name: string().max(120) })
-  ]);
-  const sentPictureOwnerSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("ask"), id: string().min(1).max(64) }),
-    strictObject({ kind: literal("card-message"), id: number$1().int().positive() }),
-    strictObject({ kind: literal("choice"), id: number$1().int().positive() }),
-    strictObject({ kind: literal("steer"), id: number$1().int().positive() })
-  ]);
-  const sentPictureSchema = object({
-    id: string(),
-    name: string(),
-    mimeType: _enum(IMAGE_TYPES),
-    bytes: number$1().int().nonnegative()
-  });
-  const sentPicturesSchema = object({
-    owner: sentPictureOwnerSchema,
-    pictures: array(sentPictureSchema).min(1)
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      mimeType: _enum(IMAGE_TYPES),
-      /** The picture's bytes, base64. */
-      data: string()
-    }),
-    object({ state: literal("gone") }),
-    object({ state: literal("changed") })
-  ]);
-  const sentFileSchema = object({
-    name: string().max(120),
-    bytes: number$1().int().nonnegative(),
-    /** Text pasted into the message box with no file name, which a view calls pasted text. */
-    pasted: literal(true).optional()
-  });
-  const sentFilesSchema = array(sentFileSchema).min(1);
-  const sentLineFields = {
-    files: sentFilesSchema.optional(),
-    words: string().optional()
-  };
   const CARD_MAX_ANSWERS = 256;
   const CARD_MAX_ANSWER_VALUES = 256;
   const CARD_ANSWER_NAME_MAX = 200;
+  const OPENED_TEXT_ANSWER = "inf-opened:";
+  const LAST_QUESTION_ANSWER = "inf-last-question";
   const CARD_ANSWER_TEXT_MAX = 16384;
   const CARD_ANSWERS_MAX_BYTES = 64 * 1024;
   `The card's answers must be JSON no larger than ${servedNumber(CARD_ANSWERS_MAX_BYTES)} bytes.`;
@@ -9463,7 +6228,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     // skip sent, as the card proposed it, never a pick of the captain's.
     skipped: literal(true).optional()
   });
-  const cardAnswersSchema = array(cardAnswerSchema).max(CARD_MAX_ANSWERS);
+  array(cardAnswerSchema).max(CARD_MAX_ANSWERS);
+  function questionAnswers(answers) {
+    return answers.filter(
+      (answer) => answer.name !== LAST_QUESTION_ANSWER && !answer.name.startsWith(OPENED_TEXT_ANSWER)
+    );
+  }
   const CARD_QUESTION_LABEL_MAX = 500;
   const CARD_QUESTIONS_MAX_BYTES = 64 * 1024;
   const CARD_QUESTION_KINDS = ["single", "multiple", "text", "opaque"];
@@ -9551,1593 +6321,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** What pressed the button, on an action or a note's own button (`card-press-input.md`). */
     input: cardPressInputSchema.optional()
   });
-  const REMOTE_KINDS = [
-    "phones",
-    "computer-windows",
-    "work-computers",
-    "this-computer-users"
-  ];
-  _enum(REMOTE_KINDS);
-  const deviceAbilitySchema = _enum(["control", "work"]);
-  const abilityFixedSchema = _enum([
-    "phone",
-    "another-user",
-    "own-first-mate",
-    "same-computer",
-    "joined-before",
-    "runs-first-mate",
-    "runner-work",
-    "policy"
-  ]);
-  const abilitySwitchSchema = strictObject({
-    on: boolean(),
-    fixed: abilityFixedSchema.optional()
-  });
-  const deviceAbilitiesSchema = strictObject({
-    control: abilitySwitchSchema,
-    work: abilitySwitchSchema
-  });
-  const abilityGrantSchema = strictObject({ control: boolean(), work: boolean() }).refine((grant) => grant.control || grant.work);
-  const abilityRefusalSchema = _enum(["last", "fixed", "unknown", "unreadable"]);
-  union([
-    strictObject({ ok: literal(true) }),
-    strictObject({ ok: literal(false), refused: abilityRefusalSchema })
-  ]);
-  const deviceMakeSchema = _enum(["link", "command", "user-command"]);
-  const SETTING_PRESS_ACTIONS = [
-    "device-ability",
-    "device-scheduler",
-    "standby-keep",
-    "kept-job-forget"
-  ];
-  const CHANGE_SETTING_OP = "change-setting";
-  strictObject({
-    /** The card it sits on, so the button is good on no other. */
-    card: string().min(1).max(200),
-    action: _enum(SETTING_PRESS_ACTIONS),
-    value: record(string(), unknown()),
-    /** The digest of the facts the card says; a press whose facts differ changes nothing. */
-    stands: string().min(1).max(64)
-  });
-  const staySchema = number$1().int().positive();
-  const placedTaskIdSchema = string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-  string().min(1).max(128);
-  const commitSchema = string().regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/);
-  object({
-    task: placedTaskIdSchema,
-    headSha: commitSchema,
-    /** The last base assigned to this copy; refuse to replace any other commits. */
-    previousHead: commitSchema.optional()
-  });
-  string().min(1).max(4096);
-  object({ ok: literal(true) });
-  const TERMINAL_OUTPUT_CHARS = 16e3;
-  const INVISIBLE = new RegExp("^\\p{Default_Ignorable_Code_Point}$", "u");
-  function refusedCharacter(code, allowLines) {
-    if ((code === 10 || code === 9) && allowLines) return void 0;
-    if (code < 32 || code === 127 || code >= 128 && code <= 159) return "a control character";
-    if (code === 8206 || code === 8207 || code === 1564 || code >= 8234 && code <= 8238 || code >= 8294 && code <= 8297)
-      return "a direction-changing character";
-    if (code >= 55296 && code <= 57343) return "a lone surrogate";
-    if (INVISIBLE.test(String.fromCodePoint(code))) return "an invisible character";
-    return void 0;
-  }
-  function firstRefusedCharacter(text2, allowLines) {
-    let position = 0;
-    for (let index = 0; index < text2.length; ) {
-      const code = text2.codePointAt(index);
-      position += 1;
-      const paired = code > 65535;
-      const why = refusedCharacter(code, allowLines);
-      if (why) return { position, code, why };
-      index += paired ? 2 : 1;
-    }
-    return void 0;
-  }
-  function hex(code) {
-    return `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
-  }
-  function refuseCharacters(text2, allowLines, path, ctx) {
-    const found = firstRefusedCharacter(text2, allowLines);
-    if (!found) return;
-    ctx.addIssue({
-      code: "custom",
-      path,
-      message: `character ${found.position} (${hex(found.code)}) is ${found.why}; ${allowLines ? "a command may hold newlines and tabs, but no other control, invisible or direction-changing character" : "it may hold no control, invisible or direction-changing character"}, so the terminal shows exactly what runs`
-    });
-  }
-  const computerId = string().min(1).max(128);
-  const requiredActionTerminalSchema = object({
-    command: string().min(1),
-    on: array(computerId).min(1),
-    folder: string().min(1).max(1024).optional(),
-    version: string().optional()
-  }).strict().superRefine((terminal, ctx) => {
-    refuseCharacters(terminal.command, true, ["command"], ctx);
-    if (terminal.command.trim() === "")
-      ctx.addIssue({ code: "custom", path: ["command"], message: "the command is blank" });
-    if (terminal.folder !== void 0) {
-      refuseCharacters(terminal.folder, false, ["folder"], ctx);
-      if (!isAbsoluteFolder(terminal.folder))
-        ctx.addIssue({
-          code: "custom",
-          path: ["folder"],
-          message: "the folder must be absolute, such as /Users/sam/project or C:\\Users\\sam\\project, never relative"
-          // i18n-exempt: a refusal served to the model stays English
-        });
-    }
-    if (terminal.version !== void 0) {
-      if (terminal.folder === void 0)
-        ctx.addIssue({
-          code: "custom",
-          path: ["version"],
-          message: "a version pins a folder: name the folder it must be at, or leave version out"
-          // i18n-exempt: a refusal served to the model stays English
-        });
-      if (!commitSchema.safeParse(terminal.version).success)
-        ctx.addIssue({
-          code: "custom",
-          path: ["version"],
-          message: "the version is a full commit id from git rev-parse: 40 hex characters, or 64 in a SHA-256 repository"
-          // i18n-exempt: a refusal served to the model stays English
-        });
-    }
-    if (new Set(terminal.on).size !== terminal.on.length)
-      ctx.addIssue({ code: "custom", path: ["on"], message: "a computer is named twice" });
-  });
-  function isAbsoluteFolder(folder) {
-    return /^\//.test(folder) || /^[A-Za-z]:[\\/]/.test(folder) || /^\\\\[^\\]/.test(folder);
-  }
-  const TERMINAL_STEP_OP = "run-terminal-step";
-  object({
-    task: string().min(1),
-    generation: number$1().int().positive(),
-    /** The computers the button may show on, so each window can drop it elsewhere. */
-    on: array(computerId).min(1)
-  });
-  const TERMINAL_STEP_ORDER = "inf:computer:terminal-step";
-  const terminalStepRunSchema = object({
-    runId: string().min(1).max(64),
-    task: string().min(1).max(128),
-    generation: number$1().int().positive(),
-    title: string().min(1).max(200),
-    command: string().min(1),
-    folder: string().min(1).max(1024).optional(),
-    version: string().optional()
-  });
-  discriminatedUnion("status", [
-    object({
-      status: literal("ran"),
-      exit: number$1().int(),
-      output: string().max(TERMINAL_OUTPUT_CHARS)
-    }),
-    object({
-      status: literal("not-run"),
-      reason: _enum(["declined", "closed", "folder-missing", "folder-version", "folder-edits"]),
-      /** What the folder was at, for a folder off its version. */
-      head: string().max(64).optional()
-    }),
-    object({ status: literal("no-terminal") }),
-    object({ status: literal("unknown") })
-  ]);
-  ({
-    [TERMINAL_STEP_ORDER]: {
-      request: tuple([terminalStepRunSchema])
-    }
-  });
-  const FSEVENTSD_RESTART_OP = "restart-fseventsd";
-  const FSEVENTSD_AUTO_RESTART_OP = "restart-fseventsd-automatic";
-  const FSEVENTSD_AUTO_OFF_OP = "turn-off-fseventsd-automatic";
-  const HOST_OPS = [
-    FSEVENTSD_RESTART_OP,
-    FSEVENTSD_AUTO_RESTART_OP,
-    FSEVENTSD_AUTO_OFF_OP,
-    "restore-account",
-    "move-flagship",
-    "decline-move-back",
-    "decline-offer",
-    "retry-firstmate",
-    "try-again",
-    "keep-going-on-credits",
-    "use-saved-reset",
-    "use-saved-resets",
-    "add-plugin",
-    "decline-plugin",
-    "apply-project-change",
-    "decline-project-change",
-    "plan-queue",
-    "keep-delivery",
-    "add-project",
-    "decline-project",
-    "continue-task",
-    "backlog-task",
-    "move-task",
-    "switch-claude-account",
-    "spent-start-answer",
-    "stop-task",
-    "start-task",
-    "ask-again",
-    "confirm-required-action",
-    "defer-required-action",
-    "allow-cost",
-    "lift-cost-limit",
-    "stop-at-cost",
-    "secrets-decision",
-    "secrets-keep",
-    "turn-on-event-screen",
-    "secrets-bring",
-    CHANGE_SETTING_OP,
-    "answer-run-card",
-    // Run in Terminal on a step's card (`arg` = `TerminalStepPress` as JSON; docs/required-actions.md).
-    TERMINAL_STEP_OP
-  ];
-  const settleEffectSchema = object({
-    kind: literal("settle"),
-    mode: literal("discard"),
-    confirm: literal(true).optional(),
-    proceedWithOpen: literal(true).optional()
-  });
-  const mergeEffectSchema = object({
-    kind: literal("merge"),
-    review: string().min(1).max(64).optional(),
-    after: _enum(["close", "continue"]),
-    asksFirst: string().min(1).max(400).optional(),
-    proceedWithOpen: literal(true).optional()
-  });
-  const requestWriteEffectSchema = object({
-    kind: literal("request_write"),
-    ask: string().min(1).max(64),
-    /**
-     * Only the host's integration approval card declares the duration or
-     * refusal; `task` allows it for the rest of the asking task, sent only to
-     * a view that lists `integration-task-allow` (INF-2993).
-     */
-    integration: _enum(["always", "task", "once", "deny"]).optional(),
-    /**
-     * The place's own choice this button sends with `once`: one of the
-     * values a place's question offers (Google's confirmation,
-     * docs/integrations.md, "Google"). Only the host's card for that question
-     * declares it.
-     */
-    pick: string().min(1).max(256).optional(),
-    /**
-     * The project direction's words the click also asks the first mate to
-     * keep, heard from this card: only the host's Yes, and make it standing
-     * beside a crewmate's kept write carries it (docs/forge.md, "A yes that
-     * still stands").
-     */
-    standing: string().min(1).optional()
-  });
-  const signInOnSchema = object({
-    deviceId: string().min(1).max(64),
-    providerId: string().min(1).max(256)
-  });
-  const forgeSignInOnSchema = object({
-    deviceId: string().min(1).max(64),
-    host: string().min(1).max(253)
-  });
-  const settingsPlaceShape = {
-    section: string().min(1).max(64).optional(),
-    item: string().min(1).max(128).regex(/^[^\r\n]*$/).optional(),
-    phone: literal(true).optional(),
-    fromHome: literal(true).optional()
-  };
-  const openEffectSchema = object({
-    kind: literal("open"),
-    target: _enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
-    folder: literal(true).optional(),
-    // A Choose folder button on projects (docs/fleet.md)
-    savedSignIn: literal(true).optional(),
-    savedSite: string().min(1).max(260).optional(),
-    signIn: string().min(1).max(253).optional(),
-    make: deviceMakeSchema.optional(),
-    remove: string().min(1).max(64).optional(),
-    // The address, as the line's own value schema read it (`remoteLoginAddressSchema`);
-    // `inf:devices:add` reads it again before anything is reached.
-    add: string().min(1).max(255).optional(),
-    // + A computer's address form, for a computer the captain names there
-    // (docs/devices.md, "Asking the first mate").
-    addressForm: literal(true).optional(),
-    // + A computer's form with only this switch on, for a computer the captain
-    // asked to only take work or only control (docs/devices.md, "Choosing what it
-    // can do"). Its own field, so a view without the change opens Devices and makes nothing.
-    addFormCan: deviceAbilitySchema.optional(),
-    update: string().min(1).max(64).optional(),
-    // A computer's switch the first mate offered to turn (docs/devices.md, "What
-    // a computer can do"): Devices opens that row, and turning off asks there
-    // first. A view without the `device-abilities` change opens Devices only.
-    ability: strictObject({
-      deviceId: string().min(1).max(64),
-      ability: deviceAbilitySchema,
-      on: boolean()
-    }).optional(),
-    // Only on a card saved while a let-go update offered Update now, before the
-    // save's limit cut what still ran; Devices reads it as `update`.
-    updateNow: string().min(1).max(64).optional(),
-    // Settings -> Devices turns built-in Tailscale on or off on arrival; older views ignore it.
-    tailscale: boolean().optional(),
-    privateSite: string().min(1).max(253).optional(),
-    signInOn: signInOnSchema.optional(),
-    forgeSignInOn: forgeSignInOnSchema.optional(),
-    // A provider whose new account's sign-in Settings -> Intelligence starts
-    // under its Add account chips on arrival (the contract change `add-account-on-arrival`).
-    addAccount: string().min(1).max(256).optional(),
-    /**
-     * With `item` `reader:<account id>`: the command the account's allowance
-     * reader sheet opens filled in with, for the person to review; only their
-     * Save sets it (docs/quota.md, "Offering a reader").
-     */
-    // The sheet's own limit (`ALLOWANCE_READER_COMMAND_MAX`); this file loads in plain Node.
-    readerCommand: string().min(1).max(4096).optional(),
-    ...settingsPlaceShape
-  });
-  const TASK_LIFECYCLE_OPS = [
-    "answer-done",
-    "dismiss-question",
-    "start-task",
-    "start-again",
-    "stop-task",
-    "continue-task",
-    "drop-task",
-    "queue-task",
-    "unqueue-task",
-    "show-card"
-  ];
-  const taskLifecycleOpSchema = _enum(TASK_LIFECYCLE_OPS);
-  const dropTaskReviewSchema = object({
-    parts: array(string().min(1).max(64)).max(64),
-    waiting: array(string().min(1).max(64)).max(64),
-    underway: array(string().min(1).max(64)).max(64)
-  });
-  strictObject({ panel: string().min(1).max(40) });
-  const hostEffectSchema = object({
-    kind: literal("host"),
-    op: _enum(HOST_OPS),
-    arg: string().optional()
-  });
-  const cardEffectSchema = discriminatedUnion("kind", [
-    settleEffectSchema,
-    mergeEffectSchema,
-    requestWriteEffectSchema,
-    openEffectSchema,
-    hostEffectSchema
-  ]);
-  discriminatedUnion("kind", [
-    settleEffectSchema,
-    mergeEffectSchema,
-    requestWriteEffectSchema,
-    openEffectSchema
-  ]);
-  function mergeEffectOf(action) {
-    const effect = action.effect;
-    if (effect?.kind === "merge") return effect;
-    if (effect?.kind === "settle" && effect.mode === "merge")
-      return {
-        kind: "merge",
-        after: "close",
-        ...effect.proceedWithOpen ? { proceedWithOpen: true } : {}
-      };
-    if (effect?.kind === "request_merge" && typeof effect.review === "string")
-      return { kind: "merge", review: effect.review, after: "continue" };
-    return void 0;
-  }
-  const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
-  const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
-  const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
-  const cardFileSchema = strictObject({
-    id: string().regex(CARD_FILE_ID),
-    /** The file's own name, as the captain's Downloads gets it. */
-    name: string().min(1).max(255),
-    bytes: number$1().int().positive(),
-    sha256: string().regex(/^[0-9a-f]{64}$/),
-    path: string().min(1).max(4096),
-    computer: string().min(1).max(128).optional(),
-    /**
-     * Only on a merge card's file from its saved story (docs/forge.md, "Files
-     * on a merge card"): what the row says the file is beside the version the
-     * card offers. A view whose hello lacks `merge-card-files` gets the file
-     * without it (`legacyCardSnapshot`).
-     */
-    origin: _enum(["change", "made", "earlier"]).optional(),
-    /**
-     * What the file's own bytes said when the host kept it (`viewableType`):
-     * a PDF, a video, a picture or a sound, which the row offers View for, or
-     * `other`. A view whose hello lacks `card-file-kind` gets the file
-     * without it (`withoutFileKinds`); a file kept before has none.
-     */
-    kind: _enum(CARD_FILE_KINDS).optional()
-  });
-  object({
-    name: string(),
-    /** The whole file's size and sha256, which the saving window checks. */
-    bytes: number$1().int().positive(),
-    sha256: string().regex(/^[0-9a-f]{64}$/),
-    offset: number$1().int().nonnegative(),
-    /** The piece, base64; at most `CARD_FILE_PIECE_BYTES`. */
-    data: string()
-  });
-  object({
-    /** The name it has in Downloads, which differs from its own when that name held another file. */
-    savedAs: string(),
-    /** The full path on the computer that saved it, for showing it in the file browser. */
-    path: string()
-  });
-  union([
-    strictObject({ picture: string().min(1).max(128) }),
-    strictObject({ demo: string().min(1).max(128) }),
-    strictObject({ png: string().min(1) })
-  ]);
-  const cardFilesSavedSchema = object({
-    savedAs: string(),
-    path: string(),
-    saved: number$1().int().nonnegative(),
-    failed: array(object({ id: string(), why: string() }))
-  });
-  object({
-    files: array(object({ id: string(), savedAs: string(), folder: string().optional() })),
-    batch: cardFilesSavedSchema.omit({ path: true }).nullable()
-  });
-  strictObject({
-    cardId: string().min(1).max(256),
-    fileId: string().min(1).max(128)
-  });
-  _enum(["opened", "revealed", "missing", "failed"]);
-  function formatDurationShort(ms) {
-    const totalMinutes = Math.max(0, Math.round(ms / 6e4));
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor(totalMinutes % (60 * 24) / 60);
-    const minutes = totalMinutes % 60;
-    if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
-    if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-    return `${minutes}m`;
-  }
-  const cardCornerSchema = object({
-    icon: literal("minus"),
-    label: string(),
-    restWords: string(),
-    /** The core's operation lets a view predict the same change without classifying the card again. */
-    operation: _enum(["aside", "read", "hide"]).optional()
-  });
-  const noteDoneSchema = object({
-    label: string(),
-    restWords: string(),
-    closesTask: boolean(),
-    /** Absent from a core before the button was worded from the catalog, an ended card's Close included. */
-    said: object({ label: saidSchema, restWords: saidSchema }).optional()
-  });
-  function answerWaitWords(since, now) {
-    return m.taskStatusAnswerReadyWaiting({
-      duration: formatDurationShort(Math.max(0, now - since))
-    });
-  }
-  const NOTE_LINE_POINTS_MAX = 256;
-  const NOTE_PLACE_LINES_MAX = 8;
-  const pixel = number$1().int().nonnegative();
-  const placeBoxSchema = object({ x: pixel, y: pixel, width: pixel, height: pixel });
-  const placePointSchema = object({
-    x: pixel,
-    y: pixel,
-    /** The line's width here, in the picture's pixels, where the pointer reported its pressure. */
-    w: number$1().int().positive().optional()
-  });
-  const notePlaceSchema = object({
-    width: number$1().int().positive(),
-    height: number$1().int().positive(),
-    picture: number$1().int().positive().optional(),
-    box: placeBoxSchema.optional(),
-    lines: array(array(placePointSchema).min(1).max(NOTE_LINE_POINTS_MAX)).min(1).max(NOTE_PLACE_LINES_MAX).optional()
-  }).refine((place) => place.box !== void 0 || place.lines !== void 0);
-  const notePageSchema = object({
-    url: string().max(2048),
-    title: string().max(240),
-    under: object({ role: string().max(64), name: string().max(240) }).optional()
-  });
-  const wherePhrase = string().min(1).max(160);
-  const noteWhereSchema = discriminatedUnion("found", [
-    object({
-      found: literal(true),
-      line: wherePhrase.optional(),
-      question: wherePhrase.optional(),
-      heading: wherePhrase.optional(),
-      row: object({ task: wherePhrase, title: wherePhrase, card: wherePhrase }).optional()
-    }),
-    object({ found: literal(false), why: _enum(["gone", "moved"]) })
-  ]);
-  const NOTE_KEY_MAX = 65536;
-  const BODY_PART_START = 2147483647;
-  const cardNoteSchema = object({
-    start: number$1().int().nonnegative(),
-    key: string().max(NOTE_KEY_MAX),
-    endKey: string().max(NOTE_KEY_MAX).optional(),
-    kind: string().min(1).max(32),
-    excerpt: string().max(240),
-    span: object({
-      start: number$1().int().nonnegative(),
-      end: number$1().int().nonnegative(),
-      endPart: number$1().int().nonnegative().optional()
-    }).refine((span) => span.endPart !== void 0 || span.end > span.start).optional(),
-    // Same physical field size as the card reply (CARD_REPLY_MAX_CHARS).
-    comment: string().max(4e3),
-    line: number$1().int().positive(),
-    /** Where in the part's picture the note points (`card-note-places.md`). */
-    place: notePlaceSchema.optional(),
-    /** The running page the note marks, in place of a part of a card. */
-    page: notePageSchema.optional(),
-    /** Where the note sits in words, stamped by the host when it is sent (`noteWhereSchema`). */
-    where: noteWhereSchema.optional()
-  });
-  const cardNotesSchema = array(cardNoteSchema);
-  m.cardNotePointAt();
-  m.cardNotePointedAt();
-  m.cardNoteStale();
-  m.cardNoteUnavailable();
-  m.cardNoteEditUnavailable();
-  m.cardNoteEmpty();
-  m.cardNotePageShows();
-  m.cardNoteAnnotate();
-  m.cardNoteQueue();
-  m.cardNoteCommentLabel();
-  m.cardNoteCancel();
-  m.cardNoteEdit();
-  m.cardNoteRemove();
-  m.cardNoteNotSent();
-  m.cardNotePlaceholder();
-  m.cardNoteDiscardHint();
-  const cardReadsSchema = array(string().min(1).max(64)).max(64);
-  const cardViewsSchema = array(string().min(1).max(64)).max(64);
-  const cardLiveReadsShape = {
-    reads: cardReadsSchema.optional(),
-    sql: cardViewsSchema.optional()
-  };
-  const CARD_WIDTHS = ["regular", "wide", "full"];
-  const cardWidthSchema = _enum(CARD_WIDTHS);
-  const choiceCarriedRecordSchema = strictObject({
-    notes: cardNotesSchema.optional(),
-    files: string().max(64 * 1024).optional(),
-    pictures: array(attachmentRefSchema).optional(),
-    /** Kept copies of non-text or >5 MB files sent with this choice (`src/core/attachments.ts`). */
-    keptFiles: array(keptFileRefSchema).optional(),
-    /** The text and kept files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
-    sentFiles: sentLineFields.files
-  });
-  const DECISION_CARDS = ["ask", "recommend", "choose"];
-  const decisionCardsSchema = _enum(DECISION_CARDS);
-  const automaticChoiceRecordSchema = strictObject({
-    setting: literal("choose"),
-    source: _enum(["task", "project"]),
-    repoId: string()
-  });
-  const cardEndedSchema = object({
-    by: _enum(["crewmate", "firstmate"]),
-    /** The author's reason, written for the captain; absent when it gave none. */
-    reason: string().optional(),
-    at: number$1(),
-    /** The thread's app line, whole, in English for a view that words nothing itself. */
-    line: string(),
-    /**
-     * The fact `line` was worded from, so each view words it in its own
-     * language (`endedLineWords`); absent on a card ended before it was saved.
-     */
-    said: saidSchema.optional()
-  });
-  const pastCarriedSchema = strictObject({
-    notes: cardNotesSchema.optional(),
-    pictures: array(string().max(120)).optional(),
-    /** The same pictures, each read with `inf:pictures:sent`, when the captain made the choice. */
-    sent: sentPicturesSchema.optional(),
-    /** The text files it sent, by name and size, never their previews (docs/composer.md, "Files you sent"). */
-    files: sentFilesSchema.optional()
-  });
-  const LEVELS = ["premium", "high", "medium", "low"];
-  const reviewModelPickSchema = union([
-    strictObject({ model: string().min(1).max(256) }),
-    strictObject({ level: _enum(LEVELS) })
-  ]);
-  const storedReviewModelPickSchema = strictObject({
-    actionId: string().min(1).max(256),
-    pick: reviewModelPickSchema,
-    /** The model's Settings name for a named pick; a level pick names its level by itself. */
-    name: string().max(256).optional(),
-    /** The level a named pick was chosen under, so the menu checks it there. */
-    level: _enum(LEVELS).optional()
-  });
-  const putOffUntilSchema = discriminatedUnion("kind", [
-    object({ kind: literal("close"), task: string().min(1).max(64) }),
-    object({ kind: literal("date"), at: number$1().int().nonnegative() }),
-    object({
-      kind: literal("event"),
-      integration: string().min(1).max(48),
-      event: string().min(1).max(48),
-      filter: record(string(), string()).optional()
-    }),
-    object({ kind: literal("word") })
-  ]);
-  const keptCardDraftSchema = strictObject({
-    answers: array(cardAnswerSchema).max(CARD_MAX_ANSWERS),
-    words: string().max(CARD_REPLY_MAX_CHARS).optional(),
-    notes: cardNotesSchema.optional(),
-    reviewModel: storedReviewModelPickSchema.optional()
-  });
-  object({
-    action: string().min(1),
-    until: putOffUntilSchema,
-    at: number$1().int().nonnegative(),
-    rule: string().min(1).optional(),
-    /**
-     * The task it belongs to, kept when the captain clicked: the card's own
-     * task, else the decision or host-card row the click left open. Absent
-     * for a card with neither.
-     */
-    task: string().min(1).optional(),
-    /**
-     * When a move of the task's own reached it after the click, as a lane row
-     * other than a put-off card's own choice or reply, a standing or priority
-     * notice or a row carrying on an earlier turn, such as a job's end
-     * (`PutOffs.noteRowsOut`, outside report #346). A put-off with it no
-     * longer holds the task.
-     */
-    moved: number$1().int().nonnegative().optional(),
-    /** What the captain left on the card, absent when it held nothing (`keptCardDraftSchema`). */
-    draft: keptCardDraftSchema.optional()
-  });
-  const reasoningSchema = object({
-    level: _enum(["off", "minimal", "low", "medium", "high", "xhigh", "max", "default"]),
-    lower: _enum(["quick", "capped"]).optional(),
-    /**
-     * The session runs OpenAI's Persistent level: opened at Max, its crew
-     * requests sent as Persistent (docs/model-lists.md, "Persistent"). Only
-     * with `level` max, so a reader that knows no Persistent names Max.
-     */
-    persistent: literal(true).optional()
-  });
-  object({
-    sent: _enum(["persistent", "max"]),
-    /** The time budget's end (epoch ms). */
-    until: number$1().int().nonnegative().optional(),
-    /** Why the request went at Max. */
-    reason: string().max(500).optional()
-  });
-  object({ until: number$1().int().nonnegative() }).nullable();
-  const planEventSchema = object({
-    integration: string().trim().min(1).max(100),
-    event: string().trim().min(1).max(100),
-    filter: record(string(), string().max(500)).optional(),
-    why: string().trim().min(1).max(120)
-  });
-  const whyOnlyYou = string().trim().min(1).max(100).regex(/^[^\r\n\u2028\u2029]+$/);
-  const requiredActionWhenSchema = object({
-    question: string().min(1).max(64),
-    values: array(string().min(1).max(200)).min(1).max(20)
-  });
-  const requiredActionCompletionSchema = discriminatedUnion(
-    "kind",
-    [
-      object({ kind: literal("manual"), label: string().min(1).max(64) }),
-      object({
-        kind: literal("device-version"),
-        deviceId: string().min(1).max(64),
-        minVersion: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
-      }),
-      object({ kind: literal("terminal") })
-    ]
-  );
-  const requiredActionSchema = object({
-    id: string().min(1).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-    sharedId: string().min(1).max(64).optional(),
-    target: string().min(1).max(200),
-    title: string().min(1).max(200),
-    consequence: string().min(1).max(500),
-    whyOnlyYou: whyOnlyYou.optional(),
-    instructions: array(string().min(1).max(2e3)).min(1).max(20),
-    criterion: string().min(1).max(1e3),
-    prerequisites: array(string().min(1).max(64)).max(50),
-    completion: requiredActionCompletionSchema,
-    when: requiredActionWhenSchema.optional(),
-    /**
-     * The host of the website the step is done on, such as play.google.com: its card then offers
-     * to hand the step to a task's browser (docs/required-actions.md, "A step on a website").
-     */
-    site: string().max(253).regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/).optional(),
-    /**
-     * A plan card's step whose card waits for this outside event too, as a part's start can
-     * (docs/required-actions.md, "A step's waits"); start_plan watches for it.
-     */
-    waits_for: planEventSchema.optional(),
-    /**
-     * The exact command the captain reviews before running locally or over SSH
-     * (docs/required-actions.md, "A step that runs in your terminal").
-     */
-    terminal: requiredActionTerminalSchema.optional(),
-    /**
-     * A step whose card waits for a tag holding the work it waits on - the parts or tasks it
-     * names, or on a merge card that merge - filed as a side-effect task's moment tag and
-     * moment_tag (docs/required-actions.md, "A step's waits").
-     */
-    moment: literal("tag").optional(),
-    moment_tag: string().trim().min(1).max(200).optional(),
-    /**
-     * A step whose card goes up once the work it waits on merges, said outright: a step that
-     * waits on work names this, moment tag or waits_for. It is its own field, since a new member
-     * of `moment` would break an older side's card (`src/shared/contract-changes/step-moment.md`).
-     */
-    at_merge: literal(true).optional()
-  });
-  const requiredActionsSchema = array(requiredActionSchema).max(20);
-  const newRequiredActionSchema = requiredActionSchema.extend({ whyOnlyYou });
-  array(newRequiredActionSchema.omit({ when: true })).max(20);
-  array(newRequiredActionSchema).max(20);
-  const declarationPrerequisites = requiredActionSchema.shape.prerequisites.default([]);
-  array(requiredActionSchema.extend({ prerequisites: declarationPrerequisites })).max(20);
-  const requiredActionTextSchema = requiredActionSchema.pick({ title: true, consequence: true, instructions: true, criterion: true }).partial();
-  const requiredActionCorrectionSchema = object({
-    operationId: string().min(1).max(128),
-    actor: _enum(["crewmate", "firstmate"]),
-    /** The contributing crewmate's task; absent for the first mate. */
-    taskId: string().optional(),
-    /** The host's words for who made it, as every view shows them. */
-    label: string().min(1).max(160),
-    at: number$1(),
-    reason: string().min(1).max(500),
-    generation: number$1().int().positive(),
-    previous: requiredActionTextSchema
-  });
-  object({
-    action: string().min(1).max(128),
-    source: string().min(1).max(64),
-    actionId: string().min(1).max(64),
-    expectedGeneration: number$1().int().positive(),
-    patch: requiredActionTextSchema,
-    reason: string().min(1).max(500),
-    operationId: string().min(1).max(128),
-    sameAction: boolean()
-  });
-  const stepReceipt = object({
-    runId: string(),
-    computer: string(),
-    ssh: literal(true).optional()
-  });
-  const captainActionSchema = object({
-    requirements: array(
-      object({
-        source: string(),
-        offer: string(),
-        head: string().optional(),
-        action: requiredActionSchema,
-        /** Corrections of this requirement's words, oldest first. */
-        corrections: array(requiredActionCorrectionSchema).optional()
-      })
-    ),
-    generation: number$1().int().positive(),
-    state: _enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
-    cardId: string(),
-    presentedGeneration: number$1().int().nonnegative(),
-    activatedAt: number$1(),
-    completedAt: number$1().optional(),
-    cancelledReason: string().optional(),
-    /**
-     * The key of the task that carries on a cancelled step's work: a drop that named it with
-     * `replaced_by` (docs/required-actions.md). The step stays cancelled, never confirmed.
-     */
-    carriedBy: string().optional(),
-    /**
-     * The tag found holding the work a step waited for, kept when its card went up, with the
-     * expression and merges it answered for (`TaskGraph.tagInputs`; docs/required-actions.md,
-     * "A step's waits").
-     */
-    tag: object({ name: string(), inputs: string() }).optional(),
-    /** A terminal step the captain ran: which run exited 0, and on which computer. */
-    ran: stepReceipt.optional(),
-    /**
-     * A local or SSH run whose result the home still waits for. One left at a
-     * start can no longer arrive, so that start offers the step again.
-     */
-    opened: stepReceipt.optional()
-  });
-  const stepWayBackSchema = discriminatedUnion("kind", [
-    object({ kind: literal("event"), event: string() }),
-    object({ kind: literal("work"), work: array(string()) }),
-    object({ kind: literal("tag"), tag: string().optional() }),
-    object({ kind: literal("none") })
-  ]);
-  function stepWayBackWords(wayBack) {
-    const back = stepWayBackSaid(wayBack);
-    return back && wordSaid(back);
-  }
-  function stepWayBackSaid(wayBack) {
-    switch (wayBack.kind) {
-      case "event":
-        return /* @__PURE__ */ saidPart("taskStatusStepBackOnEvent", { event: wayBack.event });
-      case "work":
-        return /* @__PURE__ */ saidPart("taskStatusStepBackOnWork", { tasks: wayBack.work.join(", ") });
-      case "tag":
-        return wayBack.tag ? /* @__PURE__ */ saidPart("taskStatusStepBackOnTag", { tag: wayBack.tag }) : /* @__PURE__ */ saidPart("taskStatusStepBackOnAnyTag");
-      case "none":
-        return void 0;
-    }
-  }
-  const requiredActionStatusSchema = object({
-    cardId: string(),
-    state: _enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
-    result: string(),
-    /** Absent from an older home and on a closed step. */
-    wayBack: stepWayBackSchema.optional()
-  });
-  function stepAsksCaptain(step) {
-    return step.state !== "blocked";
-  }
-  const rigorSchema = _enum(["quick", "standard", "reviewed"]);
-  const reviewVerdictSchema = _enum(["pass", "findings", "blocked"]);
-  const reviewRiskSchema = _enum(["low", "medium", "high"]);
-  const findingSeveritySchema = _enum(["error", "warning", "info"]);
-  const findingActionSchema = _enum(["auto-fix", "ask-user", "no-op"]);
-  const reviewFindingSchema = object({
-    id: string().trim().min(1).max(64),
-    severity: findingSeveritySchema,
-    file: string().trim().min(1).optional(),
-    line: number$1().int().min(1).optional(),
-    text: string().trim().min(1).max(4e3),
-    action: findingActionSchema
-  });
   const SPELLINGS = ["fm", "inf"];
   const OWN_SPELLING = "inf";
-  const THROUGH_THE_COMMAND = "command";
-  const throughSchema = literal(THROUGH_THE_COMMAND);
-  const THROUGH_THE_VOICE = "voice";
-  const markedThroughSchema = _enum([THROUGH_THE_COMMAND, THROUGH_THE_VOICE]);
-  function isReadyDecision(card) {
-    return !card.awaiting && card.actions.length > 0 && !mergeHeldOn(card);
-  }
-  function mergeHeldOn(card) {
-    return card.body?.includes(MERGE_HELD_MARK) === true;
-  }
-  const cardAuthorSchema = _enum(["crewmate", "firstmate", "host"]);
-  const cardActionSchema = object({
-    id: string(),
-    label: string(),
-    labelSaid: saidPartSchema.optional(),
-    variant: _enum(["primary", "secondary", "ghost", "danger"]).optional(),
-    /**
-     * The step the emitter would take (interaction P1, WI-10): a decision
-     * marks exactly one, and the host renders it primary. This is how a
-     * decision carries an answer's proposed next step - no separate kind.
-     */
-    default: boolean().optional(),
-    /**
-     * Published compatibility only: contract 4.65 retired non-closing actions,
-     * and migration 73 removes them from open cards. Changes come by reply.
-     */
-    keepsOpen: boolean().optional(),
-    /** What the host does on the click; absent = the click returns to the author. */
-    effect: cardEffectSchema.optional(),
-    /** A destructive choice: rendered in the danger variant. */
-    danger: boolean().optional(),
-    /**
-     * The care the captain's click sets on the card's task before the choice
-     * returns to its author like any reply (INF-562, docs/delivery-rigor.md
-     * "Raising care from a merge card"). Only the host adds it, to the merge
-     * card it words; no agent declares it, and a body's script cannot press it.
-     */
-    care: rigorSchema.optional(),
-    /** Only the host marks its merge card’s Discard for inline confirmation. */
-    confirmDiscard: literal(true).optional(),
-    /**
-     * The soft hold the captain's click passes at the card's version before
-     * its merge runs (INF-1137 friction 6, docs/delivery-rigor.md "Its
-     * words"): Merge anyway on failed checks. Only the host adds it, beside
-     * the merge it words; no agent declares it, and a body's script cannot
-     * press it.
-     */
-    passes: literal("checks").optional(),
-    /**
-     * Critique on a ready plan card (#426, docs/delivery-rigor.md "Critiquing
-     * a plan"): the press starts a critique of the plan shown and resolves
-     * nothing, so no automatic choice or swipe presses it. Only the host adds
-     * it, and a body's script cannot press it.
-     */
-    critique: literal(true).optional(),
-    /** Only the host binds this send to a draft observation; it carries no merge effect. */
-    sendDraft: string().optional(),
-    /** The choice says no to every other one (INF-3108); a decision with none gets `withAppDecline`'s. */
-    declines: literal(true).optional(),
-    /** A put-off ("Not until…", INF-3846 piece 3): the host keeps the card and raises it again (`./putOff`). */
-    until: putOffUntilSchema.optional()
-  });
-  const cardDemoSchema = strictObject({
-    /** The copy's minted id, `<taskId>-<32 hex>`; its file is `<id>.<kind>`. */
-    id: string(),
-    /**
-     * An MP4, or the single-play GIF a crewmate made when no MP4 could be:
-     * `CARD_MEDIA_KINDS` (`./cardPictures`), written out because that module's
-     * imports reach this one; `cardPictures.test.ts` holds the two equal.
-     */
-    kind: _enum(["mp4", "gif"]),
-    width: number$1().int().positive(),
-    height: number$1().int().positive(),
-    durationMs: number$1().int().positive(),
-    bytes: number$1().int().positive(),
-    sha256: string().regex(/^[0-9a-f]{64}$/)
-  });
-  const cardPictureSchema = strictObject({
-    /** Verified content identity, absent on older pictures. */
-    sha256: string().regex(/^[0-9a-f]{64}$/).optional(),
-    id: string(),
-    alt: string(),
-    width: number$1().int().positive(),
-    height: number$1().int().positive(),
-    /** 0-based, in body order; each lone picture is a group of its own. */
-    group: number$1().int().nonnegative(),
-    /**
-     * The demo recording this picture is the poster of, when it sits in a
-     * `figure[data-inf-demo]`: the poster's own id is the recording's poster id.
-     */
-    demo: cardDemoSchema.optional()
-  });
-  const LIVE_ATTACHMENT_LABEL_MAX = 32;
-  const PROJECT_PAGE_PATH_MAX = 256;
-  const liveAttachmentSchema = discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("browser"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      session: string().min(1).max(64),
-      generation: number$1().int().positive(),
-      handoff: literal(true).optional()
-    }),
-    strictObject({
-      kind: literal("page"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
-    })
-  ]);
-  const RISK_LEVELS = ["low", "medium", "high"];
-  const RISK_WHY_MAX = 100;
-  const riskRatingSchema = strictObject({
-    level: _enum(RISK_LEVELS),
-    why: string().min(1).max(RISK_WHY_MAX)
-  });
-  const riskDeclarationSchema = strictObject({
-    blast: riskRatingSchema,
-    behavior: riskRatingSchema,
-    undo: riskRatingSchema,
-    evidence: riskRatingSchema,
-    sensitivity: riskRatingSchema,
-    novelty: riskRatingSchema,
-    deps: riskRatingSchema
-  });
-  const riskAssessmentSchema = object({
-    declared: riskDeclarationSchema
-  });
-  const MERGE_HELD_MARK = "data-inf-merge-held";
-  const cardAwaitingSchema = _enum(["answer", "close-out"]);
-  const CARD_CHANGE_MARKS_MAX = 512;
-  const cardChangesSchema = strictObject({
-    /** When the version on the stage was written. */
-    at: number$1(),
-    /** Its parts the captain has not seen. */
-    added: number$1().int().nonnegative(),
-    /** Parts of the version last seen that it no longer has: counted, never drawn. */
-    removed: number$1().int().nonnegative(),
-    /** More than half its parts are new: the line says Rewritten and nothing is marked. */
-    rewritten: boolean(),
-    /**
-     * Where each new part's opening tag starts in `body`, for its change bar.
-     * Empty when rewritten, and on a playable preview, whose own code draws it.
-     */
-    marks: array(number$1().int().nonnegative()).max(CARD_CHANGE_MARKS_MAX)
-  });
-  _enum(["chrome", "frame"]);
-  m.cardReviewFinding();
-  const CARD_ASKED_KINDS = [
-    "asked",
-    "said",
-    "chose",
-    "replied",
-    "automation",
-    "from"
-  ];
-  const cardAskedSchema = strictObject({
-    at: number$1(),
-    text: string(),
-    kind: _enum(CARD_ASKED_KINDS).optional(),
-    choice: string().optional(),
-    card: string().optional(),
-    cardId: string().optional(),
-    key: string().optional(),
-    through: number$1().int().positive().optional()
-  });
-  strictObject({
-    id: string(),
-    taskId: string().optional(),
-    /** Host-validated independent review of this card’s task (INF-63). */
-    reviewTaskId: string().optional(),
-    author: cardAuthorSchema,
-    /** Higher shows first in the stack; the task rank orders one priority (`compareStack`). */
-    priority: number$1(),
-    title: string(),
-    meta: string(),
-    /**
-     * The model its author ran on, as a label. The chrome
-     * paints it as a chip beside the meta line, never inside it. Absent on a
-     * card with no model to name and on every card written before it.
-     */
-    model: string().optional(),
-    modelEffort: reasoningSchema.shape.level.optional(),
-    /**
-     * Where its task runs, for a crewmate's card from a task on a computer
-     * that runs work, as the words after a verb ("on Mac mini", "as Builder";
-     * `signInPlace`). The chrome paints it right after the meta line, which
-     * gives way to it (docs/helper.md, "A card from there"). Absent on a card
-     * from a task that runs here and on every card written before it.
-     */
-    place: string().optional(),
-    /** Semantic HTML rendered only inside a sandboxed iframe. */
-    body: string(),
-    /** Core-owned presentation and explicit answer receipt (INF-1879). */
-    corner: cardCornerSchema.optional(),
-    answerDone: object({ taskId: string(), label: string(), restWords: string() }).optional(),
-    /** Every live note's one button, Done or Got it (INF-2794). */
-    noteDone: noteDoneSchema.optional(),
-    requiredActions: requiredActionsSchema.optional(),
-    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
-    afterMerge: afterMergeShownListSchema.optional(),
-    actions: array(cardActionSchema),
-    status: _enum(["streaming", "ready"]),
-    createdAt: number$1(),
-    /**
-     * The pictures the host verified in the body (card pictures, phase 2;
-     * `cards.pictures`): id, alt, size and group, never the bytes. Absent on a
-     * card that names none.
-     */
-    pictures: array(cardPictureSchema).optional(),
-    /** Files for the captain (`cards.files_json`, docs/card-authoring.md): references, never bytes. */
-    files: array(cardFileSchema).optional(),
-    /**
-     * The width the host decided at emit (`cards.width`): the body's facts,
-     * widened by the author's hint. Absent means default-wide; regular means short plain copy.
-     */
-    width: cardWidthSchema.optional(),
-    /**
-     * The one live thing the card points at, which the chrome draws between
-     * the body and the buttons (`cards.attachment_json`): a crewmate's
-     * labeled door to its task's browser. Absent on every other card.
-     */
-    attachment: liveAttachmentSchema.optional(),
-    /** The live reads its crewmate declared (`cards.live_reads_json`; cardReads.ts). */
-    ...cardLiveReadsShape,
-    /**
-     * A merge card's risk assessment (`cards.risk_json`; docs/card-authoring.md
-     * "The risk chart"): the levels and lines its crewmate declared, which the chrome draws as a
-     * radar at the card's top right. Absent on every other card.
-     */
-    risk: riskAssessmentSchema.optional(),
-    /**
-     * False on a card that takes no reply (docs/card-threads.md "Who answers
-     * a card"): the chrome draws no reply row and the core refuses one
-     * (`cardTakesReplies`). The host sets it on the welcome, the first mate's
-     * own note (`cards.replies`); no host card carries it, and one saved with
-     * it by an earlier version loses it on restore (`withHostAnswerer`).
-     */
-    replies: literal(false).optional(),
-    /**
-     * True on a note Infinitary wrote from its own copy rather than about the
-     * person's work (`cards.app_note`): the startup note and the first
-     * crewmate's note, which `CardService.addRecordedFirstmateNote` alone
-     * marks. Its arrival makes no notification on any surface, though an answer
-     * to a reply under it does (`CardNotifier`, #656). A note put off until
-     * later comes back without the mark, so its return notifies
-     * (`CardService.putOffs`).
-     * No emitted card can carry it, since `buildEmittedCard` names its fields.
-     */
-    appNote: literal(true).optional(),
-    /**
-     * Who answers a reply under a card whose author cannot (`cards.answered_by`,
-     * read through `cardAnswerer`): "crewmate" on the app's own card for a
-     * crewmate's ask (a secret to keep or use, secrets to move in, an
-     * integration call, an unsafe data reader's held calls), so the crewmate
-     * that asked answers in the thread while its ask stays open; "firstmate"
-     * on every other host card, named by its builder or filled in as the
-     * card goes up and as it is restored (`withHostAnswerer`), so the first
-     * mate answers in the thread, never the task's crewmate. Absent on a
-     * crewmate's or the first mate's own card, which its author answers.
-     */
-    answeredBy: _enum(["firstmate", "crewmate"]).optional(),
-    /** Declared by the author: replies stay shown; each arrival comes forward. Choices still close. */
-    holdsPlace: literal(true).optional(),
-    /**
-     * The planner declared this card still asks a question and is not the
-     * ready plan. Absent means it did not. The host does not infer it.
-     */
-    asking: literal(true).optional(),
-    /**
-     * The planner declared this offer design-only. Absent means it did not.
-     * The host does not infer it from the card's sentences.
-     */
-    designOnly: literal(true).optional(),
-    /**
-     * Its crewmate declared that the captain's choice on it is not its answer
-     * but something it goes on from, such as a consent before it uses
-     * something sensitive (INF-1226): on a task that only answers, the choice
-     * reaches the crewmate and the task stays open. Absent means it did not;
-     * the host does not infer it. Kept in `cards.continues`.
-     */
-    continues: literal(true).optional(),
-    /**
-     * Its author declared that the card answers the captain's message it is
-     * about (INF-1610): the outcome of the work they asked for, or the first
-     * mate's own note answering it. Absent means it did not; the host never
-     * infers it from the card's words. Kept in `cards.answering`.
-     */
-    answering: literal(true).optional(),
-    /**
-     * Off the stage until its author closes out (docs/card-threads.md "When
-     * a card reaches the stage"; the captain's Q1, Q4 and Q5 A of
-     * 2026-09-27): `answer` while the captain's reply is the newest line on
-     * the thread, `close-out` while its author has written on it - a new
-     * card, a revision, a thread answer - and has not yet closed out (a
-     * crewmate's next report or its idle, the Firstmate's turn end). Absent
-     * on a card the stage shows. `CardService` is its one writer.
-     */
-    awaiting: cardAwaitingSchema.optional(),
-    /** Captain-only saved stack visibility, independent of author holds and task gates. */
-    minimized: literal(true).optional(),
-    /**
-     * A reply kept shown at send time (docs/card-threads.md), or a legacy reply:
-     * it sorts after new arrivals while awaiting its author, in reply order. The author's
-     * close-out clears it, returning the card to its original place. Host stamp,
-     * never an author's; `CardService` is its one writer.
-     */
-    sentBackAt: number$1().int().nonnegative().optional(),
-    /**
-     * The card's current occurrence on the stack and the exact version it
-     * carries (the human-supervision capture, docs/card-evidence.md): host
-     * stamps, never an author's. A reopen starts a new lifecycle and a change
-     * to anything the card shows mints a new offer; a status or stage change
-     * does not. The shell echoes the offer it mounted with a click, so the
-     * record names the version the captain chose from. Absent on a card no
-     * capture has stamped.
-     */
-    lifecycleId: string().max(64).optional(),
-    offerId: string().max(64).optional(),
-    /**
-     * What changed since the captain last saw the card: the host's revised
-     * line and change bars. Host-computed on the stage's snapshot, never
-     * stored on the row and never an author's.
-     */
-    changes: cardChangesSchema.optional(),
-    /**
-     * The captain's message the card is about, as they sent it, which the
-     * chrome draws as the "You asked" line (INF-1610): read from the saved
-     * message through the card's task, never from the card's words. Host-
-     * computed on the stage's snapshot, never stored on the row and never an
-     * author's. Absent on a card about no message of theirs.
-     */
-    asked: cardAskedSchema.optional(),
-    /**
-     * The app's Quick answer mark (INF-4344, the captain's direction C of
-     * INF-4341): a crewmate's card from a task sorted as a quick answer
-     * (`isQuickAnswer`), which the chrome draws as a quiet chip after the kind
-     * chip. Host-computed on the stage's snapshot from the task's recorded
-     * kind, never stored on the row and never an author's.
-     */
-    quick: literal(true).optional(),
-    /**
-     * Someone else's pull request the card is about (docs/delivery-rigor.md,
-     * "Someone else's pull request"): its author's handle, the host it lives
-     * on and whether the host calls it a merge request (GitLab), which the
-     * chrome draws as one quiet chip after the Quick mark's place. `careful`
-     * says the author's Infinitary Careful record covers the version on offer,
-     * so the chrome asks the captain to confirm a press of Review carefully
-     * before it runs (the button's `care`). `story` names the author's own
-     * story as the body draws it now, in its fold (`TheirStories.draw`): it can
-     * join, change or leave the body under one offer, so a view that keeps a
-     * drawn body by its offer draws it again when this changes. Host-computed
-     * on the stage's snapshot from the task's merge review and the app's
-     * sign-ins (`pullIsTheirs`), never stored on the row and never an author's.
-     */
-    theirs: object({
-      handle: string().max(256),
-      host: string().max(256),
-      request: _enum(["pull", "merge"]),
-      careful: literal(true).optional(),
-      story: string().max(64).optional()
-    }).optional(),
-    /**
-     * A crewmate's card from an unsafe data reader (docs/agents-reach.md, "An
-     * unsafe data reader"), which the chrome draws as one line saying it read
-     * words anyone can write, so a link on it may be a stranger's.
-     * Host-computed on the stage's snapshot from the task's recorded shape,
-     * never stored on the row and never an author's.
-     */
-    unsafeData: literal(true).optional(),
-    /**
-     * The projects a first mate card is about (#311), which its head draws as
-     * project parts before "first mate": the project of the task its buttons
-     * act on, then those of the tasks its newest emit named as related, in
-     * that order, one each, with the task that brought each project in.
-     * Host-computed on the stage's snapshot (`firstmateCardProjects`), never
-     * stored on the row and never an author's; absent on every other card and
-     * on one about no task.
-     */
-    projects: array(strictObject({ projectId: string(), key: string(), taskId: string() })).optional(),
-    /** Snapshot-only: the captain has seen an offer in this lifecycle, from card observations. */
-    seen: boolean().optional(),
-    /** Snapshot-only: the exact released update, distinct from its historical offer. */
-    currentUpdateId: string().max(64).optional(),
-    /** An accepted sighting of that exact update, shared by every updated view. */
-    currentUpdateSeen: boolean().optional(),
-    /**
-     * Its author ended it while the captain had seen it (INF-3071): the record
-     * has closed it, and the stack keeps drawing it with no actions, one Close
-     * and this app line until the captain closes it. Host stamp, never an
-     * author's; absent on every live card.
-     */
-    ended: cardEndedSchema.optional()
-  });
-  const cardMessageWhoSchema = _enum(["captain", "crewmate", "firstmate", "host"]);
-  const REVISION_TARGETS_MAX = 512;
-  const revisionTargetSchema = strictObject({
-    id: number$1().int().nonnegative().max(REVISION_TARGETS_MAX + 1),
-    /** The link's words in English, for a reader that words nothing itself. */
-    label: string().max(160),
-    region: _enum(["body", "title", "buttons", "whole", "preview"]),
-    start: number$1().int().nonnegative().optional(),
-    /**
-     * The fact a body link's English was worded from when the app named the
-     * place itself - an unheaded change's number, a repeated heading's number,
-     * a heading with no words - so the window words it in its own language
-     * (`revisionTargetWords`, `revision-link-said.md`). A heading's own words
-     * carry none: they stay as their author wrote them.
-     */
-    said: saidSchema.optional()
-  });
-  const cardRevisionSchema = strictObject({
-    lifecycleId: string().min(1).max(64),
-    offerId: string().min(1).max(64),
-    previousOfferId: string().min(1).max(64),
-    released: boolean(),
-    targets: array(revisionTargetSchema).max(REVISION_TARGETS_MAX + 2),
-    removed: number$1().int().nonnegative()
-  });
-  const revisionShownSchema = strictObject({
-    offerId: string().min(1).max(64),
-    targets: array(revisionTargetSchema).max(REVISION_TARGETS_MAX + 2)
-  });
-  const cardContributorSchema = strictObject({
-    actor: _enum(["crewmate", "firstmate"]),
-    taskId: string().min(1).max(64).optional(),
-    label: string().min(1).max(160)
-  });
-  const CARD_MUTATION_EFFECTS = [
-    "created",
-    "revised",
-    "reply-only",
-    "unchanged",
-    "refused"
-  ];
-  object({
-    effect: _enum(CARD_MUTATION_EFFECTS),
-    cardId: string(),
-    title: string().optional(),
-    /** The card's lifecycle and current revision (its offer) after the write. */
-    lifecycleId: string().optional(),
-    revision: string().optional(),
-    /** A required action's generation after the write. */
-    generation: number$1().int().optional(),
-    contributor: cardContributorSchema,
-    /** The thread line it wrote, and the captain message that line ended. */
-    replyId: number$1().int().optional(),
-    answered: number$1().int().optional(),
-    /** A captain message someone had already answered: the line is a comment. */
-    alreadyAnswered: object({ messageId: number$1().int(), by: string(), text: string() }).optional(),
-    /** A closed card's dated note. */
-    clarification: literal(true).optional(),
-    unchanged: array(string()).optional(),
-    /**
-     * What a line on someone else's card was sent with and did not carry out,
-     * by its field name (title, body, choices, answering): such a write adds
-     * its words alone (`card-mutation-left-out.md`).
-     */
-    leftOut: array(string()).optional(),
-    display: _enum(["available", "held"]),
-    responseId: string().optional(),
-    refusal: string().optional(),
-    /** The same operation identity answered its earlier result. */
-    repeated: literal(true).optional()
-  });
-  const cardMessageSchema = strictObject({
-    notes: cardNotesSchema.optional(),
-    revision: cardRevisionSchema.optional(),
-    revisionShown: revisionShownSchema.optional(),
-    /** Who wrote a line on a card that is not theirs (major 15). */
-    contributor: cardContributorSchema.optional(),
-    /** The captain's message this line answers and ends, by its row id. */
-    answersMessage: number$1().int().positive().optional(),
-    /** A dated note added after the card closed; it reopens and changes nothing. */
-    clarification: literal(true).optional(),
-    /** Row id, ascending with `at`; the renderer's key. */
-    id: number$1(),
-    cardId: string(),
-    who: cardMessageWhoSchema,
-    /** Prose only - no actions, no script, no figure (captain's Q4 B). */
-    text: string(),
-    /**
-     * The fact the host's line was worded from, its `text` the fact's English
-     * (docs/i18n.md, "Saved facts"), such as a revision's line: a view that reads
-     * it words the line in its own language (`thread-line-said.md`).
-     */
-    said: saidSchema.optional(),
-    at: number$1(),
-    /**
-     * On a captain's reply: the settings and answers the card sent with his
-     * words, kept beside them rather than in `text`, so the thread shows what
-     * he typed and his settings apart (FI3-617). The author still reads both
-     * together (`replyWithSettings`).
-     */
-    answers: cardAnswersSchema.optional(),
-    /** On a captain's line: sent from his own command, `infinitary-axi`, or by a call's voice, not the window. */
-    through: markedThroughSchema.optional(),
-    /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
-    sent: sentPicturesSchema.optional(),
-    ...sentLineFields
-  });
-  strictObject({
-    cardId: string(),
-    messages: array(cardMessageSchema)
-  });
-  const PAST_ENDINGS = [
-    "chose",
-    "dismissed",
-    "author-withdrawal",
-    "host-withdrawal",
-    "task-retired",
-    "duplicate",
-    "unknown"
-  ];
-  strictObject({
-    id: string(),
-    reviewTaskId: string().optional(),
-    taskId: string().optional(),
-    /**
-     * The key of `taskId`'s task, for the PAST strip (`past-card-task-key`):
-     * a window joined to another computer's first mate would otherwise read
-     * the task's whole detail just for it (INF-7602).
-     */
-    taskKey: string().optional(),
-    author: cardAuthorSchema,
-    title: string(),
-    meta: string(),
-    model: string().optional(),
-    modelEffort: reasoningSchema.shape.level.optional(),
-    body: string(),
-    actions: array(cardActionSchema.omit({ effect: true })),
-    width: cardWidthSchema.optional(),
-    requiredActions: requiredActionsSchema.optional(),
-    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
-    afterMerge: afterMergeShownListSchema.optional(),
-    /** The risk assessment of the version shown, which a past card draws as its live one did. */
-    risk: riskAssessmentSchema.optional(),
-    /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
-    files: array(cardFileSchema).min(1).optional(),
-    ending: strictObject({
-      how: _enum(PAST_ENDINGS),
-      at: number$1(),
-      /** The action the captain (or a script) chose; set when `how` is `chose`. */
-      actionId: string().optional(),
-      label: string().optional(),
-      labelSaid: saidPartSchema.optional(),
-      by: _enum(["captain", "firstmate", "crewmate", "host", "frame"]).optional(),
-      /**
-       * Beside `host-withdrawal`: a story note closed unshown, since its
-       * repository's merge notes were off as its work merged on its own.
-       */
-      quietMerge: literal(true).optional()
-    }),
-    answers: cardAnswersSchema,
-    /** What went with the closing choice besides its words; absent when it sent nothing else. */
-    carried: pastCarriedSchema.optional(),
-    messages: array(cardMessageSchema)
-  });
-  strictObject({
-    mimeType: _enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
-    data: string().min(1).max(75e5),
-    /** The file's display name, when the picture came from a file; text, never markup. */
-    name: string().max(120).optional()
-  });
-  const shellBrowserSchema = object({
-    taskId: string(),
-    session: string(),
-    generation: number$1().int().positive(),
-    cardId: string(),
-    /**
-     * The card stays up unanswered, docked beside the page, so what the
-     * press carried from its field goes back there (`choice-attachments`).
-     */
-    docked: literal(true).optional()
-  });
-  object({
-    kind: literal("open"),
-    target: _enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
-    /** `browser`: the task's browser view to open. */
-    browser: shellBrowserSchema.optional(),
-    restoreAccountId: string().optional(),
-    /**
-     * Settings -> Intelligence uses one saved Codex reset of this account on
-     * arrival, by its key (`accountKey`), with Codex signing in on its row
-     * first (docs/codex-client.md; the contract change `use-saved-reset`).
-     */
-    useSavedReset: string().optional(),
-    /**
-     * Settings -> Intelligence turns this account's Use saved resets on their
-     * own on on arrival, by its key (`accountKey`), with Codex signing in on
-     * its row first (docs/quota.md; the contract change `auto-saved-resets`).
-     */
-    useSavedResets: string().optional(),
-    /** The host whose sign-in Settings -> Projects starts on arrival. */
-    signIn: string().optional(),
-    /** Settings -> Devices makes a link, or a command, on arrival. */
-    make: deviceMakeSchema.optional(),
-    /** Settings -> Devices removes this device on arrival. */
-    remove: string().optional(),
-    /** Settings -> Devices adds the Mac at this address over Remote Login on arrival. */
-    add: string().optional(),
-    /** Settings -> Devices opens + A computer's address form on arrival. */
-    addressForm: literal(true).optional(),
-    /** Settings -> Devices opens + A computer with only this switch on, on arrival. */
-    addFormCan: deviceAbilitySchema.optional(),
-    /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
-    update: string().optional(),
-    /** Settings -> Devices opens this computer's row to turn one of its switches on arrival. */
-    ability: strictObject({ deviceId: string(), ability: deviceAbilitySchema, on: boolean() }).optional(),
-    updateNow: string().optional(),
-    // From a card saved before the limit cut; read as `update`.
-    /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
-    tailscale: boolean().optional(),
-    /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
-    privateSite: string().optional(),
-    /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
-    signInOn: signInOnSchema.optional(),
-    /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
-    forgeSignInOn: forgeSignInOnSchema.optional(),
-    /**
-     * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
-     */
-    addAccount: string().min(1).max(256).optional(),
-    readerCommand: string().optional(),
-    // Fills the reader sheet `item` names, saving nothing.
-    ...settingsPlaceShape
-  });
-  const cardDisplaySchema = strictObject({
-    fidelity: _enum(["matched", "mismatched", "legacy-missing", "unavailable"]),
-    reportedOfferId: string().max(64).optional(),
-    reportedLifecycleId: string().max(64).optional()
-  });
-  const cardDecisionContextSchema = strictObject({
-    at: number$1(),
-    taskId: string(),
-    key: string(),
-    kind: string(),
-    status: string(),
-    activity: string().nullable(),
-    parentId: string().nullable(),
-    gate: strictObject({ kind: string(), ref: string().optional() }).nullable(),
-    delivery: strictObject({
-      mode: string(),
-      changeLabel: string().optional(),
-      headSha: string().optional(),
-      checks: string().optional(),
-      checksAt: number$1().optional(),
-      review: string().optional(),
-      reviewSha: string().optional(),
-      reviewedAt: number$1().optional(),
-      settlePending: boolean()
-    }).nullable(),
-    /** The tasks this one waits on, with their status then. */
-    blockers: array(strictObject({ id: string(), status: string() })),
-    /** The captain's asks this task carries. */
-    asks: array(string())
-  });
-  const CARD_OBSERVATION_NOTE_MAX = 500;
-  strictObject({
-    reviewTaskId: string().optional(),
-    basis: _enum(["emitted", "put", "legacy-initial-snapshot"]),
-    /** SHA-256 of the shown content, for a reader matching offers across cards. */
-    fingerprint: string(),
-    author: cardAuthorSchema,
-    title: string(),
-    meta: string(),
-    model: string().optional(),
-    modelEffort: reasoningSchema.shape.level.optional(),
-    place: string().optional(),
-    body: string(),
-    requiredActions: requiredActionsSchema.optional(),
-    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
-    afterMerge: afterMergeShownListSchema.optional(),
-    actions: array(cardActionSchema),
-    pictures: array(cardPictureSchema).optional(),
-    files: array(cardFileSchema).optional(),
-    width: cardWidthSchema.optional(),
-    attachment: liveAttachmentSchema.optional(),
-    ...cardLiveReadsShape,
-    risk: riskAssessmentSchema.optional(),
-    asking: literal(true).optional(),
-    designOnly: literal(true).optional(),
-    continues: literal(true).optional(),
-    answering: literal(true).optional(),
-    holdsPlace: literal(true).optional()
-  });
-  strictObject({
-    state: _enum(["available", "waiting"]),
-    waitingOn: cardAwaitingSchema.optional(),
-    cause: _enum(["emit", "revise", "put", "close-out", "reply", "answered", "restore"]),
-    closeOut: _enum(["report", "idle", "turn-end", "restart"]).optional(),
-    replaces: string().optional(),
-    lifecycle: _enum(["started", "reopened", "legacy-initial-snapshot"]).optional(),
-    predecessor: string().optional()
-  });
-  const cardActionPayloadSchema = strictObject({
-    actionId: string(),
-    /** Last thread message already present at this interaction, not a later reply. */
-    precedingMessageId: number$1().int().nonnegative().optional(),
-    recognized: boolean(),
-    label: string().nullable(),
-    labelSaid: saidPartSchema.optional(),
-    closes: boolean(),
-    keepsOpen: boolean(),
-    effect: cardEffectSchema.nullable(),
-    /** A body script's own value, as JSON text (at most 4,096 bytes). */
-    frameValue: string().optional(),
-    answers: cardAnswersSchema.optional(),
-    display: cardDisplaySchema,
-    reading: _enum(["fresh", "fallback", "none"]).optional(),
-    remounted: literal(true).optional(),
-    questions: cardQuestionsSchema.optional(),
-    questionsGap: _enum(["absent", "no-fresh-reading", "too-large", "invalid"]).optional(),
-    context: cardDecisionContextSchema.optional(),
-    contextGap: _enum(["no-task", "task-missing"]).optional(),
-    /** Who minted the interaction id: the shell at the gesture, or the host for a click that sent none. */
-    interactionSource: _enum(["shell", "host"]),
-    /** What pressed the button, as the shell said; absent when it did not say or could not tell. */
-    input: cardPressInputSchema.optional(),
-    /** What else the card's field sent with the choice (`choice-attachments.md`): its notes, files and pictures. */
-    carried: choiceCarriedRecordSchema.optional(),
-    /** The app's automatic choice: the Decision cards value, whose it was and the repository (docs/fleet.md). */
-    automatic: automaticChoiceRecordSchema.optional()
-  });
-  strictObject({
-    messageId: number$1().int(),
-    who: cardMessageWhoSchema,
-    /** Typed control provenance for written answers; words themselves stay with their owner. */
-    questions: cardQuestionsSchema.optional(),
-    questionsGap: cardActionPayloadSchema.shape.questionsGap,
-    /** An interim author line does not release a new answer. */
-    interim: literal(true).optional(),
-    answers: cardAnswersSchema.optional(),
-    display: cardDisplaySchema.optional()
-  });
-  strictObject({
-    reason: _enum([
-      "dismissed",
-      "author-withdrawal",
-      "host-withdrawal",
-      "task-retired",
-      "duplicate"
-    ]),
-    note: string().max(CARD_OBSERVATION_NOTE_MAX).optional(),
-    /** The host closed a story note unshown (`PastCard.ending.quietMerge`). */
-    quietMerge: literal(true).optional(),
-    duplicateOf: string().optional(),
-    display: cardDisplaySchema.optional()
-  });
-  strictObject({
-    interactionId: string(),
-    outcome: _enum(["completed", "refused", "failed", "queued"]),
-    note: string().max(CARD_OBSERVATION_NOTE_MAX).optional()
-  });
-  strictObject({
-    /** Absent on legacy offer sightings; those never acknowledge a released update. */
-    updateId: string().max(64).optional()
-  });
   const offeredKeySchema = object({
     key: string().min(1).max(32),
     code: string().max(32),
@@ -11149,44 +6334,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     repeat: boolean()
   });
   const TYPING_CONTROL_SELECTOR = 'textarea, select, [role="textbox"], [data-keyboard-typing], [data-keyboard-recorder], input:not([type="checkbox" i], [type="radio" i], [type="range" i], [type="button" i], [type="submit" i], [type="reset" i], [type="image" i], [type="color" i], [type="file" i], [type="hidden" i])';
-  const directionChangeTextSchema = string().min(1).max(4e3);
   const QUERY_MAX = 200;
   const scopeSchema = string().min(1).max(64);
   const entryIdSchema = string().regex(/^[cf]-[a-z0-9]{6}$/);
-  const unavailableSchema$1 = object({ state: literal("unavailable"), reason: string() });
-  const knowledgeNamedSchema = object({
-    id: string(),
-    kind: _enum(["concept", "finding"]),
-    title: string(),
-    retired: boolean()
-  });
-  const knowledgeStandingSchema = _enum([
-    "checked",
-    "unchecked",
-    "recheck",
-    "differing",
-    "superseded",
-    "retired"
-  ]);
-  const knowledgeAttentionSchema = object({
-    recheck: boolean(),
-    differing: boolean()
-  });
-  const knowledgeCollectionSchema = object({
-    /** `captain` for the private collection, else the project's id. */
-    scope: scopeSchema,
-    /** The project's name; empty for the private collection, which the browser names itself. */
-    name: string(),
-    private: boolean(),
-    concepts: number$1().int().nonnegative(),
-    findings: number$1().int().nonnegative(),
-    /** Optional for clients of an older minor. */
-    directions: number$1().int().nonnegative().optional()
-  });
-  discriminatedUnion("state", [
-    object({ state: literal("ready"), collections: array(knowledgeCollectionSchema) }),
-    unavailableSchema$1
-  ]);
   const knowledgeGraphArgsSchema = strictObject({
     scope: scopeSchema,
     /** A concept whose neighborhood alone is drawn. */
@@ -11195,74 +6345,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** Words that narrow the graph to the concepts they find. */
     query: string().max(QUERY_MAX).optional()
   });
-  const knowledgeGraphConceptSchema = object({
-    id: string(),
-    title: string(),
-    aliases: array(string()),
-    /** Active findings about it. */
-    findings: number$1().int().nonnegative(),
-    /** Connections it has in the whole collection, drawn or not. */
-    degree: number$1().int().nonnegative()
-  });
-  const knowledgeConnectionSchema = discriminatedUnion("kind", [
-    object({
-      kind: literal("claim"),
-      /** `claim:<finding id>`. */
-      id: string(),
-      from: string(),
-      to: string(),
-      predicate: string(),
-      finding: string(),
-      standing: knowledgeStandingSchema
-    }),
-    object({
-      kind: literal("context"),
-      /** `context:<declaring concept>:<other concept>`. */
-      id: string(),
-      from: string(),
-      to: string(),
-      reason: string()
-    })
-  ]);
-  const graphCountsSchema = object({
-    concepts: number$1().int().nonnegative(),
-    connections: number$1().int().nonnegative()
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      scope: scopeSchema,
-      /** The concept the neighborhood is around, while it is still in the collection. */
-      focus: string().nullable(),
-      concepts: array(knowledgeGraphConceptSchema),
-      connections: array(knowledgeConnectionSchema),
-      shown: graphCountsSchema,
-      total: graphCountsSchema
-    }),
-    unavailableSchema$1
-  ]);
   const knowledgeConceptsArgsSchema = strictObject({
     scope: scopeSchema,
     query: string().max(QUERY_MAX).optional(),
     page: number$1().int().min(0).max(1e4).optional()
   });
-  const knowledgeConceptRowSchema = object({
-    id: string(),
-    title: string(),
-    aliases: array(string()),
-    explanation: string(),
-    findings: number$1().int().nonnegative()
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      scope: scopeSchema,
-      rows: array(knowledgeConceptRowSchema),
-      total: number$1().int().nonnegative(),
-      page: number$1().int().nonnegative()
-    }),
-    unavailableSchema$1
-  ]);
   const knowledgeFindingFilterSchema = _enum(["all", "recheck", "differing"]);
   const knowledgeFindingsArgsSchema = strictObject({
     scope: scopeSchema,
@@ -11270,336 +6357,27 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     filter: knowledgeFindingFilterSchema.optional(),
     page: number$1().int().min(0).max(1e4).optional()
   });
-  const knowledgeRelationshipSchema = object({
-    from: knowledgeNamedSchema,
-    predicate: string(),
-    to: knowledgeNamedSchema
-  });
-  const knowledgeFindingRowSchema = object({
-    id: string(),
-    statement: string(),
-    basis: _enum(["observation", "inference"]),
-    /** Where it holds, in its author's words. */
-    conditions: string(),
-    about: array(knowledgeNamedSchema),
-    relationship: knowledgeRelationshipSchema.nullable(),
-    standing: knowledgeStandingSchema,
-    attention: knowledgeAttentionSchema,
-    /** Sources its current revision cites, and checks that support it with evidence. */
-    sources: number$1().int().nonnegative(),
-    checks: number$1().int().nonnegative()
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      scope: scopeSchema,
-      rows: array(knowledgeFindingRowSchema),
-      total: number$1().int().nonnegative(),
-      page: number$1().int().nonnegative()
-    }),
-    unavailableSchema$1
-  ]);
-  const knowledgeDirectionHeardSchema = strictObject({
-    from: _enum(["turn", "card", "crewmate-tab", "standing", "window"]),
-    /** The card's id and its title when it was heard, for `card`. */
-    card: string().min(1).max(200).optional(),
-    title: string().max(400).optional(),
-    /** The task's key, for `crewmate-tab` and `standing`. */
-    task: string().min(1).max(64).optional()
-  });
-  const knowledgeDirectionUntilSchema = object({
-    taskId: string().min(1),
-    key: string().min(1)
-  });
-  const knowledgeDirectionRowSchema = object({
-    id: string(),
-    kind: literal("direction"),
-    text: string(),
-    scope: scopeSchema,
-    scopeName: string(),
-    origin: string(),
-    authority: _enum(["instruction", "advice"]),
-    revision: number$1().int().positive(),
-    updatedAt: number$1(),
-    /** Where the captain's words for the current revision were heard; absent when they were not. */
-    heard: knowledgeDirectionHeardSchema.optional(),
-    /** The task whose finish retires the direction; absent when nothing but a change retires it. */
-    until: knowledgeDirectionUntilSchema.optional()
-  });
   const knowledgeDirectionsArgsSchema = knowledgeConceptsArgsSchema;
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      scope: scopeSchema,
-      rows: array(knowledgeDirectionRowSchema),
-      total: number$1().int().nonnegative(),
-      page: number$1().int().nonnegative()
-    }),
-    unavailableSchema$1
-  ]);
   const knowledgeDirectionArgsSchema = strictObject({
     id: string().min(1).max(64),
     page: number$1().int().min(0).max(1e4).optional()
-  });
-  const knowledgeDirectionSchema = knowledgeDirectionRowSchema.extend({
-    retired: boolean(),
-    createdAt: number$1(),
-    history: array(
-      object({
-        revision: number$1().int().positive(),
-        op: _enum(["publish", "revise", "retire"]),
-        text: string(),
-        origin: string(),
-        scope: scopeSchema,
-        evidence: string(),
-        at: number$1(),
-        heard: knowledgeDirectionHeardSchema.optional(),
-        until: knowledgeDirectionUntilSchema.optional()
-      })
-    ),
-    page: number$1().int().nonnegative(),
-    total: number$1().int().nonnegative()
-  });
-  discriminatedUnion("state", [
-    object({ state: literal("ready"), direction: knowledgeDirectionSchema }),
-    object({ state: literal("missing") }),
-    unavailableSchema$1
-  ]);
-  const directionChangeIdSchema = string().regex(/^(d:)?[a-z0-9][a-z0-9-]{0,63}$/);
-  const directionChangeReasonSchema = string().min(1).max(400);
-  const directionChangeRevisionSchema = number$1().int().positive().optional();
-  const directionChangeUntilSchema = strictObject({ task: string().trim().min(1).max(64), key: string().min(1).optional() }).nullable().optional();
-  discriminatedUnion("op", [
-    strictObject({
-      op: literal("add"),
-      /** A new id of the caller's choosing; the app makes one when it is absent. */
-      id: directionChangeIdSchema.optional(),
-      text: directionChangeTextSchema,
-      /**
-       * `captain` for First mate only, read by the first mate alone;
-       * `everywhere`, read by every crewmate in every project too; or one
-       * project's id, read by its crewmates too.
-       */
-      scope: scopeSchema.optional(),
-      until: directionChangeUntilSchema,
-      reason: directionChangeReasonSchema,
-      heard: knowledgeDirectionHeardSchema.optional()
-    }),
-    strictObject({
-      op: literal("revise"),
-      id: directionChangeIdSchema,
-      text: directionChangeTextSchema,
-      /** A new scope, as add takes it; the id and history stay. Absent keeps the current one. */
-      scope: scopeSchema.optional(),
-      until: directionChangeUntilSchema,
-      expectedRevision: directionChangeRevisionSchema,
-      reason: directionChangeReasonSchema,
-      heard: knowledgeDirectionHeardSchema.optional()
-    }),
-    strictObject({
-      op: literal("retire"),
-      id: directionChangeIdSchema,
-      expectedRevision: directionChangeRevisionSchema,
-      reason: directionChangeReasonSchema,
-      heard: knowledgeDirectionHeardSchema.optional()
-    })
-  ]);
-  object({
-    op: _enum(["add", "revise", "retire"]),
-    direction: knowledgeDirectionRowSchema,
-    /** Whether the direction's previous revision was heard from the captain; absent on add. */
-    wasHeard: boolean().optional()
   });
   const knowledgeEntryArgsSchema = strictObject({
     id: entryIdSchema,
     /** An earlier revision to read instead of the current one. */
     revision: number$1().int().positive().optional()
   });
-  const knowledgeOriginSchema = discriminatedUnion("kind", [
-    object({
-      kind: literal("file"),
-      path: string(),
-      startLine: number$1().int(),
-      endLine: number$1().int(),
-      /** The working copy's commit when it was kept; null when it had none. */
-      commit: string().nullable(),
-      /** The file differed from that commit when it was kept. */
-      dirty: boolean()
-    }),
-    object({ kind: literal("report"), key: string(), event: number$1().int() }),
-    object({ kind: literal("quote"), citation: string() }),
-    object({
-      kind: literal("article"),
-      url: string(),
-      title: string(),
-      author: string().nullable(),
-      published: string().nullable(),
-      retrieved: number$1()
-    })
-  ]);
-  const knowledgeSourceSchema = object({
-    id: string(),
-    origin: knowledgeOriginSchema,
-    /** The text kept when it was cited, at most 32 KB. */
-    text: string(),
-    capturedAt: number$1(),
-    check: object({
-      state: _enum(["unchanged", "changed", "missing", "unknown", "kept"]),
-      detail: string()
-    })
-  });
-  const knowledgeCheckSchema = object({
-    id: string(),
-    /** The finding's revision it checked. */
-    revision: number$1().int().positive(),
-    verdict: _enum(["supports", "contradicts", "inconclusive"]),
-    method: string(),
-    conditions: string(),
-    /** Who checked it: Firstmate, or a crewmate by its task. */
-    by: string(),
-    at: number$1(),
-    sources: array(knowledgeSourceSchema)
-  });
-  const knowledgeRevisionSchema = object({
-    revision: number$1().int().positive(),
-    op: _enum(["publish", "revise", "link", "retire", "restore"]),
-    by: string(),
-    reason: string(),
-    at: number$1(),
-    /** A concept's title or a finding's statement, as that revision said it. */
-    title: string()
-  });
-  const knowledgeRelationSchema = object({
-    type: _enum(["contradicts", "supersedes", "duplicates"]),
-    reason: string(),
-    other: knowledgeNamedSchema,
-    /** This entry declares it (it contradicts, supersedes or duplicates the other). */
-    outgoing: boolean(),
-    by: string(),
-    at: number$1()
-  });
-  const knowledgeUseSchema = object({
-    revision: number$1().int().positive(),
-    by: string(),
-    /** The task's key, when the use was a task's. */
-    task: string().nullable(),
-    purpose: string(),
-    at: number$1()
-  });
-  const knowledgeEntryConnectionSchema = discriminatedUnion("kind", [
-    object({
-      kind: literal("claim"),
-      id: string(),
-      finding: string(),
-      from: knowledgeNamedSchema,
-      predicate: string(),
-      to: knowledgeNamedSchema,
-      standing: knowledgeStandingSchema
-    }),
-    object({
-      kind: literal("context"),
-      id: string(),
-      from: knowledgeNamedSchema,
-      to: knowledgeNamedSchema,
-      reason: string()
-    })
-  ]);
-  const knowledgeEntrySchema = object({
-    id: string(),
-    scope: scopeSchema,
-    kind: _enum(["concept", "finding"]),
-    /** The revision shown, and the entry's current one. */
-    revision: number$1().int().positive(),
-    current: number$1().int().positive(),
-    retired: boolean(),
-    /** A concept's title or a finding's statement. */
-    title: string(),
-    aliases: array(string()),
-    /** A concept's explanation; empty for a finding. */
-    explanation: string(),
-    basis: _enum(["observation", "inference"]).nullable(),
-    conditions: string(),
-    about: array(knowledgeNamedSchema),
-    relationship: knowledgeRelationshipSchema.nullable(),
-    /** A finding's standing and what it asks; null for a concept. */
-    standing: knowledgeStandingSchema.nullable(),
-    attention: knowledgeAttentionSchema.nullable(),
-    author: string(),
-    createdAt: number$1(),
-    /** When the shown revision was made. */
-    at: number$1(),
-    /** A concept's connections, claimed and read-together. */
-    connections: array(knowledgeEntryConnectionSchema),
-    /** A concept's active findings, newest first, at most `KNOWLEDGE_ENTRY_FINDINGS`. */
-    findings: array(
-      object({ id: string(), statement: string(), standing: knowledgeStandingSchema })
-    ),
-    findingsTotal: number$1().int().nonnegative(),
-    sources: array(knowledgeSourceSchema),
-    checks: array(knowledgeCheckSchema),
-    /** Earlier revisions, newest first, at most twenty, and how many older ones are not listed. */
-    revisions: array(knowledgeRevisionSchema),
-    olderRevisions: number$1().int().nonnegative(),
-    relations: array(knowledgeRelationSchema),
-    uses: object({
-      count: number$1().int().nonnegative(),
-      recent: array(knowledgeUseSchema)
-    })
-  });
-  discriminatedUnion("state", [
-    object({ state: literal("ready"), entry: knowledgeEntrySchema }),
-    object({ state: literal("missing") }),
-    unavailableSchema$1
-  ]);
   const KNOWLEDGE_ID_IN_TEXT = "(?<![A-Za-z0-9_-])[cf]-[a-z0-9]{6}(?![A-Za-z0-9_-])";
   const KNOWLEDGE_ID_EXACT = /^[cf]-[a-z0-9]{6}$/;
   const KNOWLEDGE_REFS_MAX = 32;
   const knowledgeRefsArgsSchema = strictObject({
     ids: array(entryIdSchema).min(1).max(KNOWLEDGE_REFS_MAX)
   });
-  const knowledgeRefSchema = object({
-    id: string(),
-    kind: _enum(["concept", "finding"]),
-    scope: scopeSchema,
-    /** A concept's title or a finding's statement, as its current revision says it. */
-    title: string(),
-    revision: number$1().int().positive(),
-    retired: boolean(),
-    /** A finding's standing now; null for a concept. */
-    standing: knowledgeStandingSchema.nullable()
-  });
-  discriminatedUnion("state", [
-    object({ state: literal("ready"), refs: array(knowledgeRefSchema) }),
-    unavailableSchema$1
-  ]);
   const knowledgeUsesArgsSchema = strictObject({ task: string().min(1).max(64) });
-  const knowledgeTaskUseSchema = object({
-    id: string(),
-    kind: _enum(["concept", "finding"]),
-    scope: scopeSchema,
-    /** The revision the work used, and what it said then. */
-    revision: number$1().int().positive(),
-    title: string(),
-    current: number$1().int().positive(),
-    currentTitle: string(),
-    retired: boolean(),
-    /** A finding's standing now; null for a concept. */
-    standing: knowledgeStandingSchema.nullable(),
-    /** Why the work relied on it, in its own words. */
-    purpose: string(),
-    at: number$1()
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      uses: array(knowledgeTaskUseSchema),
-      total: number$1().int().nonnegative()
-    }),
-    unavailableSchema$1
-  ]);
   const COMPOSER_COUNT_FROM = 0.8;
   const FRAME_LINK_HREF_MAX = 2048;
-  const URL_IN_TEXT = "https?:\\/\\/[^\\s<>\"'`\\u3000-\\u303f\\uff01-\\uff0f\\uff1a-\\uff20\\uff3b-\\uff40\\uff5b-\\uff65]+";
+  const URL_CJK_MARKS = "\\u3000-\\u303f\\uff01-\\uff0f\\uff1a-\\uff20\\uff3b-\\uff40\\uff5b-\\uff65";
+  const URL_IN_TEXT = `https?:\\/\\/[^\\s<>"'\`${URL_CJK_MARKS}]+`;
   const URL_TRAILING_PUNCTUATION = ".,;:!?'";
   const URL_CLOSERS = { ")": "(", "]": "[", "}": "{" };
   const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
@@ -11894,7 +6672,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     defaults: answerCount.optional(),
     /** Named questions with a control the frame can step to. */
     steps: answerCount.optional(),
-    answers: array(frameAnswerSchema).max(CARD_MAX_ANSWERS)
+    answers: array(frameAnswerSchema).max(CARD_MAX_ANSWERS),
+    /**
+     * The preview settings among the answers that the page set itself - as it
+     * opened, from a draft, or with the captain having done nothing in it -
+     * by name. A draft never takes one as the captain's own (INF-21585).
+     */
+    pageSet: array(frameAnswerSchema.shape.name).max(CARD_MAX_ANSWERS).optional()
   });
   const FRAME_TASK_GESTURES = ["rest", "leave", "open"];
   const FRAME_TASK_KEY_PARTS = ["project", "number"];
@@ -12178,6 +6962,78 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       questionsGap: cardQuestionsGapSchema.optional()
     })
   ]);
+  const NOTE_LINE_POINTS_MAX = 256;
+  const NOTE_PLACE_LINES_MAX = 8;
+  const pixel = number$1().int().nonnegative();
+  const placeBoxSchema = object({ x: pixel, y: pixel, width: pixel, height: pixel });
+  const placePointSchema = object({
+    x: pixel,
+    y: pixel,
+    /** The line's width here, in the picture's pixels, where the pointer reported its pressure. */
+    w: number$1().int().positive().optional()
+  });
+  const notePlaceSchema = object({
+    width: number$1().int().positive(),
+    height: number$1().int().positive(),
+    picture: number$1().int().positive().optional(),
+    box: placeBoxSchema.optional(),
+    lines: array(array(placePointSchema).min(1).max(NOTE_LINE_POINTS_MAX)).min(1).max(NOTE_PLACE_LINES_MAX).optional()
+  }).refine((place) => place.box !== void 0 || place.lines !== void 0);
+  const notePageSchema = object({
+    url: string().max(2048),
+    title: string().max(240),
+    under: object({ role: string().max(64), name: string().max(240) }).optional()
+  });
+  const wherePhrase = string().min(1).max(160);
+  const noteWhereSchema = discriminatedUnion("found", [
+    object({
+      found: literal(true),
+      line: wherePhrase.optional(),
+      question: wherePhrase.optional(),
+      heading: wherePhrase.optional(),
+      row: object({ task: wherePhrase, title: wherePhrase, card: wherePhrase }).optional()
+    }),
+    object({ found: literal(false), why: _enum(["gone", "moved"]) })
+  ]);
+  const NOTE_KEY_MAX = 65536;
+  const BODY_PART_START = 2147483647;
+  object({
+    start: number$1().int().nonnegative(),
+    key: string().max(NOTE_KEY_MAX),
+    endKey: string().max(NOTE_KEY_MAX).optional(),
+    kind: string().min(1).max(32),
+    excerpt: string().max(240),
+    span: object({
+      start: number$1().int().nonnegative(),
+      end: number$1().int().nonnegative(),
+      endPart: number$1().int().nonnegative().optional()
+    }).refine((span) => span.endPart !== void 0 || span.end > span.start).optional(),
+    // Same physical field size as the card reply (CARD_REPLY_MAX_CHARS).
+    comment: string().max(4e3),
+    line: number$1().int().positive(),
+    /** Where in the part's picture the note points (`card-note-places.md`). */
+    place: notePlaceSchema.optional(),
+    /** The running page the note marks, in place of a part of a card. */
+    page: notePageSchema.optional(),
+    /** Where the note sits in words, stamped by the host when it is sent (`noteWhereSchema`). */
+    where: noteWhereSchema.optional()
+  });
+  m.cardNotePointAt();
+  m.cardNotePointedAt();
+  m.cardNoteStale();
+  m.cardNoteUnavailable();
+  m.cardNoteEditUnavailable();
+  m.cardNoteEmpty();
+  m.cardNotePageShows();
+  m.cardNoteAnnotate();
+  m.cardNoteQueue();
+  m.cardNoteCommentLabel();
+  m.cardNoteCancel();
+  m.cardNoteEdit();
+  m.cardNoteRemove();
+  m.cardNoteNotSent();
+  m.cardNotePlaceholder();
+  m.cardNoteDiscardHint();
   const FRAME_ANNOTATION_SCRIPT = `
   var annotation = { enabled: false, mode: false, index: -1, current: null, queued: [], offered: false };
   var annotationControl = 'a,button,input,select,textarea,summary,label,[role=button],[contenteditable],[data-inf-action],[data-inf-draft]';
@@ -13253,6 +8109,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
     return picked || reach.find(function (control) { return control.hasAttribute("data-inf-recommended"); }) || reach[0];
   }
+  // The question a step starts from once focus rests on none, which the draft
+  // keeps for the card's next version.
+  function useQuestion(name) {
+    if (form.current === name) return;
+    form.current = name;
+    if (form.on && !form.locked) readForm();
+  }
   function stepQuestion(step, unpicked, wrap, restart, keyboard, seq) {
     var list = askable();
     var answer = { type: "questioned" };
@@ -13278,7 +8141,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       if (to < 0) to = wrap ? list.length - 1 : 0;
     }
     var group = list[to];
-    form.current = group.name;
+    useQuestion(group.name);
     var control = landing(group);
     // A plan's careful ticks are one group that holds every part's row, so a
     // step there shows the row it lands in (docs/task-graph.md).
@@ -13304,6 +8167,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (typeof key !== "string" || !/^([1-9]|Enter)$/.test(key) || !document.hasFocus()) return;
     var target = document.activeElement;
     if (!questionAt(target) || target.hasAttribute("data-inf-write-in-field")) return;
+    // The captain's own press, which the event made for it here does not say.
+    form.acted = true;
     var init = { key: key, code: key === "Enter" ? "Enter" : "Digit" + key, shiftKey: shift, bubbles: true, cancelable: true, composed: true };
     target.dispatchEvent(new KeyboardEvent("keydown", init));
     target.dispatchEvent(new KeyboardEvent("keyup", init));
@@ -13349,11 +8214,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   document.addEventListener("focusin", sayAsking, true);
   document.addEventListener("focusout", function () { queueMicrotask(sayAsking); }, true);
   window.addEventListener("blur", sayAsking, true);
-  // The question last focused or touched is the one a step starts from.
+  // The question last focused or touched is the one a step starts from. The
+  // draft that fills a redrawn body touches its controls too, and is no touch
+  // of the captain's.
   ["focusin", "change"].forEach(function (type) {
     document.addEventListener(type, function (event) {
       var name = questionAt(event.target);
-      if (name) form.current = name;
+      if (name && !form.filling) useQuestion(name);
     }, true);
   });
   // After the body's own handlers, on a question's control: Enter takes the
@@ -13857,6 +8724,65 @@ ${FRAME_QUESTION_SCRIPT}
     var steps = askable().length;
     if (steps !== form.steps) readForm(undefined, steps);
   }
+  // The texts opened in the body (details[data-inf-fold]), as entries of the
+  // draft beside its questions; one closed again says so, so the draft drops it.
+  function openedTexts() {
+    var entries = [];
+    document.querySelectorAll("details[data-inf-fold]").forEach(function (text) {
+      var name = OPENED + text.getAttribute("data-inf-fold");
+      if (name.length > NAME_MAX || (!text.open && !form.opened[name])) return;
+      form.opened[name] = true;
+      entries.push({ name: name, values: [], changed: text.open });
+    });
+    return entries;
+  }
+  // Where the captain is in the body, as entries of the draft beside its
+  // questions: the question last used, then the opened texts. The question
+  // reads as unchanged, so a window keeps it to fill its own next version and
+  // never sends it: another window's place is not this one's.
+  function placeEntries() {
+    var entries = openedTexts();
+    if (form.current) entries.unshift({ name: LAST_QUESTION, values: [], labels: [form.current], changed: false });
+    return entries;
+  }
+  function fillPlace(answers) {
+    var open = {};
+    answers.forEach(function (answer) {
+      // Only where a step starts from: focus stays where it is.
+      if (answer && answer.name === LAST_QUESTION && Array.isArray(answer.labels) && typeof answer.labels[0] === "string") form.current = answer.labels[0];
+      if (answer && typeof answer.name === "string" && answer.name.indexOf(OPENED) === 0) open[answer.name] = answer.changed === true;
+    });
+    document.querySelectorAll("details[data-inf-fold]").forEach(function (text) {
+      var opened = open[OPENED + text.getAttribute("data-inf-fold")];
+      if (opened !== undefined) text.open = opened;
+    });
+  }
+  // What the captain does in a page, heard before the body's own listeners.
+  // Hovering and moving over it is no act. An event a script made is not
+  // trusted: a preview sends its own controls some as it opens.
+  ["pointerdown", "keydown", "click", "input", "change", "wheel", "drop"].forEach(function (type) {
+    window.addEventListener(type, function (event) { if (event.isTrusted) form.acted = true; }, { capture: true, passive: true });
+  });
+  // The preview settings the page set itself, each staged or in a hidden
+  // field: as it opened, from a draft, or later with the captain having done
+  // nothing here. The host never sends one as the captain's answer, since an
+  // older page's own value would replace a newer one from another window
+  // (docs/card-authoring.md, "Unsent picks follow you"). One the captain
+  // moved is theirs until the page takes a draft over it.
+  function pageSettings(groups) {
+    var names = [];
+    groups.forEach(function (group) {
+      if (!group.staged && !group.controls.every(function (control) { return kindOf(control) === "hidden"; })) return;
+      var value = JSON.stringify(answerOf(group).values);
+      var known = form.settings.get(group.name);
+      if (!known || known.value !== value) {
+        known = { value: value, byPage: !form.acted || form.filling || form.applying };
+        form.settings.set(group.name, known);
+      }
+      if (known.byPage) names.push(group.name);
+    });
+    return names;
+  }
   function readForm(seq, steps) {
     var answers = [];
     var answered = 0;
@@ -13882,6 +8808,10 @@ ${FRAME_QUESTION_SCRIPT}
     });
     form.steps = steps === undefined ? askable(groups).length : steps;
     var message = { type: "answers", answered: answered, of: answers.length, steps: form.steps, changed: changed, picked: picked, defaults: defaults, answers: answers };
+    var pageSet = pageSettings(groups);
+    if (pageSet.length > 0) message.pageSet = pageSet;
+    var place = placeEntries().slice(0, ANSWERS_MAX - answers.length);
+    if (seq === undefined) message.answers = answers.concat(place);
     var key = JSON.stringify(message);
     if (seq === undefined && key === form.last) return;
     form.last = key;
@@ -13899,8 +8829,9 @@ ${FRAME_QUESTION_SCRIPT}
     }
     post(message);
     // The host keeps the newest reading as the draft a redrawn body fills
-    // from: one that left words out is followed at once by one that keeps them.
-    if (withheld) {
+    // from: one that left words or the captain's place out is followed at once
+    // by one that keeps them.
+    if (withheld || (seq !== undefined && place.length > 0)) {
       form.last = "";
       readForm();
     }
@@ -13942,6 +8873,7 @@ ${FRAME_QUESTION_SCRIPT}
   // change to the body on screen (\`live\` true), which waits on the
   // question being typed in and takes back a field emptied to its proposal.
   function fillForm(answers, live) {
+    fillPlace(answers);
     var byName = {};
     questions().forEach(function (group) { byName[group.name] = group; });
     var touched = [];
@@ -14036,13 +8968,16 @@ ${FRAME_QUESTION_SCRIPT}
     } finally {
       form.filling = false;
     }
-    form.applying = applied.length > 0;
+    form.applying = true;
     try {
       applied.forEach(function (setting) {
         try {
           setting.apply(setting.value);
         } catch (error) {}
       });
+      // Read while the draft is being applied: a hidden field's change
+      // reaches no listener until this turn has ended.
+      pageSettings(questions());
     } finally {
       form.applying = false;
     }
@@ -14182,6 +9117,11 @@ ${FRAME_TAG_SCRIPT}
     dressForm();
     if (form.fill) fillForm(form.fill);
     form.fill = null;
+    // The changes another window made since the page took its draft, as a
+    // started form takes them.
+    var late = form.late;
+    form.late = [];
+    if (late.length > 0) fillForm(late, true);
     // A draft filled into a new document shows as the captain's own picks
     // do - its rows' fields, its chart marks, no Default ring on a question
     // it answers - since no watch heard that fill. A mark left unpicked
@@ -14190,6 +9130,8 @@ ${FRAME_TAG_SCRIPT}
     if (form.locked) lockForm();
     if (!form.on) {
       form.on = true;
+      // What the page shows as its form starts is its own.
+      form.acted = false;
       var watch = function () { dressForm(); if (form.locked) lockForm(); readForm(); };
       // Whatever the captain changes in a question is theirs from then on.
       var touch = function (event) {
@@ -14212,6 +9154,10 @@ ${FRAME_TAG_SCRIPT}
       document.addEventListener("input", watch, true);
       document.addEventListener("change", watch, true);
       document.addEventListener("change", focusWriteIn);
+      // A toggle never bubbles, so only a capturing listener hears one.
+      document.addEventListener("toggle", function (event) {
+        if (event.target && event.target.hasAttribute && event.target.hasAttribute("data-inf-fold")) readForm();
+      }, true);
       document.addEventListener("click", pickTradeoff);
       // A charted option's control is out of view; its mark shows the focus.
       document.addEventListener("focusin", tagTradeoffs);
@@ -14410,6 +9356,8 @@ ${FRAME_TAG_SCRIPT}
     if (visual.on) { visualMove(key); return; }
     var target = document.activeElement || document.body;
     if (!target) return;
+    // The captain's own key, which the events made for it here do not say.
+    form.acted = true;
     var init = { key: key, code: key, bubbles: true, cancelable: true, composed: true };
     var unused = target.dispatchEvent(new KeyboardEvent("keydown", init));
     target.dispatchEvent(new KeyboardEvent("keyup", init));
@@ -14886,13 +9834,18 @@ ${FRAME_TAG_SCRIPT}
     return (element.textContent || "").replace(/\\s+/g, " ").trim();
   }
   // What the card calls a picture's place, so the viewer can say which of two
-  // near-identical pictures is After: the header cell above its table column,
-  // counting spanned columns, else the nearest heading before it.
+  // near-identical pictures is After: its option's number and words, else the
+  // header cell above its table column, counting spanned columns, else the
+  // nearest heading before it.
   function whereOf(picture) {
     // A Before and After pair the bridge drew keeps its side's header words (FRAME_COMPARE_SCRIPT).
     var compared = picture.closest("[data-inf-compare-where]");
     var side = compared ? compared.getAttribute("data-inf-compare-where") : "";
     if (side) return side.slice(0, WHERE_MAX);
+    var option = picture.closest(".inf-option");
+    var heading = option ? option.querySelector("figcaption") : null;
+    var offered = heading ? wordsOf(heading) : "";
+    if (offered) return offered.slice(0, WHERE_MAX);
     var cell = picture.closest("td, th");
     var table = cell ? cell.closest("table") : null;
     var head = table ? table.querySelector("thead tr") || table.rows[0] : null;
@@ -15284,6 +10237,12 @@ ${FRAME_TAG_SCRIPT}
     googleApiKey: keyFormat("AIza", "[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])")
   };
   const LETTER = String.raw`\p{L}\p{N}`;
+  const EMAIL_NAME = `[${LETTER}._%+-]`;
+  const runPattern = (pattern, starts, reach) => ({
+    pattern: new RegExp(pattern, "uy"),
+    starts: new RegExp(starts, "gu"),
+    reach: new RegExp(reach, "uy")
+  });
   const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|[01]?\d?\d)`;
   const V6_BEFORE = String.raw`(?:(?<![\p{L}\p{N}_:])|(?<=[\p{L}\p{N}_]:)|${AFTER_CODE})`;
   const V6_AFTER = String.raw`(?![\p{L}\p{N}_]|:[\p{L}\p{N}_:])`;
@@ -15293,28 +10252,54 @@ ${FRAME_TAG_SCRIPT}
     new RegExp(String.raw`(?<![\d.])${OCTET}(?:\.${OCTET}){3}(?![\d.]*\d)`, "gu"),
     new RegExp(`${V6_BEFORE}(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}${V6_AFTER}`, "gu")
   ];
-  const NUMBERED_ADDRESSES = [...WHOLE_ADDRESSES, new RegExp(V6_SHORT, "gu")];
+  const V6_SHORT_RUNS = /* @__PURE__ */ runPattern(
+    V6_SHORT,
+    `${V6_BEFORE}(?=[0-9A-Fa-f])`,
+    V6_GROUPS
+  );
   const LOCAL_SUFFIX = String.raw`\.(?:local|lan|internal|home\.arpa)(?![${LETTER}-]|\.[${LETTER}])`;
-  const SCREEN_EMAIL = new RegExp(
-    String.raw`[${LETTER}._%+-]+@(?![${LETTER}.-]*${LOCAL_SUFFIX})[${LETTER}.-]+\.\p{L}{2,}`,
-    "gu"
+  const SCREEN_EMAIL = String.raw`${EMAIL_NAME}+@(?![${LETTER}.-]*${LOCAL_SUFFIX})[${LETTER}.-]+\.\p{L}{2,}`;
+  const SCREEN_EMAIL_RUNS = /* @__PURE__ */ runPattern(
+    SCREEN_EMAIL,
+    `(?=${EMAIL_NAME})`,
+    `${EMAIL_NAME}+`
   );
   const ON_SCREEN_PATTERNS = [
     ...Object.values(KEY_FORMATS).map((pattern) => ({ kind: "key", pattern })),
-    { kind: "email", pattern: SCREEN_EMAIL },
-    ...NUMBERED_ADDRESSES.map((pattern) => ({ kind: "address", pattern }))
+    { kind: "email", pattern: SCREEN_EMAIL_RUNS.pattern, runs: SCREEN_EMAIL_RUNS },
+    ...WHOLE_ADDRESSES.map((pattern) => ({ kind: "address", pattern })),
+    { kind: "address", pattern: V6_SHORT_RUNS.pattern, runs: V6_SHORT_RUNS }
   ];
   const ON_SCREEN_HINT = /@|\d\.\d|[0-9A-Fa-f]:[0-9A-Fa-f:]|sk-|xai-|gh[opusr]_|github_pat_|glpat-|ATATT|-----BEGIN|AKIA|xox[abprs]-|GOCSPX-|AIza/;
   const PATTERNS = JSON.stringify(
-    ON_SCREEN_PATTERNS.map(({ kind, pattern }) => [kind, pattern.source, pattern.flags])
+    ON_SCREEN_PATTERNS.map(
+      ({ kind, pattern, runs }) => runs ? [kind, pattern.source, pattern.flags, runs.starts.source, runs.reach.source] : [kind, pattern.source, pattern.flags]
+    )
   );
   const FRAME_PRIVATE_FINDER = `
-  var PRIVATE_PATTERNS = ${PATTERNS}.map(function (each) { return { kind: each[0], pattern: new RegExp(each[1], each[2]) }; });
+  var PRIVATE_PATTERNS = ${PATTERNS}.map(function (each) {
+    return { kind: each[0], pattern: new RegExp(each[1], each[2]), starts: each[3] ? new RegExp(each[3], "gu") : null, reach: each[4] ? new RegExp(each[4], "uy") : null };
+  });
   var PRIVATE_HINT = new RegExp(${JSON.stringify(ON_SCREEN_HINT.source)});
+  function privateRuns(text, each, all) {
+    var next = 0;
+    while (next <= text.length) {
+      each.starts.lastIndex = next;
+      var start = each.starts.exec(text);
+      if (!start) return;
+      each.pattern.lastIndex = start.index;
+      var match = each.pattern.exec(text);
+      if (match) { all.push({ kind: each.kind, start: start.index, end: start.index + match[0].length }); next = start.index + match[0].length; continue; }
+      each.reach.lastIndex = start.index;
+      var reach = each.reach.exec(text);
+      next = start.index + Math.max(1, reach ? reach[0].length : 0);
+    }
+  }
   function privateDetails(text) {
     if (!PRIVATE_HINT.test(text)) return [];
     var all = [];
     PRIVATE_PATTERNS.forEach(function (each) {
+      if (each.starts) { privateRuns(text, each, all); return; }
       each.pattern.lastIndex = 0;
       var match;
       while ((match = each.pattern.exec(text))) {
@@ -15335,10 +10320,10 @@ ${FRAME_TAG_SCRIPT}
   }
 `;
   const FRAME_PRIVATE_SCRIPT = `
-  var privacy = { on: document.documentElement.hasAttribute("${FRAME_PRIVATE_ATTRIBUTE}"), words: null, found: new Map(), revealed: new Set(), showing: false, elsewhere: false, hidden: null, figures: new Set(), label: null, pointing: null, queued: false, x: 0, y: 0 };
+  var privacy = { on: document.documentElement.hasAttribute("${FRAME_PRIVATE_ATTRIBUTE}"), words: null, found: new Map(), revealed: new Set(), showing: false, elsewhere: false, hidden: null, figures: new Set(), label: null, pointing: null, queued: false, x: 0, y: 0, pressed: null };
 ${FRAME_PRIVATE_FINDER}
-  // Never read: code, and parts a person types in; text fields draw dots (PRIVATE_FIELDS), a list box and an editable region draw neither (docs/private-details.md).
-  var PRIVATE_SKIP = "script,style,noscript,template,textarea,input,select,[contenteditable]";
+  // Never read: code, and parts a person types in; text fields draw dots (PRIVATE_FIELDS), a list box and an editable region draw neither (docs/private-details.md). A secret of the task record has a bar of its own (record.frame.js).
+  var PRIVATE_SKIP = "script,style,noscript,template,textarea,input,select,[contenteditable],[data-inf-secret]";
   var PRIVATE_FIELDS = "textarea,input:not([type]),input[type=text],input[type=email],input[type=search],input[type=url]";
   function privateReadNode(node, checked) {
     var parent = node.parentElement;
@@ -15524,8 +10509,14 @@ ${FRAME_PRIVATE_FINDER}
     requestAnimationFrame(function () { privacy.queued = false; privatePoint(privateAt(privacy.x, privacy.y)); });
   }, { passive: true });
   document.addEventListener("pointerdown", privateUnlabel, true);
-  window.addEventListener("click", function (event) {
+  // Read at the press and its release, as the window reads its own (privateOnScreen.ts): the page may move before the click.
+  window.addEventListener("pointerdown", function (event) { privacy.pressed = privateAt(event.clientX, event.clientY); }, true);
+  window.addEventListener("pointerup", function (event) {
     var hit = privateAt(event.clientX, event.clientY);
+    if (!hit || !privacy.pressed || hit.detail.text !== privacy.pressed.detail.text) privacy.pressed = null;
+  }, true);
+  window.addEventListener("click", function (event) {
+    var hit = event.detail > 0 ? privacy.pressed : privateAt(event.clientX, event.clientY);
     if (!hit) return;
     // The press shows the words and does nothing else.
     event.preventDefault();
@@ -15533,7 +10524,9 @@ ${FRAME_PRIVATE_FINDER}
     privateReveal([hit.detail.text]);
   }, true);
   window.addEventListener("keydown", function (event) {
-    if (!privacy.on || event.isComposing) return;
+    // Secrets wait for their own press whatever the switch says, so Esc tells the window while details show too. A
+    // page no window sent its privacy to, such as a shared one, has none to tell.
+    if (event.isComposing || (!privacy.on && privacy.hidden === null)) return;
     if (event.key === "Escape") {
       // Every Esc hides every shown detail, in this page and through the window in every page; Esc is taken only while
       // a shown detail is still drawn, and otherwise goes on.
@@ -15546,7 +10539,7 @@ ${FRAME_PRIVATE_FINDER}
       event.stopImmediatePropagation();
       return;
     }
-    if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!privacy.on || event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     var control = privateControl(document.activeElement);
     if (!control) return;
     var inside = privateInside(control);
@@ -16315,7 +11308,7 @@ ${FRAME_PRIVATE_FINDER}
     }
     if (to < 0) to = 0;
     var group = list[to];
-    form.current = group.name;
+    useQuestion(group.name);
     var control = landing(group);
     for (var ancestor = control.parentElement; ancestor; ancestor = ancestor.parentElement) if (ancestor.tagName === "DETAILS") ancestor.open = true;
     resize();
@@ -16351,6 +11344,8 @@ ${FRAME_PRIVATE_FINDER}
   // A cursor key sent by the window while focus stays on the card or its body.
   function cursorKey(data) {
     if (visual.mode !== "cursor") return;
+    // The captain's own key, which the presses made for it below do not say.
+    form.acted = true;
     if (Number(data.page) > 0) visual.page = Number(data.page);
     var words = visualWords(), c = visualIndexOf(words, visual.c);
     if (c === null || !visualHas(words, c)) { visualEnd(false, true); return; }
@@ -16577,6 +11572,10 @@ ${FRAME_PRIVATE_FINDER}
   const FRAME_BRIDGE_SCRIPT = `${CLASSIC_WEBRTC_GUARD}(function () {
   var VERSION = ${FRAME_BRIDGE_VERSION};
   var LABEL_MAX = ${CARD_QUESTION_LABEL_MAX};
+  var ANSWERS_MAX = ${CARD_MAX_ANSWERS};
+  var NAME_MAX = ${CARD_ANSWER_NAME_MAX};
+  var OPENED = ${JSON.stringify(OPENED_TEXT_ANSWER)};
+  var LAST_QUESTION = ${JSON.stringify(LAST_QUESTION_ANSWER)};
   var QUESTIONS_MAX_BYTES = ${CARD_QUESTIONS_MAX_BYTES};
   var WRITTEN_MAX = ${CARD_WRITTEN_MAX};
   var WRITTEN_COUNT_FROM = ${Math.ceil(COMPOSER_COUNT_FROM * CARD_WRITTEN_MAX)};
@@ -16601,7 +11600,7 @@ ${FRAME_SCROLL_BAR_SCRIPT}
   var documentId = Date.now().toString(36) + Math.random().toString(36).slice(2);
   var capped = new WeakSet();
   var theme = document.documentElement.getAttribute("data-theme") || "dark";
-  var form = { on: false, locked: false, fill: null, filling: false, applying: false, staged: {}, appliers: {}, waiting: {}, unshown: {}, touched: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), counts: new WeakMap(), current: null };
+  var form = { on: false, locked: false, fill: null, late: [], filling: false, applying: false, acted: false, settings: new Map(), staged: {}, appliers: {}, waiting: {}, unshown: {}, touched: {}, opened: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), counts: new WeakMap(), current: null };
   var KEY_IN_TEXT = new RegExp(${JSON.stringify(`${TASK_KEY_IN_TEXT}|${KNOWLEDGE_ID_IN_TEXT}`)}, "g");
   var UNLINKED = "a, button, summary, input, select, option, textarea, script, style, svg, [role=button], [data-inf-action], [data-inf-draft], [contenteditable]";
   var ADDRESS_IN_TEXT = new RegExp(${JSON.stringify(URL_IN_TEXT)}, "gi");
@@ -16888,8 +11887,11 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
       else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startForm);
       else startForm();
     } else if (data.type === "fill") {
-      // Another window's change to the draft: applied to the body on screen.
-      if (form.on && !form.locked && Array.isArray(data.answers)) fillForm(data.answers, true);
+      // Another window's change to the draft: applied to the body on screen,
+      // and to one whose form has not started, such as a held page, as it starts.
+      if (form.locked || !Array.isArray(data.answers)) return;
+      if (form.on) fillForm(data.answers, true);
+      else form.late = form.late.concat(data.answers);
     } else if (data.type === "tasks") {
       var known = {};
       var any = false;
@@ -16935,6 +11937,8 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
       var back = expandable()[data.index];
       var detail;
       try { detail = back && JSON.parse(data.state); } catch (e) { return; }
+      // What the captain moved in the part's full-screen copy is theirs here too.
+      form.acted = true;
       if (back) back.dispatchEvent(new CustomEvent("inf-expanded", { detail: detail }));
     } else if (data.type === "focus") {
       returnFocus();
@@ -17458,9 +12462,38 @@ ${FRAME_KEYBOARD_SCRIPT}
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }
   window.addEventListener("keydown", framePressed, true);
-  post({ type: "ready", reuseReads: true });
+  // The captain's own presses, on a channel no script of the body's can speak on: the page takes the first one, sent
+  // here before the body runs (framePress.ts). A Tab may move focus on to the next frame, unless it is kept here.
+  // In a scope of its own: one more name in this script's could replace a function another part calls.
+  (function () {
+    var presses = new MessageChannel();
+    var say = MessagePort.prototype.postMessage;
+    var later = window.setTimeout;
+    var keyOf = Object.getOwnPropertyDescriptor(KeyboardEvent.prototype, "key").get;
+    var stampOf = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp").get;
+    var wallClock = Date.now;
+    var clock = performance.now.bind(performance);
+    var queue = window.queueMicrotask;
+    var scripted = false;
+    // With the wall-clock time of the event, which a busy frame says late, and whether a script brought it about.
+    function tell(word, event, byScript) { apply(say, presses.port1, [[word, wallClock() - (clock() - apply(stampOf, event, [])), byScript === true]]); }
+    presses.port1.onmessage = function (event) { tell("said", event); };
+    window.addEventListener("pointerdown", function (event) { if (event.isTrusted) tell("press", event); }, true);
+    window.addEventListener("keydown", function (event) { if (!event.isTrusted) return; if (apply(keyOf, event, []) !== "Tab") tell("key", event); else {
+      tell("tab", event);
+      later(function () { if (event.defaultPrevented) tell("kept", event); });
+    } }, true);
+    window.addEventListener("focusin", function (event) { if (event.isTrusted) tell("kept", event); }, true);
+    // A microtask runs between two listeners only when no script is running, so one still waiting at the second listener
+    // means a script moved this focus and the captain did not.
+    window.addEventListener("focus", function () { scripted = true; apply(queue, window, [function () { scripted = false; }]); }, true);
+    ["focus", "blur"].forEach(function (type) {
+      window.addEventListener(type, function (event) { if (event.isTrusted && apply(targetOf, event, []) === window) tell(type, event, scripted); }, true);
+    });
+    parent.postMessage({ fm: VERSION, document: documentId, type: "ready", reuseReads: true }, "*", [presses.port2]);
+  })();
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-/2k+QzCnb2k08iTTQJBa0n+jdJH1bcOPgMeppWDE7p8=";
+  const FRAME_BRIDGE_SHA256 = "sha256-99wOKRVc86pXTFTruxWc41xdSZtOhR7QFYcLrdoBpMU=";
   const VOTE_QUESTIONS_MAX = 200;
   const VOTE_OPTIONS_MAX = 64;
   const VOTE_WORD_MAX = 200;
@@ -17496,69 +12529,6 @@ ${FRAME_KEYBOARD_SCRIPT}
     })
   ]);
   const APP_FRAME_SCHEME = "app-frame";
-  const FILE_VIEW_KEYS = [
-    "Escape",
-    "ArrowLeft",
-    "ArrowRight",
-    "ArrowUp",
-    "ArrowDown",
-    "PageUp",
-    "PageDown",
-    "Home",
-    "End",
-    "+",
-    "=",
-    "-",
-    "0",
-    " "
-  ];
-  const FILE_VIEW_ID = /^[0-9a-f]{32}$/;
-  const fileViewSchema = strictObject({
-    id: string().regex(FILE_VIEW_ID),
-    url: string(),
-    kind: _enum(VIEWABLE_KINDS),
-    /** The type the bytes say, which the frame is served the file as. */
-    type: string().min(1).max(64),
-    name: string().min(1).max(255),
-    bytes: number$1().int().positive()
-  });
-  const FILE_VIEW_REFUSALS = ["not-viewable", "too-large", "unreadable"];
-  union([
-    fileViewSchema,
-    strictObject({ refused: _enum(FILE_VIEW_REFUSALS) })
-  ]);
-  const finite = number$1().finite();
-  discriminatedUnion("type", [
-    strictObject({ type: literal("ready") }),
-    strictObject({
-      type: literal("pages"),
-      page: number$1().int().positive(),
-      pages: number$1().int().positive(),
-      /** The drawn size against the page's own, 1 for its size in points. */
-      zoom: finite.positive(),
-      fitted: boolean()
-    }),
-    strictObject({
-      type: literal("media"),
-      time: finite.nonnegative(),
-      duration: finite.nonnegative(),
-      paused: boolean(),
-      ended: boolean(),
-      /** Whether it has played sound: the ambient music steps aside while it plays. */
-      sound: boolean()
-    }),
-    strictObject({
-      type: literal("picture"),
-      width: number$1().int().positive(),
-      height: number$1().int().positive()
-    }),
-    strictObject({ type: literal("failed") }),
-    strictObject({
-      type: literal("key"),
-      key: _enum(FILE_VIEW_KEYS),
-      shift: boolean()
-    })
-  ]);
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";
   const BUILTIN_FRAME_PANELS = [
@@ -17596,6 +12566,121 @@ ${FRAME_KEYBOARD_SCRIPT}
     ].join(" ");
     return `default-src 'none'; style-src 'unsafe-inline'; font-src ${FRAME_FONT_SOURCE}; img-src ${FRAME_IMAGE_SOURCE}; script-src ${scripts}`;
   }
+  const PANEL_READ_NAMES = [
+    "computers.resources",
+    "quota.snapshot",
+    "tasks.board",
+    "tasks.detail",
+    "tasks.search",
+    "tasks.asks",
+    "feed.recent",
+    "forge.changes",
+    "automation.list",
+    "automation.kept",
+    "batches.list",
+    "knowledge.collections",
+    "knowledge.graph",
+    "knowledge.concepts",
+    "knowledge.directions",
+    "knowledge.findings",
+    "knowledge.entry",
+    "knowledge.direction",
+    "settings.current"
+  ];
+  const SQL_VIEW_NAME_PATTERN = /^v_[a-z][a-z0-9_]*_v[1-9][0-9]*$/;
+  const sqlViewNameSchema = string().regex(SQL_VIEW_NAME_PATTERN, {
+    message: "a versioned view name, such as v_usage_v1"
+  });
+  const SQL_LIMITS = {
+    /** UTF-8 bytes of SQL text. */
+    textBytes: 4096,
+    params: 32,
+    /** UTF-8 bytes of one string param. */
+    paramBytes: 4096
+  };
+  function utf8Bytes(text2) {
+    return new TextEncoder().encode(text2).byteLength;
+  }
+  const sqlParamSchema = union([
+    string().refine((value) => utf8Bytes(value) <= SQL_LIMITS.paramBytes, "a param is at most 4 KB"),
+    number$1().finite(),
+    _null()
+  ]);
+  const sqlTextSchema = string().min(1).refine((value) => utf8Bytes(value) <= SQL_LIMITS.textBytes, "a query is at most 4 KB");
+  const sqlQuerySchema = strictObject({
+    sql: sqlTextSchema,
+    params: array(sqlParamSchema).max(SQL_LIMITS.params).optional()
+  });
+  strictObject({
+    sql: sqlTextSchema,
+    params: array(sqlParamSchema).max(SQL_LIMITS.params).optional(),
+    views: array(sqlViewNameSchema).max(64)
+  });
+  const SQL_REFUSAL_CODES = [
+    "sql_view_not_declared",
+    "sql_not_readonly",
+    "sql_invalid",
+    "sql_timeout",
+    "sql_too_large"
+  ];
+  const sqlValueSchema = union([string(), number$1(), _null()]);
+  const sqlRowsSchema = object({
+    columns: array(string()),
+    rows: array(record(string(), sqlValueSchema)),
+    truncated: boolean(),
+    elapsedMs: number$1()
+  });
+  const sqlRefusalSchema = object({
+    refused: _enum(SQL_REFUSAL_CODES),
+    message: string()
+  });
+  union([sqlRefusalSchema, sqlRowsSchema]);
+  function sameSqlAnswer(a, b) {
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    const left = a;
+    const right = b;
+    if ("refused" in left || "refused" in right) {
+      return left.refused === right.refused && left.message === right.message;
+    }
+    return left.truncated === right.truncated && JSON.stringify(left.columns) === JSON.stringify(right.columns) && JSON.stringify(left.rows) === JSON.stringify(right.rows);
+  }
+  const PANEL_CARD_WIDTHS = ["regular", "wide", "full"];
+  const panelCardWidthSchema = _enum(PANEL_CARD_WIDTHS);
+  const PANEL_CARD_HEIGHTS = ["content", "fill"];
+  const panelCardHeightSchema = _enum(PANEL_CARD_HEIGHTS);
+  const PANEL_CARD_DATA_MAX_BYTES = 3072;
+  const PANEL_CARD_KEPT_MAX_BYTES = 4096;
+  const PANEL_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+  const panelNameSchema = string().min(1).max(32).regex(PANEL_NAME_PATTERN, "kebab-case");
+  const PANEL_CARD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
+  const panelCardIdSchema = string().regex(PANEL_CARD_ID_PATTERN, "a plain id");
+  const panelCardTitleSchema = string().min(1).max(80);
+  const storeValueSchema = lazy(
+    () => union([
+      _null(),
+      boolean(),
+      number$1().finite(),
+      string(),
+      array(storeValueSchema),
+      record(string(), storeValueSchema)
+    ])
+  );
+  const panelCardDataSchema = storeValueSchema.refine(
+    (value) => JSON.stringify(value).length <= PANEL_CARD_DATA_MAX_BYTES,
+    `a card's data is at most ${PANEL_CARD_DATA_MAX_BYTES} bytes of JSON`
+  );
+  const panelCardKeptSchema = storeValueSchema.refine(
+    (value) => new TextEncoder().encode(JSON.stringify(value)).byteLength <= PANEL_CARD_KEPT_MAX_BYTES,
+    `a card keeps at most ${PANEL_CARD_KEPT_MAX_BYTES} bytes of JSON`
+  );
+  const panelCardEmitSchema = strictObject({
+    id: panelCardIdSchema.optional(),
+    view: panelNameSchema,
+    title: panelCardTitleSchema,
+    width: panelCardWidthSchema.optional(),
+    height: panelCardHeightSchema.optional(),
+    data: panelCardDataSchema.optional()
+  });
   const FRAME_TEMPLATE_MAX_BYTES = 524288;
   const FRAME_TITLE_MAX = 120;
   function withoutClosingTag(tag) {
@@ -17697,7 +12782,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * the host's `server.invoke` action, which the host declared for this
      * mount alone. Absent, `invoke` rejects at once.
      */
-    server: boolean().optional()
+    server: boolean().optional(),
+    /**
+     * The window hands its sound down to the document (FRAME_ALLOW_WITH_SOUND):
+     * the runtime loads the panel's module only once the window's first view
+     * state is here, which its press comes ahead of (`pressForSound`).
+     */
+    sound: literal(true).optional()
   });
   const panelFrameMountRequestSchema = frameMountBaseSchema.extend({
     /**
@@ -17794,37 +12885,204 @@ ${FRAME_KEYBOARD_SCRIPT}
   const panelDraftSchema = string().max(PANEL_DRAFT_MAX).refine((text2) => text2.trim().length > 0 && !/[\r\n]/.test(text2));
   const PANEL_LINE_PEEK_ACTION = "point.peekLine";
   const PANEL_KEPT_FILE_ID = /^[0-9a-f]{32}$/;
-  const SETTINGS_SECTION_NAMES = {
-    general: "General",
-    appearance: "Appearance",
-    panels: "Panels",
-    keyboard: "Keyboard",
-    projects: "Projects",
-    subscriptions: "Intelligence",
-    runbooks: "Runbooks",
-    usage: "Usage",
-    automation: "Automation",
-    integrations: "Integrations",
-    secrets: "Secrets",
-    devices: "Devices",
-    // i18n-exempt: the section's name in the first mate's own words, which stay English; the window words its tab from the catalog
-    community: "Community",
-    observe: "Observe"
-  };
   const settingsSectionSchema = string().trim().min(1).max(64);
   const settingsItemSchema = string().trim().min(1).max(128).regex(/^[^\r\n]*$/);
   const settingsShowSchema = strictObject({
     section: settingsSectionSchema,
     item: settingsItemSchema.optional()
   });
-  ({
-    "show-task": {
-      value: strictObject({ task: string().trim().min(1).max(64) })
-    },
-    "show-settings": {
-      line: `Open Settings in the captain's window on a section when they ask to see it: section is one of ${Object.keys(SETTINGS_SECTION_NAMES).join(", ")} (subscriptions is Intelligence; observe only on a build that has it). A window that does not offer that section opens nothing. item opens one thing there: a project's or repository's id in projects, a computer's id in devices, a page in secrets (decisions, phone, history, copy), an automation's id, or kept:<id> for a kept job, in automation, or reader:<account id> in subscriptions for that account's allowance reader sheet, or a row an open effect's item names, such as inbox in integrations, with its control ringed. It changes nothing; every control there stays the captain's.`
-    }
+  const saidTimeSchema = strictObject({ time: number$1() });
+  const leafFillSchema = union([string(), number$1(), saidTimeSchema]);
+  const saidPartSchema = strictObject({
+    m: string(),
+    a: record(string(), leafFillSchema).optional()
   });
+  const saidSchema = strictObject({
+    m: string(),
+    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
+  });
+  const SAID_LIST = "[list]";
+  function wordNumbered(fills) {
+    const given = fills ?? {};
+    const items = [];
+    for (let at = 0; given[String(at)] !== void 0; at++) {
+      const name = given[String(at)];
+      if (typeof name !== "string") return void 0;
+      const lead = `${at}.`;
+      const own2 = Object.entries(given).flatMap(
+        ([key, value]) => key.startsWith(lead) ? [[key.slice(lead.length), value]] : []
+      );
+      const item = wordSaid(own2.length ? { m: name, a: Object.fromEntries(own2) } : { m: name });
+      if (item === void 0) return void 0;
+      items.push(item);
+    }
+    return items.length ? items : void 0;
+  }
+  function wordList(fills) {
+    const items = wordNumbered(fills);
+    return items && formatList(items);
+  }
+  const SAID_TALLY = "[tally]";
+  function wordTally(fills) {
+    return wordNumbered(fills)?.join(" · ");
+  }
+  const SAID_WORDS = "[words]";
+  const SAID_NOTED = "[noted]";
+  // @__NO_SIDE_EFFECTS__
+  function saidPart(m2, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m: m2, a } : { m: m2 };
+  }
+  function isMessage(name) {
+    return Object.hasOwn(m.MESSAGES, name);
+  }
+  function fillOf(value) {
+    if (typeof value === "string" || typeof value === "number") return value;
+    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
+    if (value.m === SAID_LIST) return wordList(value.a);
+    if (value.m === SAID_TALLY) return wordTally(value.a);
+    return wordSaid(value);
+  }
+  function wordSaid(fact) {
+    if (fact.m === SAID_LIST) return wordList(fact.a);
+    if (fact.m === SAID_TALLY) return wordTally(fact.a);
+    if (fact.m === SAID_WORDS) {
+      const words2 = fact.a?.[PhoneCardCatalog_current.currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
+      return typeof words2 === "string" ? words2 : void 0;
+    }
+    if (fact.m === SAID_NOTED) {
+      const text2 = wordNumbered(fact.a)?.[0];
+      return text2 === void 0 ? void 0 : m.MESSAGES.feedNoted({ text: text2 });
+    }
+    if (!isMessage(fact.m)) return void 0;
+    const given = fact.a ?? {};
+    const input2 = {};
+    for (const blank of m.MESSAGE_FILLS[fact.m]) {
+      const value = given[blank];
+      if (value === void 0) return void 0;
+      const filled = fillOf(value);
+      if (filled === void 0) return void 0;
+      input2[blank] = filled;
+    }
+    const word = m.MESSAGES[fact.m];
+    return word(input2);
+  }
+  function wordedLine(line) {
+    if (!line.said) return line.text;
+    return wordSaid(line.said) ?? line.text;
+  }
+  array(union([string(), saidSchema])).min(1);
+  array(strictObject({ text: string(), said: saidSchema }));
+  const taskEventKindSchema = _enum([
+    "created",
+    "ask",
+    "answered",
+    "briefed",
+    "dispatched",
+    "steered",
+    "progress",
+    "report",
+    "failed",
+    "card_raised",
+    "card_resolved",
+    "status",
+    "linked",
+    "unlinked",
+    "moved",
+    "pr_opened",
+    "ci",
+    "landed",
+    "merged",
+    "triaged",
+    "note",
+    "compacted",
+    "interrupted",
+    "decided",
+    "escalated",
+    "review",
+    "cap_reset",
+    "replied"
+  ]);
+  const feedLineSchema = object({
+    // The kind supplies the activity line's semantic dot color and accessible label.
+    kind: _enum(["info", "ok", "warn", "danger", "you"]),
+    text: string(),
+    at: number$1(),
+    /** The task the line is about, by key; a task-less line has none. */
+    taskKey: string().optional(),
+    /**
+     * The timeline event a task line was authored from (`report`,
+     * `dispatched`, `landed`, ...); a task-less line has none. A typed fact,
+     * so a reader finds a line by what happened, never by its words.
+     */
+    event: taskEventKindSchema.optional(),
+    /**
+     * The line is the first mate's computer's own words, so its "this
+     * computer" (`HERE`) is that computer: a computer that controls it shows
+     * the line naming that computer instead (`hereAs`; docs/view.md, "The
+     * first mate's own words"). A line of the captain's or a crewmate's
+     * words has none, and neither does one from a home built before it.
+     */
+    saidHere: literal(true).optional(),
+    /**
+     * The line as a fact, worded where it is shown (docs/i18n.md, "Saved
+     * facts"); `text` is its English, for a reader that words nothing itself.
+     * A line said as it was written, such as a crewmate's, has none.
+     */
+    said: saidSchema.optional()
+  });
+  const PANEL_SUMMARY_PARTS_MAX = 4;
+  const PANEL_SUMMARY_TEXT_MAX = 32;
+  const PANEL_SUMMARY_LINE_MAX = 500;
+  const summarySchema = array(
+    union([
+      strictObject({
+        text: string().min(1).max(PANEL_SUMMARY_TEXT_MAX),
+        strong: boolean().optional(),
+        onRest: boolean().optional()
+      }),
+      strictObject({ since: number$1().int().nonnegative() }),
+      strictObject({
+        line: string().min(1).max(PANEL_SUMMARY_LINE_MAX),
+        lead: string().min(1).max(PANEL_SUMMARY_TEXT_MAX).optional(),
+        tone: _enum(["info", "ok", "warn", "danger", "you"]).optional(),
+        feed: feedLineSchema.strict().optional()
+      })
+    ])
+  ).max(PANEL_SUMMARY_PARTS_MAX).refine((parts) => parts.filter((part) => "line" in part).length <= 1).nullable();
+  function panelSummaryOf(parts) {
+    const parsed = summarySchema.safeParse(parts);
+    if (!parsed.success) {
+      throw new Error(
+        `rail.summarize: at most ${PANEL_SUMMARY_PARTS_MAX} parts of at most ${PANEL_SUMMARY_TEXT_MAX} characters, one of them may be a line of at most ${PANEL_SUMMARY_LINE_MAX}, any may be an age ({ since: ms }), or null`
+      );
+    }
+    return parsed.data;
+  }
+  string().regex(/^[A-Za-z0-9_-]{32}$/);
+  const SCHEME_URL = `${APP_FRAME_SCHEME}://`;
+  const BROWSER_FRAME_BASE_GLOBAL = "__infinitaryFrameBase";
+  function windowFrameBase() {
+    const base = globalThis[BROWSER_FRAME_BASE_GLOBAL];
+    return typeof base === "string" ? base : void 0;
+  }
+  function windowFrameMessage(data) {
+    const base = windowFrameBase();
+    return base ? deepStrings(data, (text2) => atScheme(text2, base), 0, 6) : data;
+  }
+  function atScheme(text2, base) {
+    return text2.startsWith(base) ? `${SCHEME_URL}${text2.slice(base.length)}` : text2;
+  }
+  function deepStrings(value, map, depth, limit) {
+    if (typeof value === "string") return map(value);
+    if (depth > limit || value === null || typeof value !== "object") return value;
+    if (Array.isArray(value)) return value.map((each) => deepStrings(each, map, depth + 1, limit));
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([name, each]) => [name, deepStrings(each, map, depth + 1, limit)])
+    );
+  }
   const REQUEST_NEEDS = {
     action: "press",
     // A read's words and the store's keys go to the first mate's computer.
@@ -18079,3733 +13337,132 @@ ${FRAME_KEYBOARD_SCRIPT}
     const stepped = tasksStepped(held);
     return stepped.has(event.taskId) || event.reviewOf != null && stepped.has(event.reviewOf);
   }
-  en().localeError;
-  const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
-  const planItemSchema = strictObject({
-    /** What the item is, in a few words. */
-    label: string().min(1),
-    /** The step's own name in a word or two, under its dot on the summary, cut there when it does not fit; the dot shows the state. */
-    short: string().min(1),
-    state: planItemStateSchema
-  });
-  array(planItemSchema).min(1);
-  const taskPlanItemSchema = planItemSchema.extend({ since: number$1() });
-  const taskPlanSchema = object({
-    items: array(taskPlanItemSchema),
-    at: number$1()
-  });
-  m.taskTabCrewmate();
-  const crewPictureRefSchema = object({
-    ref: string(),
-    mimeType: string()
-  });
-  object({
-    text: string(),
-    /** How many characters past the cut were left out. */
-    cut: number$1().int().nonnegative()
-  });
-  object({
-    mimeType: string(),
-    data: string()
-  });
-  const crewResultSchema = object({
-    /** Where the result sits in the crewmate's sessions, to read its whole text. */
-    ref: string(),
-    /** How many lines the whole result held. */
-    lines: number$1().int().nonnegative(),
-    /** Its first line, cut at `CREW_CALL_TEXT_MAX`. */
-    preview: string(),
-    error: boolean(),
-    pictures: array(crewPictureRefSchema)
-  });
-  const crewDiffLineSchema = object({
-    kind: _enum(["context", "removed", "added", "gap"]),
-    text: string()
-  });
-  const crewDiffSchema = object({
-    added: number$1().int().nonnegative(),
-    removed: number$1().int().nonnegative(),
-    lines: array(crewDiffLineSchema),
-    /** Lines past `CREW_DIFF_LINES_MAX`, left out. */
-    more: number$1().int().nonnegative()
-  });
-  const crewSenderSchema = _enum(["captain", "firstmate", "app"]);
-  const line = { id: string(), at: number$1() };
-  const crewLineSchema = discriminatedUnion("kind", [
-    /** The brief the crewmate ran from, folded to one line. */
-    object({ kind: literal("brief"), ...line, text: string() }),
-    /** The crewmate's own words. */
-    object({ kind: literal("said"), ...line, text: string() }),
-    /**
-     * A call to a tool, in two lines: the tool, its target and the line the
-     * crewmate wrote to say what it does; then its result, folded. Null
-     * while the call has not answered.
-     */
-    object({
-      kind: literal("tool"),
-      ...line,
-      name: string(),
-      /** The call's main argument in one line: a path in the working copy, a command, a page. */
-      target: string(),
-      /** The one line the crewmate wrote with the call, or a plain reading when it wrote none. */
-      reading: string(),
-      result: crewResultSchema.nullable(),
-      diff: crewDiffSchema.optional()
-    }),
-    /** A line the crewmate was told, and by whom; queued until its session holds it. */
-    object({
-      kind: literal("sent"),
-      ...line,
-      from: crewSenderSchema,
-      text: string(),
-      queued: boolean(),
-      /** A queued line the task closed before any turn took it: it never reached the crewmate. */
-      undelivered: literal(true).optional(),
-      /** How the captain sent it: typed here, or replied under a card. */
-      via: _enum(["crewmate-tab", "thread", "other"]).optional(),
-      /** The pictures the captain sent with it, each read with `inf:pictures:sent`. */
-      sent: sentPicturesSchema.optional(),
-      /**
-       * The text files the captain sent with it, by name and size, and their
-       * words alone (`words`), which a view draws in place of `text`; `text`
-       * then names the files after those words, never their previews.
-       */
-      ...sentLineFields
-    }),
-    /** The plan it reported with a progress note. */
-    object({
-      kind: literal("plan"),
-      ...line,
-      text: string(),
-      items: array(object({ label: string(), state: planItemStateSchema }))
-    }),
-    object({ kind: literal("report"), ...line, summary: string(), text: string() }),
-    /** A card it put up; its id when the call named one. */
-    object({
-      kind: literal("card"),
-      ...line,
-      title: string(),
-      cardId: string().nullable()
-    }),
-    /** The pull request it opened. */
-    object({ kind: literal("change"), ...line, title: string() }),
-    object({ kind: literal("stopped"), ...line, by: crewSenderSchema }),
-    object({ kind: literal("compacted"), ...line }),
-    /** A turn the model could not finish, in its error's words. */
-    object({ kind: literal("failed"), ...line, text: string() })
-  ]);
-  const crewTranscriptSchema = object({
-    taskId: string(),
-    /** Lines before the first one carried, left out past `CREW_TRANSCRIPT_LINES_MAX`. */
-    earlier: number$1().int().nonnegative(),
-    lines: array(crewLineSchema),
-    /** Moves whenever the lines do, so a re-read that says the same thing is not delivered again. */
-    revision: string()
-  });
-  const crewTranscriptHeldSchema = object({
-    taskId: string(),
-    revision: string(),
-    unchanged: literal(true)
-  });
-  const crewTranscriptTailSchema = object({
-    taskId: string(),
-    base: string(),
-    earlier: number$1().int().nonnegative(),
-    from: number$1().int().nonnegative(),
-    lines: array(crewLineSchema),
-    revision: string()
-  });
-  union([
-    crewTranscriptTailSchema,
-    crewTranscriptSchema,
-    crewTranscriptHeldSchema
-  ]);
-  const transcriptHeld = (read) => typeof read === "object" && read !== null && read.unchanged === true;
-  const transcriptTail = (read) => typeof read === "object" && read !== null && typeof read.from === "number";
-  function withTail(held, tail) {
-    const shift = tail.earlier - held.earlier;
-    if (tail.taskId !== held.taskId || tail.base !== held.revision || shift < 0 || shift + tail.from > held.lines.length)
-      return null;
-    return {
-      taskId: tail.taskId,
-      earlier: tail.earlier,
-      lines: [...held.lines.slice(shift, shift + tail.from), ...tail.lines],
-      revision: tail.revision
+  const TASK_KEYS_PER_READ = 500;
+  function sortBoardTasks(tasks) {
+    return [...tasks].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  }
+  function linkKey(link) {
+    return `${link.fromId} ${link.toId} ${link.type}`;
+  }
+  function sortBoardLinks(links) {
+    return [...links].sort((a, b) => linkKey(a).localeCompare(linkKey(b)));
+  }
+  function applyTaskBoardDelta(board, delta) {
+    if (delta.seq <= board.seq) return board;
+    if (delta.baseSeq !== board.seq) return null;
+    const rows = new Map(board.tasks.map((task) => [task.id, task]));
+    for (const id of delta.removed) rows.delete(id);
+    for (const task of delta.upserts) rows.set(task.id, task);
+    const links = new Map(board.links.map((link) => [linkKey(link), link]));
+    for (const link of delta.links.removed) links.delete(linkKey(link));
+    for (const link of delta.links.added) links.set(linkKey(link), link);
+    const next = {
+      seq: delta.seq,
+      at: delta.at,
+      projects: delta.projects,
+      tasks: sortBoardTasks([...rows.values()]),
+      links: sortBoardLinks([...links.values()])
     };
-  }
-  function transcriptAfter(held, read) {
-    if (transcriptHeld(read)) return read.revision === held.revision ? held : null;
-    if (transcriptTail(read)) return withTail(held, read);
-    return read;
-  }
-  object({
-    taskId: string(),
-    /** What it is writing now. */
-    text: string(),
-    /** When its running turn began; null while none runs. */
-    since: number$1().nullable()
-  });
-  union([
-    object({ ok: literal(true) }),
-    object({ ok: literal(false), text: string() })
-  ]);
-  const HERE = {
-    this: "this computer"
-  };
-  const HERE_IN = {
-    en: [HERE.this],
-    de: ["diesem Computer", "dieser Computer", "diesen Computer", ["dieses Computers", "von {name}"]],
-    es: ["esta computadora", "este ordenador", "este equipo"],
-    fr: ["cet ordinateur"],
-    ja: ["このコンピューター", "このコンピュータ"],
-    ko: ["이 컴퓨터"],
-    "pt-BR": [
-      "este computador",
-      "esse computador",
-      ["neste computador", "em {name}"],
-      ["nesse computador", "em {name}"],
-      ["deste computador", "de {name}"],
-      ["desse computador", "de {name}"]
-    ],
-    ru: [
-      "этот компьютер",
-      "этом компьютере",
-      "этого компьютера",
-      "этому компьютеру",
-      "этим компьютером"
-    ],
-    vi: ["máy tính này"],
-    "zh-Hans": ["这台电脑", "此电脑"],
-    "zh-Hant": ["這台電腦", "此電腦"],
-    ar: ["هذا الحاسوب", "هذا الكمبيوتر"],
-    pl: [
-      ["ten komputer", "komputer {name}"],
-      ["tego komputera", "komputera {name}"],
-      ["temu komputerowi", "komputerowi {name}"],
-      ["tym komputerze", "komputerze {name}"],
-      ["tym komputerem", "komputerem {name}"]
-    ],
-    cs: [
-      ["tento počítač", "počítač {name}"],
-      ["tohoto počítače", "počítače {name}"],
-      ["tomuto počítači", "počítači {name}"],
-      ["tomto počítači", "počítači {name}"],
-      ["tímto počítačem", "počítačem {name}"]
-    ]
-  };
-  const capitalized = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
-  const HERE_FORMS = new Map(
-    Object.values(HERE_IN).flat().flatMap((form) => {
-      const [said, around] = typeof form === "string" ? [form, "{name}"] : form;
-      return [
-        [said, around],
-        [capitalized(said), capitalized(around)]
-      ];
-    }).sort(([a], [b]) => b.length - a.length)
-  );
-  new RegExp(
-    [...HERE_FORMS.keys()].map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"),
-    "g"
-  );
-  const appFollowStepSchema = _enum(["getting", "waiting", "restarting", "cannot", "failed"]);
-  const appFollowReasonSchema = _enum([
-    "package-manager",
-    "own-window",
-    "installation",
-    "unpublished",
-    "policy",
-    "home-first"
-  ]);
-  const appFollowReportSchema = strictObject({
-    version: string().min(1).max(64),
-    step: appFollowStepSchema,
-    percent: number$1().min(0).max(100).optional(),
-    reason: appFollowReasonSchema.optional(),
-    /** The app's own words for what stopped it, said after the home's. */
-    problem: string().min(1).max(400).optional(),
-    /**
-     * On `waiting`: the row's Update was pressed, so it waits only for the
-     * words typed there to be sent, not for nobody to use the app.
-     */
-    pressed: literal(true).optional()
-  });
-  strictObject({ deviceId: string().min(1).max(64) });
-  const AWAKE_SAYS = ["keep", "sleep", "usual"];
-  const awakeSaySchema = _enum(AWAKE_SAYS);
-  const awakePowerSchema = _enum(["plugged", "battery"]);
-  const AWAKE_DIRECTION_MAX = 500;
-  const awakeRuleSchema = strictObject({
-    plugged: awakeSaySchema,
-    battery: awakeSaySchema,
-    /** The standing direction that decided, whole or cut to its first words. */
-    direction: string().min(1).max(AWAKE_DIRECTION_MAX).optional()
-  });
-  const awakeLineSchema = strictObject({
-    keeps: boolean(),
-    power: awakePowerSchema,
-    can: boolean(),
-    direction: string().min(1).max(AWAKE_DIRECTION_MAX).optional()
-  });
-  strictObject({
-    power: awakePowerSchema,
-    can: boolean()
-  });
-  const AWAKE_ORDER = "inf:computer:awake";
-  ({
-    [AWAKE_ORDER]: {
-      request: tuple([awakeRuleSchema])
+    if (board.closedLeftOut) {
+      const gone = /* @__PURE__ */ new Set([...delta.removed, ...delta.upserts.map((task) => task.id)]);
+      const done = {};
+      for (const [projectId, ids] of Object.entries(board.closedLeftOut.done)) {
+        const left = ids.filter((id) => !gone.has(id));
+        if (left.length > 0) done[projectId] = left;
+      }
+      next.closedLeftOut = { done };
     }
-  });
-  const buildIdentitySchema = object({
-    /** The commit the build was made from: a release's source index's, or a source run's. */
-    commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
-    /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
-  });
-  const hostLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-  const HOST_NAME = new RegExp(`^(?=.{1,253}$)${hostLabel}(?:\\.${hostLabel})*$`, "i");
-  const IPV6 = /^[0-9a-f:.]{2,45}$/i;
-  const dialAddressSchema = string().refine((text2) => splitDialAddress(text2) !== null, {
-    // i18n-exempt: this is a schema diagnostic, not the localized recovery message.
-    message: "Expected host:port"
-  });
-  function splitDialAddress(text2) {
-    const match = /^(?:\[([^\]]+)\]|([^:[\]]+)):(\d{1,5})$/.exec(text2);
-    if (!match) return null;
-    const [, v6, name, portText] = match;
-    const port = Number(portText);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
-    if (v6 !== void 0) return IPV6.test(v6) && v6.includes(":") ? { host: v6, port } : null;
-    return name !== void 0 && HOST_NAME.test(name) ? { host: name, port } : null;
+    return next;
   }
-  const tailscaleStateSchema = _enum(["off", "starting", "needs-login", "running", "error"]);
-  strictObject({
-    nodeName: string().max(255).optional(),
-    dnsName: string().max(255).optional(),
-    loginName: string().max(255).optional(),
-    displayName: string().max(255).optional(),
-    tailscaleIP: string().max(64).optional()
-  });
-  const tailscaleStatusSchema = strictObject({
-    enabled: boolean(),
-    state: tailscaleStateSchema,
-    available: boolean(),
-    authUrl: string().max(2048).optional(),
-    account: string().max(255).optional(),
-    tailnet: string().max(255).optional(),
-    deviceName: string().max(255).optional(),
-    dnsName: string().max(255).optional(),
-    ips: array(string().max(64)).max(8),
-    keyExpiry: string().max(64).optional(),
-    magicDnsEnabled: boolean().optional(),
-    httpsEnabled: boolean().optional(),
-    certDomains: array(string().max(255)).max(8).optional(),
-    /**
-     * Why it is not running: the helper's own failure while `state` is `error`, or,
-     * while `state` is `needs-login` with no `authUrl`, Tailscale's last
-     * sign-in error, such as its sign-in service refusing the connection.
-     * Carried in this field a computer on an older version already reads.
-     */
-    error: string().max(500).optional()
-  });
-  strictObject({
-    privateNetwork: boolean()
-  });
-  const phoneTailscaleSchema = strictObject({
-    inApp: boolean(),
-    privateNetwork: boolean()
-  });
-  strictObject({
-    deviceId: string().min(1).max(64),
-    status: tailscaleStatusSchema,
-    needsUpdate: literal(true).optional(),
-    /** It holds a private-network address of its own (`computer-private-network`). */
-    privateNetwork: literal(true).optional()
-  });
-  ({
-    "inf:tailscale:status": {
-      request: tuple([])
-    },
-    "inf:tailscale:set": {
-      request: tuple([strictObject({ enabled: boolean() })])
-    },
-    "inf:tailscale:logout": {
-      request: tuple([])
+  function boardDeltaMovesRecord(delta, id, held) {
+    if (!held || delta.removed.length > 0) return true;
+    const named = /* @__PURE__ */ new Set([id, ...held.blockedBy, ...held.blocks]);
+    const under = /* @__PURE__ */ new Set([id]);
+    for (const part of [...held.parts ?? [], ...held.partsUnderFinished ?? []]) {
+      named.add(part.id);
+      under.add(part.id);
     }
-  });
-  const updateChannelSchema = _enum(["stable", "alpha"]);
-  const CARRIED = {
-    installation: m.updateNotFromImage,
-    unknownInstallation: m.updateUnknownInstallation,
-    unwritable: m.updateUnwritable,
-    macTooOld: m.updateMacTooOld,
-    notInApplications: m.updateMacNotInApplications,
-    staged: m.updateNotRestarted,
-    checkFailed: m.updateCheckFailed,
-    /** A failed channel change, the one problem the Update channel row shows. */
-    channelFailed: m.updateChannelFailed,
-    unconfirmed: m.updateUnconfirmed,
-    later: m.updateLater
-  };
-  const carried = (name) => PhoneCardCatalog_current.inLanguage(SOURCE_LANGUAGE, CARRIED[name]);
-  ({
-    installation: carried("installation"),
-    unknownInstallation: carried("unknownInstallation"),
-    unwritable: carried("unwritable"),
-    macTooOld: carried("macTooOld"),
-    notInApplications: carried("notInApplications"),
-    staged: carried("staged"),
-    checkFailed: carried("checkFailed"),
-    channelFailed: carried("channelFailed"),
-    unconfirmed: carried("unconfirmed")
-  });
-  carried("later");
-  new Map(
-    Object.values(CARRIED).map((word) => [PhoneCardCatalog_current.inLanguage(SOURCE_LANGUAGE, word), word])
-  );
-  const updateWorkSchema = object({
-    state: _enum(["saving", "resuming"]),
-    /**
-     * Saving: each task whose running work the update waits for, by its
-     * title. Resuming: each task whose work has not started again.
-     */
-    tasks: array(string()),
-    /**
-     * Saving: when the save's limit passes (`UPDATE_SAVE_LIMIT_MS`), in
-     * milliseconds since the epoch, after which the update is let go.
-     * Absent from an older core, and from a save with no limit.
-     */
-    until: number$1().optional()
-  });
-  const updateLetGoSchema = object({ tasks: array(string()) });
-  strictObject({
-    now: literal(true).optional(),
-    /**
-     * The person ticked "From now on, install updates with no password" beside
-     * Install on this computer's own Version row (`linux-password-free-updates.md`):
-     * the system asks the password once to allow Infinitary's own updater,
-     * then this install and every later one runs it with none. Only this
-     * computer's own window sends it; a view's install never does.
-     */
-    allowPasswordFree: literal(true).optional()
-  });
-  object({
-    currentVersion: string(),
-    /** The subscription the status was read for. */
-    channel: updateChannelSchema,
-    latestVersion: string().nullable(),
-    updateAvailable: boolean(),
-    releaseUrl: string().nullable(),
-    /**
-     * The command that installs the offered version by hand, shown selectable
-     * in the panel: the installed channel's cask upgrade on a Mac, the package
-     * manager's on Arch or NixOS, or the system installer's when installing
-     * from the app could not finish. Empty when there is none.
-     */
-    upgradeCommand: string(),
-    /**
-     * Present when the app installs the offered version itself (a deb, an rpm
-     * or an AppImage on Linux; docs/alpha.md "Updates on Linux").
-     */
-    install: object({
-      /** The system asks for the person's password before it installs. */
-      asksPassword: boolean(),
-      /** A Mac update downloads, verifies and restarts only after consent. */
-      restarts: boolean().optional()
-    }).optional(),
-    /**
-     * A deb or rpm whose package ships Infinitary's own updater
-     * (docs/linux-packages.md, "Updates with no password";
-     * `linux-password-free-updates.md`): `on` when this account may run it
-     * with no password now, and `line`, the one command that allows it at
-     * the computer, with no screen too. Absent for every other copy.
-     */
-    passwordFree: object({ on: boolean(), line: string() }).optional(),
-    /** The local app owns a persistent choice, independently of the installed version. */
-    channelChoice: boolean().optional(),
-    phase: _enum(["idle", "checking", "downloading", "installing", "ready", "error"]).optional(),
-    percent: number$1().min(0).max(100).optional(),
-    /** What went wrong; the sentences code compares travel in English (`updateWorded` words them). */
-    problem: string().optional(),
-    /** What a check that offered nothing newer found, in English; a window words it with `nothingNewerWords`. */
-    notice: string().optional(),
-    /**
-     * When the release source last answered a check, in milliseconds since the
-     * epoch: the up-to-date line says how long ago (docs/alpha.md "Update
-     * channels"). Absent before a first answer, and from an older core.
-     */
-    checkedAt: number$1().optional(),
-    /** The crew's work around this update, while there is any to save or resume. */
-    work: updateWorkSchema.optional(),
-    /** Sent only by an older core (`updateLetGoSchema`). */
-    letGo: updateLetGoSchema.optional(),
-    /**
-     * A copy run from source by `pnpm dev`'s starter (docs/alpha.md, "Updates
-     * from source"): the branch it follows where the project lives, how many
-     * commits that branch has that this copy lacks, and, when it has some,
-     * why the copy cannot move forward to them. Its versions are short
-     * commits. Absent for an installed copy, and from an older core.
-     */
-    source: object({
-      branch: string(),
-      behind: number$1().int().min(0),
-      held: _enum(["edited", "ahead"]).optional()
-    }).optional(),
-    /**
-     * The paired phone or Mac, by its name, that started the update under way
-     * (`home-update.md`): the notice says so, beside Update later.
-     */
-    askedFrom: string().optional(),
-    /**
-     * The channel is set by this computer's administrator policy
-     * (`updateChannel`, docs/managed-policy.md; `policy-locked-values.md`):
-     * `channel` is the policy's, no choice changes it, and `sources` are the
-     * policy's sources that set it, each by its kind and where it lives, its
-     * policy addresses among them.
-     * `cask` is the Homebrew cask a Homebrew copy follows. Absent with no
-     * such policy, and from an older core.
-     */
-    channelLock: object({
-      sources: array(object({ kind: string().max(64), location: string().max(4096) })).max(144),
-      cask: string().max(256).optional()
-    }).optional()
-  });
-  union([
-    object({ ok: literal(true) }),
-    object({
-      ok: literal(false),
-      /** What happened and what to do, in the panel's own words. */
-      problem: string(),
-      /**
-       * The person chose Update later while work was saved: nothing went
-       * wrong, the update waits and the work carries on.
-       */
-      later: literal(true).optional()
-    })
-  ]);
-  object({
-    startAtLogin: boolean(),
-    showInDock: boolean()
-  });
-  const minuteOfDaySchema = number$1().int().min(0).max(1439);
-  const workHoursWindowSchema = strictObject({
-    /** The weekdays it starts on, 0 for Sunday through 6 for Saturday, each once. */
-    days: array(number$1().int().min(0).max(6)).min(1).max(7).refine((days) => new Set(days).size === days.length, "Each weekday once."),
-    from: minuteOfDaySchema,
-    to: minuteOfDaySchema
-  });
-  const workHoursSchema = strictObject({
-    /** An IANA time zone, the person's own when the hours were set; the core checks it is one. */
-    zone: string().min(1).max(64),
-    windows: array(workHoursWindowSchema).min(1).max(14)
-  });
-  const workSetupReasonSchema = _enum([
-    "other-home",
-    "other-entry",
-    "removal-unfinished",
-    "app-place",
-    "background-off",
-    "no-background",
-    "newer-work",
-    "not-started",
-    "not-running",
-    "local-network",
-    "not-reached"
-  ]);
-  strictObject({
-    state: _enum(["running", "starting", "blocked"]),
-    reason: workSetupReasonSchema.optional(),
-    copyGone: literal(true).optional()
-  });
-  const deviceWorkSetupSchema = strictObject({
-    state: _enum(["starting", "blocked"]),
-    reason: workSetupReasonSchema.optional()
-  });
-  strictObject({ deviceId: string().min(1).max(64) });
-  const ADDED_ADDRESSES_MAX = 2;
-  const deviceAddressNetworkSchema = _enum(["local", "private"]);
-  const deviceFirewallSchema = strictObject({
-    name: _enum(["ufw", "firewalld", "nixos"]),
-    port: number$1().int().min(1).max(65535)
-  });
-  const windowsFirewallSchema = strictObject({
-    name: literal("windows"),
-    port: number$1().int().min(1).max(65535),
-    program: string().min(1).max(1024),
-    profiles: array(_enum(["domain", "private", "public"])).min(1).max(3),
-    blockRule: boolean(),
-    blockAll: boolean()
-  });
-  strictObject({
-    addresses: array(
-      strictObject({ address: string().min(1).max(64), network: deviceAddressNetworkSchema })
-    ),
-    chosen: string().min(1).max(64).nullable(),
-    current: string().min(1).max(64).nullable(),
-    /** This computer's name on the local network, such as `kuns-macbook-pro.local`, when it has one. */
-    name: string().min(1).max(253).optional(),
-    firewall: deviceFirewallSchema.optional(),
-    /** On a Windows home, its firewall that may keep devices out; absent when none is known to. */
-    windowsFirewall: windowsFirewallSchema.optional(),
-    /**
-     * False on a home that cannot set a computer up by its address (a Windows
-     * PC): + A computer offers the link and the command instead of the address
-     * form. Absent where it can.
-     */
-    addsByAddress: literal(false).optional(),
-    /**
-     * Addresses a window gave this home after it reached the home there with
-     * the home's own key (docs/devices.md, "An address a window gave"),
-     * newest first: who gave each, by id and the name Devices shows, and
-     * when. Links and welcomes offer them after this computer's own; the
-     * connection never listens on them. Absent while there are none.
-     */
-    added: array(
-      strictObject({
-        address: dialAddressSchema,
-        by: string().min(1).max(64),
-        byName: string().min(1).max(128).optional(),
-        at: number$1().int().nonnegative()
-      })
-    ).max(ADDED_ADDRESSES_MAX).optional()
-  });
-  strictObject({
-    outcome: _enum(["reached", "other-key", "no-answer", "not-an-address", "no-route"]),
-    at: dialAddressSchema.optional()
-  });
-  const START_STEPS = [
-    "launch",
-    "saved-data-check",
-    "pi-accounts",
-    "account-warm",
-    "shell-path",
-    "database-open",
-    "settings-runbooks",
-    "projects",
-    "forges",
-    "stores-quota",
-    "devices",
-    "personal-workspace",
-    "task-channel",
-    "crew-plugins",
-    "local-orchestrator",
-    "firstmate-wiring",
-    "door",
-    "connected"
+    for (const other of [
+      held.parentId,
+      held.replacedBy,
+      held.reviewOf,
+      held.waitChain?.on,
+      held.waitChain?.end,
+      held.basis?.ref
+    ])
+      if (other) named.add(other);
+    for (const row of held.activityLog) {
+      for (const line of [row, ...row.folded ?? []]) if (line.from) named.add(line.from.id);
+    }
+    return delta.upserts.some(
+      (row) => named.has(row.id) || named.has(row.key) || row.parentId !== null && under.has(row.parentId)
+    ) || [...delta.links.added, ...delta.links.removed].some(
+      (link) => link.fromId === id || link.toId === id
+    );
+  }
+  function cardsMoveRecord(cards, before, id, held) {
+    if (!held || !before) return true;
+    const listed = new Set(held.cards.map((card) => card.id));
+    const own2 = (all) => JSON.stringify(all.filter((card) => card.taskId === id || listed.has(card.id)));
+    return own2(cards) !== own2(before);
+  }
+  function threadMovesRecord(thread, held) {
+    return !held || held.cards.some((card) => card.id === thread.cardId);
+  }
+  function responseMovesRecord(taskId, id, held) {
+    if (!held || taskId === id) return true;
+    const parts = held.parts ?? [];
+    const underFinished = held.partsUnderFinished ?? [];
+    return underFinished.length > 0 || parts.some((part) => part.id === taskId || part.status === "open" || part.status === "active");
+  }
+  const FIRSTMATE_SESSION_ID = "firstmate";
+  const FEED_EVENT_TYPES = [
+    "task_event",
+    "firstmate_note",
+    "memory_noted",
+    "personalized",
+    "user_turn",
+    "repo_setup",
+    "repo_configured",
+    "repo_runs_on",
+    "repo_unregistered",
+    "device_joined",
+    "device_setup",
+    "device_update",
+    "device_connection",
+    "device_left",
+    "device_ability",
+    "device_scheduler",
+    "device_reset_removal",
+    "server_silent",
+    "stop_unasked",
+    "device_signed_in",
+    "device_signed_out",
+    "turn_failed"
   ];
-  const commandEndingSchema = _enum([
-    "quit",
-    "signal",
-    "updated",
-    "restart",
-    "start-failed",
-    "crashed",
-    "not-answering"
-  ]);
-  const commandNoticeSchema = strictObject({
-    /**
-     * `waiting` while its start entry is expected to start it again, or, on
-     * `not-answering`, during startup or while Start it here waits for that run to stop;
-     * `stopped` once Start it here is offered.
-     */
-    state: _enum(["waiting", "stopped"]),
-    ending: commandEndingSchema,
-    start: strictObject({
-      step: _enum(START_STEPS),
-      elapsed: number$1().int().nonnegative(),
-      onStep: number$1().int().nonnegative(),
-      phase: _enum(["moving", "connecting", "stalled", "long", "unreachable"]),
-      restarts: number$1().int().nonnegative(),
-      repeat: literal(true).optional()
-    }).optional(),
-    /**
-     * Set when this window started the program itself (docs/run.md, "The
-     * window starts it"): the person never ran a command, so the line speaks
-     * of their first mate, and Start it here starts that program again.
-     */
-    byWindow: literal(true).optional(),
-    /**
-     * Set on `not-answering` when the notice names no run that does not
-     * answer: its door named none, or another run holds the folder now.
-     * Start it here then stops nothing, and the app starting again connects
-     * to whichever run is there; the line says so.
-     */
-    retries: literal(true).optional(),
-    /**
-     * Why a start this window asked of macOS ran nothing: launchd's own reason from its log, a log
-     * this account cannot read, or `never-ran`, where launchd took the job, was asked to start it
-     * directly too and never ran it, which writes no reason (`kickRunAgent`).
-     */
-    macStartDiagnostic: discriminatedUnion("kind", [
-      strictObject({ kind: literal("reason"), text: string() }),
-      strictObject({ kind: literal("unreadable") }),
-      strictObject({ kind: literal("never-ran") })
-    ]).optional()
-  });
-  const leftReasonSchema = _enum(["left", "removed"]);
-  const viewContactSchema = _enum(["reaching", "in-reach", "lost", "closed"]);
-  const takeOverOfferSchema = strictObject({
-    copyAt: number$1().int().nonnegative(),
-    goodbye: _enum(["sleep", "quit"]).nullable(),
-    copies: array(
-      strictObject({
-        name: string().min(1).max(64),
-        copyAt: number$1().int().nonnegative().nullable(),
-        newer: boolean()
-      })
-    ).max(64),
-    ready: boolean(),
-    asked: strictObject({
-      state: _enum(["running", "started", "refused"]),
-      text: string().min(1).max(600)
-    }).nullable()
-  });
-  const STEPPED_DOWN_LINES = 20;
-  const steppedDownSchema = strictObject({
-    from: string().min(1).max(160),
-    at: number$1().int().nonnegative(),
-    since: number$1().int().nonnegative().nullable(),
-    lines: array(
-      strictObject({
-        task: string().max(160),
-        at: number$1().int().nonnegative(),
-        text: string().max(300)
-      })
-    ).max(STEPPED_DOWN_LINES)
-  });
-  discriminatedUnion("role", [
-    strictObject({
-      role: literal("home"),
-      left: strictObject({
-        name: string().min(1).max(128),
-        reason: leftReasonSchema,
-        at: number$1().int().nonnegative()
-      }).nullable(),
-      /**
-       * The times the window here read everything again after a gap in what
-       * its first mate told it over the local door; absent until the first.
-       */
-      caughtUp: number$1().int().positive().optional(),
-      /**
-       * The times the window's link to its first mate over the local door came
-       * back after a drop, replayed or not; absent until the first. The window
-       * asks its one-time reads again on each.
-       */
-      linkBack: number$1().int().positive().optional(),
-      /**
-       * The window was opened beside Infinitary started by a command, which no
-       * longer runs (`./commandNotice.ts`): absent while it runs, and in a
-       * window whose own program runs the first mate.
-       */
-      command: commandNoticeSchema.optional(),
-      /**
-       * This computer's work takes work for the first mate on `name`, which
-       * turned off its Can control your first mate (docs/view.md, "A computer
-       * that cannot control"): with `control` false the window says so; once
-       * it is turned back on while this window runs, `control` is true and the
-       * window offers Control it from here, with no new link.
-       */
-      workFor: strictObject({ name: string().min(1).max(256), control: boolean() }).optional(),
-      /**
-       * The window stands beside Infinitary started by a command, which runs
-       * the first mate in a program of its own (docs/run.md, "Quit and Stop"):
-       * quitting closes only the window, and Settings → General offers Stop.
-       */
-      byCommand: literal(true).optional()
-    }),
-    strictObject({
-      role: literal("view"),
-      deviceId: string().min(1).max(128).optional(),
-      name: string().min(1).max(128),
-      address: string().min(1).max(256),
-      joinedAt: number$1().int().nonnegative(),
-      contact: viewContactSchema,
-      readOnly: _enum(["newer-there", "older-there"]).nullable(),
-      /**
-       * The first mate there refused this computer's window because its Can
-       * control your first mate is off (docs/devices.md, "What a computer can
-       * do"): the window says so, and is let in again once it is on.
-       */
-      controlOff: literal(true).optional(),
-      /**
-       * While `readOnly`, the first mate there still hears this Mac's
-       * plain-text messages (the `messages-while-reading` contract change), so
-       * the message box stays on (docs/view.md, "Two versions apart").
-       */
-      messagesWhileReading: literal(true).optional(),
-      /**
-       * The first mate there answers its own update's requests
-       * (`inf:home-update:*`, the `home-update` contract change), so Settings
-       * → General offers its Update row (docs/view.md, "Updating the first
-       * mate's computer").
-       */
-      homeUpdates: literal(true).optional(),
-      /**
-       * The first mate there also checks for updates and changes its update
-       * channel when this Mac asks (`inf:home-update:check` and `:channel`,
-       * the `home-update-check` contract change), so its update row offers
-       * Check for updates and the Update channel row sets that computer's channel.
-       */
-      homeUpdateChecks: literal(true).optional(),
-      /**
-       * The first mate's computer resets itself when this Mac's Reset
-       * Infinitary row asks (`inf:home-reset:start`, the `home-reset` contract
-       * change), so Settings → General offers that row (docs/reset.md).
-       */
-      homeResets: literal(true).optional(),
-      /** Login, panel recovery and runbook files on the first mate's computer. */
-      homeSettings: literal(true).optional(),
-      /** The first mate there starts sharing a panel or runbook (`inf:settings:share`, docs/listing-share.md). */
-      sharesListings: literal(true).optional(),
-      /** The home checks the steps this computer can run over its own SSH. */
-      adminSteps: literal(true).optional(),
-      /**
-       * The first mate takes a whole set of pictures in one message (the
-       * `message-picture-sets` contract change), so a message from this Mac may
-       * carry more than four (docs/composer.md, "Paste and limits").
-       */
-      pictureSets: literal(true).optional(),
-      /**
-       * The first mate takes any attached file up to 25 MB together in one
-       * message (the `message-any-files` contract change), so a view turns
-       * non-text or >5 MB files into chips instead of refusing them
-       * (docs/composer.md, "Files").
-       */
-      anyFiles: literal(true).optional(),
-      /**
-       * The first mate's computer takes a panel's setting change from this
-       * window (the `panel-settings-from-a-view` contract change), so its
-       * panels get the settings they were granted (docs/ui-plugins.md,
-       * "Changing settings").
-       */
-      panelSettings: literal(true).optional(),
-      /** The first mate targets this window for a panel's dictation changes (`window-dictation`). */
-      windowDictation: literal(true).optional(),
-      /**
-       * The first mate takes >25 MB file references in one message (the
-       * `message-file-references` contract change), so a computer that runs work
-       * may attach files up to 1 GB by reference without copying them at send
-       * (docs/composer.md, "Files").
-       */
-      fileReferences: literal(true).optional(),
-      /**
-       * The first mate's computer names each browser sign-in's attempt (the
-       * `integration-sign-in-attempts` contract change), so Settings →
-       * Integrations may cancel or reopen one attempt alone (docs/integrations.md).
-       */
-      signInAttempts: literal(true).optional(),
-      /**
-       * The first mate's computer takes the person's own app for an MCP
-       * server's sign-in (the `mcp-own-app` contract change), so Settings →
-       * Integrations offers its fields (docs/integrations.md, "An app of your own").
-       */
-      mcpOwnApps: literal(true).optional(),
-      /**
-       * The first mate's computer knows X's row (the `x-integration` contract
-       * change), so Settings → Integrations offers X's setup and a kept app
-       * (docs/integrations.md, "X").
-       */
-      xIntegration: literal(true).optional(),
-      homeUsageTaskSort: literal(true).optional(),
-      /**
-       * What this Mac's cards ask of the first mate there, read from its latest
-       * welcome so showing, seeing or answering a card asks nothing more
-       * (docs/view.md, "What the cards there read"): notes on a card
-       * (`card-annotations`), a note's place (`card-note-places`), a button
-       * that carries the field (`choice-attachments`), the Crewmate tab's
-       * files (`crewmate-tab-files`), the exact update seen
-       * (`card-current-update-seen`), shared card drafts (`card-drafts`) and
-       * the model menu on a card's review buttons (`review-model-menu`).
-       */
-      cardAnnotations: literal(true).optional(),
-      notePlaces: literal(true).optional(),
-      choiceAttachments: literal(true).optional(),
-      crewmateFiles: literal(true).optional(),
-      seenUpdates: literal(true).optional(),
-      cardDrafts: literal(true).optional(),
-      reviewModelMenu: literal(true).optional(),
-      heardAt: number$1().int().nonnegative().nullable(),
-      caughtUp: number$1().int().nonnegative(),
-      /**
-       * The times this Mac's link to the first mate there came back after a
-       * drop, replayed or not; absent until the first. The window asks its
-       * one-time reads again on each.
-       */
-      linkBack: number$1().int().positive().optional(),
-      /**
-       * The pushes this Mac missed are still arriving from a welcome that
-       * replays them, so the window says it is catching up until they are in
-       * (docs/view.md, "Live, catching up or out of reach").
-       */
-      replaying: literal(true).optional(),
-      runsWork: boolean().optional(),
-      /**
-       * The first mate there is too old to answer what every view now asks
-       * (the `every-view-asks` contract change), so its settings and sign-ins
-       * wait for an update there (docs/view.md, "A first mate on an older version").
-       */
-      needsUpdateThere: literal(true).optional(),
-      /**
-       * The first mate there is too old to show a task's browser here (the
-       * `browser-from-any-view` contract change), so its view says to update
-       * Infinitary there (docs/view.md, "A task's browser on a view").
-       */
-      browserNeedsUpdateThere: literal(true).optional(),
-      /**
-       * The first mate there is too old to answer Settings, Community's lists
-       * (the `community-lists` contract change), so they say to update
-       * Infinitary there (docs/personal-panels.md, "In Community").
-       */
-      communityNeedsUpdateThere: literal(true).optional(),
-      /**
-       * The first mate there cannot take a sign-in's return from this computer
-       * (the `sign-in-return` contract change), so a sign-in whose page comes
-       * back to that computer waits for an update there (docs/view.md, "A
-       * sign-in that returns to the first mate's computer").
-       */
-      returnsNeedUpdateThere: literal(true).optional(),
-      /**
-       * A sign-in there waits for its page's return from this computer, by the
-       * return's id: `caught` while this computer listens for the browser, and
-       * false when it could not, so Settings asks for the address instead.
-       */
-      signInReturn: strictObject({ id: string().min(1).max(64), caught: boolean() }).optional(),
-      /**
-       * The first mate there does not answer a view its computers, phones
-       * and Knowledge (the `devices-from-a-view` contract change), so Devices
-       * waits for an update there (docs/view.md, "A first mate on an older version").
-       */
-      devicesNeedUpdateThere: literal(true).optional(),
-      /** The home lists `move-from-a-view`: this window can offer the move, copy and keep-one controls. */
-      moveFromView: literal(true).optional(),
-      /**
-       * This computer dials the first mate at addresses it keeps, rather than
-       * only through that computer's own SSH, so while it is out of reach
-       * Settings -> Devices offers Reach it at another address (docs/view.md,
-       * "Out of reach: another address"). Absent when Can control your first
-       * mate is off: the home refuses this window's hello at every address.
-       */
-      reachesAnother: literal(true).optional(),
-      /**
-       * The first mate there does not answer Settings -> Secrets from a view
-       * (the `secrets-from-a-view` contract change), so Secrets says to update
-       * Infinitary there (docs/view.md, "Settings on a view").
-       */
-      secretsNeedUpdateThere: literal(true).optional(),
-      /**
-       * This Mac keeps a copy of the first mate's record and the first mate
-       * is out of reach: Take over, with what it is based on (docs/devices.md,
-       * "Taking over"). Absent while that Mac is in reach, or this Mac keeps
-       * no whole copy.
-       */
-      takeOver: takeOverOfferSchema.optional(),
-      /**
-       * This Mac's own work half is not running, or has not reached the first
-       * mate's computer, and why (docs/view.md, "A Mac that runs work"): the
-       * window's notice says so with Try again. Absent while it runs and is
-       * in reach, or is still being set up.
-       */
-      workSetup: deviceWorkSetupSchema.optional(),
-      /**
-       * A second first mate answered with the same home number but another
-       * takeover (docs/devices.md, "Two homes with one number"): this Mac
-       * refused it and stays with the one it knew; its name when it said one.
-       */
-      twoHomes: strictObject({ name: string().max(200).nullable() }).optional(),
-      /**
-       * This Mac was the first mate's home until a computer that kept a copy
-       * took over (docs/devices.md, "An old home that returns"): what it saved
-       * after that copy, which never reached it. Absent otherwise.
-       */
-      steppedDown: steppedDownSchema.optional(),
-      /**
-       * The first mate's computer removed the entry this window held while this
-       * Mac's work still runs for it as another, so the window carries on as
-       * that one (docs/view.md, "A Mac that runs work"): when it did. Absent
-       * otherwise.
-       */
-      carriedOn: strictObject({ at: number$1().int().nonnegative() }).optional()
-    })
-  ]);
-  discriminatedUnion("ok", [
-    strictObject({ ok: literal(true) }),
-    strictObject({
-      ok: literal(false),
-      refused: _enum([
-        "not-a-link",
-        "kind",
-        "used",
-        "expired",
-        "unknown",
-        "unreachable",
-        "not-that-mac",
-        "other"
-      ])
-    })
-  ]);
-  const deviceKindSchema = _enum(["mac", "work", "view"]);
-  const deviceRoleSchema = _enum(["view", "work"]);
-  const deviceSystemSchema = _enum(["macos", "linux", "windows", "ios", "android"]);
-  const deviceChipSchema = _enum(["arm64", "x64"]);
-  const PAIRING_LINK_PREFIX = "infinitary://join?";
-  const KEY_TEXT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-  const keyTextSchema = string().regex(KEY_TEXT_PATTERN);
-  const deviceNameSchema = string().trim().min(1).max(64).regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+$/u);
-  const homeViaSchema = literal("ssh");
-  const PAIRING_LINK_ALSO_MAX = 8;
-  strictObject({
-    /** The kind the home made the link for. */
-    kind: deviceKindSchema,
-    /** Where to dial, unless `via` says the device reaches the home another way. */
-    at: dialAddressSchema,
-    /** The home's pin: SHA-256 of its public key, base64url. */
-    key: keyTextSchema,
-    /** The one-use code. */
-    code: keyTextSchema,
-    /** How the device reaches the home; absent, at `at`. */
-    via: homeViaSchema.optional(),
-    /**
-     * The other addresses to try, after `at`, when the first does not answer.
-     * One optional part, so a link without it reads as before.
-     */
-    also: array(dialAddressSchema).max(PAIRING_LINK_ALSO_MAX).optional(),
-    /**
-     * The one switch the link grants alone, when its add form turned the
-     * other off (docs/devices.md, "Choosing what it can do"); absent, both.
-     * Only words read it: the home keeps what the form allowed with the link
-     * and grants no more, whatever a device says.
-     */
-    can: deviceAbilitySchema.optional()
-  });
-  const deviceUserNameSchema = string().min(1).max(64).regex(/^[A-Za-z0-9_](?:[A-Za-z0-9_.@ -]*[A-Za-z0-9_.@-])?$/);
-  const deviceRemovalStageSchema = _enum(["when-back", "bringing-work", "cleaning-up"]);
-  strictObject({
-    into: string().min(1).max(64),
-    cert: string().min(1).max(8192),
-    signature: string().regex(/^[A-Za-z0-9_-]+$/).max(512)
-  });
-  _enum(["when-back", "now"]);
-  const foundToolsSchema = strictObject({
-    git: boolean(),
-    claudeCode: boolean()
-  });
-  const deviceUpdateBySchema = _enum(["remote-login", "connection", "command"]);
-  const deviceOtherVersionSchema = strictObject({
-    app: string().min(1).max(64).optional(),
-    than: _enum(["older", "newer"]).optional(),
-    takesWork: boolean(),
-    updateBy: deviceUpdateBySchema,
-    downloads: literal(true).optional(),
-    /**
-     * This computer runs source at a commit, and Match builds that commit there
-     * (docs/devices.md, "Matching the home's build"); absent when Match brings
-     * it to this computer's installed version.
-     */
-    source: strictObject({ commit: string().regex(/^[a-f0-9]{40,64}$/) }).optional()
-  });
-  const deviceAppVersionSchema = strictObject({
-    app: string().min(1).max(64).optional(),
-    than: _enum(["older", "newer"]).optional(),
-    same: literal(true).optional(),
-    /**
-     * Where that app stands in catching up with this computer's version, as
-     * it last told it (docs/view.md, "Following the home's version";
-     * `app-follows-home`): absent while it said nothing for this version.
-     */
-    follow: appFollowReportSchema.optional()
-  });
-  const sshStopReasonSchema = _enum([
-    "host-unknown",
-    "host-changed",
-    "key-refused",
-    "key-locked",
-    "agent-declined",
-    "agent-not-running",
-    "forwarding-refused",
-    "not-set-up",
-    "other-home"
-  ]);
-  const automaticStartupSchema = _enum([
-    "available",
-    "at-login",
-    "failed",
-    "unavailable",
-    "unknown"
-  ]);
-  const deviceSshSchema = strictObject({
-    state: _enum(["connected", "connecting", "reconnecting", "at-login", "not-started", "stopped"]),
-    reason: sshStopReasonSchema.optional(),
-    automaticStartup: automaticStartupSchema.optional()
-  });
-  const computerReachSchema = _enum([
-    "in-reach",
-    "connecting",
-    "reconnecting",
-    "out-of-reach"
-  ]);
-  const deviceViewSchema = strictObject({
-    id: string().min(1).max(64),
-    kind: deviceKindSchema,
-    /**
-     * The name every place shows: the one the person chose for it
-     * (docs/devices.md, "A name the person chooses"), or its own.
-     */
-    name: deviceNameSchema,
-    /**
-     * The device's own name, only while the person chose another (`name`):
-     * either word still selects it (`deviceNamed`). A view that does not list
-     * `device-saved-names` is sent the list without it.
-     */
-    ownName: deviceNameSchema.optional(),
-    /** When it joined, in milliseconds since the epoch. */
-    pairedAt: number$1().int().nonnegative(),
-    /**
-     * What the captain allows it (docs/devices.md, "What a computer can do"):
-     * Can control your first mate and Can take work. A view that does not
-     * list `device-abilities` is sent the row without it, with the narrower
-     * kind the saved list keeps.
-     */
-    abilities: deviceAbilitiesSchema.optional(),
-    /**
-     * The hours it takes work the app places on its own (docs/devices.md,
-     * "Work hours"); absent is any time. A view that does not list
-     * `computer-work-hours` is sent the row without it.
-     */
-    workHours: workHoursSchema.optional(),
-    /**
-     * The macOS user a computer that runs work runs as, as it said when it
-     * joined; absent for a view.
-     */
-    user: deviceUserNameSchema.optional(),
-    automaticStartup: automaticStartupSchema.optional(),
-    /**
-     * Whether it joined from this Mac itself - another macOS user here, or a
-     * second app on this Mac - as the home saw where it dialed from. Absent on
-     * a device that joined before the home recorded it.
-     */
-    onThisMac: boolean().optional(),
-    /**
-     * Retired: an older home's mark on its own computer's work service, which
-     * a home that lists `work-joins-home` takes over at its start instead
-     * (docs/devices.md, "Work a move left beside the first mate") and never sends.
-     */
-    homeWork: literal(true).optional(),
-    /**
-     * This computer's own work service, whose work could not join the first
-     * mate at its start and was put back: it runs as before, and the first
-     * mate tries again after its next update. A view that does not list
-     * `work-joins-home` is sent the list without it.
-     */
-    joinFailed: literal(true).optional(),
-    /**
-     * The address its person added it at over Remote Login, such as
-     * `sam@mini.local` (docs/devices.md, "Adding a computer by its address"): the
-     * home updates Firstmate there, and removes what it set up there, the same
-     * way. Absent on a device added by a link or a command.
-     */
-    remoteLogin: string().min(1).max(255).optional(),
-    /** A verified address used only for an Ubuntu package update, not for pairing. */
-    packageUpdateAt: string().min(1).max(255).optional(),
-    /**
-     * The system it runs and its chip, as its last hello said them
-     * (docs/devices.md, "What a device is"); absent on a device that has not
-     * said them since the home began keeping them.
-     */
-    system: deviceSystemSchema.optional(),
-    chip: deviceChipSchema.optional(),
-    // What the home reads of each device right now, for Settings -> Devices
-    // (docs/devices.md, "Your devices"); never saved in the list.
-    /** It is in reach: a computer that runs work takes work, a Mac that controls this Firstmate is connected. */
-    inReach: boolean().optional(),
-    /**
-     * Connected now on another version of Firstmate than this Mac's, whether
-     * or not it takes work; absent while it runs this Mac's version, and while
-     * it is out of reach, when the home cannot tell.
-     */
-    otherVersion: deviceOtherVersionSchema.optional(),
-    /**
-     * The version of Infinitary its work runs, while connected on this
-     * computer's version; one on another version says it in `otherVersion`.
-     */
-    workVersion: string().min(1).max(64).optional(),
-    /**
-     * The Infinitary app open on it now, while it controls this computer:
-     * its version, and how it compares with this computer's. Absent while no
-     * app is open there, when this computer cannot tell.
-     */
-    appVersion: deviceAppVersionSchema.optional(),
-    /** When it was last in reach, in milliseconds since the epoch. */
-    seenAt: number$1().int().nonnegative().optional(),
-    /**
-     * When the connection the row calls connected began, in milliseconds
-     * since the epoch. Absent while it is not connected. A "could not reach"
-     * line goes when this is newer than the line (protocol 8.17).
-     */
-    connectedAt: number$1().int().nonnegative().optional(),
-    /** Firstmate is open on it, controlling this Firstmate now. */
-    controlling: boolean().optional(),
-    /** Another user on this Mac, out of reach since this Mac restarted: nobody has logged in as it since. */
-    restartedSince: boolean().optional(),
-    /**
-     * What its crew's work is doing around its update (docs/devices.md,
-     * "Saving work before an update"): `saving` before anything there stops,
-     * naming the tasks it waits for, while Update later can let the update
-     * go; `resuming` after it, until each turn it stopped has started again.
-     */
-    updateWork: updateWorkSchema.optional(),
-    /** Sent only by an older home (`updateLetGoSchema`); nothing reads it. */
-    updateLetGo: updateLetGoSchema.optional(),
-    /**
-     * The home follows its update now (docs/devices.md, "Updating"): from its
-     * crew's pause until the update ends, while it was heard from in the last
-     * `UPDATE_RETURN_MS`. Every place that names it says updating rather than
-     * out of reach. A view that does not list `computer-updating` is sent the
-     * list without it.
-     */
-    updating: literal(true).optional(),
-    /**
-     * The update the home follows (`updating`) is a restart (docs/devices.md,
-     * "Restarting"): every place that names it says restarting, except the
-     * center crew animation, which says updating. A view that does not list
-     * `computer-restarting` is sent the list without it, and reads this
-     * computer updating.
-     */
-    restarting: literal(true).optional(),
-    /**
-     * The update order over its connection may meet a Linux system package
-     * with no copy of its own to replace (docs/devices.md, "Updating";
-     * `system-package-hello`). `true`: its work said so, so only the package
-     * route over Remote Login updates it, on Ubuntu, with the password of its
-     * account there. `"maybe"`: its Linux work is older than that hello and
-     * could run either, so nothing updates it before a click. Said while its
-     * work is connected over a joined connection. A view that does not list
-     * `system-package-hello` is sent the list without it.
-     */
-    systemPackage: union([literal(true), literal("maybe")]).optional(),
-    /** The joined Linux worker runs the AppImage kept for its home. */
-    keepsOwnCopy: literal(true).optional(),
-    /**
-     * Its system package takes the package install order over its connection
-     * (`package-install-order`; docs/devices.md, "Updating a package over the
-     * connection"): Update asks its account's password in its row and installs
-     * this Mac's version there, with no Remote Login. Said beside
-     * `systemPackage: true`. A view that does not list the change is sent the
-     * list without it.
-     */
-    packageOrder: literal(true).optional(),
-    /**
-     * The one line that updates its package by hand there, for this Mac's
-     * version and its package kind, beside `systemPackage` where it does not
-     * take the package install order and this Mac knows its published
-     * package. A view that does not list `package-install-order` is sent the
-     * list without it.
-     */
-    packageLine: string().min(1).max(2048).optional(),
-    /**
-     * `packageLine` is a guess: its hello is older than the package kind's
-     * and names none, so the line updates Infinitary's Ubuntu package, which
-     * it may not run. Sent beside `packageLine` alone.
-     */
-    packageLineUbuntu: literal(true).optional(),
-    /**
-     * Out of reach, and this Mac's address changed since it was last in
-     * reach: it still looks for this Mac where it found it then, until it
-     * hears where this Mac is now (docs/devices.md, "Finding the home again").
-     */
-    addressChanged: boolean().optional(),
-    /**
-     * Out of reach, never in reach since it joined from another Mac, and it
-     * dials this Mac itself on the local network, where macOS there holds its
-     * work's dial until someone at that Mac allows it; adding it by its
-     * address reaches it over this Mac's own SSH instead (docs/devices.md,
-     * "Held on the local network").
-     */
-    heldOnLocalNetwork: boolean().optional(),
-    /**
-     * Where it last reached this computer, from what pairing keeps: on this
-     * network, or on the private network. Absent when it has not, or it
-     * reached this computer itself.
-     */
-    reachedOn: _enum(["local", "private"]).optional(),
-    /**
-     * Caller Tailscale device name when this device reached the home over the
-     * computer's built-in Tailscale device. Display-only; never decides admission.
-     */
-    tailscaleCaller: string().min(1).max(255).optional(),
-    /**
-     * A phone's own Tailscale, as it last said it while connected since this
-     * computer started (`phone-tailscale`; docs/devices.md, "Who is on
-     * Tailscale"); absent from a phone that has not said it, such as one on an
-     * older app, and from every other device. A view that does not list
-     * `phone-tailscale` is sent the list without it.
-     */
-    phoneTailscale: phoneTailscaleSchema.optional(),
-    /** How many tasks run there now. */
-    tasks: number$1().int().nonnegative().optional(),
-    /** The projects whose Runs on names it. */
-    runs: array(string()).optional(),
-    /**
-     * Where this Mac's own SSH connection to it stands, for a computer added
-     * by its address (docs/devices.md, "Through the home's SSH"); absent for
-     * every other device, and while this Mac keeps no such connection.
-     */
-    ssh: deviceSshSchema.optional(),
-    /**
-     * Where its removal stands: waiting until it is back, bringing its
-     * unmerged work here, then taking it off the list so it removes what
-     * Firstmate set up there.
-     */
-    removal: deviceRemovalStageSchema.optional(),
-    /**
-     * A computer that runs work, joined again under a new key (docs/devices.md,
-     * "Joined again"): the ids of earlier entries that run work, are out of
-     * reach, have its name and user, joined before it, and still hold tasks
-     * or projects. A fact the home states; only the captain's click acts on it.
-     */
-    earlier: array(string().min(1).max(64)).max(16).optional(),
-    /**
-     * Out of reach with started tasks that can move: how many the home can
-     * carry on to another computer (`inf:devices:carry-on`). An independent
-     * review follows its builder, so it is not counted; Remove now stops it.
-     * Absent from a home without that change.
-     */
-    carriesOn: number$1().int().positive().optional(),
-    /**
-     * Its tasks are being carried on to this computer, by id
-     * (`RUNS_ON_THIS_MAC` for the home), until it is removed.
-     */
-    carrying: string().min(1).max(64).optional(),
-    /**
-     * A Mac whose window is connected while its work is not in reach: whether
-     * its work is being set up, or why it is not running or has not reached
-     * this computer (`work-setup`, docs/devices.md, "A Mac that has not
-     * finished setting up"). Absent otherwise, and for a Mac whose window has
-     * not said.
-     */
-    workSetup: deviceWorkSetupSchema.optional(),
-    /**
-     * Whether it stays awake while it works, from the last time the home told
-     * it (`computer-awake.md`); absent before then, and on a computer without
-     * the change.
-     */
-    awake: awakeLineSchema.optional(),
-    /**
-     * Whether its System resource scheduler is on, the switch its row shows
-     * (`load-scheduler.md`); only on a computer that runs work, and absent from a
-     * home without the change.
-     */
-    scheduler: boolean().optional()
-  });
-  strictObject({
-    moving: number$1().int().nonnegative(),
-    stayed: array(string().min(1).max(2e3)).max(500)
-  });
-  deviceViewSchema.pick({
-    id: true,
-    name: true,
-    inReach: true
-  });
-  const deviceCommandForSchema = _enum(["another-mac", "another-user"]);
-  strictObject({
-    kind: deviceKindSchema,
-    /** A phone link prefers detected private-network addresses, retaining local fallbacks. */
-    phone: literal(true).optional(),
-    /**
-     * Where the link tells the device to dial; when absent, the private
-     * address in use, or loopback for another user on this Mac or a Mac with none.
-     */
-    at: dialAddressSchema.optional(),
-    /**
-     * Wrap the link in the command for one: `another-mac` for kind `mac`,
-     * `another-user` for kind `work`, which only a command adds.
-     */
-    command: deviceCommandForSchema.optional(),
-    /**
-     * What the add form allowed the computer this link adds, only for kind
-     * `mac` and never for a phone (docs/devices.md, "Choosing what it can
-     * do"); absent, both. The home keeps it with the link.
-     */
-    abilities: abilityGrantSchema.optional()
-  });
-  strictObject({
-    /** The link's own handle, which Stop it names; not a secret, and not the link. */
-    id: string().min(1).max(64),
-    link: string().startsWith(PAIRING_LINK_PREFIX),
-    kind: deviceKindSchema,
-    expiresAt: number$1().int().nonnegative(),
-    /**
-     * The command that carries the link, when one was asked for: as secret as
-     * the link. Its length is bounded by the longest word Linux lets a program
-     * take (MAX_ARG_STRLEN, 128 KiB), so each word of a command within it can run.
-     */
-    command: strictObject({ for: deviceCommandForSchema, text: string().min(1).max(131072) }).optional()
-  });
-  strictObject({
-    /** The address that answered last, dialed first. */
-    at: dialAddressSchema,
-    /**
-     * The home's other addresses, tried after `at` (docs/devices.md, "Finding
-     * the home again"): the link's other addresses, then each welcome's list,
-     * as many as a link carries. Absent on one that reaches its home only
-     * through the home's SSH. Never saved in the grant's own file, which an
-     * older version must still read: `JoinedHome` keeps them beside it.
-     */
-    also: array(dialAddressSchema).max(PAIRING_LINK_ALSO_MAX).optional(),
-    /** The home's pin. */
-    homeKey: keyTextSchema,
-    deviceId: string().min(1).max(64),
-    kind: deviceKindSchema,
-    /** The device's own private key, PKCS#8 PEM. */
-    key: string().min(1).max(8192),
-    /** The device's own self-signed certificate, PEM. */
-    cert: string().min(1).max(8192),
-    /** How it reaches its home; absent, at `at`. */
-    via: homeViaSchema.optional(),
-    /**
-     * For a computer that runs work: whether it runs on its home's own Mac, as
-     * the home found where it joined from (`onThisMac` on the home's list) and
-     * says in each welcome (docs/helper.md, "In the background"). Absent until
-     * the home has said it.
-     */
-    onHomeMac: boolean().optional()
-  });
-  strictObject({
-    name: string().min(1).max(256),
-    chosen: deviceNameSchema.optional(),
-    /** Whether this computer stays awake while its crew works (`computer-awake.md`). */
-    awake: awakeLineSchema.optional(),
-    /** Whether the first mate's computer's System resource scheduler is on (`load-scheduler.md`). */
-    scheduler: boolean().optional(),
-    /** The hours this computer takes work the app places on its own (`computer-work-hours.md`); absent is any time. */
-    workHours: workHoursSchema.optional()
-  });
-  const USE_ON_MAX = 200;
-  const useOnSchema = array(string().min(1).max(128)).min(1).max(USE_ON_MAX);
-  const crewSpeedSchema = _enum(["standard", "fast", "ultrafast"]);
-  object({
-    requested: crewSpeedSchema,
-    sent: crewSpeedSchema,
-    /** Only a provider reply can confirm service. */
-    confirmed: string().optional(),
-    reason: string().optional()
-  });
-  const unavailableSchema = object({
-    note: string(),
-    detail: string(),
-    link: object({ label: string(), url: string() }).optional(),
-    appFound: boolean().optional(),
-    /**
-     * The provider is off for now (`isComingSoonProvider`), not missing a
-     * program: the window says the computer's own words, never an install
-     * sentence of its own. A computer built before it
-     * (`unavailable-coming-soon.md`) sends none.
-     */
-    comingSoon: literal(true).optional()
-  });
-  const providerViewSchema = object({
-    id: string(),
-    name: string(),
-    /**
-     * Catalog placement. `key` is an API-key sign-in. `escape_hatch` remains
-     * so an older view still parses; nothing in the catalog uses it, and the
-     * chip labels both as "API key".
-     */
-    tier: _enum(["subscription", "key", "escape_hatch"]),
-    /** Auth methods Pi offers for this provider. */
-    authTypes: array(_enum(["oauth", "api_key"])),
-    /**
-     * Why there is no way in right now, when the provider's backend has a
-     * sentence for it and `authTypes` is empty: `note` is the short line on the
-     * chip, `detail` the sentence behind it. A Claude account runs the Claude
-     * Code the person installed (F14), so a Mac without it says so here.
-     * `link` is where the person installs what is missing, drawn beside the
-     * chip; `appFound` says the provider's own desktop app is there without
-     * the program Infinitary runs (Antigravity's app or IDE without `agy`), so
-     * the home can say so in its own words for another computer. A computer
-     * built before either (`unavailable-install-link.md`) sends neither.
-     */
-    unavailable: unavailableSchema.optional(),
-    connected: boolean(),
-    activeAuthType: _enum(["oauth", "api_key"]).optional(),
-    billedPerToken: boolean(),
-    /**
-     * The provider keeps one account on this computer, on the sign-in its own
-     * program keeps (Antigravity while `antigravityMultiAccount` is off): once
-     * a row is there the chip adds no other, and rows offer no Make active and
-     * no sign-in with another account. A computer built before it
-     * (`provider-one-account.md`) sends none.
-     */
-    oneAccount: literal(true).optional()
-  });
-  const authPromptSchema = object({
-    promptId: string(),
-    providerId: string(),
-    /** Which account row this prompt belongs to, when a login is account-scoped. */
-    accountId: string().optional(),
-    kind: _enum(["text", "secret", "select", "manual_code"]),
-    message: string(),
-    placeholder: string().optional(),
-    /**
-     * What a text prompt's field starts with, such as a value read from the
-     * person's own settings. Absent, the field starts empty.
-     */
-    value: string().optional(),
-    options: array(object({ id: string(), label: string(), description: string().optional() })).optional()
-  });
-  const authNoticeSchema = object({
-    providerId: string(),
-    /** Which account row this notice belongs to, when a login is account-scoped. */
-    accountId: string().optional(),
-    kind: _enum(["info", "auth_url", "device_code", "progress"]),
-    message: string(),
-    url: string().optional(),
-    userCode: string().optional(),
-    /**
-     * When a device code stops working, in epoch milliseconds, from the
-     * provider's own answer (`expires_in`): the code step says the code
-     * expired once a sign-in ends past it.
-     */
-    expiresAt: number$1().optional(),
-    /** Set when the system opener could not launch a browser for this address. */
-    openFailed: boolean().optional(),
-    /** Set when this sign-in flow offered Pi's headless device_code method. */
-    deviceCodeOption: boolean().optional()
-  });
-  _enum(["pi", "claude", "antigravity"]);
-  const STATUS_PATTERNS = [
-    // formatProviderError "<status>: <body>"; SDK messages leading with the status.
-    /^\s*40[13]\b/,
-    // formatProviderError "<prefix> (<status>): <body>".
-    /\(40[13]\)/,
-    // "status code 401", "Error Code 403", '"status": 401'.
-    /\b(?:status(?:\s+code)?|code)["']?\s*[:=]?\s*["']?40[13]\b/i,
-    // "401 Unauthorized" / "403 Forbidden" reason-phrase pairs anywhere.
-    /\b40[13]\s+(?:unauthorized|forbidden)\b/i
-  ];
-  const REASON_PHRASE_PATTERN = /\b(?:unauthorized|forbidden)\b/i;
-  const AUTH_CODE_PATTERN = /\b(?:invalid_api_key|authentication_error|unauthenticated|permission_denied|permission_error|invalid_grant|invalid_token|token_expired|access_denied)\b/i;
-  const PI_PREFLIGHT_PATTERNS = [
-    /^No API key (?:found )?for /m,
-    /^Authentication failed for "/m
-  ];
-  function isAuthFailureMessage(message) {
-    return STATUS_PATTERNS.some((pattern) => pattern.test(message)) || REASON_PHRASE_PATTERN.test(message) || AUTH_CODE_PATTERN.test(message) || PI_PREFLIGHT_PATTERNS.some((pattern) => pattern.test(message));
+  const feedTypes = new Set(FEED_EVENT_TYPES);
+  function isFeedEvent(event) {
+    return feedTypes.has(event.type);
   }
-  const CUT_OFF_CLASSES = ["signed_out", "no_headroom", "refused"];
-  const SPEND_PERIODS = ["day", "week", "month"];
-  const accountBudgetSchema = object({
-    usd: number$1().finite().positive(),
-    period: _enum(SPEND_PERIODS)
-  });
-  const quotaBudgetSchema = accountBudgetSchema.extend({
-    spent: number$1().nonnegative(),
-    partial: boolean()
-  });
-  const CLAUDE_ACCESS_SOURCES = ["organization", "claude-settings"];
-  const ACCOUNT_LABEL_MAX = 64;
-  const credentialKindSchema = _enum(["subscription_oauth", "api_key"]);
-  const accountViewSchema = object({
-    id: string(),
-    providerId: string(),
-    kind: credentialKindSchema,
-    /** User-facing name: Claude follows its current identity; other providers can be renamed. */
-    label: string(),
-    /** Disabled accounts keep their credentials but leave the selection pool. */
-    enabled: boolean(),
-    /** Whether the store currently holds a usable credential. */
-    connected: boolean(),
-    /**
-     * Local proof this account needs a sign-in (a lapsed refresh token).
-     * Distinct from a missing first-run login and from a retryable miss.
-     */
-    needsReauth: boolean().optional(),
-    /** The provider-level account pin (the one that always wins selection). */
-    pinned: boolean(),
-    /**
-     * Keep going on credits (docs/quota.md): once its allowance is spent, the
-     * account keeps serving on the credits set up with its provider. Absent is off.
-     */
-    keepGoingOnCredits: boolean().optional(),
-    /**
-     * The allowance reader the person saved for this account (docs/quota.md,
-     * "An allowance reader"), so Settings can show and edit it. Absent is
-     * none, and on an older side.
-     */
-    allowanceReader: string().optional(),
-    /**
-     * The spending budget the person set for an account billed by use
-     * (docs/quota.md, "A spending budget"). Absent is none, and on an older side.
-     */
-    budget: accountBudgetSchema.optional(),
-    /**
-     * Use saved resets on their own (docs/quota.md "Saved resets on their
-     * own"): with work waiting on its spent Codex allowance, Infinitary may
-     * use one of its saved resets without a click. Absent is off.
-     */
-    useSavedResets: boolean().optional(),
-    /**
-     * Use on (`src/shared/accountUseOn.ts`): the projects this account may
-     * serve, by id. Absent is All projects.
-     */
-    useOn: useOnSchema.optional(),
-    createdAt: number$1(),
-    lastConnectedAt: number$1().optional(),
-    /**
-     * Who the provider says signed in - an email or org - where the provider
-     * reports one at all: Claude's email, or the GitHub username a Copilot
-     * account signed in as. Never a credential, and never the internal
-     * account id.
-     */
-    identity: string().optional(),
-    /** The plan the provider reports ("Max", "Pro"), when it reports one. */
-    plan: string().optional(),
-    /**
-     * The organization a Claude subscription's own client last said its login
-     * signs in under, which the card asking it to sign in once more names
-     * (docs/claude-client.md). Absent while it has not said, and for other accounts.
-     */
-    organization: string().optional(),
-    /**
-     * Which login a Claude subscription on this computer uses: its own Claude
-     * Code folder, signed in for Infinitary only, or the Terminal's login an
-     * account connected before each kept its own folder still uses
-     * (docs/claude-client.md). Absent for other accounts.
-     */
-    claudeLogin: _enum(["own-folder", "terminal"]).optional(),
-    /**
-     * Which login an Antigravity account on this computer uses: its own folder
-     * in the vault, signed in for Infinitary only, or the Terminal's Keychain
-     * sign-in an account connected before each kept its own folder still uses
-     * (docs/antigravity-client.md). Absent for other accounts.
-     */
-    antigravityLogin: _enum(["own-folder", "terminal"]).optional(),
-    /**
-     * Retired (`account-use-on`): a Claude subscription's plan kind, which a
-     * side built before Use on may still send. Nothing reads it, and nothing
-     * sends it any more.
-     */
-    planSide: _enum(["work", "personal"]).optional(),
-    /**
-     * Where a Claude account's access comes from when it is not a
-     * subscription sign-in: a token command set up for Claude Code by an
-     * organization, or in the person's own Claude Code settings
-     * (`src/shared/claudeAccess.ts`). Absent for a subscription.
-     */
-    access: _enum(CLAUDE_ACCESS_SOURCES).optional(),
-    /**
-     * Who set the address a Claude subscription's requests go to, when Claude
-     * Code's settings name an address and no token command. Absent otherwise.
-     */
-    gateway: _enum(CLAUDE_ACCESS_SOURCES).optional(),
-    /**
-     * The host an Amazon Bedrock account's requests are sent through, when its
-     * sign-in saved an organization address. Absent when they go to AWS.
-     */
-    sentThrough: string().optional(),
-    /**
-     * Why this account cannot serve right now although its credential is
-     * fine, in the backend's own sentence: a Claude account whose machine has
-     * no Claude Code, or one too old (`src/shared/claudeClient.ts`). Rendered
-     * verbatim; absent when the account can serve.
-     */
-    detail: string().optional(),
-    /**
-     * A typed cut-off standing on this account (docs/quota.md, "Typed
-     * cut-offs"): its class, when it was seen, and a spent allowance's reset
-     * (epoch ms). A computer that runs work tells its home this with its
-     * sign-ins, so a task there waits as one on the home's own accounts does
-     * (docs/helper.md, "Its own sign-ins"). Absent when none stands.
-     * `credits` marks a refusal for want of usage credits (`CutOff.credits`).
-     */
-    cutOff: object({
-      class: _enum(CUT_OFF_CLASSES),
-      since: number$1(),
-      resetsAt: number$1().optional(),
-      credits: literal(true).optional()
-    }).optional(),
-    /**
-     * The models of this account held on a spent usage-credits allowance
-     * while it serves its others (docs/quota.md, "A hold on one model"):
-     * each model id, when the hold began and when it resets (epoch ms). A
-     * computer that runs work tells its home this with its sign-ins, so a
-     * task there on that model waits as one on the home's own accounts does.
-     * Absent when none stands. `limit` names the model group whose own spent
-     * limit holds the model, as the provider names it, when that and not
-     * usage credits is what is spent (`model-hold-limits.md`).
-     */
-    modelHolds: array(
-      object({
-        model: string(),
-        since: number$1(),
-        resetsAt: number$1(),
-        limit: string().optional()
-      })
-    ).optional()
-  });
-  const machineLoginOutcomeSchema = _enum(["signed-out", "kept", "not-signed-out"]);
-  const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];
-  const FIRSTMATE_EMOTES = [
-    "greet",
-    "celebrate",
-    "ponder",
-    "confused",
-    "fidget",
-    ...REPLY_EMOTES
-  ];
-  const EMOTE_WORDS_MAX = 40;
-  function emoteWords(raw) {
-    const text2 = (raw ?? "").replace(/\s+/gu, " ").replace(new RegExp("\\p{Cc}", "gu"), "").replace(/ {2,}/g, " ").trim();
-    if (!text2) return { kind: "none" };
-    const length = [...text2].length;
-    return length > EMOTE_WORDS_MAX ? { kind: "too-long", length } : { kind: "words", text: text2 };
+  function writesFeedLine(event) {
+    switch (event.type) {
+      case "task_event":
+        return event.feed;
+      case "personalized":
+        return !event.run?.withdrawn;
+      case "turn_failed":
+        return event.taskId === FIRSTMATE_SESSION_ID && !event.paused;
+      default:
+        return true;
+    }
   }
-  const lastTurnEligibilitySchema = _enum(["completed", "queued"]);
-  const lastTurnReplySchema = object({
-    text: string(),
-    /** The turn failed or paused: the line says what went wrong, in plain words. */
-    problem: boolean().optional(),
-    /** Typed, never inferred from the words. Absent is unknown, and the line stays. */
-    eligibility: lastTurnEligibilitySchema.optional(),
-    /**
-     * The captain took the message back before any turn read it, so nothing
-     * answered it (docs/task-capture.md, "Taking back a message"). The window
-     * words the line from this in its own language when it shows it; `text`
-     * keeps the same catalog words in English for a reader that words nothing
-     * itself (docs/i18n.md, "Saved facts").
-     */
-    withdrawn: literal(true).optional(),
-    /**
-     * The Firstmate's closing words as it wrote them, line breaks kept, when
-     * they differ from the one-line `text`: the conversation shows them
-     * (docs/composer.md "The conversation"). Absent, it shows `text`.
-     */
-    words: string().optional()
-  });
-  const lastRoundSchema = object({
-    /** The captain's words; empty for a message that was only pictures. */
-    you: string(),
-    /**
-     * The text files the message sent, by name and size (docs/composer.md,
-     * "Files you sent"), with `words`. Absent from an older core.
-     */
-    files: sentFilesSchema.optional(),
-    /**
-     * With `files`: what the captain typed, without the previews `you` holds
-     * for the Firstmate's reading. A view shows these words and the files.
-     */
-    words: string().optional(),
-    /** The Firstmate's reply line, or null while none has been given. */
-    reply: lastTurnReplySchema.nullable(),
-    /** The message came from the captain's own command, `infinitary-axi`, not the window. */
-    through: throughSchema.optional(),
-    /** Spoken on a call with the first mate (docs/live-voice.md), not typed. */
-    spoken: literal(true).optional(),
-    /** The call's turn it was spoken in (docs/live-voice.md, "Turns"); absent from an older core. */
-    callTurn: string().optional(),
-    /** The message's id, which a take back names; absent from an older core. */
-    askId: string().optional(),
-    /**
-     * When the core accepted the message, in ms since the epoch: the take-back
-     * window runs from it (`TAKE_BACK_WINDOW_MS`). Absent from an older core.
-     */
-    sentAt: number$1().optional(),
-    /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
-    takenBack: literal(true).optional()
-  });
-  lastRoundSchema.extend({
-    previous: lastRoundSchema.nullable().optional()
-  });
-  const slotSchema = _enum(["premium", "high", "medium", "low"]);
-  const slotMembershipSchema = union([slotSchema, array(slotSchema)]).transform((value) => Array.isArray(value) ? value : [value]);
-  const reasoningChoiceSchema = _enum(["low", "medium", "high", "xhigh", "max"]);
-  _enum([...reasoningChoiceSchema.options, "persistent"]);
-  const reasoningCapabilitiesSchema = object({
-    levels: array(reasoningChoiceSchema),
-    fixed: _enum(["off", "default"]).optional(),
-    /**
-     * The account's own model list names OpenAI's Persistent level for this
-     * model (`supported_reasoning_levels`), read within the last day on some
-     * account; absent offers none.
-     */
-    persistent: literal(true).optional()
-  });
-  const reasoningOverridesSchema = record(
-    string(),
-    partialRecord(slotSchema, reasoningChoiceSchema)
-  );
-  object({
-    version: literal(1),
-    /** offering → slots. An absent key or an empty array is OFF: never auto-picked, still pinnable. */
-    assignments: record(string(), slotMembershipSchema),
-    /** every offering this install has ever been offered. Seeding only touches keys absent here. */
-    seen: array(string()),
-    /** Choices survive membership changes; absent means inherit. */
-    reasoning: reasoningOverridesSchema.optional(),
-    /** Per offering, shared by every account; absent means Standard. */
-    speed: record(string(), crewSpeedSchema).optional(),
-    /**
-     * offering → the levels whose reasoning choice is Persistent. Each such
-     * level's `reasoning` choice is Max, so a version that knows no Persistent
-     * reads Max and drops this mark when it next saves.
-     */
-    persistent: record(string(), array(slotSchema)).optional(),
-    /**
-     * offering → when it arrived as announced news (epoch ms), for the board's
-     * "new" mark. Saved, so a later catalog read or a restart keeps the mark
-     * until the person changes the model's levels or it has had a week.
-     */
-    arrived: record(string(), number$1()).optional()
-  });
-  record(string(), array(string()));
-  const CODEX_CLIENT_VERSION_PATTERN = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
-  const servedStartersSchema = object({
-    schema: literal(1),
-    starters: record(string(), record(string(), array(slotSchema))),
-    codexClientVersion: string().regex(CODEX_CLIENT_VERSION_PATTERN).optional().catch(void 0)
-  });
-  object({
-    starters: servedStartersSchema.shape.starters.nullable(),
-    checkedAt: number$1(),
-    codexClientVersion: string().regex(CODEX_CLIENT_VERSION_PATTERN).optional()
-  });
-  const slotModelViewSchema = object({
-    /** Pi provider id serving this model (never the quota id). */
-    provider: string(),
-    providerLabel: string(),
-    id: string(),
-    label: string(),
-    /** empty = off (in no slot); may carry more than one. */
-    slots: array(slotSchema),
-    reasoningCapabilities: reasoningCapabilitiesSchema.optional(),
-    speed: crewSpeedSchema.optional(),
-    /** Union of fresh account capabilities, not a promise about a routed account. */
-    speeds: array(crewSpeedSchema).optional(),
-    /**
-     * The speed this model's newest reply to a faster crew request served, on
-     * any account, within the last 24 hours, for a provider whose replies are
-     * its speed availability (Grok). Absent: no such reply is fresh.
-     */
-    servedSpeed: crewSpeedSchema.optional(),
-    reasoning: partialRecord(
-      slotSchema,
-      object({
-        chosen: reasoningChoiceSchema.optional(),
-        /** The choice is Persistent; `chosen` is then Max, which a view that knows no Persistent shows. */
-        persistent: literal(true).optional(),
-        effective: reasoningSchema.optional()
-      })
-    ).optional(),
-    /**
-     * Arrived as announced news after this install had already seen the
-     * provider's catalog, within the last week and with its levels untouched since.
-     */
-    isNew: boolean().optional(),
-    /** The computer the model runs on, when it is not this Mac's. */
-    place: string().min(1).max(64).optional()
-  });
-  object({
-    /** The listed rows (docs/model-lists.md): what the board shows. */
-    models: array(slotModelViewSchema),
-    /**
-     * Everything else the signed-in accounts serve, for the "use a model by
-     * name" controls. Never rows on the board; choosing one keeps it, which
-     * lists it from then on.
-     */
-    byName: array(slotModelViewSchema).default([]),
-    /**
-     * True when nothing currently available is assigned, so routing is running
-     * off the starter map (or the whole signed-in pool). The surface says so.
-     */
-    usingDefaults: boolean()
-  });
-  const intelligenceBucketSchema = slotSchema;
-  const remoteLoginAddressSchema = string().trim().min(1).max(255).regex(
-    /^(?:(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?[A-Za-z0-9_[][A-Za-z0-9_.:%[\]-]{0,190}|ssh:\/\/(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}@)?(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,190}|\[[A-Za-z0-9:.%]{2,64}\]):[1-9][0-9]{0,4})$/
-  );
-  const remoteLoginStageSchema = _enum([
-    "reaching",
-    "setting-up",
-    "finding",
-    "updating",
-    "removing",
-    "done",
-    "refused"
-  ]);
-  const remoteLoginCopySchema = object({
-    state: _enum(["preparing", "sending", "starting"]),
-    sent: number$1().int().nonnegative().optional(),
-    /** A separately downloaded file, whose total is only present when the release states it. */
-    download: object({
-      received: number$1().int().nonnegative(),
-      total: number$1().int().positive().optional()
-    }).optional()
-  });
-  const remoteLoginRefusalSchema = _enum([
-    "key-locked",
-    "agent-declined",
-    "agent-not-running",
-    "key-refused",
-    "password-off",
-    "password-wrong",
-    "key-not-taken",
-    "remote-login-off",
-    "unreachable",
-    "host-unknown",
-    "host-changed",
-    "other-system",
-    "needs-tools",
-    "sandbox-off",
-    "cannot-install",
-    "no-build",
-    "build-unverified",
-    "already-joined",
-    "still-answers",
-    "in-reach",
-    "same-user",
-    "cannot-send",
-    "not-set-up",
-    "busy",
-    "forwarding-refused",
-    "another-computer",
-    "failed",
-    "out-of-reach",
-    "not-updatable",
-    "current"
-  ]);
-  const backgroundStateSchema = _enum([
-    "running",
-    "at-login",
-    "failed",
-    "none",
-    "unavailable",
-    "unknown"
-  ]);
-  discriminatedUnion("firstmate", [
-    strictObject({
-      firstmate: literal("joined"),
-      background: backgroundStateSchema,
-      /**
-       * It left another Firstmate first, as the home's captain agreed (`leave`):
-       * how many working copies it kept for their unmerged work, and how many
-       * things it could not remove.
-       */
-      left: strictObject({
-        kept: number$1().int().nonnegative().max(64),
-        unremoved: number$1().int().nonnegative().max(64)
-      }).optional()
-    }),
-    strictObject({ firstmate: literal("updated"), background: backgroundStateSchema }),
-    /**
-     * The person here allows the update the home asked about before it installs
-     * anything (`work update --from-home --ask`); nothing changed yet.
-     */
-    strictObject({ firstmate: literal("allowed") }),
-    /** Its background's run stopped and started again, with nothing changed (`work restart`). */
-    strictObject({ firstmate: literal("restarted") }),
-    strictObject({
-      firstmate: literal("removed"),
-      kept: array(string().max(4096)).max(64),
-      /** Kept because its work history could not be read, not known to be empty. */
-      unreadable: array(string().max(4096)).max(64).optional(),
-      /** What it meant to remove and could not yet. */
-      unremoved: array(string().max(4096)).max(64).optional()
-    }),
-    strictObject({ firstmate: literal("refused"), reason: string().min(1).max(64) })
-  ]);
-  strictObject({
-    /** The captain agreed to leave the other Firstmate that user runs work for. */
-    leave: literal(true).optional(),
-    /**
-     * The check line the captain said was that Mac. Absent, a Mac this Mac has
-     * not checked answers the question instead of signing in.
-     */
-    confirm: string().min(1).max(160).optional(),
-    /**
-     * That user's password there, typed once by the captain after the Mac did
-     * not let the captain's key in (docs/devices.md, "The password, once").
-     * Firstmate types it only to let its own key in, after the check line, and
-     * keeps none of it.
-     */
-    password: string().min(1).max(1024).optional(),
-    /**
-     * What the add form allowed the computer (docs/devices.md, "Choosing what
-     * it can do"); absent, both. The home keeps it with the link it makes there.
-     */
-    abilities: abilityGrantSchema.optional()
-  });
-  const remoteLoginPasswordQuestionSchema = strictObject({
-    asks: literal("password"),
-    address: string().min(1).max(255),
-    user: string().min(1).max(64).optional(),
-    wrong: literal(true).optional(),
-    for: _enum(["install", "update"]).optional(),
-    deviceId: string().min(1).max(64).optional(),
-    /**
-     * The update sends the password to that computer over its connection
-     * (`package-install-order`), not over Remote Login: `address` is then its
-     * name, which the question's words name.
-     */
-    connection: literal(true).optional(),
-    /**
-     * Sent only by an older home, asking a password again past an update's
-     * save; this view's answer leaves it out.
-     */
-    continues: string().min(1).max(64).optional()
-  });
-  strictObject({
-    refused: remoteLoginRefusalSchema,
-    lines: array(string().max(1024)).max(4),
-    /** The change there may already have happened, so nothing offers to try it again. */
-    uncertain: literal(true).optional()
-  });
-  const remoteLoginConfirmQuestionSchema = strictObject({
-    asks: literal("confirm"),
-    address: string().min(1).max(255),
-    line: string().min(1).max(160)
-  });
-  union([
-    deviceViewSchema,
-    strictObject({
-      asks: literal("leave"),
-      address: string().min(1).max(255),
-      name: string().min(1).max(255).optional()
-    }),
-    remoteLoginConfirmQuestionSchema,
-    remoteLoginPasswordQuestionSchema
-  ]);
-  strictObject({
-    asks: literal("package-address"),
-    address: remoteLoginAddressSchema.optional(),
-    /** Why the address tried on its own was refused, said above it so it can be corrected. */
-    lines: array(string().max(1024)).max(4).optional(),
-    /**
-     * The one line that updates the package there by hand, for this Mac's
-     * version and that computer's package kind (`package-install-order`):
-     * shown with Copy beside the address, for a computer Remote Login does
-     * not reach.
-     */
-    line: string().min(1).max(2048).optional(),
-    /**
-     * `line` is a guess at Infinitary's Ubuntu package, for a computer whose
-     * hello names no package kind (`DeviceView.packageLineUbuntu`). Sent
-     * beside `line` alone, so the two are always shown together.
-     */
-    lineUbuntu: literal(true).optional()
-  });
-  strictObject({
-    password: string().min(1).max(1024).optional(),
-    address: remoteLoginAddressSchema.optional(),
-    confirm: string().min(1).max(160).optional(),
-    packageFallback: literal(true).optional(),
-    /**
-     * The view can ask that computer's password for its package and send it
-     * over the connection (`package-install-order`); the home asks it only of
-     * a computer that takes the package install order.
-     */
-    connection: literal(true).optional(),
-    /**
-     * Sent only by an older view, as its Update now; read as a plain update.
-     */
-    now: literal(true).optional(),
-    /** Sent only by an older view, answering an older home's `continues`; read as a plain answer. */
-    continues: string().min(1).max(64).optional()
-  });
-  const remoteLoginDoingSchema = _enum(["add", "update", "remove", "address"]);
-  const batchChangeSchema = object({
-    taskId: string(),
-    branch: string(),
-    /** The approved version of the branch. */
-    head: string(),
-    /** The kept approval that put this version in line, not a later approval at the same head. */
-    approval: string().optional(),
-    /** The change's presentation title. */
-    title: string(),
-    /** Absent for a change whose commit carries its presentation title. */
-    squashSubject: string().optional(),
-    /** The commit body, distinct from the pull request description. */
-    body: string(),
-    /** When it was approved (epoch ms): the line's order. */
-    at: number$1(),
-    /**
-     * When this version last joined the line (epoch ms), which can be long after `at`: a version
-     * repaired under a kept approval joins only once its checks pass. Absent on entries saved
-     * before it was kept, whose time is unknown.
-     */
-    admitted: number$1().optional(),
-    /**
-     * This version came back after the task's crewmate was told to rebuild an earlier one, so it
-     * goes behind the changes already waiting (docs/forge.md, "A change rebuilt while it waits").
-     * An older app ignores it and orders it by `at`.
-     */
-    rebuilt: literal(true).optional(),
-    /** Its own pull request, where it has one; closed with a link once the batch merges. */
-    number: number$1().int().positive().optional(),
-    /**
-     * The repository an outside pull request comes from (`owner/name`), whose
-     * approved head the batch carries unchanged as a merge commit's second
-     * parent, so the host reads that pull request merged once the batch merges
-     * and its author keeps their own commits (docs/forge.md, "An outside pull
-     * request in a batch"). `number` names it, and is never closed with a note.
-     */
-    fork: string().optional(),
-    /**
-     * The branch its own pull request targets, when that is not the default
-     * branch: a change stacked on another. It joins a batch only once that
-     * branch's work is already in, so a batch never carries unapproved work.
-     */
-    base: string().optional(),
-    /**
-     * The task whose approved version this change was built on, while that
-     * task had not merged (docs/task-graph.md, "A part that starts at
-     * approval"); `base` names its pushed branch. The change waits in line,
-     * never left out, until that task's work is merged or ahead of it.
-     */
-    after: string().optional(),
-    /** The exact candidate and its host-read boundary at admission; older entries cannot substitute a parent. */
-    admission: object({
-      approval: string(),
-      base: string(),
-      parent: object({
-        child: string(),
-        task: string(),
-        branch: string(),
-        permission: string(),
-        head: string(),
-        base: string()
-      }).optional()
-    }).optional(),
-    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes` on load. */
-    fix: literal(true).optional(),
-    /**
-     * The held batch version a fix was built on, once its approval or a combine
-     * verified it: the fix is carried as its own difference from it from then
-     * on, and is left out, never carried whole, when its branch no longer builds
-     * on it.
-     */
-    heldBase: string().optional(),
-    /**
-     * The batch or practice version this change was built on (docs/forge.md,
-     * "A change rebuilt on an open batch"): the one a pass offered it, or the
-     * nearest its branch holds of those the record names, an older or ended
-     * batch's included, as a combine read it (`readFrom`,
-     * `src/core/batches/versionsUnder.ts`); and the changes, by task and
-     * approved version, that version carries in commit order. It goes behind
-     * the other changes among them, carried as its own difference from `head`,
-     * never whole; once any of those is neither ahead of it at that version nor
-     * merged at it, that difference still goes while it combines, and the
-     * change is left out for its crewmate to rebuild when it clashes. This
-     * change's own earlier version may be among them: it never waits for that
-     * one, whose files in `head` go with it (`ownWork`,
-     * `src/core/batches/ownEarlier.ts`).
-     */
-    onBatch: object({
-      head: string(),
-      members: array(object({ taskId: string(), head: string() }))
-    }).optional()
-  });
-  const creditPersonSchema = object({ name: string(), email: string() });
-  const batchCreditSchema = object({
-    author: creditPersonSchema,
-    coAuthors: array(creditPersonSchema)
-  });
-  const batchMemberSchema = batchChangeSchema.extend({
-    /** Current approved parent whose verified replay let this member keep its earlier boundary. */
-    appliedParent: string().optional(),
-    commit: string(),
-    credit: batchCreditSchema.optional(),
-    /**
-     * The files its merge with the batch clashed in, all marked generated on both sides, that
-     * kept the batch's copy for the batch's generated commit to write again (docs/forge.md, "A
-     * clash only in generated files"). Absent when there were none.
-     */
-    generatedKept: array(string()).optional()
-  });
-  const batchHoldSchema = object({
-    at: number$1(),
-    /** The batch's version the hold is about. */
-    head: string(),
-    reason: _enum(["checks", "merge-way", "rules"]),
-    /** The failed checks' names, as the host reads them. */
-    checks: array(string()),
-    /** The host's own words for a merge it refused. */
-    detail: string().optional(),
-    /**
-     * The host never said how the merge sent at `head` ended, and its pull request is still
-     * open there (`BATCH_WORDS.unconfirmed`): neither merged nor refused, so the Batches panel
-     * and Settings say the merge was not confirmed. Absent on every other hold, and on one
-     * kept before it was recorded, which reads as refused.
-     */
-    unconfirmed: literal(true).optional(),
-    /**
-     * The checks of the held version that were cancelled, skipped or still
-     * unfinished when last read: none of them ran to an end on its changes.
-     * Absent where it is not known: the reading was incomplete, the batch is
-     * held for something other than its checks, or the hold was kept before
-     * it was recorded.
-     */
-    notRun: array(string()).optional()
-  });
-  const batchTrialSchema = object({
-    /** The fix's task, whose story was confirmed. */
-    task: string(),
-    /** The fix's confirmed version on its own branch. */
-    version: string(),
-    head: string(),
-    base: string(),
-    /** The held members, then the fix, each with its commit at `head`. */
-    members: array(batchMemberSchema),
-    at: number$1(),
-    /**
-     * When the app last pushed `head` to the batch's branch, so a reading where no check
-     * ran counts as no checks only a minute later (`batchRunsNoChecks`). Absent on a run
-     * saved before it was kept: `at` stands in.
-     */
-    pushed: number$1().optional(),
-    /** The checks that failed at `head` as last read; gone once they read otherwise. */
-    failed: array(string()).optional(),
-    /** Whether checks at `head` last read green (including a declared pass); gone when red, pending or replaced. */
-    passed: literal(true).optional(),
-    /**
-     * The commit of generated files the project's checks added on the run, written again
-     * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").
-     */
-    generated: string().optional()
-  });
-  const batchRepairRefusalSchema = object({
-    head: string(),
-    reason: string(),
-    at: number$1(),
-    /** Whether the refusal came from an ended approval or from a combine failure. */
-    cause: _enum(["approval", "combine"]).optional()
-  });
-  const batchRepairFixSchema = object({
-    taskId: string(),
-    /** The exact commit its task had committed as it declared it. */
-    boundCommit: string().optional(),
-    /** The held version it builds on, once verified by an approval or combine. */
-    base: string().optional(),
-    /** The approved version of the fix, when approved in line or promoted. */
-    approved: string().optional(),
-    /** The batch's early run with this fix before approval. */
-    trial: batchTrialSchema.optional(),
-    /** Why this fix could not be carried by a combine or early run; clears on a new version. */
-    refusal: batchRepairRefusalSchema.optional()
-  });
-  const batchRepairMemberSchema = object({
-    taskId: string(),
-    head: string(),
-    /** Why this member could not be carried (for example, its approval ended while held). */
-    refusal: batchRepairRefusalSchema.optional()
-  });
-  const batchRepairSetSchema = object({
-    held: array(string()),
-    members: array(batchRepairMemberSchema),
-    sentBack: array(string()),
-    fixes: array(batchRepairFixSchema),
-    awaits: string().optional(),
-    passed: object({ head: string(), checks: array(string()) }).optional()
-  });
-  const openBatchSchema = object({
-    /** Approved repository address when this batch branch was first pushed. */
-    origin: string().nullable().optional(),
-    /** The batch branch the app owns. */
-    branch: string(),
-    /** Its version: the last member's commit, or the generated commit on top of it (`generated`). */
-    head: string(),
-    /** The default branch's commit it was combined onto. */
-    base: string(),
-    /** Absent until the host confirmed the pull request. */
-    number: number$1().int().positive().optional(),
-    url: string().nullable().optional(),
-    /** Empty once every member was withdrawn: the pull request is then closed. */
-    members: array(batchMemberSchema),
-    since: number$1(),
-    /**
-     * When the app last pushed `head` or the host confirmed the batch's pull request, whichever
-     * is later, so a reading where no check ran counts as no checks only a minute later
-     * (`batchRunsNoChecks`). Absent on a batch saved before it was kept: the first pass that
-     * reads no check started there keeps its own time, so that batch too waits its minute.
-     */
-    pushed: number$1().optional(),
-    hold: batchHoldSchema.optional(),
-    /**
-     * The version the host's own merge queue took (docs/forge.md, "The host's
-     * merge queue"): its place there is read, and nothing is sent again.
-     */
-    queued: string().optional(),
-    /**
-     * A sent merge awaiting its outcome, delivered-source verification or receipt
-     * preparation (docs/forge.md, "Batches of your own"): failed reads keep its
-     * delivery facts available without another send.
-     * `mergeTask` is the host's own reference to that merge, when it gave one.
-     * `pending` is when a pass first read the host's merge as still running:
-     * from then Settings → Projects shows the wait with Try again, and the
-     * Activity feed said so once. No time decides that the merge ended.
-     */
-    unconfirmed: object({
-      head: string(),
-      mergeTask: string().optional(),
-      pending: number$1().optional(),
-      /** Sent facts survive confirmation and receipt-read failures without a second request. */
-      result: object({
-        sha: string().optional(),
-        head: string().optional(),
-        squash: literal(true).optional(),
-        /** The sent order and words remain evidence even after approvals change. */
-        members: array(batchMemberSchema).optional(),
-        /** Raw endpoint/source pairs never inherit a source from another reading. */
-        reports: array(object({ sha: string(), head: string() })).optional()
-      }).optional()
-    }).optional(),
-    /** Its members, or the words of one, changed since it was pushed: the next pass combines it again. */
-    stale: literal(true).optional(),
-    /** Legacy read-only field mapped into `BatchRecord.repairSet.awaits` on load. */
-    awaits: string().optional(),
-    /** Legacy read-only field mapped into `BatchRecord.repairSet.passed` on load. */
-    passed: object({ head: string(), checks: array(string()) }).optional(),
-    /** How many times it was held, counted at each fresh hold; absent before its first. */
-    holds: number$1().int().positive().optional(),
-    /**
-     * The task repairing its hold, by id (docs/forge.md, "A held batch"): the
-     * one task the first mate started with the `repairs_batch` mark, or the
-     * last task whose `check_change` batch declaration answered the hold. Kept
-     * while that task is open and the batch is, through a combine on the same
-     * pull request, so a later hold names it; the app judges nothing from it.
-     */
-    repair: string().optional(),
-    /**
-     * The version the project's own checks added on top of the members'
-     * commits, changing only files the project marks generated, as the app
-     * wrote it again under its own push (docs/forge.md, "A generated commit"):
-     * then `head`. Taken once per combine; the next combine starts without it.
-     */
-    generated: string().optional(),
-    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes[].trial` on read. */
-    trial: batchTrialSchema.optional(),
-    /**
-     * Its members whose crewmates had not yet answered the captain's newer words when the batch
-     * was ready to merge at this version, each since the first pass that found it so (docs/forge.md,
-     * "Words to a change's crewmate"): nothing is sent while one stands, and one still standing
-     * `WORDS_WAIT_MS` later leaves the batch. A combine starts without it.
-     */
-    waits: array(object({ taskId: string(), since: number$1() })).optional(),
-    /**
-     * Its checks passed at `head` with nothing holding it, since `since` (docs/forge.md, "A batch
-     * whose checks passed"): the panel says merging, not checking. `tries` counts the merges the
-     * host failed with a passing error since then, each tried again at the next pass, and `said`
-     * is the host's words for the last. A reading that is pending or failed again, or a fresh
-     * hold, ends it; a mark at another version is stale (`mergingAt`).
-     */
-    merging: object({
-      head: string(),
-      since: number$1(),
-      tries: number$1().int().positive().optional(),
-      said: string().optional()
-    }).optional(),
-    /**
-     * Each version its branch carried while it stayed open - its own and its early runs'
-     * (`repairSet.fixes[].trial`) - that the record no longer names with the changes it was first
-     * saved with, and those changes: one the branch has left, and `head` itself once a change left
-     * `members` (`keptBatchVersions`, `src/core/batches/branchVersions.ts`). A change approved on
-     * one that did not carry it is read from it when its repair is declared after the batch is
-     * combined again (docs/delivery-rigor.md, "Repairs"). A new batch, on a branch of its own,
-     * starts without it, and the record keeps these versions as ended ones (`endedVersions`); an
-     * older app drops it on its next save.
-     */
-    earlier: array(
-      object({
-        head: string(),
-        members: array(object({ taskId: string(), head: string() }))
-      })
-    ).optional()
-  });
-  const batchReceiptSchema = object({
-    taskId: string(),
-    head: string(),
-    sha: string().optional(),
-    /** The batch's pull request. */
-    number: number$1().int().positive(),
-    url: string().nullable().optional(),
-    at: number$1(),
-    /**
-     * The credited people the commit that landed no longer names, as its
-     * author or in a `Co-authored-by` line, such as after a host's squash wrote
-     * its own words; absent when every one is there or it could not be read.
-     */
-    creditMissing: array(creditPersonSchema).optional()
-  });
-  const batchSendBackSchema = object({
-    taskId: string(),
-    head: string(),
-    /**
-     * The change's title as its batch held it, so a batch that closes once its changes were sent
-     * back still names them among the batches that ended. Absent from an older home.
-     */
-    title: string().optional(),
-    reason: string(),
-    at: number$1(),
-    number: number$1().int().positive().optional(),
-    url: string().nullable().optional(),
-    failed: array(string()),
-    /**
-     * The batch's checks that were cancelled, skipped or unfinished there;
-     * absent where its hold kept no such list, so they are not known.
-     */
-    notRun: array(string()).optional()
-  });
-  const batchLeftOutSchema = object({
-    taskId: string(),
-    head: string(),
-    reason: string(),
-    at: number$1(),
-    /**
-     * The task of the approved change ahead of it in the batch that it clashes
-     * with, where it still combines with the default branch alone: nothing can
-     * be done until that change merges or leaves the batch. Absent when it
-     * clashes with the default branch itself.
-     */
-    ahead: string().optional(),
-    /**
-     * The open batch's version its crewmate was told to rebuild it on, and
-     * that batch's branch: while that batch is open nothing else is asked,
-     * since the rebuilt version goes in line behind it.
-     */
-    rebuild: object({ head: string(), branch: string() }).optional(),
-    /** The exact queued candidate, including any carrier, for an ordinary clash. */
-    candidate: batchChangeSchema.optional(),
-    /** The old instruction cannot be used; the kept merge must report recovery instead of waiting. */
-    recovery: literal(true).optional(),
-    /**
-     * An outside pull request left out because the project stopped allowing
-     * merge commits: no batch carries it, so it has no batch check, and its
-     * kept approval merges it alone (docs/forge.md, "An outside pull request in a batch").
-     */
-    alone: literal(true).optional(),
-    /**
-     * The left-out change's own pull request and, for an outside one, its
-     * source repository (`BatchChange.number`, `BatchChange.fork`): an ended
-     * approval takes the record away only when it names the same pull request.
-     */
-    number: number$1().int().positive().optional(),
-    fork: string().optional()
-  });
-  const mergeWaysSchema = object({
-    squash: boolean(),
-    rebase: boolean(),
-    merge: boolean()
-  });
-  const finishedBatchSchema = object({
-    number: number$1().int().positive(),
-    url: string().nullable().optional(),
-    /** When it was first opened (epoch ms). */
-    formed: number$1(),
-    ended: number$1(),
-    outcome: _enum(["merged", "closed"]),
-    /**
-     * Closed by the captain's Stop (docs/forge.md, "Batch controls"). Optional, so an
-     * older app reads the batch as closed.
-     */
-    stopped: literal(true).optional(),
-    members: array(object({ taskId: string(), title: string() })),
-    /** How many times it was held while it was open. */
-    holds: number$1().int().nonnegative()
-  });
-  const batchRebuildSchema = object({
-    taskId: string(),
-    /** The change's version that clashed. */
-    head: string(),
-    /**
-     * The version it was told to rebuild on, and where to fetch it: the open
-     * batch's version and branch, or as `practice` says.
-     */
-    on: string(),
-    branch: string(),
-    members: array(object({ taskId: string(), head: string() })),
-    at: number$1(),
-    /**
-     * Told while the change waited in line, on a practice version of the next
-     * batch (docs/forge.md, "A change rebuilt while it waits"): `on` is the
-     * practice version carrying every waiting change that fits, published at
-     * the ref `branch`, which is no branch of the project
-     * (`BatchRecord.practiced`), and `members` the changes it carries, the
-     * open batch's first. With no members, it was told to bring the change up
-     * to date with the default branch at `on`.
-     */
-    practice: literal(true).optional(),
-    /**
-     * The tasks among a practice tell's `members` whose own edits clash with the change's: the
-     * instruction ends only when one of these leaves or changes, since the rebuilt version goes as
-     * its own difference whatever becomes of the rest. Absent when no
-     * such clash was read, or on a tell saved before it was kept: every member holds it then. An older app ignores it and may tell the change once more.
-     */
-    settles: array(string()).optional(),
-    /** Only a historical base for a repair already in flight; no outstanding instruction. */
-    retired: literal(true).optional(),
-    /** Only this kept approval, not a later click at the same version, declined its old rebuild. */
-    restoredApproval: string().optional(),
-    /**
-     * Each version the crewmate was told before `on` for this task, with the
-     * changes it carried, oldest first: a version the crewmate rebuilt on one
-     * of them before the newer tell reached it still goes behind those changes.
-     * Kept until the task closes.
-     */
-    earlier: array(
-      object({
-        on: string(),
-        restoredApproval: string().optional(),
-        members: array(object({ taskId: string(), head: string() }))
-      })
-    ).optional(),
-    /**
-     * That batch merged carrying each of `members` at its version: the rebuild
-     * stands, so the clashing version stays out of later batches and its merge
-     * waits for the rebuilt version, until the task closes.
-     */
-    merged: literal(true).optional()
-  });
-  const batchCheckedSchema = object({
-    /** When it was last read (epoch ms). */
-    at: number$1(),
-    /** The open batch's or early run's version it was made on; null on the branch work goes into. */
-    onto: string().nullable(),
-    /** `onto` was held then. */
-    held: boolean(),
-    /** `onto` was a stale held batch's early run. */
-    trial: literal(true).optional(),
-    /** The branch work goes into, kept only while an entry clashes with it. */
-    branch: string().optional(),
-    entries: array(
-      object({
-        taskId: string(),
-        head: string(),
-        /**
-         * A `PracticeLineState`. Open here, since a record that fails to parse reads as no batch
-         * at all: a state a newer build saved is only an entry this one does not show.
-         */
-        state: string(),
-        ahead: string().optional(),
-        /** Why the batch cannot take it, in the English a left-out reason has. */
-        reason: string().optional()
-      })
-    )
-  });
-  const batchPushingSchema = object({
-    branch: string(),
-    origin: string().nullable(),
-    head: string(),
-    base: string(),
-    /** The version the branch had where the project lives, or null for a new branch. */
-    expected: string().nullable(),
-    /** When it was combined (epoch ms), which the project's batch gap counts from. */
-    at: number$1(),
-    /** The open batch combined again, rather than a new batch from the line. */
-    again: literal(true).optional(),
-    members: array(batchMemberSchema),
-    /** Each change the combine left out, with why, as `Combined.leftOut` (src/core/batches/combine.ts). */
-    leftOut: array(
-      object({
-        change: batchChangeSchema,
-        reason: string(),
-        ahead: string().optional(),
-        clash: literal(true).optional(),
-        stackFrom: string().optional(),
-        stackMain: object({ branch: string(), head: string() }).optional(),
-        stackLanded: literal(true).optional(),
-        alone: literal(true).optional(),
-        behind: literal(true).optional(),
-        stacked: literal(true).optional()
-      })
-    ),
-    waiting: array(batchChangeSchema).optional()
-  });
-  const batchRecordShape = object({
-    line: array(batchChangeSchema),
-    open: openBatchSchema.optional(),
-    receipts: array(batchReceiptSchema),
-    leftOut: array(batchLeftOutSchema),
-    /** The merges the project allows, as last read where it lives. */
-    ways: mergeWaysSchema.optional(),
-    /**
-     * The held batch's one repair set (`BatchRepairSet`): replaces `fixes`, `held`, `fixBases`,
-     * `fixHeads`, `open.awaits`, `open.trial`, `open.passed` and `line[].fix`, and outlives the
-     * batch while a declared fix is outstanding.
-     */
-    repairSet: batchRepairSetSchema.optional(),
-    /**
-     * What each version the record still names outside the open batch carried, in
-     * commit order: one that held, in `repairSet.held` or verified for a fix
-     * (`heldBase`, `fixes[].base`), and one of an ended batch that a change left
-     * unmerged (`endedVersions[].tasks`), whether it held or not. A change built
-     * on it takes its own earlier version's files from there and none of a change
-     * that left (docs/forge.md, "A held batch"). `Batches.save` alone writes it;
-     * an older app drops it on its next save.
-     */
-    heldCarried: array(
-      object({
-        head: string(),
-        members: array(object({ taskId: string(), head: string() }))
-      })
-    ).optional(),
-    /** Legacy read-only field mapped into `repairSet` on read. */
-    fixes: array(string()).optional(),
-    /** Every send-back of an open task's change, oldest first (`BatchSendBack`). */
-    sentBack: array(batchSendBackSchema).optional(),
-    /** Legacy read-only field mapped into `repairSet` on read. */
-    held: array(string()).optional(),
-    /** Legacy read-only field mapped into `repairSet` on read. */
-    fixBases: record(string(), string()).optional(),
-    /** Legacy read-only field mapped into `repairSet` on read. */
-    fixHeads: record(string(), string()).optional(),
-    /**
-     * When the project's last batch formed from the line (epoch ms): a
-     * project's batch gap counts from it (`batchGap` on the project). A held
-     * batch combined again by its repair forms no new batch, so it moves nothing.
-     */
-    formed: number$1().optional(),
-    /**
-     * New batches are paused by the captain since `at` (epoch ms; docs/forge.md, "Batch
-     * controls"): no batch forms from the line, whatever the gap, until Resume or Start now.
-     * A held batch's repair never reads it. An older app ignores it and forms as before.
-     */
-    paused: object({ at: number$1() }).optional(),
-    /** The batches that ended within `FINISHED_BATCH_KEPT_MS`, oldest first. */
-    finished: array(finishedBatchSchema).optional(),
-    /**
-     * Each version the branch of a batch that has ended carried, its own and its early runs'
-     * (`openBatchVersions`, `src/core/batches/branchVersions.ts`), the first ended first: `at` is
-     * when that batch merged, closed or moved to another branch, and each stays for
-     * `ENDED_VERSIONS_KEPT_MS` after it. `tasks` are those whose change it carried at a version
-     * that had not merged by then: it is never such a change's base, since that change's own files
-     * are already in it. A change approved on one is read from it when its repair is declared
-     * after that end (docs/delivery-rigor.md, "Repairs"). An older app drops the list on its next
-     * save.
-     */
-    endedVersions: array(object({ head: string(), at: number$1(), tasks: array(string()) })).optional(),
-    /**
-     * The last open batch version each task's crewmate was told to rebuild
-     * its change on (docs/forge.md, "A change rebuilt on an open batch"), at
-     * the version that clashed, with the changes that batch version carries:
-     * the crewmate hears once per clashing version and set of changes, and a
-     * repair declared on that version goes in line as built on them. Kept
-     * until the task closes.
-     */
-    rebuilds: array(batchRebuildSchema).optional(),
-    /**
-     * When a batch of this project last took a generated commit (epoch ms; docs/forge.md, "A
-     * generated commit"): from then on its batches settle a clash only in files both sides mark
-     * generated ("A clash only in generated files"). An older app ignores it.
-     */
-    regenerated: number$1().optional(),
-    /**
-     * The workflows the project's last finished batch reading ran, each by the host's id for
-     * it and the event that started it (docs/forge.md, "A batch's own workflows"): a later
-     * batch version stays pending until each has a run there, or `BATCH_WORKFLOWS_WAIT_MS`
-     * after its push. An older app ignores it.
-     */
-    workflows: array(object({ workflow: number$1(), event: string(), name: string() })).optional(),
-    /**
-     * The refs, outside the project's branches, where the app published a
-     * practice version for a crewmate to rebuild on, until it deletes each
-     * once no told rebuild names it.
-     */
-    practiced: array(string()).optional(),
-    /** What the last check of the line read, written after each change's try. An older app ignores it. */
-    checked: batchCheckedSchema.optional(),
-    pushing: batchPushingSchema.optional()
-  });
-  const batchRecordSchema = batchRecordShape;
-  discriminatedUnion("action", [
-    object({ action: literal("try-again"), head: string().min(1) }),
-    object({
-      action: literal("send-back"),
-      head: string().min(1),
-      changes: array(
-        object({
-          taskId: string().min(1),
-          reason: string().trim().min(1)
-        })
-      ).min(1)
-    })
-  ]);
-  discriminatedUnion("control", [
-    object({ control: literal("start-now") }),
-    object({ control: literal("pause") }),
-    object({ control: literal("resume") }),
-    object({ control: literal("stop"), head: string().min(1) })
-  ]);
-  const batchAskSchema = object({
-    control: _enum(["start-now", "pause", "resume"]),
-    /** When it was asked (epoch ms): a pause counts from it. */
-    at: number$1(),
-    /** The first mate asked, so it hears of a start that fails. */
-    wake: literal(true).optional()
-  });
-  const batchAsksSchema = object({
-    /** In the order they were asked. */
-    waiting: array(batchAskSchema),
-    /** The last Start now that started no batch, until a batch opens or a control is asked again. */
-    failed: object({
-      at: number$1(),
-      /** Why, in English, or as the host or git said it. */
-      reason: string(),
-      /** The app's own words for why, which a view says in the captain's language. */
-      said: saidSchema.optional()
-    }).optional()
-  });
-  object({
-    fix: boolean().optional(),
-    sendBack: array(object({ task: string(), reason: string() })).optional(),
-    /**
-     * The held version, a full commit id, when a rerun passed its failed
-     * checks: it merges at that version once its other checks pass, and a
-     * fix declared beside it or meanwhile goes to the next batch.
-     */
-    passed: string().optional(),
-    evidence: string()
-  });
-  const batchChecksReadingSchema = object({
-    /** The batch's version the reading is of. */
-    head: string(),
-    /** When the pass read it (epoch ms). */
-    at: number$1(),
-    passed: number$1().int().nonnegative(),
-    failed: number$1().int().nonnegative(),
-    /** Checks that are queued or running. */
-    running: number$1().int().nonnegative(),
-    /**
-     * Of `running`, the checks its CI has not started, waiting in its own
-     * queue (`@shared/checkSnapshot`'s `queued`), and since when the first of
-     * them waited. Absent with none, and from an older home.
-     */
-    queued: number$1().int().nonnegative().optional(),
-    queuedSince: number$1().optional(),
-    /** The failed checks' names, as the host reads them. */
-    failedNames: array(string())
-  });
-  const batchTaskSchema = object({
-    taskId: string(),
-    key: string().nullable(),
-    title: string()
-  });
-  object({
-    repos: array(
-      object({
-        repoId: string(),
-        name: string(),
-        /** The project the repository belongs to, which the window's project focus names. */
-        projectId: string().nullable(),
-        /** Where the project lives, in the host's own name (GitHub), or null when unknown. */
-        place: string().nullable(),
-        /** The project's batch gap in minutes, or null for none. */
-        gap: number$1().nullable(),
-        /** When the next batch may form under the gap (epoch ms), or null for at once. */
-        nextBatchAt: number$1().nullable(),
-        /**
-         * When the captain paused new batches (epoch ms), or null while they form. Optional,
-         * as `head` and `stopped` below: a home from before batch controls sends none.
-         */
-        paused: number$1().nullable().optional(),
-        /** Since when a Start now waits for its batch to open; absent with none, and from an older home. */
-        starting: number$1().optional(),
-        /** The last Start now, when it started no batch, and why. */
-        startFailed: object({ at: number$1(), reason: string() }).optional(),
-        /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
-        practiceOnHeld: boolean().optional(),
-        /**
-         * Waiting-line practice ran against the early run's commit of the stale held batch ahead,
-         * which tells no rebuild until that commit is the batch's version.
-         */
-        practiceOnTrial: boolean().optional(),
-        /**
-         * When what `line` reads was last read (epoch ms), while that is a saved result: this app
-         * run has checked nothing on the batch as it is now.
-         */
-        practiceAt: number$1().optional(),
-        line: array(
-          batchTaskSchema.extend({
-            at: number$1(),
-            /** The task whose approved change it waits on, by key. */
-            afterKey: string().nullable(),
-            /** Declared the held batch's fix. */
-            fix: boolean(),
-            /** Latest waiting-line practice result for this version, when known. */
-            practice: _enum(["fits", "rebuilding", "waiting-repair"]).optional(),
-            /** Key of the change ahead it clashed with or waits on in practice, when known. */
-            practiceAheadKey: string().nullable().optional(),
-            /**
-             * Key of the unmerged change it is built on, or that its rebuilt version carries, that
-             * practice skipped it for, with no `practice` result of its own.
-             */
-            practiceWaitsKey: string().optional(),
-            /** It clashes on the early run's commit (`practiceOnTrial`), with no `practice` result of its own. */
-            practiceClashes: boolean().optional(),
-            /**
-             * Practice has no reading for it because the open batch ahead is stale with no early run
-             * to count on: it waits for that batch's repair, or for it to combine again.
-             */
-            practiceWaitsBatch: boolean().optional(),
-            /** The branch work goes into, which it clashes with while no crewmate rebuilds it. */
-            practiceClashesWith: string().optional(),
-            /** Key of the change ahead it clashes with while no crewmate rebuilds it. */
-            practiceClashesKey: string().optional(),
-            /** Its first try is under way: it has no result to show yet. */
-            practiceTrying: boolean().optional(),
-            /** Why the batch cannot take it as approved, in the words `leftOut` says a reason in. */
-            practiceRefused: string().optional(),
-            /** Its pushed branch is no longer at the approved version. */
-            practiceMoved: boolean().optional()
-          })
-        ),
-        open: object({
-          number: number$1().int().positive().nullable(),
-          url: string().nullable(),
-          /** Its version, which Stop names. */
-          head: string().optional(),
-          since: number$1(),
-          members: array(batchTaskSchema),
-          hold: object({
-            reason: _enum(["checks", "merge-way", "rules"]),
-            at: number$1(),
-            checks: array(string()),
-            detail: string().nullable(),
-            /** The host did not confirm its merge (`BatchHold.unconfirmed`); absent otherwise, and from an older home. */
-            unconfirmed: literal(true).optional()
-          }).nullable(),
-          /** In the host's own merge queue at its version. */
-          queued: boolean(),
-          /** Its members changed: the next pass combines it again. */
-          stale: boolean(),
-          /** The declared fixes for its hold, by key. */
-          fixKeys: array(string()),
-          /**
-           * The members it waits for, ready to merge, whose crewmates have not yet answered the
-           * captain's newer words (`OpenBatch.waits`); absent with none, and from an older home.
-           */
-          waits: array(batchTaskSchema.extend({ since: number$1() })).optional(),
-          /**
-           * Its checks passed at its version with nothing holding it (`mergingAt`): since when,
-           * how many merges the host failed since, and the host's words for the last. Absent
-           * while its checks run or it is held, and from an older home.
-           */
-          merging: object({
-            since: number$1(),
-            tries: number$1().int().nonnegative(),
-            said: string().nullable()
-          }).optional(),
-          /** Its checks as last read at its version; null before the first reading. */
-          checks: batchChecksReadingSchema.nullable(),
-          /**
-           * The task repairing its hold (`OpenBatch.repair`), or a held batch of
-           * one's own change, whose crewmate repairs it; null with neither.
-           * `own` marks that change's own crewmate, `fixing` a repair that
-           * declared its change the hold's fix.
-           */
-          repair: batchTaskSchema.extend({
-            own: boolean(),
-            fixing: boolean(),
-            /**
-             * The open review, or repair assessment, of its task, read on the board for
-             * whether it moves the batch; absent from an older home.
-             */
-            review: batchTaskSchema.nullable().optional()
-          }).nullable(),
-          /** It waits for its repair's fix after changes were sent back (`OpenBatch.awaits`). */
-          awaitsFix: boolean(),
-          /** Its repair declared that a rerun passed the failed checks at its version. */
-          passed: boolean(),
-          /**
-           * The failed checks that declaration names (`OpenBatch.passed`);
-           * absent with none, and from an older home, which names none.
-           */
-          passedChecks: array(string()).optional(),
-          /** A declared fix joins it at the next pass (`awaitedJoins`); absent from an older home. */
-          fixJoins: boolean().optional(),
-          /** The declared fix its checks run with before approval (`OpenBatch.trial`), until they fail. */
-          checkingFix: batchTaskSchema.nullable(),
-          /**
-           * The early run with a declared fix (`repairSet.fixes[].trial`) while it stands, failed
-           * or passed included: the fix's task, when the run's commit was pushed (epoch ms) and
-           * how its checks last read. `failed` while a failed check stands, even with others
-           * still running; absent from an older home, which says only `checkingFix`.
-           */
-          fixRun: batchTaskSchema.extend({
-            since: number$1(),
-            outcome: _enum(["running", "failed", "passed"])
-          }).nullable().optional()
-        }).nullable(),
-        leftOut: array(
-          batchTaskSchema.extend({
-            reason: string(),
-            /** The change ahead it clashes with, by key. */
-            aheadKey: string().nullable(),
-            /** The open review, or repair assessment, of its task; null with none. */
-            review: batchTaskSchema.nullable(),
-            /**
-             * The captain's approval of its task stands at a version newer than
-             * the one left out, and its newest run waits on that version's
-             * checks: it goes in line again once they pass.
-             */
-            rejoins: boolean(),
-            /** An outside pull request that its kept approval merges alone (`BatchLeftOut.alone`). */
-            alone: boolean()
-          })
-        ),
-        finished: array(
-          finishedBatchSchema.omit({ members: true, url: true, stopped: true }).extend({
-            url: string().nullable(),
-            /** Closed by the captain's Stop. */
-            stopped: boolean().optional(),
-            members: array(batchTaskSchema)
-          })
-        )
-      })
-    )
-  });
-  const contributionProjectSchema = strictObject({
-    id: number$1().int().positive(),
-    fullName: string().min(1),
-    origin: string().url()
-  });
-  const contributionDestinationSchema = _enum(["upstream", "fork"]);
-  const contributionRouteSchema = strictObject({
-    upstream: contributionProjectSchema,
-    fork: contributionProjectSchema.nullable(),
-    /** An imported owned fork waits for the person's choice, never a host guess. */
-    destination: contributionDestinationSchema.nullable(),
-    /** Written before a create request; an uncertain request is never sent twice. */
-    creationAttempted: boolean().optional()
-  });
-  strictObject({
-    number: number$1().int().positive(),
-    state: _enum(["open", "merged", "closed"]),
-    updatedAt: string().optional()
-  });
-  const contributorDisclosureSchema = string().trim().max(300);
-  const costLimitSchema = union([
-    strictObject({ usd: number$1().positive().finite() }),
-    strictObject({ none: literal(true) })
-  ]);
-  object({
-    limit: costLimitSchema,
-    recent: object({
-      asked: number$1().int().nonnegative(),
-      tasks: number$1().int().nonnegative(),
-      days: number$1().int().positive()
-    })
-  });
-  const taskCostViewSchema = object({
-    usd: number$1().nonnegative(),
-    unpriced: number$1().int().nonnegative(),
-    limit: costLimitSchema,
-    source: _enum(["task", "project", "app"])
-  });
-  const loadDemandSchema = object({
-    cpu: number$1().finite().positive(),
-    memoryBytes: number$1().int().positive().max(Number.MAX_SAFE_INTEGER)
-  });
-  const loadPrioritySchema = number$1().int().min(0).max(3);
-  const wholeSchema = number$1().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-  const loadOverAskSchema = object({
-    /** Its programs held that level's memory for a whole minute or longer. */
-    memory: object({
-      times: number$1().int().positive(),
-      heldBytes: wholeSchema,
-      /** The reading counts graphics and compressed memory, as a Mac's does. */
-      footprint: literal(true).optional(),
-      overMs: wholeSchema
-    }).optional(),
-    /** Its programs averaged that level's processors over the last `overMs`, five minutes or a little more. */
-    processors: object({
-      times: number$1().int().positive(),
-      used: number$1().finite().nonnegative(),
-      overMs: wholeSchema
-    }).optional()
-  });
-  const shareSchema$1 = number$1().min(0).max(1);
-  const loadFillsGraphicsSchema = object({
-    /** The share of the chip in use, whoever used it. */
-    busyFraction: shareSchema$1,
-    /** The part of that use its own programs made up. */
-    runPart: shareSchema$1,
-    overMs: wholeSchema
-  });
-  const loadRunSchema = object({
-    id: string().uuid(),
-    taskId: string().min(1),
-    demand: loadDemandSchema,
-    state: _enum(["waiting", "running"]),
-    ahead: number$1().int().nonnegative(),
-    /** Its task's priority when it is not normal (2); absent from an older computer. */
-    priority: loadPrioritySchema.optional(),
-    reason: _enum(["line", "capacity", "pressure", "unavailable"]).optional(),
-    /** First in line and waiting for room: what the line had to give when it last compared. */
-    free: object({
-      cpu: number$1().finite().nonnegative(),
-      memoryBytes: number$1().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
-    }).optional(),
-    /**
-     * A waiting run its line holds because the disk holding its task's work reads
-     * under the disk floor: that disk's free bytes. It starts once the disk reads
-     * above the floor. Absent otherwise, and from an older computer (`load-disk-hold.md`).
-     */
-    diskFreeBytes: number$1().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-    /**
-     * Milliseconds since the run joined the line, read on the computer that owns
-     * the line from its own saved join time, so no two computers' clocks are compared.
-     */
-    ageMs: number$1().int().nonnegative().optional(),
-    /** Time since admission, absent when a running hold has no recorded admission time. */
-    runningMs: number$1().int().nonnegative().optional(),
-    /**
-     * A running run's quiet stretch: milliseconds over which its processes used
-     * almost no processor (`QUIET_CPU`), read on the computer that owns the line;
-     * absent until its processes have been seen working, when their processor time
-     * could not be read, and from an older computer.
-     */
-    quietMs: number$1().int().nonnegative().optional(),
-    /**
-     * A running run whose program has ended while processes it left live on in its
-     * group, keeping it in the line: how many the newest process table listed. Its
-     * reservation is then only what they use, and its task's cancel stops them.
-     * Absent while its program runs, and from an older computer (`load-processes-left.md`).
-     */
-    processesLeft: number$1().int().positive().optional(),
-    /** Absent while the run is inside its ask, and from an older computer (`heavy-run-over-ask.md`). */
-    overAsk: loadOverAskSchema.optional(),
-    /**
-     * Absent while it does not, on a computer that cannot read its graphics chip
-     * or whether someone is there, and from an older computer (`graphics-use.md`).
-     */
-    fillsGraphics: loadFillsGraphicsSchema.optional()
-  });
-  const crewBytesSchema = number$1().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-  const crewMemoryEventSchema = object({
-    /** Unique to this event on the computer that saw it, across its restarts. */
-    id: string().min(1).max(64),
-    taskId: string().min(1),
-    kind: _enum(["held", "stopped"]),
-    /**
-     * A held event where Windows refused a program's allocation past the
-     * ceiling instead of slowing it. Absent elsewhere and from an older computer.
-     */
-    refused: literal(true).optional(),
-    /** The command or program the app started for the task, capped; absent when none could be named. */
-    program: string().max(200).optional(),
-    /** The stopped program's last measured memory, or the held task's programs' memory together. */
-    memoryBytes: crewBytesSchema,
-    ceilingBytes: crewBytesSchema,
-    /** Milliseconds since that computer saw it, on its own clock. */
-    agoMs: crewBytesSchema
-  });
-  const captureStopSchema = object({
-    /** Unique to this stop on the computer that made it, across its restarts. */
-    id: string().min(1).max(64),
-    /** Absent when that computer could not tell whose program it was. */
-    taskId: string().min(1).optional(),
-    /** A name in `CAPTURE_DEVICES`; any word is read, since a newer computer may know another device. */
-    device: string().min(1).max(40),
-    /** The program's file name, without its folder. */
-    program: string().max(200),
-    /** Milliseconds since that computer stopped it, on its own clock. */
-    agoMs: crewBytesSchema
-  });
-  const privacyWaitSchema = object({
-    /** Unique to this wait, and what a stop of its program names (`STOP_WAITING_ORDER`). */
-    id: string().min(1).max(64),
-    /** Absent when that computer could not tell whose program it is, and for the app's own read. */
-    taskId: string().min(1).optional(),
-    /** A name in `MACOS_QUESTIONS`, or `any`; any word is read, since a newer computer may know another question. */
-    question: string().min(1).max(40),
-    /** The program's file name, without its folder. */
-    program: string().max(200),
-    /** A name in `PRIVACY_WAIT_STATES`; any other word is read as an end this build cannot name. */
-    state: string().min(1).max(40),
-    /** macOS still shows the program's own question, also after the program ended. */
-    standing: literal(true).optional(),
-    /** Milliseconds since the program began to wait, on that computer's own clock. */
-    agoMs: crewBytesSchema
-  });
-  const STOP_WAITING_ORDER = "inf:computer:stop-waiting";
-  ({
-    [STOP_WAITING_ORDER]: {
-      request: tuple([string().min(1).max(64), string().uuid()])
-    }
-  });
-  const LOAD_STOP_CAUSES = ["disk-full", "not-writable", "unreadable", "other"];
-  const loadSnapshotSchema = object({
-    runs: array(loadRunSchema),
-    /**
-     * Where the computer holds task programs under the crew's memory ceiling:
-     * the ceiling and what its kernel did there in the last ten minutes. Absent
-     * elsewhere and from an older computer.
-     */
-    crew: object({ ceilingBytes: crewBytesSchema, events: array(crewMemoryEventSchema).max(200) }).optional(),
-    /** The programs this Mac's app stopped for opening a device in the last ten minutes; absent when none, and from an older computer. */
-    captureStops: array(captureStopSchema).max(50).optional(),
-    /** The programs macOS holds on this Mac, and those it held in the last ten minutes; absent when none, and from an older computer. */
-    privacyWaits: array(privacyWaitSchema).max(50).optional(),
-    /**
-     * The computer's System resource scheduler is off, so its line admits every
-     * run at its claim (`load-scheduler.md`). Absent while it is on, and from an
-     * older computer, whose line is always on.
-     */
-    scheduler: literal("off").optional(),
-    /**
-     * The line refuses every claim because its saved holds could not be kept,
-     * and since when on that computer's wall clock (`load-line-stopped.md`). Absent
-     * while it keeps them, and from an older computer, whose stopped line answers nothing.
-     */
-    stopped: object({ cause: _enum(LOAD_STOP_CAUSES), since: number$1().int().nonnegative() }).optional()
-  });
-  const computerLoadReadingSchema = loadSnapshotSchema.extend({
-    status: _enum(["fresh", "unknown"])
-  });
-  const LOAD_ENDINGS = ["released", "cancelled", "left", "lapsed", "refused"];
-  const peakFootprintSchema = literal(true).optional();
-  const loadEndedRunSchema = object({
-    id: string().uuid(),
-    taskId: string().min(1),
-    how: _enum(LOAD_ENDINGS),
-    demand: loadDemandSchema,
-    /** The most memory its programs held together in any reading while it ran; absent when none measured it. */
-    peakBytes: wholeSchema.optional(),
-    peakFootprint: peakFootprintSchema,
-    /** How many readings measured it running; 0 when none did. */
-    readings: number$1().int().nonnegative(),
-    /**
-     * The app on that computer restarted while it ran, so its peak and readings
-     * count only the readings since the restart (`load-ended-restart.md`).
-     * Absent for a run read from its start, and from an older computer.
-     */
-    countedSinceRestart: literal(true).optional(),
-    /** Milliseconds since it left the line. */
-    endedAgoMs: wholeSchema,
-    /** From joining the line to its admission or, when its wrapper was never told to start it, to its end; absent when its join time was never saved. */
-    waitedMs: wholeSchema.optional(),
-    /** From its admission to its end; absent when its wrapper was never told to start it or its admission time was never saved. */
-    ranMs: wholeSchema.optional(),
-    /**
-     * It left waiting because its task moves, and keeps its place until the move
-     * ends (`load-moved-places.md`): how much of its passing window it had used
-     * when it left, absent when it was never first in line. Absent for every
-     * other run, and from an older computer.
-     */
-    place: object({ windowUsedMs: wholeSchema.optional() }).optional()
-  });
-  const loadPlaceSchema = object({
-    /** The run that left, by the id its first line gave it. */
-    id: string().uuid(),
-    taskId: string().min(1),
-    demand: loadDemandSchema,
-    /** From its first join to now: a claim taking the place keeps this wait. */
-    waitedMs: wholeSchema,
-    /** How much of its passing window it had used, absent when it was never first in line. */
-    windowUsedMs: wholeSchema.optional(),
-    /**
-     * The task's stay on the computer the place goes to (`stay-numbers.md`),
-     * sent only to a computer that lists the change: a line holding a later
-     * stay of the task drops the place as an ended stay's.
-     */
-    stay: staySchema.optional()
-  });
-  const LOAD_ORDER = "inf:computer:load";
-  ({
-    [LOAD_ORDER]: {
-      request: tuple([
-        object({
-          overrides: array(string().min(1)),
-          moving: array(string().min(1)).optional(),
-          priorities: record(string().min(1), loadPrioritySchema).optional(),
-          /**
-           * The ended runs the home kept from that computer's earlier answers
-           * (`load-ended-runs.md`), which it then stops answering.
-           */
-          endedKept: array(string().uuid()).optional(),
-          /**
-           * The places of runs that left a line for their task's move, whose move
-           * ended with the task on this computer (`load-moved-places.md`); sent,
-           * empty or not, only to a computer that lists the change.
-           */
-          places: array(loadPlaceSchema).optional(),
-          /**
-           * Whether that computer's System resource scheduler is on
-           * (`load-scheduler.md`); absent keeps its line on, as an older home sends.
-           */
-          scheduler: boolean().optional()
-        })
-      ]),
-      response: loadSnapshotSchema.extend({
-        /**
-         * Runs that left this computer's line and that no order has named kept
-         * yet; an older home reads past them, and an older computer sends none.
-         */
-        ended: array(loadEndedRunSchema).optional(),
-        /**
-         * The ids of the order's `places` this line holds or already gave to a
-         * claim, so the home stops sending them; absent to an order without `places`.
-         */
-        placed: array(string().uuid()).optional(),
-        /**
-         * The line holds a run or a place an app restart ended, which the home's
-         * update rule reads in a computer's first answer (`load-scheduler.md`);
-         * absent otherwise, and from an older computer, whose runs alone then decide.
-         */
-        holds: literal(true).optional()
-      })
-    }
-  });
-  const bytes$1 = number$1().int().nonnegative();
-  const growth = number$1().int().positive();
-  const taskId = string().min(1).max(128);
-  const program = string().min(1).max(256);
-  const root = _enum(["working-copy", "temp", "evidence", "task"]);
-  const diskGrowthSchema = discriminatedUnion("kind", [
-    object({
-      kind: literal("task-file"),
-      taskId,
-      root,
-      program,
-      sizeBytes: bytes$1,
-      path: string().min(1).max(4096).refine((path) => !/^[\\/]|^[A-Za-z]:|\0/.test(path) && !path.split(/[\\/]/).includes("..")),
-      growthBytesPerMinute: growth,
-      readsItToo: boolean()
-    }),
-    object({ kind: literal("other-program"), program, growthBytesPerMinute: growth }),
-    object({
-      kind: literal("task-folder"),
-      basis: _enum(["allocated", "logical"]),
-      taskId,
-      root,
-      sizeBytes: bytes$1,
-      growthBytesPerMinute: growth
-    })
-  ]);
-  const diskPauseSchema = object({
-    id: uuid(),
-    taskId,
-    program,
-    at: number$1().int().nonnegative(),
-    file: diskGrowthSchema.options[0].pick({ path: true, root: true }).optional()
-  });
-  const location = discriminatedUnion("kind", [
-    object({ kind: _enum(["app-data", "helper-data", "work-area", "task-area"]) }),
-    object({ kind: literal("task-root"), taskId, root })
-  ]);
-  const diskReceiptSchema = object({
-    epoch: uuid(),
-    through: number$1().int().positive(),
-    volumes: array(number$1().int().positive()),
-    pauses: array(uuid()).max(32).optional()
-  });
-  const diskNameSchema = string().min(1).max(255).regex(/^(?![A-Za-z]:|\.{1,2}$)[^\\/\0]+$/);
-  const volume = object({
-    id: number$1().int().positive(),
-    location: location.optional(),
-    /** Only for a current startup or working-copy volume, never retained warning evidence. */
-    panelDisk: discriminatedUnion("kind", [
-      object({ kind: literal("startup") }),
-      object({ kind: literal("named"), name: diskNameSchema })
-    ]).optional(),
-    volumeIdentity: string().regex(/^[a-f0-9]{64}$/).optional(),
-    freeBytes: bytes$1,
-    totalBytes: bytes$1.positive(),
-    state: _enum(["unknown", "normal", "low", "filling"]),
-    qualifying: object({ state: _enum(["low", "filling"]), freeBytes: bytes$1 }).optional(),
-    diagnosing: boolean(),
-    growth: array(diskGrowthSchema).max(8)
-  }).refine((reading) => reading.freeBytes <= reading.totalBytes);
-  const diskResourcesSchema = object({
-    /** The platform could not read one or more of the known work locations. */
-    incomplete: boolean(),
-    volumes: array(volume),
-    paused: array(diskPauseSchema).max(32).optional()
-  });
-  const diskObservationSchema = object({
-    epoch: uuid(),
-    sequence: number$1().int().positive(),
-    disk: diskResourcesSchema
-  });
-  const KEPT_FILES_LENGTHS = ["week", "30-days", "90-days", "year", "forever"];
-  const keptFilesLengthSchema = _enum(KEPT_FILES_LENGTHS);
-  const keptFilesViewSchema = strictObject({
-    length: keptFilesLengthSchema,
-    bytes: number$1().int().nonnegative(),
-    tasks: number$1().int().nonnegative(),
-    goes: strictObject({
-      week: number$1().int().nonnegative(),
-      "30-days": number$1().int().nonnegative(),
-      "90-days": number$1().int().nonnegative(),
-      year: number$1().int().nonnegative(),
-      forever: number$1().int().nonnegative()
-    })
-  });
-  keptFilesViewSchema.extend({ refused: string().optional() });
-  object({
-    key: string().min(1).max(200),
-    title: string().max(1e3),
-    closedAt: number$1(),
-    until: number$1().nullable(),
-    at: number$1(),
-    keptBy: number$1().optional(),
-    outside: array(string().min(1).max(1024)).max(1e4).optional()
-  });
-  const keptFilesThereSchema = object({
-    task: string().min(1).max(128),
-    key: string().min(1).max(200),
-    closedAt: number$1(),
-    bytes: number$1().nonnegative()
-  });
-  const KEPT_FILES_ORDER = "inf:computer:kept-files";
-  object({
-    tasks: array(keptFilesThereSchema),
-    removed: array(keptFilesThereSchema),
-    refused: string().max(4e3).optional()
-  });
-  ({
-    [KEPT_FILES_ORDER]: {
-      request: tuple([
-        object({
-          closedBy: number$1().nullable(),
-          keptBy: number$1().optional()
-        })
-      ])
-    }
-  });
-  array(
-    strictObject({
-      computer: string().min(1).max(256),
-      here: boolean(),
-      bytes: number$1().int().nonnegative(),
-      tasks: number$1().int().nonnegative()
-    })
-  );
-  const stopLabelSchema = string().trim().min(1).max(120);
-  const stopCommandSchema = string().trim().min(1).max(4e3);
-  const taskStopSchema = object({
-    id: string().regex(/^s[1-9][0-9]*$/),
-    label: stopLabelSchema,
-    command: stopCommandSchema,
-    /** The folder the crewmate's shell was in when it registered the stop. */
-    cwd: string().max(4096).optional(),
-    /** When it was registered, in ms since the epoch. */
-    at: number$1().int().nonnegative()
-  });
-  const taskKeepSchema = object({
-    id: string().regex(/^s[1-9][0-9]*$/),
-    label: stopLabelSchema,
-    check: stopCommandSchema,
-    remove: stopCommandSchema,
-    folder: string().min(1).max(4096),
-    /** The system account the job runs as: the one the crewmate's shell runs as there. */
-    account: string().max(256),
-    cwd: string().max(4096).optional(),
-    at: number$1().int().nonnegative()
-  });
-  object({
-    next: number$1().int().positive(),
-    stops: array(taskStopSchema),
-    keeps: array(taskKeepSchema).optional()
-  });
-  const stopOutcomeSchema = object({
-    label: stopLabelSchema,
-    outcome: _enum(["ran", "failed", "timed-out"]),
-    exitCode: number$1().int().optional()
-  });
-  const programOutcomeSchema = object({
-    pid: number$1().int().positive(),
-    /** The program's own short name, as the system lists it. */
-    name: string().max(64),
-    outcome: _enum(["ended", "killed", "gone", "survived"]),
-    /**
-     * Its birth as the system listed it at the close, so a later end can tell
-     * it from a new program given the same number.
-     */
-    started: string().max(64).optional()
-  });
-  const leftoversReportSchema = object({
-    stops: array(stopOutcomeSchema),
-    programs: array(programOutcomeSchema),
-    handedTo: string().min(1).max(64).optional(),
-    handed: number$1().int().nonnegative().optional(),
-    holders: _enum(["checked", "unsupported", "unreadable"]),
-    /**
-     * The close kept what it could not finish in the task's folder there
-     * (`leftBehindSchema`), so the computer's list says when it is cleared.
-     */
-    keptInFile: literal(true).optional(),
-    /**
-     * The keeps a close left running, which the home records (`KeptJobs`):
-     * a merged or answered close's, or a still-open task's, as after a move
-     * off that computer.
-     */
-    kept: array(taskKeepSchema.omit({ cwd: true, at: true })).optional(),
-    /** How each keep's remove went at a discard, cancel or failure close, after the stops. */
-    removed: array(stopOutcomeSchema).optional(),
-    /** How many keeps went to `handedTo` with the stops. */
-    handedKeeps: number$1().int().nonnegative().optional()
-  });
-  ({
-    request: {
-      carriedTo: object({ task: string().regex(/^[A-Za-z0-9_-]{1,64}$/), key: string().min(1).max(64) }).optional(),
-      /** When the task started, in ms since the epoch: a program running before it is not its leftover. */
-      startedAt: number$1().int().nonnegative().optional(),
-      /**
-       * What the close does with the task's keeps (`kept-jobs.md`): a merged or
-       * answered close, or one of a task still open, as after a move off that
-       * computer, keeps them running; any other runs their removes.
-       * Absent, as from a home without the change, they are removed.
-       */
-      keeps: _enum(["keep", "remove"]).optional()
-    },
-    response: object({ ok: literal(true), leftovers: leftoversReportSchema.optional() })
-  });
-  object({
-    stops: array(
-      taskStopSchema.extend({
-        outcome: _enum(["failed", "timed-out"]),
-        exitCode: number$1().int().optional()
-      })
-    ),
-    programs: array(
-      object({
-        pid: number$1().int().positive(),
-        name: string().max(64),
-        started: string().min(1).max(64)
-      })
-    )
-  });
-  const taskIdSchema = string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-  object({
-    stops: array(
-      object({
-        task: taskIdSchema,
-        id: string().regex(/^s[1-9][0-9]*$/),
-        label: stopLabelSchema,
-        outcome: _enum(["failed", "timed-out"]),
-        exitCode: number$1().int().optional(),
-        /** Only in the stops command's own answer to a look on that computer, never in the order. */
-        command: stopCommandSchema.optional(),
-        cwd: string().max(4096).optional()
-      })
-    ),
-    programs: array(
-      object({
-        task: taskIdSchema,
-        pid: number$1().int().positive(),
-        name: string().max(64),
-        started: string().min(1).max(64)
-      })
-    ),
-    runs: array(
-      object({
-        task: taskIdSchema,
-        id: string().uuid(),
-        state: _enum(["waiting", "running"]),
-        demand: loadDemandSchema
-      })
-    ),
-    kept: array(taskIdSchema)
-  });
-  const LEFT_BEHIND_ORDER = "inf:computer:left-behind";
-  ({
-    [LEFT_BEHIND_ORDER]: {
-      request: tuple([])
-    }
-  });
-  const keptCheckOutcomeSchema = _enum([
-    "running",
-    "not-running",
-    "timed-out",
-    "unreachable"
-  ]);
-  const keptRemoveFailureSchema = _enum(["failed", "timed-out", "unreachable"]);
-  const keptCheckSchema = object({
-    at: number$1().int().nonnegative(),
-    outcome: keptCheckOutcomeSchema
-  });
-  const keptRemoveFailedSchema = object({
-    at: number$1().int().nonnegative(),
-    outcome: keptRemoveFailureSchema,
-    exitCode: number$1().int().optional()
-  });
-  const keptJobViewSchema = object({
-    /** Its kept folder's own name (`<task>-<keep id>`), with `@` and the computer's id for a job on a computer that runs work. */
-    id: string().min(1).max(256),
-    label: stopLabelSchema,
-    /** The computer that runs work it runs on, by device id; null for the home itself. */
-    computer: string().min(1).max(128).nullable(),
-    /** That computer's name, as Settings → Computers names it. */
-    computerName: string().max(256),
-    account: string().max(256),
-    task: string().min(1).max(64),
-    key: string().max(64),
-    /** When its task's close kept it, in ms since the epoch. */
-    at: number$1().int().nonnegative(),
-    checked: keptCheckSchema.optional(),
-    removeFailed: keptRemoveFailedSchema.optional()
-  });
-  object({
-    jobs: array(keptJobViewSchema)
-  });
-  object({
-    id: string(),
-    removed: boolean(),
-    job: keptJobViewSchema.optional()
-  });
-  const KEPT_JOB_ORDER = "inf:computer:kept-job";
-  ({
-    [KEPT_JOB_ORDER]: {
-      request: tuple([
-        object({
-          action: _enum(["check", "remove"]),
-          label: stopLabelSchema,
-          command: stopCommandSchema,
-          folder: string().min(1).max(4096)
-        })
-      ]),
-      response: object({
-        outcome: _enum(["ran", "failed", "timed-out"]),
-        exitCode: number$1().int().optional()
-      })
-    }
-  });
-  const setAsideMoveSchema = string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/);
-  const setAsideThereSchema = object({
-    move: setAsideMoveSchema,
-    /** When it went aside, on that computer's clock. */
-    at: number$1(),
-    /** What removing it frees at most; null while it is still being measured. */
-    bytes: number$1().int().nonnegative().nullable(),
-    /** It holds a first mate's own record, not only old work folders. */
-    record: boolean(),
-    /** Something may still read it or put it back, so it stays for now. */
-    needed: boolean()
-  });
-  const SET_ASIDE_ORDER = "inf:computer:set-aside";
-  ({
-    [SET_ASIDE_ORDER]: {
-      request: tuple([object({ remove: setAsideMoveSchema.optional() })]),
-      response: object({ folders: array(setAsideThereSchema) })
-    }
-  });
-  setAsideThereSchema.extend({
-    deviceId: string().min(1).max(128).optional(),
-    computer: string().min(1).max(256)
-  });
-  object({
-    deviceId: string().min(1).max(128).optional(),
-    move: setAsideMoveSchema
-  });
-  const RESOURCE_SAMPLE_MS = 250;
-  const RESOURCE_MAX_SAMPLE_MS = 5e3;
-  const RESOURCE_MAX_AGE_MS = 1e4;
-  const DISK_ORDER = "inf:computer:disk";
-  const RESOURCE_ORDER = "inf:computer:resources";
-  const bytes = number$1().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-  const macMemoryPressureSchema = _enum(["normal", "warning", "critical"]);
-  const resourceMemorySchema = object({
-    totalBytes: bytes.positive(),
-    /** Swap occupancy, not part of installed memory or the placement allowance. */
-    swapUsedBytes: bytes.optional(),
-    freeBytes: bytes,
-    /** Linux MemAvailable. A reading with this is Linux to the one memory figure. */
-    availableBytes: bytes.optional(),
-    /** macOS facts. A reading with either of these is a Mac to the one memory figure. */
-    purgeableBytes: bytes.optional(),
-    fileBackedBytes: bytes.optional(),
-    /** macOS inactive and speculative pages. Absent on Linux, an older computer, or a failed read. */
-    inactiveBytes: bytes.optional(),
-    speculativeBytes: bytes.optional(),
-    /** Absent when macOS did not report a pressure level with this sample. */
-    memoryPressure: macMemoryPressureSchema.optional(),
-    /**
-     * The one WSL 2 machine on a Windows reading. Absent when the table lists
-     * none or more than one, and its Linux figures are absent until this sample
-     * read them. An older home drops the field.
-     */
-    wslMachine: object({
-      /** Working set of the one `vmmemWSL` program, read in this sample. */
-      residentBytes: bytes,
-      /** Linux MemTotal. Present only together with `availableBytes`, and only from this sample. */
-      totalBytes: bytes.positive().optional(),
-      /** Linux MemAvailable. Present only together with `totalBytes`, and only from this sample. */
-      availableBytes: bytes.optional()
-    }).optional()
-  });
-  const pidSchema = number$1().int().min(2).max(2 ** 31 - 1);
-  const fseventsdAutomaticSchema = object({
-    on: boolean(),
-    last: object({
-      at: number$1().int().positive().max(864e13),
-      result: _enum(["restarted", "failed"]),
-      pid: pidSchema,
-      footprintBytes: bytes
-    }).optional()
-  });
-  const fseventsdReadingSchema = object({
-    pid: pidSchema,
-    started: number$1().int().positive().max(864e13),
-    footprintBytes: bytes,
-    compressedBytes: bytes,
-    cpuPercent: number$1().nonnegative(),
-    automatic: fseventsdAutomaticSchema.optional()
-  });
-  const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
-  union([
-    object({ status: literal("requested"), footprintBytes: bytes }),
-    _enum(["changed", "cancelled", "failed", "unknown"])
-  ]);
-  const FSEVENTSD_AUTO_OFF_ORDER = "inf:computer:fseventsd-auto-off";
-  _enum(["off", "cancelled", "failed"]);
-  const heldBytesSchema = bytes.optional();
-  const shareSchema = number$1().min(0).max(1);
-  const processShareSchema = object({
-    processCount: number$1().int().nonnegative(),
-    residentBytes: bytes,
-    heldBytes: heldBytesSchema,
-    /** Processor equivalents from cumulative process-time deltas; omitted for new/unreadable processes. */
-    cpuCores: number$1().nonnegative().optional(),
-    /**
-     * The share of the graphics chip its programs used. Only a Mac with an Apple
-     * chip reads it: absent elsewhere, for new or unreadable processes, and from
-     * an older computer (`graphics-use.md`).
-     */
-    graphicsFraction: shareSchema.optional()
-  });
-  const machineShareSchema = object({
-    /** Its runtime, such as `ios-simulator`, `android-avd` or `lima`; `machine` when no runtime's folder names it. */
-    kind: string().min(1).max(64),
-    /** Its name in its runtime's folder, such as a simulator's device identifier or an emulator's AVD name. */
-    name: string().min(1).max(256).optional(),
-    taskIds: array(string().min(1)).min(1).max(64),
-    processCount: number$1().int().nonnegative(),
-    residentBytes: bytes,
-    heldBytes: heldBytesSchema
-  });
-  const processResourcesSchema = discriminatedUnion("status", [
-    object({
-      status: literal("sampled"),
-      processCount: number$1().int().nonnegative(),
-      tasks: array(processShareSchema.extend({ taskId: string().min(1) })),
-      other: processShareSchema,
-      /** Absent from a computer that predates `memory-warning-machines`, or with no tied machine. */
-      machines: array(machineShareSchema).max(256).optional()
-    }),
-    object({ status: literal("unknown") })
-  ]);
-  const stamp = {
-    /** One sampler lifetime; no host clock or permanent hardware identifier crosses. */
-    epoch: string().uuid(),
-    sequence: number$1().int().positive().max(Number.MAX_SAFE_INTEGER)
-  };
-  const sampledResourceObservationSchema = object({
-    ...stamp,
-    status: literal("sampled"),
-    sampleMs: number$1().min(RESOURCE_SAMPLE_MS).max(RESOURCE_MAX_SAMPLE_MS),
-    cpu: object({
-      logicalCpus: number$1().int().positive().max(65536),
-      /** Mean idle share over a CPU-time delta, not a load average. */
-      idleFraction: number$1().min(0).max(1)
-    }),
-    memory: resourceMemorySchema,
-    /**
-     * The share of the graphics chip in use, by its driver. Only a Mac with an
-     * Apple chip reads it: absent elsewhere, when the chip does not answer, and
-     * from an older computer, never 0 (`graphics-use.md`).
-     */
-    graphics: object({ busyFraction: shareSchema }).optional(),
-    /** Absent on older computers. Task process identifiers do not cross the connection. */
-    processes: processResourcesSchema.optional(),
-    disk: diskResourcesSchema.optional(),
-    /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
-    fseventsd: fseventsdReadingSchema.optional(),
-    /**
-     * Whether someone is using this computer now: its screen lit and unlocked,
-     * no screen saver, and touched within the last five minutes. Only a Mac or
-     * a Windows PC says it; absent on Linux, an isolated run and an older
-     * computer, where nobody can tell (`computer-directions-hours.md`).
-     */
-    someoneUsing: boolean().optional()
-  });
-  discriminatedUnion("status", [
-    sampledResourceObservationSchema,
-    object({
-      ...stamp,
-      status: literal("unknown"),
-      reason: _enum(["unavailable", "interrupted"])
-    })
-  ]);
-  const computerResourceReadingSchema = discriminatedUnion("status", [
-    object({
-      status: literal("fresh"),
-      observation: sampledResourceObservationSchema,
-      ageMs: number$1().nonnegative().max(RESOURCE_MAX_AGE_MS),
-      /**
-       * Installed memory the home counts as used, once, by Automatic's rule.
-       * Absent when the reading has no figure. At most `totalBytes`
-       * (`validMemoryUsedBytes`).
-       */
-      memoryUsedBytes: bytes.optional(),
-      disks: array(
-        object({
-          startup: literal(true).optional(),
-          name: diskNameSchema,
-          freeBytes: bytes,
-          totalBytes: bytes.positive()
-        })
-      ).optional()
-    }),
-    object({
-      status: literal("unknown"),
-      reason: _enum([
-        "missing",
-        "stale",
-        "out-of-reach",
-        "unsupported",
-        "unavailable",
-        "invalid",
-        "timeout"
-      ])
-    })
-  ]);
-  object({
-    computers: array(
-      object({
-        computerId: string().min(1).max(128).nullable(),
-        label: string().min(1).max(256),
-        reading: computerResourceReadingSchema,
-        load: computerLoadReadingSchema.optional()
-      })
-    )
-  });
+  function feedRunOf(event) {
+    return event.type === "personalized" || event.type === "device_setup" || event.type === "device_update" ? event.run : void 0;
+  }
+  function changesFeed(event) {
+    return isFeedEvent(event) && writesFeedLine(event) || feedRunOf(event)?.withdrawn === true;
+  }
   const RESOURCE_DEMAND_RENEW_MS = 5e3;
-  ({
-    [DISK_ORDER]: {
-      request: union([tuple([]), tuple([diskReceiptSchema])]),
-      response: diskObservationSchema.nullable()
-    },
-    [FSEVENTSD_RESTART_ORDER]: {
-      // The second item turns the automatic restart on in the same administrator prompt.
-      request: union([
-        tuple([fseventsdReadingSchema.pick({ pid: true, started: true })]),
-        tuple([
-          fseventsdReadingSchema.pick({ pid: true, started: true }),
-          object({ automatic: literal(true) })
-        ])
-      ])
-    },
-    [FSEVENTSD_AUTO_OFF_ORDER]: {
-      request: tuple([])
-    },
-    [RESOURCE_ORDER]: {
-      // The second item skips the file change service reading (`resource-read-without-fseventsd.md`).
-      request: union([
-        tuple([]),
-        tuple([diskReceiptSchema]),
-        tuple([diskReceiptSchema.nullable(), object({ fseventsd: literal(false) })])
-      ])
-    }
-  });
   function panelComputerResources(view) {
     return {
       computers: view.computers.map((computer) => ({
@@ -21847,7461 +13504,6 @@ ${FRAME_KEYBOARD_SCRIPT}
       }
     };
   }
-  const panelSignInNameSchema = object({
-    signIn: string().min(1),
-    name: string().min(1)
-  });
-  object({ panel: literal(true) });
-  const quotaWindowViewSchema = object({
-    id: string(),
-    label: string(),
-    percentRemaining: number$1().optional(),
-    /**
-     * Pace vocabulary: "ahead" is usage ahead of the reset
-     * clock (burning faster than linear - conserve), "behind" is usage behind
-     * the clock (allowance on track to go unused).
-     */
-    pace: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
-    resetText: string().optional(),
-    /**
-     * The trusted cycle evidence: the window's own reset
-     * instant and cycle length, when the vendor supplied them. Everything
-     * derived - pace, runway, spend priority - is recomputed from these at
-     * read time rather than persisted, so a stored snapshot never carries a
-     * stale projection.
-     */
-    resetsAtMs: number$1().optional(),
-    startsAtMs: number$1().optional(),
-    windowSeconds: number$1().optional()
-  });
-  const QUOTA_CREDIT_STATES = ["available", "spent", "off", "unknown"];
-  const quotaCreditsViewSchema = object({
-    state: _enum(QUOTA_CREDIT_STATES),
-    /** The share of a monthly spend limit used, 0–100, where the provider gives one (Claude). */
-    usedPercent: number$1().optional(),
-    /** The balance left, in the provider's own words (ChatGPT's "15.00"). */
-    balance: string().optional(),
-    /** The provider says the credits have no limit. */
-    unlimited: boolean().optional(),
-    /** The provider says this account is answering on credits right now. */
-    inUse: boolean().optional()
-  });
-  const quotaSavedResetsViewSchema = object({
-    available: number$1().int().nonnegative(),
-    applicable: number$1().int().nonnegative().optional()
-  });
-  const quotaProviderViewSchema = object({
-    /** Quota provider id: codex, grok, claude, copilot. */
-    provider: string(),
-    label: string(),
-    /**
-     * The vault account these windows belong to (broker phase 2). Absent only
-     * in legacy fixtures/snapshots, which render as a single unnamed account.
-     */
-    accountId: string().optional(),
-    /**
-     * The account's label as Settings shows it: the name the person gave it
-     * ("Personal", "Work #2"), or for a Claude account the email its client
-     * reports, which the vault renames it to on every read.
-     */
-    accountLabel: string().optional(),
-    /**
-     * What a panel, a card and the published views call the account, laid on
-     * by the home (`stampPanelAccountLabels`): `accountLabel`, or for a Claude
-     * account its place among the Claude accounts ("Account 2"), never its
-     * sign-in email. Absent on a reading an older home took.
-     */
-    panelAccountLabel: string().optional(),
-    plan: string().optional(),
-    /** Provider-reported identity (an email or org), when the fetch knows it. */
-    account: string().optional(),
-    /**
-     * What the sensor actually established, kept distinct so the surface can
-     * say it (quota reliability, 2026-09-04):
-     * - `ok` a real reading,
-     * - `auth_required` the terminal re-auth state (CD-3): reached only from
-     *   proof - a lapsed refresh token (`refresh_token_lapsed`) or a vendor
-     *   rejection that SURVIVED a real renewal (`rejected_after_renewal`).
-     *   The ONLY status that may say "sign in again", raise the re-auth card,
-     *   or clear a recovered card. Transient failures never take this shape,
-     * - `rate_limited` the vendor asked us to back off (`retryAfter` when given),
-     * - `unavailable` we could not find out this time (network, timeout, a
-     *   non-2xx, an unreadable store, a renewal that could not run). Transient
-     *   by assumption; last-known-good survives it,
-     * - `not_measured` Infinitary does not read a usage window for this sign-in.
-     *   NOT a claim that the credential cannot expose one,
-     * - `skipped` the account was not sensed on this pass.
-     * `error` remains only so older persisted snapshots still parse.
-     */
-    status: _enum([
-      "ok",
-      "auth_required",
-      "rate_limited",
-      "unavailable",
-      "not_measured",
-      "error",
-      "skipped"
-    ]),
-    stale: boolean(),
-    /**
-     * When these windows were actually measured. Present whenever a row is
-     * carried forward, so a stale card can state its age instead of borrowing
-     * the new snapshot's fetch time.
-     */
-    measuredAt: number$1().optional(),
-    /**
-     * A sanitized machine reason for a non-ok status: a code from our own
-     * vocabulary, never provider text, never a header, never a URL.
-     */
-    reason: string().optional(),
-    /** RFC 9110 Retry-After, as the vendor sent it, when it sent one. */
-    retryAfter: string().optional(),
-    windows: array(quotaWindowViewSchema),
-    /** Paying past the allowance, as the provider reports it (`quotaCreditsViewSchema`). */
-    credits: quotaCreditsViewSchema.optional(),
-    savedResets: quotaSavedResetsViewSchema.optional(),
-    /**
-     * The account's Keep going on credits switch is on, as the vault holds it
-     * (`answersOnCredits`). Absent is off.
-     */
-    keepGoingOnCredits: boolean().optional(),
-    /**
-     * Disclosed uncertainty, in the user's words, for a row with no window.
-     * The surface renders it instead of a silent blank, and it is never a
-     * substitute for a real window. It says what Infinitary did or did not do -
-     * never that a credential is incapable of exposing usage, which no test
-     * here has established.
-     */
-    detail: string().optional(),
-    /**
-     * The row is a spending budget's reading, not a reader's or a vendor's
-     * (docs/quota.md, "A spending budget"): the budget and what was counted
-     * against it this period. Absent on every other row and from an older home.
-     */
-    budget: quotaBudgetSchema.optional()
-  });
-  const accountSpendSchema = object({
-    accountId: string(),
-    cost: number$1().nullable(),
-    records: number$1().int().nonnegative(),
-    unpriced: number$1().int().nonnegative(),
-    uncounted: number$1().int().nonnegative()
-  });
-  const quotaSnapshotViewSchema = object({
-    generatedAt: string(),
-    fetchedAt: number$1(),
-    providers: array(quotaProviderViewSchema),
-    /**
-     * Each account's spend this month, read by the home that books every
-     * turn's usage, a computer's placed turns included; a computer's own
-     * snapshot leaves it out. Absent from an older home.
-     */
-    spend: array(accountSpendSchema).optional(),
-    /**
-     * The name each Claude sign-in email the home knows goes by in the
-     * published views' lines, laid on by the home with `panelAccountLabel`
-     * (`panelSignInNames`, src/core/quota/panelAccountLabels.ts). It holds
-     * those emails, so it never reaches a panel. Absent from an older home and
-     * from a computer's own snapshot.
-     */
-    panelSignInNames: array(panelSignInNameSchema).optional()
-  });
-  function panelQuotaSnapshot(view) {
-    if (!view) return null;
-    return { fetchedAt: view.fetchedAt, providers: view.providers.map(panelQuotaProvider) };
-  }
-  function panelQuotaProvider(row) {
-    return {
-      provider: row.provider,
-      label: row.label,
-      ...row.panelAccountLabel === void 0 ? {} : { accountLabel: row.panelAccountLabel },
-      ...row.plan === void 0 ? {} : { plan: row.plan },
-      status: row.status,
-      stale: row.stale,
-      ...row.measuredAt === void 0 ? {} : { measuredAt: row.measuredAt },
-      ...row.detail === void 0 ? {} : { detail: row.detail },
-      windows: row.windows.map(panelQuotaWindow)
-    };
-  }
-  function panelQuotaWindow(window2) {
-    return {
-      id: window2.id,
-      label: window2.label,
-      ...window2.percentRemaining === void 0 ? {} : { percentRemaining: window2.percentRemaining },
-      ...window2.pace === void 0 ? {} : { pace: window2.pace },
-      ...window2.resetText === void 0 ? {} : { resetText: window2.resetText },
-      ...window2.resetsAtMs === void 0 ? {} : { resetsAtMs: window2.resetsAtMs },
-      ...window2.windowSeconds === void 0 ? {} : { windowSeconds: window2.windowSeconds }
-    };
-  }
-  const catalogModelViewSchema = object({
-    /** Quota provider id. */
-    provider: string(),
-    id: string(),
-    label: string(),
-    effectivePercentRemaining: number$1().optional(),
-    paceStatus: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
-    /**
-     * The per-scope selection signal: positive means paid
-     * allowance is on track to reach reset unused (spend here first), zero is
-     * exact utilization, negative is overdrawn against the reset clock.
-     * Absent means unmeasurable - never rendered or ranked as zero.
-     */
-    spendPriority: number$1().optional(),
-    /**
-     * Whether every window bounding this scope is projected, at its observed
-     * burn, to last until its reset (INF-898): true lasts, false runs out
-     * first (or is spent). Absent means the runway is unknown.
-     */
-    lastsThroughReset: boolean().optional(),
-    /**
-     * Every allowance serving this model is spent, and an account serving it
-     * answers on credits (`answersOnCredits`): the model still routes, in the
-     * last band, after every included allowance. Absent is not on credits.
-     */
-    onCredits: boolean().optional()
-  });
-  object({
-    generatedAt: string(),
-    models: array(catalogModelViewSchema)
-  });
-  const modelPinSchema = object({ provider: string(), id: string() });
-  object({ provider: string(), id: string() });
-  object({
-    // Kept on the wire for older paired views; the home always reports true.
-    dynamicRouting: boolean(),
-    pins: array(modelPinSchema),
-    dormantPins: array(modelPinSchema).optional()
-  });
-  const ALLOWANCE_READER_COMMAND_MAX = 4096;
-  const ALLOWANCE_READER_FAILURES = [
-    "reader_failed",
-    "reader_timeout",
-    "reader_unreadable"
-  ];
-  const allowanceReaderCommandSchema = string().trim().min(1).max(ALLOWANCE_READER_COMMAND_MAX).refine((command) => !command.includes("\0"));
-  union([
-    object({
-      ok: literal(true),
-      windows: array(quotaWindowViewSchema),
-      plan: string().optional()
-    }),
-    object({ ok: literal(false), reason: _enum(ALLOWANCE_READER_FAILURES) })
-  ]);
-  const ALLOWANCE_READER_OFFER_STATES = ["offered", "started", "declined"];
-  const allowanceReaderOfferStateSchema = _enum(ALLOWANCE_READER_OFFER_STATES);
-  const allowanceReaderOfferSchema = object({
-    state: allowanceReaderOfferStateSchema,
-    at: number$1()
-  });
-  record(string(), allowanceReaderOfferSchema);
-  const setupClient = _enum(["claude", "codex"]);
-  array(setupClient).max(2);
-  const customNetworkModeSchema = _enum(["public", "private", "local"]);
-  const customApiAnswerSchema = object({
-    address: string().max(64),
-    kind: _enum(["local", "private", "public", "reserved"])
-  });
-  const CUSTOM_API_REASON_MAX = 240;
-  const customApiFailureCategorySchema = _enum([
-    "address",
-    "destination",
-    "credential",
-    "header",
-    "redirect",
-    "key-rejected",
-    "access-refused",
-    "not-found",
-    "rate-limit",
-    "server",
-    "certificate",
-    "network",
-    "timeout",
-    "stalled",
-    "cancelled",
-    "closed",
-    "oversized",
-    "malformed",
-    "certificate-policy",
-    "incompatible",
-    "limits",
-    "context-limit"
-  ]);
-  const customProtocolSchema = _enum([
-    "openai-completions",
-    "openai-responses",
-    "anthropic-messages"
-  ]);
-  const customCacheRetentionSchema = _enum(["none", "short", "long"]);
-  object({
-    id: string(),
-    label: string(),
-    protocol: customProtocolSchema,
-    cacheRetentions: array(customCacheRetentionSchema),
-    /**
-     * The catalog entry's context window and output limit, only when it states
-     * both and the output leaves room for input. An offer the person may take for
-     * a line no server sized, never a size applied on its own.
-     */
-    sizes: object({ context: number$1().int().positive(), output: number$1().int().positive() }).optional()
-  });
-  const customPriceSchema = number$1().finite().nonnegative().max(1e6);
-  const customModelCostSchema = object({
-    input: customPriceSchema.optional(),
-    output: customPriceSchema.optional(),
-    cacheRead: customPriceSchema.optional(),
-    cacheWrite: customPriceSchema.optional()
-  });
-  const customCompactionSchema = object({
-    keepRecentTokens: number$1().int().positive().max(1e8).optional(),
-    reserveTokens: number$1().int().positive().max(1e8).optional()
-  });
-  const CUSTOM_THINKING_LEVELS = [
-    "off",
-    "minimal",
-    "low",
-    "medium",
-    "high",
-    "xhigh",
-    "max"
-  ];
-  const customReasoningWaySchema = _enum([
-    "effort",
-    "chat-template",
-    "top-level",
-    "deepseek",
-    "responses",
-    "messages"
-  ]);
-  const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
-  const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
-  const customCheckTimeoutSchema = object({
-    level: customListedLevelSchema,
-    reached: number$1().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
-    levels: number$1().int().min(1).max(CUSTOM_LISTED_LEVELS.length)
-  });
-  const customStatedReasoningSchema = object({
-    discovered: customReasoningWaySchema.optional(),
-    thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
-    compat: record(string().max(64), union([boolean(), string().max(64)])).optional(),
-    /**
-     * Levels the server's list named that its check refused, on a way Find
-     * found from that list: each maps to null, and the line names them.
-     */
-    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional(),
-    /**
-     * Find saw no way change the reply, so the listed levels were kept because
-     * the server accepted each one on the protocol's level field, not because a
-     * reply showed it reason more or less. The line says so.
-     */
-    unseen: literal(true).optional()
-  });
-  const CUSTOM_RESERVED_REQUEST_KEYS = [
-    "model",
-    "stream",
-    "stream_options",
-    "messages",
-    "input",
-    "instructions",
-    "prompt",
-    "tools",
-    "tool_choice",
-    "max_tokens",
-    "max_completion_tokens",
-    "max_output_tokens",
-    "store",
-    "previous_response_id",
-    "conversation",
-    "background",
-    "service_tier",
-    "metadata",
-    "prompt_cache_key",
-    "prompt_cache_retention"
-  ];
-  const customRequestParamsSchema = record(string().min(1).max(64), json()).refine(
-    (params) => !Object.keys(params).some(
-      (key) => CUSTOM_RESERVED_REQUEST_KEYS.includes(key)
-    )
-  );
-  const customRequestFieldsSchema = object({
-    maxTokensField: _enum(["max_tokens", "max_completion_tokens"]).optional(),
-    samplingParams: customRequestParamsSchema.optional(),
-    samplingParamsByThinkingLevel: partialRecord(_enum(CUSTOM_THINKING_LEVELS), customRequestParamsSchema).optional()
-  });
-  const customModelInputSchema = object({
-    id: string().min(1).max(256),
-    context: number$1().int().nonnegative(),
-    output: number$1().int().nonnegative(),
-    /** Absent on older connections and for Model's own: no reasoning setting is sent. */
-    reasoningProfile: string().max(512).optional(),
-    reasoningChoice: _enum(["find", "own"]).optional(),
-    cacheRetention: customCacheRetentionSchema.optional(),
-    /**
-     * What the person calls the model and what it costs, both winning over the
-     * catalog match. Neither is part of a model's check, so editing them never
-     * checks it again.
-     */
-    name: string().trim().min(1).max(128).optional(),
-    cost: customModelCostSchema.optional(),
-    /**
-     * Who serves the model, as the usage report names its provider
-     * (`reportedProviderName`); like the name, never part of its check.
-     */
-    providerName: string().trim().min(1).max(64).optional(),
-    /**
-     * What a connection file says the model reads. Absent (a typed line), the
-     * check tries a picture; without `image`, it sends none and the model stays text-only.
-     */
-    input: array(_enum(["text", "image"])).max(2).optional(),
-    /** A connection file's own reasoning for a model with no profile. */
-    statedReasoning: customStatedReasoningSchema.optional(),
-    /** A connection file's `compat.maxTokensField` and sampling parameters, as Pi sends them. */
-    requestFields: customRequestFieldsSchema.optional(),
-    /** Wins over the connection's, one value at a time. */
-    compaction: customCompactionSchema.optional()
-  });
-  const customHeaderInputSchema = object({
-    name: string().max(128),
-    value: string().max(8192),
-    secret: boolean()
-  });
-  const CUSTOM_API_MAX_HEADERS = 20;
-  const customApiInputSchema = object({
-    label: string().trim().min(1).max(64),
-    baseUrl: string().max(4096),
-    mode: customNetworkModeSchema,
-    protocol: customProtocolSchema,
-    /** The only secret-bearing request; never returned by any view. */
-    key: string().max(8192),
-    noKey: boolean(),
-    /** Settings-approved shell command; only its stdout token stays in memory. */
-    tokenCommand: object({ command: string().min(1), refreshSeconds: number$1().int().positive() }).optional(),
-    /**
-     * An allowance reader (docs/custom-api.md, "An allowance reader"): a command
-     * that asks the hub how much allowance is left, approved by the same Save
-     * as the token command it needs. Changing it checks no model.
-     */
-    allowanceReader: allowanceReaderCommandSchema.optional(),
-    /** Absent in connections saved before FI3-974. */
-    headers: array(customHeaderInputSchema).max(CUSTOM_API_MAX_HEADERS).default([]),
-    approvedDestination: string().max(4096),
-    // Legacy field name retained for saved-data compatibility; approves HTTP in any mode.
-    unencryptedLocalApproved: boolean(),
-    certificates: object({ pem: string().max(65536), fingerprints: array(string()).max(8) }).optional(),
-    allowStorageDefault: boolean(),
-    storageApproved: boolean(),
-    /** May be empty while a draft reads the server's model list; saving needs one. */
-    models: array(customModelInputSchema).max(100),
-    /** Same-address candidate only. A changed address creates a new connection. */
-    replaceAccountId: string().optional(),
-    /** Re-edit a private draft without returning its literal key to the UI. */
-    sourceDraftId: string().optional(),
-    /** Reuse the same connection's public CAs after fingerprint approval. */
-    useExistingCertificates: boolean().optional(),
-    /**
-     * The canonical address the person made an exception for, after the form
-     * told them what DNS answered: its name may then point to reserved or mixed
-     * networks. Absent, the network check refuses those answers, as always.
-     */
-    addressException: string().max(4096).optional(),
-    compaction: customCompactionSchema.optional(),
-    /**
-     * The provider's key in the connection file this connection was approved
-     * from: its identity there, so the file's later edits reach it.
-     */
-    file: string().min(1).max(256).optional(),
-    /**
-     * The first mate's computer's connection this one was approved from on a
-     * computer that runs work (its account id there), so that connection's
-     * later edits reach it. A connection follows the file or the home, never both.
-     */
-    home: string().min(1).max(256).optional()
-  });
-  const customApiConnectInputSchema = customApiInputSchema.omit({ mode: true }).extend({
-    /**
-     * On a computer that runs work, Use or Approve again from one of the first
-     * mate's computer's connections: each model line whose check counts there,
-     * as that computer holds it, with what its check found. Never a key, a
-     * secret or a fingerprint. Once the first of them passes its own check
-     * here, each other one that this computer's model list names and whose
-     * line here is the same counts as checked on the home (docs/custom-api.md,
-     * "On other computers"). An older computer drops it and checks each model.
-     */
-    homeChecks: array(
-      customModelInputSchema.extend({ readsPictures: boolean(), reasonsOnItsOwn: boolean() })
-    ).max(100).optional()
-  });
-  const customListedModelSchema = object({
-    id: string().min(1).max(256),
-    context: number$1().int().positive().optional(),
-    output: number$1().int().positive().optional(),
-    /** The server says this model takes no chat turn; the form shows it unpickable. */
-    notChat: literal(true).optional(),
-    /**
-     * The reasoning levels the server's list names for it, in Pi's order: a
-     * suggestion Find tries and Save's check proves, never an offered level.
-     */
-    reasoningLevels: array(customListedLevelSchema).min(1).max(CUSTOM_LISTED_LEVELS.length).optional()
-  });
-  const customCertificateViewSchema = object({
-    subject: string(),
-    issuer: string(),
-    fingerprint: string(),
-    validFrom: string(),
-    validTo: string()
-  });
-  const customCertificateRefusalSchema = _enum([
-    "unreadable",
-    "private-key",
-    "pkcs7",
-    "server-only",
-    "expired",
-    "too-many",
-    "duplicate",
-    "too-large"
-  ]);
-  const customCertificateSkipSchema = object({
-    subject: string(),
-    reason: _enum(["server", "expired", "duplicate"])
-  });
-  object({
-    destination: string(),
-    certificates: array(customCertificateViewSchema),
-    suggestion: string().optional(),
-    skipped: array(customCertificateSkipSchema).optional(),
-    /** The reviewed CA certificates alone, as PEM: what Save sends in place of the file. */
-    pem: string().optional(),
-    /** The file was refused whole (category `certificate-policy`), for this reason. */
-    certificateRefusal: customCertificateRefusalSchema.optional()
-  });
-  const customApiViewSchema = object({
-    draftId: string().optional(),
-    accountId: string().optional(),
-    label: string(),
-    baseUrl: string(),
-    mode: customNetworkModeSchema,
-    protocol: customProtocolSchema,
-    keyPresent: boolean(),
-    tokenCommand: object({ command: string(), refreshSeconds: number$1().int().positive() }).optional(),
-    tokenCommandFailed: boolean().optional(),
-    allowanceReader: string().optional(),
-    noKey: boolean(),
-    /** A secret header's value is never returned. */
-    headers: array(object({ name: string(), secret: boolean(), value: string().optional() })).default([]),
-    enabled: boolean(),
-    allowStorageDefault: boolean(),
-    /** The person made an exception for this address's DNS answers. */
-    addressException: boolean().optional(),
-    compaction: customCompactionSchema.optional(),
-    /**
-     * A connection approved from the connection file: its key there, and
-     * whether the file still says what was approved here. `changed` (its
-     * address, protocol or headers) and `missing` hold it until approved again.
-     */
-    file: object({ name: string(), state: _enum(["current", "changed", "missing"]) }).optional(),
-    /**
-     * A connection approved from the first mate's computer's own, on a computer
-     * that runs work: its account id there, and whether what that computer
-     * last sent still says what was approved here, as `file` says.
-     */
-    home: object({ name: string(), state: _enum(["current", "changed", "missing"]) }).optional(),
-    certificates: array(customCertificateViewSchema),
-    models: array(
-      customModelInputSchema.extend({
-        checked: boolean(),
-        readsPictures: boolean().optional(),
-        /** Its check saw it reason with no reasoning level sent. */
-        reasonsOnItsOwn: boolean().optional(),
-        /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
-        checkedOnHome: boolean().optional(),
-        /**
-         * Neither the person nor the catalog prices its input or output, so its
-         * turns go unpriced (docs/usage.md, "A pay-per-use account's month").
-         */
-        unpriced: boolean().optional(),
-        state: _enum([
-          "untested",
-          "checking",
-          "checked",
-          "unreachable",
-          "key-rejected",
-          "incompatible"
-        ]),
-        failure: string().optional(),
-        /** Why the last check failed, for the form to place at the row or field at fault. */
-        category: customApiFailureCategorySchema.optional(),
-        /** The HTTP status the server answered the check with, when it answered with one. */
-        status: number$1().int().optional(),
-        /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
-        reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
-        /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
-        retryAfterMs: number$1().int().nonnegative().optional(),
-        /**
-         * The server refused the settings the line's profile sends: its first
-         * request was refused with a 4xx, and answered without reasoning or cache.
-         */
-        settingsRefused: literal(true).optional(),
-        /**
-         * The server refused the cache marks a Chat line with no catalog profile
-         * sends: a check request was refused with a 4xx, and the same request
-         * without them was answered.
-         */
-        cacheRefused: literal(true).optional(),
-        /** The check ran out of time at this reasoning level, after the ones before it passed. */
-        timedOutAt: customCheckTimeoutSchema.optional()
-      })
-    )
-  });
-  const customHomeCheckSchema = object({
-    counts: boolean(),
-    readsPictures: boolean(),
-    reasonsOnItsOwn: boolean()
-  });
-  const customApiFailureSchema = object({
-    category: customApiFailureCategorySchema,
-    /** A base address to offer instead, when the one entered ends in an operation. */
-    suggestion: string().optional(),
-    /** `address`: the address, key or form was refused; `list`: the server's model list failed. */
-    stage: _enum(["address", "list"])
-  });
-  object({
-    view: customApiViewSchema.optional(),
-    listed: array(customListedModelSchema).optional(),
-    failure: customApiFailureSchema.optional()
-  });
-  object({
-    destination: string().optional(),
-    network: customNetworkModeSchema.optional(),
-    suggestion: string().optional(),
-    failure: customApiFailureCategorySchema.optional(),
-    /** `destination`: what DNS answered for the name, each with the network it points to. */
-    answers: array(customApiAnswerSchema).optional(),
-    /** `destination`: the person may make an exception for this address. */
-    exceptionOffered: boolean().optional()
-  });
-  const customFileWarningSchema = _enum([
-    /** `apiKey`: the key is typed on each computer instead. */
-    "key",
-    "oauth",
-    "auth-header",
-    /** A header value naming an environment variable (`$`) or a command (`!`). */
-    "header-reference",
-    "model-overrides",
-    "sampling",
-    /** A model's own `baseUrl` or `api` that differs from its connection's. */
-    "model-address",
-    "model-headers",
-    /** Another Pi setting Infinitary does not read, such as `promptCache`. */
-    "unused",
-    /** Kept history and the summary's room do not fit the model's window. */
-    "compaction"
-  ]);
-  const customFileRefusalSchema = _enum([
-    /** Its name is a provider Pi has built in, which it would repoint. */
-    "built-in",
-    "address",
-    /** No `api`, or one Infinitary does not speak. */
-    "protocol",
-    /** A setting has the wrong shape, such as a model without an id or one listed twice. */
-    "invalid"
-  ]);
-  const customFileDefinitionSchema = object({
-    label: string().min(1).max(64),
-    baseUrl: string().max(4096),
-    protocol: customProtocolSchema,
-    headers: array(
-      object({ name: string().max(128), secret: boolean(), value: string().optional() })
-    ),
-    compaction: customCompactionSchema.optional(),
-    models: array(customModelInputSchema)
-  });
-  const customFileConnectionSchema = object({
-    /** The provider's key in the file: the connection's identity there. */
-    name: string(),
-    refused: customFileRefusalSchema.optional(),
-    warnings: array(
-      object({
-        kind: customFileWarningSchema,
-        model: string().optional(),
-        /** The file's own key, such as `apiKey` or `promptCache`. */
-        key: string().max(128).optional()
-      })
-    ),
-    definition: customFileDefinitionSchema.optional()
-  });
-  object({
-    path: string().nullable(),
-    failure: _enum(["missing", "unreadable", "invalid"]).optional(),
-    connections: array(customFileConnectionSchema)
-  });
-  const customHomeConnectionSchema = customFileDefinitionSchema.extend({
-    models: array(customModelInputSchema.extend({ homeCheck: customHomeCheckSchema.optional() }))
-  });
-  const customHomeDefinitionSchema = object({
-    name: string().min(1).max(256),
-    definition: customHomeConnectionSchema
-  });
-  const forgeSignInStateSchema = _enum(["ok", "needs_reauth", "unavailable", "unknown"]);
-  const forgeServerViewSchema = object({
-    kind: string().min(1).max(32),
-    name: string().min(1).max(64),
-    /** This kind also offers browser sign-in with a registered application. */
-    browser: boolean().optional()
-  }).strict();
-  const commitIdentitySchema = object({
-    name: string().trim().min(1).max(200).regex(/^[^<>\p{Cc}]+$/u).refine((name) => !/^[.,:;"']|[.,:;"']$/.test(name)),
-    email: string().trim().max(254).email()
-  }).strict();
-  const connectionIdentityViewSchema = union([
-    commitIdentitySchema,
-    literal("unreadable"),
-    _null()
-  ]);
-  const forgeSignInViewSchema = object({
-    /** The host name the sign-in is for, lower case ("github.com"). */
-    host: string().min(1).max(253),
-    /**
-     * The sign-in's own key (`@shared/forgeAccounts`): the host's name for
-     * its first account, `<host>+<id>` for each further one. Absent from a
-     * home that keeps one sign-in per host.
-     */
-    key: string().min(1).max(300).optional(),
-    /** The host's permanent number for the account, which a renamed login keeps; absent where it named none. */
-    user: string().min(1).max(100).optional(),
-    /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
-    name: string().min(1).max(64),
-    /** Who the host says the person is; null until it has answered once. */
-    login: string().max(100).nullable(),
-    state: forgeSignInStateSchema,
-    commitIdentity: connectionIdentityViewSchema.optional(),
-    identityRevision: string().length(64).optional(),
-    /**
-     * The account's private commit address, which new commits carry when
-     * neither Commits as nor Git's settings name anyone (`forge-account-address`).
-     */
-    accountAddress: commitIdentitySchema.optional(),
-    /** How many of the person's projects live on this host. */
-    projects: number$1().int().nonnegative(),
-    /** When the sign-in was made. */
-    since: number$1().int().nonnegative(),
-    /** Public application identifier, never an application secret. */
-    applicationId: string().max(256).optional(),
-    server: forgeServerViewSchema.optional(),
-    /** The sign-in is GitHub CLI's, asked each time it is needed; absent for the app's own. */
-    way: _enum(["cli"]).optional()
-  }).strict();
-  const forgeHostViewSchema = object({
-    host: string().min(1).max(253),
-    name: string().min(1).max(64),
-    server: forgeServerViewSchema.optional()
-  }).strict();
-  const forgeSignInFlowSchema = object({
-    host: string().min(1).max(253),
-    userCode: string().min(1).max(32),
-    verificationUri: string().url(),
-    expiresAt: number$1().int().nonnegative()
-  }).strict();
-  const forgeStartProblemSchema = _enum([
-    "not-allowed",
-    "client",
-    "scope",
-    "not-found",
-    "unreachable",
-    "answer"
-  ]);
-  const forgeSignInEndSchema = object({
-    host: string().min(1).max(253),
-    end: _enum(["expired", "failed"]),
-    /** Why a browser sign-in could not start, as the host answered; absent when it gave no reason. */
-    problem: forgeStartProblemSchema.optional()
-  }).strict();
-  object({
-    signIns: array(forgeSignInViewSchema),
-    hosts: array(forgeHostViewSchema),
-    /** The kinds of server a host can be added by its address and a key: a chip each. */
-    servers: array(forgeServerViewSchema).optional(),
-    flow: forgeSignInFlowSchema.nullable(),
-    ended: forgeSignInEndSchema.nullable(),
-    /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
-    githubCli: boolean().optional()
-  }).strict();
-  const forgeProjectSchema = object({
-    fullName: string(),
-    cloneUrl: string(),
-    url: string().nullable(),
-    updatedAt: string().nullable(),
-    private: boolean(),
-    /** Whether the sign-in that read it can push there, where the host says; Add project picks an account by it. */
-    canPush: boolean().optional()
-  });
-  object({
-    projects: array(forgeProjectSchema),
-    complete: boolean()
-  });
-  const forgeKeySignInSchema = object({
-    kind: string().min(1).max(32),
-    address: string().min(1).max(2e3),
-    key: string().min(1).max(1024)
-  }).strict();
-  const forgeBrowserSignInSchema = object({
-    kind: string().min(1).max(32),
-    address: string().min(1).max(2e3),
-    applicationId: string().trim().regex(/^[A-Za-z0-9_-]{20,256}$/)
-  }).strict();
-  const forgeKeyProblemSchema = _enum([
-    "address",
-    "public-host",
-    "key",
-    "refused",
-    "unreachable",
-    "not-server"
-  ]);
-  discriminatedUnion("ok", [
-    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
-    object({
-      ok: literal(false),
-      problem: forgeKeyProblemSchema,
-      host: string().max(253).nullable()
-    }).strict()
-  ]);
-  const forgeCliProblemSchema = _enum([
-    "not-github",
-    "missing",
-    "none",
-    "refused",
-    "unreachable",
-    "failed"
-  ]);
-  discriminatedUnion("ok", [
-    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
-    object({
-      ok: literal(false),
-      problem: forgeCliProblemSchema,
-      host: string().max(253).nullable()
-    }).strict()
-  ]);
-  const FORGE_HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
-  function isForgeHostName(host) {
-    return FORGE_HOST_NAME.test(host);
-  }
-  const forgeChangeRowSchema = object({
-    host: string().min(1).max(253),
-    /** `owner/name`; a GitLab project's whole path, `group/subgroup/name`. */
-    project: string().min(1).max(200),
-    number: number$1().int().nonnegative(),
-    /** The host's own name for it: `#12` on GitHub, `!4` on GitLab. */
-    label: string().min(1).max(32).optional(),
-    title: string().max(1e3),
-    url: string().max(2e3),
-    draft: boolean(),
-    checks: _enum(["passed", "failed", "pending", "none"]),
-    updatedAt: string().max(64).nullable()
-  }).strict();
-  object({
-    /** Whether any host has the app's sign-in; with none there is nothing to list. */
-    signedIn: boolean(),
-    /** False when a signed-in host could not be read this time; the rows are then empty. */
-    reachable: boolean(),
-    changes: array(forgeChangeRowSchema)
-  }).strict();
-  const FURTHER_KEY = /^([^+@]+)\+([a-z0-9]{8,32})$/;
-  function isForgeSignInKey(key) {
-    if (isForgeHostName(key)) return true;
-    const further = FURTHER_KEY.exec(key);
-    return further !== null && isForgeHostName(further[1]);
-  }
-  const MODEL_CHECK_OUTCOMES = [
-    "checked",
-    "busy",
-    "signed-out",
-    "timed-out",
-    "missing",
-    "failed",
-    "none"
-  ];
-  const MODEL_CHECK_CLIENTS = ["codex", "claude-code"];
-  const modelCheckListSchema = object({
-    client: _enum(MODEL_CHECK_CLIENTS).optional(),
-    clientVersion: string().max(40).optional(),
-    newModels: array(
-      object({
-        id: string().max(200),
-        name: string().max(200).optional(),
-        slots: array(slotSchema).max(4)
-      })
-    ).max(200).optional(),
-    catalogAt: number$1().optional(),
-    cannotRun: array(object({ id: string().max(200), name: string().max(200).optional() })).max(200).optional(),
-    failsWithChatGpt: array(object({ id: string().max(200), name: string().max(200).optional() })).max(200).optional()
-  });
-  object({
-    outcome: _enum(MODEL_CHECK_OUTCOMES),
-    /** Only on a `checked` answer. */
-    list: modelCheckListSchema.optional()
-  });
-  const savedResetResultSchema = object({
-    outcome: _enum(["used", "nothing-to-reset", "none-left"]),
-    left: number$1().int().nonnegative().optional()
-  });
-  strictObject({
-    deviceId: string().min(1).max(64).optional(),
-    signIn: boolean().optional()
-  });
-  const signInIdSchema = string().regex(/^[A-Za-z0-9_-]{1,64}$/);
-  const SIGN_IN_ANSWER_MAX_CHARS = 16384;
-  const okSchema = object({ ok: literal(true) });
-  const forgeHostSchema = string().min(1).max(253).regex(FORGE_HOST_NAME);
-  const forgeSignInTargetSchema = string().min(1).max(300).refine(isForgeSignInKey, "not a code-host sign-in");
-  const computerForgesSchema = object({
-    signIns: array(
-      object({
-        host: forgeHostSchema,
-        /**
-         * The sign-in's key there (`@shared/forgeAccounts`, `forge-accounts`):
-         * its host for the first account, absent from a computer before it.
-         */
-        key: string().min(1).max(300).optional(),
-        /** The host's permanent number for the account, which a project records. */
-        user: string().max(100).optional(),
-        /** The person's word for the host ("GitHub"). */
-        name: string().min(1).max(64),
-        /** Who the host says it is signed in as; null until it has answered once. */
-        login: string().max(100).nullable(),
-        state: forgeSignInStateSchema,
-        commitIdentity: connectionIdentityViewSchema.optional(),
-        identityRevision: string().length(64).optional(),
-        /** The account's private commit address there (`forge-account-address`). */
-        accountAddress: commitIdentitySchema.optional(),
-        /** When the sign-in was made there. */
-        since: number$1().int().nonnegative(),
-        /** Made through that computer's own GitHub CLI, which it asks for each sign-in. */
-        way: literal("cli").optional(),
-        /** A host on the person's own server, or GitLab: its kind (`computer-forge-servers`). */
-        server: forgeServerViewSchema.optional(),
-        /** The public Application ID a GitLab browser sign-in used there; never a secret. */
-        applicationId: string().max(256).optional()
-      })
-    ),
-    /**
-     * The hosts a sign-in row is drawn for: each one that signs in with a
-     * code whatever the computer has (github.com), and each other one it is
-     * signed in to, with its kind.
-     */
-    hosts: array(
-      object({
-        host: forgeHostSchema,
-        name: string().min(1).max(64),
-        server: forgeServerViewSchema.optional()
-      })
-    ),
-    /**
-     * The kinds of server it signs in to by an address there, with a key or,
-     * for GitLab, a browser code (`inf:sign-ins:forge-key`,
-     * `inf:sign-ins:forge-browser`): GitHub Enterprise and GitLab. Absent from
-     * a computer without `computer-forge-servers`, which signs in to
-     * github.com alone.
-     */
-    servers: array(forgeServerViewSchema).optional(),
-    /**
-     * GitHub CLI is installed there, so its GitHub row offers "Use GitHub CLI"
-     * (`inf:sign-ins:forge-cli`). An older computer that leaves it out
-     * offers the code alone; major 15 includes this capability.
-     */
-    githubCli: boolean().optional()
-  });
-  const computerServedModelSchema = object({
-    speeds: array(crewSpeedSchema).optional(),
-    speedsUntil: number$1().int().nonnegative().optional(),
-    /**
-     * The speed a reply to a faster crew request last served on this account
-     * and model, and when, for a provider whose replies are its speed
-     * availability (Grok, `grok-crew-speed.md`). An older computer sends none.
-     */
-    servedSpeed: crewSpeedSchema.optional(),
-    servedSpeedAt: number$1().int().nonnegative().optional(),
-    /**
-     * Until when the account's own list, as that computer read it, names
-     * OpenAI's Persistent reasoning level for the model (docs/model-lists.md,
-     * "Persistent"). An older computer sends none, so none is offered there.
-     */
-    persistentUntil: number$1().int().nonnegative().optional(),
-    reasoningCapabilities: reasoningCapabilitiesSchema.optional(),
-    provider: string().min(1).max(256),
-    id: string().min(1).max(256),
-    name: string().max(256).optional()
-  });
-  const SERVED_MODELS_MAX = 2e3;
-  const ACCOUNT_LIST_ID_MAX = 256;
-  const computerServedAccountSchema = object({
-    accountId: string().min(1).max(256),
-    models: array(computerServedModelSchema).max(SERVED_MODELS_MAX),
-    /**
-     * The ids a Codex or Grok account's own model list named in its last
-     * successful read there; `models` is Pi's catalog for it, unnarrowed. The
-     * home narrows `models` by it behind its own rail, which protects the
-     * models the captain kept (`narrowServedThere`). Absent before a read,
-     * after a failed one, and from a computer older than protocol 8.7.
-     */
-    accountList: array(string().min(1).max(ACCOUNT_LIST_ID_MAX)).max(SERVED_MODELS_MAX).optional(),
-    /**
-     * Whether `models` is the account's own list from a successful read there,
-     * or the list of a provider whose accounts have no list of their own to
-     * read (`listRead`): only such a list says a model left (docs/model-lists.md).
-     * Absent from a computer older than `reported-list-reads`, whose lists
-     * never say a model left.
-     */
-    read: boolean().optional()
-  });
-  const LIMIT_REFUSALS_MAX = 64;
-  const limitRefusalSchema = object({
-    accountId: string().min(1).max(256),
-    at: number$1().int().nonnegative()
-  });
-  const antigravityMovedSchema = object({
-    label: string().min(1).max(256),
-    removed: array(string().min(1).max(256)).max(64),
-    at: number$1().int().nonnegative()
-  });
-  const computerSignInsSchema$1 = object({
-    /** Every provider it offers, with why one cannot sign in there (Claude Code not installed). */
-    providers: array(providerViewSchema),
-    accounts: array(accountViewSchema),
-    /** Its last reading of each account's allowance; null before the first. */
-    quota: quotaSnapshotViewSchema.nullable(),
-    /** Its own sign-ins where projects live; absent from a computer older than `FORGE_SIGN_INS_SINCE`. */
-    forges: computerForgesSchema.optional(),
-    /**
-     * Its custom API connections, as the form draws them. Absent from a
-     * computer older than `CUSTOM_API_SIGN_INS_SINCE`; a computer that knows
-     * them sends the array, empty when it holds none. No view carries a key.
-     */
-    custom: array(customApiViewSchema).max(32).optional(),
-    /**
-     * The models each account there can serve, as that computer read them.
-     * A model this Mac's catalog does not list (OpenRouter's, a custom
-     * connection's, one a paused account here no longer adds) is routed
-     * from this list. Absent from a computer older
-     * than `CUSTOM_API_SIGN_INS_SINCE`.
-     */
-    served: array(computerServedAccountSchema).max(64).optional(),
-    /**
-     * Each of its accounts a turn there was refused for its limit on while
-     * that computer's run lasts, with when (`OwnAllowance.refusedForLimit`),
-     * for the first mate's allowance line. Absent from a computer older than
-     * `reported-limit-refusals`, and when none was refused.
-     */
-    limitRefused: array(limitRefusalSchema).max(LIMIT_REFUSALS_MAX).optional(),
-    /**
-     * That this run's start moved the computer's saved Antigravity setup onto
-     * one account on agy's own sign-in, for the home's one card about it.
-     * Absent when nothing moved, and from a computer or to a home older than
-     * `antigravity-moved-on-sign-ins`.
-     */
-    antigravityMoved: antigravityMovedSchema.optional()
-  });
-  const signInStepSchema = discriminatedUnion("kind", [
-    /** It waits for the captain: a choice, a code to paste back, or a key. */
-    object({ kind: literal("prompt"), prompt: authPromptSchema }),
-    /** Where it is: a link to open, a code to read, progress. */
-    object({ kind: literal("notice"), notice: authNoticeSchema }),
-    object({
-      kind: literal("ended"),
-      /**
-       * `signs-in-there`: a provider that signs in only on that computer itself
-       * had no login there to adopt; the home says where to log in. Only a
-       * computer older than `FORGE_SIGN_INS_SINCE` says it, of Claude Code,
-       * which now signs in there with a code pasted back.
-       */
-      outcome: _enum(["signed-in", "failed", "cancelled", "signs-in-there"]),
-      /** The account it signed in, on that computer. */
-      accountId: string().optional(),
-      /**
-       * What using one of the account's saved Codex resets came to
-       * (`inf:sign-ins:use-saved-reset`), on a use that ended with a clear
-       * answer; its outcome is then `signed-in`, which an older view reads as
-       * a flow that ended as asked.
-       */
-      savedReset: savedResetResultSchema.optional(),
-      /** Why it failed, in the provider's or the computer's words. */
-      error: string().optional()
-    })
-  ]);
-  ({
-    "inf:sign-ins:missing-clients": {
-      request: tuple([])
-    },
-    "inf:sign-ins:install-client": {
-      request: tuple([setupClient])
-    },
-    "inf:sign-ins:list": {
-      request: tuple([])
-    },
-    /**
-     * Starts a sign-in there: a new account, or `accountId` again, with
-     * `another` with another account of its provider's
-     * (`computer-sign-in-another.md`). It answers
-     * once it has started; its steps and its end come as `inf:work:sign-in`.
-     */
-    "inf:sign-ins:start": {
-      request: tuple([
-        object({
-          signInId: signInIdSchema,
-          providerId: string().min(1).max(256),
-          type: _enum(["oauth", "api_key"]),
-          accountId: string().min(1).max(256).optional(),
-          enterpriseHost: string().min(1).max(253).optional(),
-          another: literal(true).optional()
-        })
-      ])
-    },
-    /** What the captain typed or chose for one prompt, sent once; `null` stops the sign-in. */
-    "inf:sign-ins:answer": {
-      request: tuple([
-        object({
-          signInId: signInIdSchema,
-          promptId: string().min(1).max(128),
-          value: string().max(SIGN_IN_ANSWER_MAX_CHARS).nullable()
-        })
-      ])
-    },
-    "inf:sign-ins:cancel": {
-      request: tuple([object({ signInId: signInIdSchema })])
-    },
-    /**
-     * Signs that computer out of one account: its store there is deleted.
-     * For a Claude account it answers what became of that computer's own
-     * Claude login (`login`): signed out when Firstmate made it there from a
-     * pasted code, kept when it did not. A computer older than this answers
-     * without it.
-     */
-    "inf:sign-ins:remove": {
-      request: tuple([object({ accountId: string().min(1).max(256) })]),
-      response: okSchema.extend({ login: machineLoginOutcomeSchema.optional() })
-    },
-    /**
-     * Starts the computer's own sign-in where projects live (GitHub's device
-     * flow), there, from `FORGE_SIGN_INS_SINCE`. Its code to read comes as a
-     * `notice` step and its end as `ended`; nothing is typed, and
-     * `inf:sign-ins:cancel` stops it.
-     */
-    "inf:sign-ins:forge": {
-      request: tuple([object({ signInId: signInIdSchema, host: forgeSignInTargetSchema })])
-    },
-    /**
-     * Signs that computer in to a GitHub host through its own GitHub CLI's
-     * sign-in, there (docs/forge.md, "A computer's own sign-in"): it asks
-     * GitHub CLI and the host who that is, and keeps only the way and the
-     * program's path. No token crosses; the answer says only whether it was
-     * kept. Offered where its forges say `githubCli`.
-     */
-    "inf:sign-ins:forge-cli": {
-      request: tuple([object({ host: forgeHostSchema })])
-    },
-    /**
-     * Signs that computer in to GitLab or a host on the person's own server
-     * with a key made there, from `computer-forge-servers` (docs/forge.md, "A
-     * computer's own sign-in"). The key rides this order once and is kept only
-     * in that computer's store; the answer says whether the host answered for
-     * it, never the key.
-     */
-    "inf:sign-ins:forge-key": {
-      request: tuple([forgeKeySignInSchema])
-    },
-    /**
-     * Starts GitLab's browser code sign-in there with a public application the
-     * person registered on that host, from `computer-forge-servers`. Its code
-     * to read comes as a `notice` step and its end as `ended`, as
-     * `inf:sign-ins:forge`'s do.
-     */
-    "inf:sign-ins:forge-browser": {
-      request: tuple([forgeBrowserSignInSchema.extend({ signInId: signInIdSchema })])
-    },
-    "inf:sign-ins:commit-identity": {
-      request: tuple([
-        forgeSignInTargetSchema,
-        commitIdentitySchema.nullable(),
-        string().length(64)
-      ])
-    },
-    /** Signs that computer out where a project lives: its sign-in there is deleted. */
-    "inf:sign-ins:forge-out": {
-      request: tuple([object({ host: forgeSignInTargetSchema })])
-    },
-    /**
-     * A custom API connection typed at the home and kept on this computer,
-     * from `CUSTOM_API_SIGN_INS_SINCE`. The address is read here, so localhost
-     * is this computer. The key and headers ride once inside `custom-connect`
-     * and are kept only in this computer's store. Disconnect reuses
-     * `inf:sign-ins:remove`.
-     */
-    "inf:sign-ins:custom-address": {
-      request: tuple([string().max(4096)])
-    },
-    "inf:sign-ins:custom-profiles": {
-      request: tuple([])
-    },
-    "inf:sign-ins:custom-review": {
-      request: tuple([
-        string().max(4096),
-        customNetworkModeSchema,
-        string().max(65536).optional()
-      ])
-    },
-    "inf:sign-ins:custom-connect": {
-      request: tuple([customApiConnectInputSchema])
-    },
-    "inf:sign-ins:custom-check": {
-      request: tuple([string().min(1).max(128), string().min(1).max(256)])
-    },
-    "inf:sign-ins:custom-discover": {
-      request: tuple([string().min(1).max(128)])
-    },
-    "inf:sign-ins:custom-cancel": {
-      request: tuple([string().min(1).max(128)])
-    },
-    "inf:sign-ins:custom-save": {
-      request: tuple([string().min(1).max(128), boolean()])
-    },
-    "inf:sign-ins:custom-recheck": {
-      request: tuple([string().min(1).max(256)])
-    },
-    /**
-     * What each of the home's connections that this computer approved one of
-     * its own from says now, from the contract change
-     * `custom-connection-from-home`: whole each time, so one left out is gone
-     * from the home. No key or secret header value crosses.
-     */
-    "inf:sign-ins:custom-definitions": {
-      request: tuple([array(customHomeDefinitionSchema).max(32)])
-    },
-    /**
-     * Turns one of that computer's own accounts' Keep going on credits switch
-     * on or off (docs/quota.md), saved only there, from the contract change
-     * `computer-keep-going`. Only the account id and the switch cross; its
-     * rows reach the home as that computer's sign-ins, whole.
-     */
-    "inf:sign-ins:keep-going": {
-      request: tuple([object({ accountId: string().min(1).max(256), on: boolean() })])
-    },
-    /**
-     * Saves or removes the allowance reader of one of that computer's own
-     * accounts (docs/quota.md, "An allowance reader"), saved only there, from
-     * the contract change `allowance-reader`: the command crosses, approved by
-     * the person's Save, and its rows reach the home as that computer's
-     * sign-ins, whole.
-     */
-    "inf:sign-ins:allowance-reader": {
-      request: tuple([
-        object({
-          accountId: string().min(1).max(256),
-          command: allowanceReaderCommandSchema.nullable()
-        })
-      ])
-    },
-    /**
-     * Sets one of that computer's own accounts' Use on (docs/subscriptions-tab.md,
-     * "Use on"), saved only there, from the contract change `account-use-on`:
-     * the projects it may serve by the home's project ids, or null for All
-     * projects. Its rows reach the home as that computer's sign-ins, whole,
-     * and the home's routing reads the limit from them.
-     */
-    "inf:sign-ins:use-on": {
-      request: tuple([
-        object({ accountId: string().min(1).max(256), projects: useOnSchema.nullable() })
-      ])
-    },
-    /**
-     * Records that the provider refused one of that computer's own accounts
-     * (`AccountVault.noteCutOff` with `refused`), saved only there, from the
-     * contract change `computer-account-refusal`: the first mate read a
-     * crewmate's report as its provider's refusal. Its rows reach the home as
-     * that computer's sign-ins, whole, so the home routes no crew work there.
-     */
-    "inf:sign-ins:hold-refused": {
-      request: tuple([object({ accountId: string().min(1).max(256) })])
-    },
-    /** Ends a refusal on one of that computer's own accounts on the captain's word (`AccountVault.tryAgain`). */
-    "inf:sign-ins:try-again": {
-      request: tuple([object({ accountId: string().min(1).max(256) })])
-    },
-    /**
-     * Check now in the allowance reader's sheet for one of that computer's
-     * own accounts: runs the command once there and answers what it read,
-     * saving nothing (the contract change `allowance-reader`).
-     */
-    "inf:sign-ins:allowance-reader-check": {
-      request: tuple([object({ command: allowanceReaderCommandSchema })])
-    },
-    /**
-     * Check for new models on one of that computer's own accounts
-     * (docs/model-lists.md, "Checking one account now"): it reads that
-     * account's model list there now, with no model turn, and answers how the
-     * read ended and what it found, from the contract change
-     * `model-check-on-computers`. That computer keeps no Models board, so the
-     * home adds the models its board marks new.
-     */
-    "inf:sign-ins:model-check": {
-      request: tuple([object({ accountId: string().min(1).max(256) })])
-    },
-    /** Extends a limited account’s list on its own computer (`project-setup-account-choices`). */
-    "inf:sign-ins:allow-new-project": {
-      request: tuple([
-        strictObject({
-          accountId: string().min(1).max(256),
-          projectId: string().min(1).max(128)
-        })
-      ])
-    },
-    /**
-     * Renames, pauses or resumes, and prefers one of that computer's own
-     * accounts, saved only there, from the contract change
-     * `computer-account-settings`. Its rows reach the home as that computer's
-     * sign-ins, whole, so its routing there reads the same switch and pin.
-     */
-    "inf:sign-ins:rename": {
-      request: tuple([
-        object({
-          accountId: string().min(1).max(256),
-          label: string().min(1).max(ACCOUNT_LABEL_MAX)
-        })
-      ])
-    },
-    "inf:sign-ins:set-enabled": {
-      request: tuple([object({ accountId: string().min(1).max(256), enabled: boolean() })])
-    },
-    /** One account per provider crew work prefers there; null clears it. */
-    "inf:sign-ins:pin": {
-      request: tuple([
-        object({
-          providerId: string().min(1).max(256),
-          accountId: string().min(1).max(256).nullable()
-        })
-      ])
-    },
-    /**
-     * Uses one of that computer's own Codex accounts' saved resets there
-     * (docs/codex-client.md), from the contract change `use-saved-reset`. It
-     * answers once it has started; with `signIn`, Codex may sign in to the
-     * account, its link and paste-back prompt coming as `inf:work:sign-in`
-     * steps, and the end is a `signed-in` step carrying `savedReset`.
-     */
-    "inf:sign-ins:use-saved-reset": {
-      request: tuple([
-        object({
-          signInId: signInIdSchema,
-          accountId: string().min(1).max(256),
-          signIn: boolean()
-        })
-      ])
-    },
-    /**
-     * Turns that computer's own Codex account's Use saved resets on their own
-     * on or off there (docs/quota.md, "Saved resets on their own"), from the
-     * contract change `auto-saved-resets`. It answers once it has started;
-     * turning it on with `signIn` lets Codex sign in to the account first, its
-     * link and paste-back prompt coming as `inf:work:sign-in` steps, and the
-     * end is a `signed-in` step once the switch is saved.
-     */
-    "inf:sign-ins:use-saved-resets": {
-      request: tuple([
-        object({
-          signInId: signInIdSchema,
-          accountId: string().min(1).max(256),
-          on: boolean(),
-          signIn: boolean()
-        })
-      ])
-    },
-    /**
-     * Reads every account's allowance there now, rather than at its next
-     * tick (`computer-account-settings`); the reading reaches the home as
-     * that computer's sign-ins, whole, and this answers once it is read.
-     */
-    "inf:sign-ins:read-allowance": {
-      request: tuple([])
-    }
-  });
-  ({
-    "inf:work:sign-in": {
-      request: tuple([object({ signInId: signInIdSchema, step: signInStepSchema })])
-    },
-    "inf:work:sign-ins": {
-      request: tuple([computerSignInsSchema$1])
-    }
-  });
-  const deviceSignInFlowSchema = object({
-    signInId: signInIdSchema,
-    deviceId: string(),
-    providerId: string(),
-    accountId: string().optional(),
-    target: _enum(["account", "forge"]),
-    notice: authNoticeSchema.optional(),
-    link: string().optional()
-  }).and(
-    discriminatedUnion("phase", [
-      object({
-        phase: literal("running"),
-        prompt: authPromptSchema.optional(),
-        ended: never().optional()
-      }),
-      object({
-        phase: literal("ended"),
-        prompt: never().optional(),
-        ended: signInStepSchema.options[2]
-      })
-    ])
-  );
-  object({
-    /** Window contact, independent of work reach; absent for work-only computers. */
-    controlling: boolean().optional(),
-    workSetup: deviceWorkSetupSchema.optional(),
-    heldOnLocalNetwork: boolean().optional(),
-    deviceId: string(),
-    /** Its own name, as it joined (`docs/devices.md`). */
-    name: string(),
-    /** The macOS user it runs as, for one that runs as another user on this Mac. */
-    user: string().optional(),
-    onThisMac: boolean(),
-    reach: computerReachSchema,
-    /** It is being updated (`DeviceView.updating`): its words say updating rather than out of reach. */
-    updating: literal(true).optional(),
-    /** That update is a restart (`DeviceView.restarting`): its words say restarting. */
-    restarting: literal(true).optional(),
-    /** What it last said, or null before it said anything since this home started. */
-    signIns: computerSignInsSchema$1.nullable(),
-    /** When it last said it, in ms since the epoch. */
-    asOf: number$1().optional(),
-    /** It was asked and did not answer: its version may not sign in from here. */
-    unanswered: boolean().optional(),
-    /**
-     * It speaks the custom API orders (`CUSTOM_API_SIGN_INS_SINCE`). Absent
-     * means it does not, so the chip stays disabled.
-     */
-    customApi: boolean().optional(),
-    /**
-     * It approves a connection of the home's own and follows its later edits
-     * (the contract change `custom-connection-from-home`). Absent means it
-     * does not, so the home's connections offer no Use on it.
-     */
-    customFromHome: boolean().optional(),
-    /**
-     * It takes Keep going on credits for its own accounts (the contract change
-     * `computer-keep-going`). Absent means it does not, so the item stays dim.
-     */
-    keepGoing: boolean().optional(),
-    /**
-     * It runs an allowance reader for its own accounts (the contract change
-     * `allowance-reader`). Absent means it does not, so the item stays dim.
-     */
-    allowanceReader: boolean().optional(),
-    /**
-     * It renames, pauses and prefers its own accounts and reads its allowance
-     * on request (the contract change `computer-account-settings`). Absent
-     * means it does not, so those items stay dim.
-     */
-    accountSettings: boolean().optional(),
-    /**
-     * It uses its own Codex accounts' saved resets there (the contract change
-     * `use-saved-reset`). Absent means it does not, so the item is not offered.
-     */
-    savedReset: boolean().optional(),
-    /**
-     * It takes Use saved resets on their own for its own Codex accounts (the
-     * contract change `auto-saved-resets`). Absent means it does not, so the
-     * item stays dim.
-     */
-    autoSavedResets: boolean().optional(),
-    /**
-     * It checks its own accounts for new models on the home's order (the
-     * contract change `model-check-on-computers`). Absent means it does not,
-     * so the item stays dim.
-     */
-    modelCheck: boolean().optional(),
-    /**
-     * It takes Use on for its own accounts (the contract change
-     * `account-use-on`). Absent means it does not, so the item stays dim.
-     */
-    useOn: boolean().optional(),
-    allowNewProject: boolean().optional(),
-    /** Active sign-ins and failures awaiting Done; absent on an older home. */
-    flows: array(deviceSignInFlowSchema).optional()
-  });
-  object({
-    signInId: signInIdSchema,
-    deviceId: string(),
-    /** The provider, or for a sign-in where projects live, its host ("github.com"). */
-    providerId: string(),
-    /** The account signing in again, when it is not a new one. */
-    accountId: string().optional(),
-    askUseOn: boolean().optional(),
-    step: signInStepSchema
-  });
-  const placementSystemSchema = _enum(["macos", "linux"]);
-  const workSystemSchema = _enum(["macos", "linux", "windows"]);
-  const placementProfileSchema = _enum(["conversation", "standard", "heavy"]);
-  const placementRequirementsSchema = strictObject({
-    systems: array(placementSystemSchema).min(1).max(2).optional(),
-    chips: array(deviceChipSchema).min(1).max(2).optional(),
-    tools: array(string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$/)).max(32).optional(),
-    profile: placementProfileSchema.optional()
-  });
-  const placementInheritedSchema = _enum(["systems", "chips"]);
-  const placementRejectionSchema = _enum([
-    "requirements-invalid",
-    "out-of-reach",
-    "older-firstmate",
-    "work-disabled",
-    "outside-hours",
-    "bound-elsewhere",
-    "platform-unknown",
-    "system-incompatible",
-    "chip-incompatible",
-    "tool-unknown",
-    "tool-unavailable",
-    "project-unknown",
-    "project-unavailable",
-    "model-unknown",
-    "model-unavailable",
-    "model-floor",
-    "physical-computer-unknown",
-    "resources-unknown",
-    "resources-stale",
-    "resources-invalid",
-    "reservations-invalid",
-    "memory-unavailable",
-    "cpu-busy",
-    "memory-busy",
-    "model-preferred-elsewhere"
-  ]);
-  const factSchema = _enum(["available", "unavailable", "unknown"]);
-  const RESOLVED_TOOL_LIMIT = 65;
-  strictObject({
-    tools: array(placementRequirementsSchema.shape.tools.unwrap().element).max(RESOLVED_TOOL_LIMIT),
-    /** The exact project's origin, stripped of embedded sign-in material. */
-    origin: string().min(1).max(4096).optional()
-  });
-  const placementFactsSchema = object({
-    system: workSystemSchema.optional(),
-    chip: deviceChipSchema.optional(),
-    /**
-     * Hash of the system identity of the computer its readings measure, a virtual
-     * machine's own, common to every user; unknown fails closed.
-     */
-    physicalComputerId: string().regex(/^[a-f0-9]{64}$/).nullable(),
-    tools: record(string(), factSchema),
-    projectAccess: factSchema,
-    /**
-     * The host whose own sign-in this computer lacks for the project, read from
-     * git's typed refusal (`forgeAuthRequired`), with `projectAccess`
-     * unavailable. A home that predates it drops it and reads unavailable alone.
-     */
-    projectSignIn: string().min(1).max(255).optional(),
-    /**
-     * The read ended before the project's host answered, with `projectAccess`
-     * unknown for want of time alone, never for a failure of its own. A home
-     * that predates it drops it and reads unknown alone.
-     */
-    projectUnanswered: literal(true).optional()
-  });
-  placementFactsSchema.extend({
-    /** Actual identities served by this computer's own accounts, never the home's catalog. */
-    signIns: computerSignInsSchema$1.nullable()
-  });
-  const demandSchema = object({
-    cpu: number$1().nonnegative(),
-    memoryBytes: number$1().int().nonnegative()
-  });
-  const modelSchema = object({ provider: string().max(256), id: string().max(256) });
-  strictObject({
-    computerId: string().nullable(),
-    says: _enum(["use", "avoid", "not-now"]),
-    direction: directionChangeTextSchema
-  });
-  const placementSnapshotSchema = object({
-    version: literal(1),
-    at: number$1(),
-    computerId: string().nullable(),
-    computerName: string().max(256),
-    physicalComputerId: string().regex(/^[a-f0-9]{64}$/),
-    orderId: string().min(1).max(128),
-    origin: string().max(4096).optional(),
-    /** Present only when an answered basis changed the ordinary placement winner. */
-    basis: object({
-      taskId: string(),
-      taskKey: string(),
-      computerId: string().nullable()
-    }).optional(),
-    /**
-     * Present when the decision model picked this computer, reading the
-     * person's standing directions (`src/core/placed/computerChoice.ts`), with
-     * the model that answered. Absent when the ordinary rules chose.
-     */
-    picked: object({
-      source: string().max(256).optional(),
-      /** The standing direction that decided, on one line (`directionQuote`). */
-      direction: directionChangeTextSchema.optional()
-    }).optional(),
-    /**
-     * The chosen Mac was short on memory and took this start as its one task
-     * at a time (docs/routing.md, "One task at a time on a Mac short on
-     * memory"); absent when it had room.
-     */
-    oneTask: literal(true).optional(),
-    demand: demandSchema,
-    model: modelSchema,
-    acceptedFallback: boolean(),
-    requirements: placementRequirementsSchema.extend({
-      tools: array(placementRequirementsSchema.shape.tools.unwrap().element).max(RESOLVED_TOOL_LIMIT),
-      /** The platform fields filled from the home's own; absent on a historical snapshot. */
-      inherited: array(placementInheritedSchema).max(2).optional()
-    }),
-    candidateCount: number$1().int().positive(),
-    candidates: array(
-      object({
-        computerId: string().nullable(),
-        name: string().max(256),
-        physicalComputerId: string().regex(/^[a-f0-9]{64}$/).nullable(),
-        /**
-         * Never `outside-hours`, which an older app's strict reason list
-         * cannot read: that refusal is `outsideHours` beside it.
-         */
-        rejections: array(placementRejectionSchema).max(32),
-        /** It was outside the hours it takes work the app places (docs/devices.md, "Work hours"); absent otherwise. */
-        outsideHours: literal(true).optional(),
-        /** The core's one reach reading when it was compared; absent for this Mac and on a historical row. Out of reach reads connecting while it was connecting. */
-        reach: computerReachSchema.optional(),
-        /** It was being updated when it was compared (`DeviceView.updating`); absent otherwise. */
-        updating: literal(true).optional(),
-        /** That update was a restart (`DeviceView.restarting`); absent otherwise. */
-        restarting: literal(true).optional(),
-        missingTools: array(string().max(80)).max(RESOLVED_TOOL_LIMIT),
-        /** What its fresh reading said it runs; absent when unread and on a historical row. */
-        system: deviceSystemSchema.optional(),
-        chip: deviceChipSchema.optional(),
-        reading: computerResourceReadingSchema,
-        factsAgeMs: number$1().nonnegative().nullable(),
-        capacity: demandSchema.nullable(),
-        reserved: demandSchema,
-        remaining: demandSchema.nullable(),
-        model: modelSchema.nullable(),
-        preferenceRank: number$1().nonnegative().nullable()
-      })
-    ).max(64)
-  });
-  object({
-    snapshot: placementSnapshotSchema,
-    /** Pending until a proven end, or a later observation includes running demand. */
-    reservation: _enum(["pending", "observed", "ended"]),
-    /** Written before asynchronous preparation, so closing an unsent start is provably safe. */
-    preparationStarted: boolean().optional()
-  });
-  const placementWaitKindSchema = _enum(["model", "room", "other"]);
-  const placementWaitSchema = object({
-    kind: placementWaitKindSchema,
-    words: string(),
-    /**
-     * The words as a fact, worded where they are shown; `words` is its English
-     * (docs/i18n.md, "Saved facts"). Every wait carries one but the wait that
-     * names each compared computer's own reasons, and a wait saved before its
-     * fact was.
-     */
-    said: saidPartSchema.optional(),
-    /** When this kind of placement wait began; unchanged by fresh resource readings. */
-    since: number$1().optional()
-  });
-  const computerMoveSchema = object({
-    from: string().min(1),
-    to: string().min(1),
-    by: _enum(["captain", "firstmate"]),
-    at: number$1(),
-    phase: _enum(["waiting", "moving", "retiring", "undoing"]),
-    fromDir: string().optional(),
-    restartFrom: string().optional(),
-    preparing: literal(true).optional(),
-    keep: array(string().min(1).max(4096)).max(256).optional(),
-    away: object({ head: string().min(1), at: number$1().optional() }).optional(),
-    problem: string().optional(),
-    problemSaid: saidSchema.optional(),
-    unconfirmed: literal(true).optional(),
-    listed: literal(true).optional(),
-    card: string().min(1).optional(),
-    joined: literal(true).optional(),
-    hours: object({
-      direction: directionChangeTextSchema.optional(),
-      workHours: literal(true).optional()
-    }).optional(),
-    waited: number$1().int().nonnegative().optional()
-  });
-  const hoursWatchSchema = object({
-    watched: literal(true).optional(),
-    /** The captain's Start now placed it, or a move for the hours was cancelled: its computer's own hours never keep it off until it closes or the app moves it. */
-    startNow: literal(true).optional(),
-    moved: number$1().optional(),
-    paused: object({
-      on: string().min(1).nullable(),
-      direction: directionChangeTextSchema.optional(),
-      workHours: literal(true).optional(),
-      at: number$1()
-    }).optional()
-  });
-  const lineKeepSchema = object({
-    on: string().min(1).nullable(),
-    from: string().min(1),
-    at: number$1()
-  });
-  const waitMoveSchema = object({
-    asked: number$1().optional(),
-    demand: loadDemandSchema.optional(),
-    landed: number$1().optional(),
-    stays: string().min(1).nullable().optional()
-  });
-  const moveCancelSchema = object({
-    from: string().min(1),
-    to: string().min(1),
-    at: number$1()
-  });
-  const linePlaceSchema = object({
-    id: string().uuid(),
-    demand: loadDemandSchema,
-    joined: number$1().optional(),
-    windowUsedMs: number$1().int().nonnegative().optional(),
-    /** When the home heard it left, on the home's clock: a move's end names the runs that left since it was asked. */
-    left: number$1(),
-    due: string().min(1).optional()
-  });
-  const homeCopySchema = object({ sha: string().min(1), at: number$1() });
-  const awayCopySchema = object({
-    from: string().min(1),
-    head: string().min(1),
-    at: number$1(),
-    kept: object({
-      sha: string().min(1).optional(),
-      ref: string().min(1).optional(),
-      folder: string().min(1).optional(),
-      at: number$1(),
-      removed: number$1().optional()
-    }).optional(),
-    told: literal(true).optional()
-  });
-  const LISTING_WITHDRAWN_REASONS = ["harmful", "author", "gone"];
-  object({
-    id: string(),
-    version: string(),
-    author: string(),
-    /** GitHub's number for the repository, which a rename keeps. */
-    repositoryId: number$1(),
-    folder: string().optional()
-  });
-  const addedItemSchema = object({
-    /** Its record's id, which Update, Remove and Turn back on name; an unreadable runbook's row has another. */
-    id: string(),
-    author: string(),
-    /** Where it came from: a repository's address with its folder, a package or a folder. */
-    source: string(),
-    version: string(),
-    /** The newer version listed, which Update asks for. */
-    update: string().optional(),
-    /** A newer version's card waits for its answer. */
-    asking: literal(true).optional(),
-    withdrawn: _enum(LISTING_WITHDRAWN_REASONS).optional(),
-    /** Withdrawn as harmful: it serves nothing until its owner turns it back on. */
-    stopped: literal(true).optional()
-  });
-  object({
-    title: string(),
-    added: addedItemSchema,
-    /** The organization's policy no longer allows the place it came from (`allowedInstallSources`). */
-    policyBlocked: literal(true).optional()
-  });
-  discriminatedUnion("went", [
-    object({ went: literal("asking"), card: string() }),
-    object({ went: _enum(["in", "refused"]) })
-  ]);
-  const CARD_SECTION_PLACES = [
-    "why",
-    "what-changed",
-    "before-after",
-    "checked",
-    "how-it-was-checked",
-    "heading"
-  ];
-  const CARD_SECTION_RECORDS = ["live-validation", "checked", "verification"];
-  function isCardSectionRecord(id2) {
-    return CARD_SECTION_RECORDS.includes(id2);
-  }
-  const sectionId = string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(64);
-  const sectionTitle = string().trim().min(1).max(100);
-  const order = number$1().int().min(0).max(1e3);
-  const SECTION_DATA_MAX = 2e4;
-  const sectionData = json().refine((data) => JSON.stringify(data).length <= SECTION_DATA_MAX, {
-    // i18n-exempt: served to the crewmate as a tool answer
-    message: "A section's data is at most 20,000 characters of JSON."
-  });
-  const cardSectionDeclarationSchema = strictObject({
-    id: sectionId,
-    title: sectionTitle,
-    place: _enum(CARD_SECTION_PLACES),
-    order: order.optional(),
-    /** The host record the data comes from, in place of the crewmate (`CARD_SECTION_RECORDS`). */
-    from: _enum(CARD_SECTION_RECORDS).optional(),
-    /** A JSON Schema file the data must match: the crewmate's, or the host's for a section drawn from a record. */
-    schema: string().min(1),
-    /** The card template, filled with each value escaped as HTML text. */
-    card: string().min(1),
-    /** The pull request template, filled with each value escaped as Markdown text. */
-    pullRequest: string().min(1),
-    /** Shared files the templates draw with `{{>name}}`, by name. */
-    partials: record(string().regex(/^[A-Za-z0-9_-]+$/), string().min(1)).optional(),
-    /**
-     * A state on the merge card's foot counting a list in the data
-     * (docs/card-authoring.md, "The fact strip"): `label` and `value` name
-     * words in the runbook's `messages/<language>.json`, `value` filled with
-     * `{count}`, and `count` names the list. `rest` is a template whose plain
-     * text the state shows on rest.
-     */
-    foot: strictObject({
-      label: string().min(1),
-      value: string().min(1),
-      count: string().min(1),
-      rest: string().min(1).optional()
-    }).optional()
-  }).superRefine((section, context) => {
-    if (section.from !== void 0 && section.from !== section.id)
-      context.addIssue({
-        code: "custom",
-        path: ["id"],
-        // i18n-exempt: a runbook author's manifest problem, shown with the runbook
-        message: `A section drawn from the ${section.from} record has the id ${section.from}.`
-      });
-    else if (section.from === void 0 && isCardSectionRecord(section.id))
-      context.addIssue({
-        code: "custom",
-        path: ["from"],
-        // i18n-exempt: a runbook author's manifest problem, shown with the runbook
-        message: `The id ${section.id} belongs to the host's ${section.id} record: declare "from": "${section.id}" to redraw it, or choose another id.`
-      });
-  });
-  const cardSectionAskSchema = union([sectionId, array(sectionId).min(1).max(8)]);
-  const declaredSectionSchema = strictObject({ id: sectionId, data: sectionData });
-  const pullRequestLines = array(string().trim().min(1).max(1e3)).min(1).max(20);
-  const DECLARED_FIELDS = ["id", "data"];
-  const FREE_FIELDS = ["title", "place", "body", "text"];
-  strictObject({
-    id: sectionId.optional(),
-    data: record(string(), unknown()).optional(),
-    title: sectionTitle.optional(),
-    place: _enum(CARD_SECTION_PLACES).optional(),
-    order: order.optional(),
-    body: string().min(1).max(4096).optional(),
-    text: pullRequestLines.optional()
-  }).superRefine((section, context) => {
-    const given = (fields) => fields.filter((field) => section[field] !== void 0);
-    const declared = given(DECLARED_FIELDS);
-    const free = given([...FREE_FIELDS, "order"]);
-    if (declared.length && free.length)
-      context.addIssue({
-        code: "custom",
-        // i18n-exempt: served to the crewmate as a tool answer
-        message: `A section is {id, data} or your own {title, place, order?, body, text}, never both; this one gives ${[...declared, ...free].join(", ")}.`
-      });
-    else if (declared.length && declared.length !== DECLARED_FIELDS.length)
-      context.addIssue({
-        code: "custom",
-        // i18n-exempt: served to the crewmate as a tool answer
-        message: "A declared section gives both id and data."
-      });
-    else if (!declared.length && given(FREE_FIELDS).length !== FREE_FIELDS.length)
-      context.addIssue({
-        code: "custom",
-        // i18n-exempt: served to the crewmate as a tool answer
-        message: "Your own section gives title, place, body and text."
-      });
-    else if (section.data !== void 0 && JSON.stringify(section.data).length > SECTION_DATA_MAX)
-      context.addIssue({
-        code: "custom",
-        path: ["data"],
-        // i18n-exempt: served to the crewmate as a tool answer
-        message: "A section's data is at most 20,000 characters of JSON."
-      });
-  });
-  const cardMarkup = string().max(6e4);
-  const stagedFreeSectionSchema = strictObject({
-    title: sectionTitle,
-    place: _enum(CARD_SECTION_PLACES),
-    order: order.optional(),
-    card: cardMarkup.min(1),
-    text: pullRequestLines
-  });
-  union([declaredSectionSchema, stagedFreeSectionSchema]);
-  const languageWords = record(string().max(16), string().max(200)).refine((words2) => typeof words2.en === "string", { message: "English words are required." });
-  strictObject({
-    /** The declared section's id; absent for the crewmate's own. */
-    id: sectionId.optional(),
-    title: sectionTitle,
-    place: _enum(CARD_SECTION_PLACES),
-    order: order.optional(),
-    data: json().optional(),
-    card: cardMarkup,
-    markdown: cardMarkup,
-    foot: strictObject({
-      label: languageWords,
-      value: languageWords,
-      rest: string().max(2e3).optional()
-    }).optional()
-  });
-  const fileNamePatternSchema = string().min(1).max(200).refine(
-    (pattern) => !pattern.includes("\\") && pattern.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
-    // i18n-exempt: a runbook author's reason, which the listing check prints
-    "Name files by patterns such as *.css or res/**/*.xml, with no leading or doubled slash."
-  );
-  const HEARTBEAT_WAKE = "heartbeat";
-  const PULL_REQUEST_COMMENTS_WAKE = "pull-request-comments";
-  const RUNBOOK_WAKES = [PULL_REQUEST_COMMENTS_WAKE, HEARTBEAT_WAKE];
-  const offerId = string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-  const messageKey = string().regex(/^[A-Za-z][A-Za-z0-9]*$/);
-  const readerOfferChoiceSchema = strictObject({
-    id: offerId,
-    label: messageKey,
-    help: messageKey,
-    effect: string(),
-    /** The captain's From now on may keep this choice as an automation's standing answer. */
-    stands: literal(true).optional(),
-    /** The choice a row comes picked with; exactly one per offer. */
-    picked: literal(true).optional()
-  });
-  const readerOfferDeclarationSchema = strictObject({
-    id: offerId,
-    /** How the row names how its task starts, such as Reproduce first. */
-    label: messageKey,
-    /** The row's choices' legend, such as When to start it. */
-    legend: messageKey,
-    /** The From now on tick's words, filling `{rule}`; absent, no choice can stand. */
-    always: messageKey.optional(),
-    kind: string(),
-    internalStep: literal(true).optional(),
-    /** A JSON Schema file the task's typed result answers. */
-    result: string().optional(),
-    /** The filed task's brief, a template of the runbook's that fills `goal` and `why`. */
-    brief: string(),
-    choices: array(readerOfferChoiceSchema).min(2).max(5)
-  });
-  const BATCHED_PULL_REQUESTS_OFFER = "batched-pull-requests";
-  const CLEANUP_LOOK_OFFER = "cleanup-look";
-  const FSEVENTSD_WATCH_OFFER = "fseventsd-watch";
-  const RUNBOOK_OFFERS = [
-    BATCHED_PULL_REQUESTS_OFFER,
-    CLEANUP_LOOK_OFFER,
-    FSEVENTSD_WATCH_OFFER
-  ];
-  const runbookMatchSchema = strictObject({
-    kind: array(string()).optional(),
-    place: array(_enum(["project", "personal"])).optional(),
-    delivery: array(string()).optional(),
-    care: array(string()).optional(),
-    backend: array(string()).optional(),
-    project: array(string()).optional(),
-    /** Whether the task is a side-effect task (`shape.side_effect`, docs/task-graph.md). */
-    sideEffect: array(boolean()).optional(),
-    /** Whether the task is an unsafe data reader (`shape.unsafe_data_reader`, docs/agents-reach.md). */
-    reader: array(boolean()).optional(),
-    /**
-     * Patterns of file names: the section reaches only a review, and only while
-     * the change it reads touches a match (docs/runbooks.md, "Reach by file names").
-     */
-    changes: array(fileNamePatternSchema).max(100).optional()
-  });
-  const runbookSectionSchema = strictObject({
-    file: string(),
-    when: runbookMatchSchema.optional(),
-    /**
-     * The card sections every story of a crewmate served this section gives
-     * (docs/runbooks.md, "Card sections"): once a conversation was served it,
-     * the host refuses a story without one, so the ask is kept as a fact and
-     * never parsed from the section's words.
-     */
-    asks: array(cardSectionAskSchema).max(8).optional()
-  });
-  const runbookIdSchema = string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-  function projectRunbookIdSchema() {
-    return string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*@[A-Za-z0-9_-]{1,64}$/);
-  }
-  strictObject({
-    id: runbookIdSchema,
-    name: string().min(1),
-    description: string(),
-    author: string().min(1).optional(),
-    version: string().min(1).optional(),
-    panels: array(string()).optional(),
-    firstmate: string().optional(),
-    /**
-     * The moment the first mate reads its first-mate guide, as the one line
-     * the guide index serves in its place (docs/runbooks.md, "Serving and
-     * switches"); absent, the description stands in.
-     */
-    firstmateWhen: string().min(1).optional(),
-    crew: union([runbookSectionSchema, array(runbookSectionSchema)]).optional(),
-    skills: string().optional(),
-    parts: string().optional(),
-    projects: array(string()).optional(),
-    /**
-     * Patterns of file names: the crew sections and skills reach only a task
-     * whose project tracks a match, or is new (`projectHoldsFile`,
-     * docs/runbooks.md, "Reach by file names").
-     */
-    files: array(fileNamePatternSchema).max(100).optional(),
-    replaces: string().optional(),
-    /** Kept when reading or copying older manifests, never interpreted by the host. */
-    naming: object({
-      pattern: string(),
-      message: string(),
-      compose: string().optional(),
-      footer: string().optional()
-    }).optional(),
-    /** Off until its switch is turned on, for a runbook that ships as an experiment. */
-    startsOff: literal(true).optional(),
-    /**
-     * The host's wakes this runbook asks for while it is on, such as new
-     * comments on a pull request (`RUNBOOK_WAKES`, docs/runbooks.md "Built-ins").
-     */
-    wakes: array(_enum(RUNBOOK_WAKES)).optional(),
-    /** The choices this runbook offers while it is on (`RUNBOOK_OFFERS`). */
-    offers: array(_enum(RUNBOOK_OFFERS)).optional(),
-    /** The merge card sections this runbook declares in its own files (docs/runbooks.md, "Card sections"). */
-    cardSections: array(cardSectionDeclarationSchema).max(8).optional(),
-    /**
-     * The kinds of task an unsafe data reader may propose from an open issue,
-     * with the choices its row gives the captain (docs/runbooks.md, "Reader offers").
-     */
-    readerOffers: array(readerOfferDeclarationSchema).max(8).optional()
-  });
-  const PROJECT_RUNBOOK_CHANGED_FILES = 50;
-  const PROJECT_RUNBOOK_CHANGE_TEXT = 16 * 1024;
-  function projectRunbookViewSchema() {
-    return strictObject({
-      /** The project it serves, by its id and name. */
-      id: string(),
-      name: string(),
-      repository: strictObject({ id: string(), name: string() }),
-      /** Its folder's name under `.infinitary/runbooks/`. */
-      folder: string(),
-      /** The commit it serves, once added, or the one its folder was last read at. */
-      commit: string().optional(),
-      /** Its add card is up, waiting for the captain's Add it. */
-      asking: literal(true).optional(),
-      /**
-       * An administrator's `disableRepositorySkills` keeps it from serving
-       * (docs/managed-policy.md): its row says why, with no switch.
-       */
-      policyOff: literal(true).optional(),
-      /** The built-in runbook it turns off for this project's tasks while it is on. */
-      replaces: string().optional(),
-      /** The panel folders its manifest lists, each shown while it is on (docs/project-files.md, "Panels"). */
-      panels: array(string()).optional(),
-      /**
-       * A change to its folder the captain did not merge, or one that asks a
-       * panel for more, waiting while the version added keeps serving.
-       */
-      waiting: projectFolderWaitingSchema().optional()
-    });
-  }
-  function projectFolderWaitingSchema() {
-    return strictObject({
-      commit: string(),
-      removed: literal(true).optional(),
-      more: literal(true).optional(),
-      files: array(
-        strictObject({
-          path: string(),
-          change: _enum(["add", "edit", "remove"]),
-          before: string().max(PROJECT_RUNBOOK_CHANGE_TEXT).optional(),
-          after: string().max(PROJECT_RUNBOOK_CHANGE_TEXT).optional()
-        })
-      ).max(PROJECT_RUNBOOK_CHANGED_FILES)
-    });
-  }
-  strictObject({
-    id: string(),
-    name: string(),
-    description: string(),
-    enabled: boolean(),
-    path: string().optional(),
-    source: _enum(["builtin", "installed", "personal"]).optional(),
-    error: string().optional(),
-    /**
-     * The organization's policy keeps the person's own runbooks from being
-     * served (`disablePersonalResources`, docs/managed-policy.md): a personal
-     * one shows why, quietly, with no switch.
-     */
-    policyOff: literal(true).optional(),
-    /**
-     * The organization's policy no longer allows the place this added runbook
-     * came from (`allowedInstallSources`, docs/managed-policy.md): it is not
-     * served, and its row says so with Remove in place of its switch.
-     */
-    policyBlocked: literal(true).optional(),
-    /**
-     * The organization's policy locks this runbook on or off (`runbooks`,
-     * docs/managed-policy.md): it shows its state and who set it, with no switch.
-     */
-    policyLocked: literal(true).optional(),
-    /**
-     * An added runbook's author, source and version, and what the public list
-     * last said of it (docs/personal-panels.md, "Updates and withdrawals").
-     */
-    added: addedItemSchema.optional(),
-    /**
-     * The name of the runbook the policy keeps on in this built-in's place
-     * (`runbooks`, docs/managed-policy.md): the built-in is kept off, and its
-     * row says which runbook replaces it, with no switch.
-     */
-    policyReplacedBy: string().optional(),
-    /**
-     * The panels it shows on the rail while it is on (docs/runbooks.md,
-     * "Panels"), each by its panel id and title; absent when it lists none.
-     */
-    panels: array(strictObject({ id: string(), title: string() })).optional(),
-    /**
-     * A runbook from a repository's own `.infinitary/runbooks/` folder
-     * (docs/project-files.md, "Runbooks"), which carries no `source`, so a
-     * side from before lists it with yours: the project it serves, the
-     * repository and commit it comes from, and what waits on the captain.
-     */
-    project: projectRunbookViewSchema().optional()
-  });
-  record(string(), boolean());
-  strictObject({
-    name: string().regex(/^[a-zA-Z0-9_-]+$/),
-    files: record(string(), string())
-  });
-  strictObject({
-    id: union([runbookIdSchema, projectRunbookIdSchema()]),
-    /**
-     * `project` is sent only to a computer that lists `project-runbooks`; an
-     * older one gets no turn on a task served one (docs/project-files.md, "Runbooks").
-     */
-    source: _enum(["builtin", "installed", "personal", "project"])
-  });
-  function isWorkingBranchName(name) {
-    if (name.length < 1 || name.length > 250) return false;
-    if (name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith("."))
-      return false;
-    if (name.includes("..") || name.includes("@{") || name.includes("//") || name.includes("\\"))
-      return false;
-    return /^[\p{L}\p{N}._/-]+$/u.test(name);
-  }
-  const workingBranchSchema = string().trim().min(1).max(250).refine(isWorkingBranchName, {
-    // i18n-exempt: a tool answer, not shown in the window
-    message: "Not a branch name."
-  });
-  const clock = string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-  const WEEKDAYS = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday"
-  ];
-  const projectRuleWhenSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("every"), minutes: number$1().int().min(1) }),
-    strictObject({
-      kind: literal("daily"),
-      times: array(clock).min(1),
-      timeZone: string().min(1).max(64).optional()
-    }),
-    strictObject({
-      kind: literal("weekly"),
-      days: array(_enum(WEEKDAYS)).min(1).max(7),
-      times: array(clock).min(1),
-      timeZone: string().min(1).max(64).optional()
-    }),
-    strictObject({
-      kind: literal("once"),
-      at: datetime({ offset: true })
-    })
-  ]);
-  strictObject({
-    $schema: string().optional(),
-    name: string().trim().min(1).max(80),
-    when: projectRuleWhenSchema
-  });
-  strictObject({
-    $schema: string().optional(),
-    scope: string().trim().min(1).max(4e3).optional(),
-    rigor: rigorSchema.optional(),
-    requireChecks: boolean().optional(),
-    workingBranch: workingBranchSchema.optional(),
-    ownPlaceCommands: array(string().trim().min(1)).optional()
-  });
-  const PROJECT_FILE_SETTING_KEYS = [
-    "scope",
-    "rigor",
-    "requireChecks",
-    "workingBranch"
-  ];
-  const projectFileSettingsSchema = strictObject({
-    scope: string().optional(),
-    rigor: rigorSchema.optional(),
-    requireChecks: boolean().optional(),
-    workingBranch: string().optional()
-  });
-  strictObject({
-    commit: commitSchema,
-    at: number$1(),
-    settings: projectFileSettingsSchema
-  });
-  discriminatedUnion("change", [
-    strictObject({
-      key: _enum(PROJECT_FILE_SETTING_KEYS),
-      change: literal("set"),
-      to: union([string(), boolean()])
-    }),
-    strictObject({ key: _enum(PROJECT_FILE_SETTING_KEYS), change: literal("remove") })
-  ]);
-  const repoFileSettingsSchema = object({
-    /** The commit the applied settings came from; absent while none applied yet. */
-    commit: string().optional(),
-    settings: projectFileSettingsSchema,
-    saved: object({
-      scope: string().nullable(),
-      rigor: rigorSchema.nullable(),
-      requireChecks: boolean(),
-      /** Absent from an older home, which kept no working branch. */
-      workingBranch: string().nullable().optional()
-    }),
-    pending: object({ commit: string(), settings: projectFileSettingsSchema }).optional()
-  });
-  discriminatedUnion("kind", [
-    strictObject({ kind: literal("too-large"), path: string(), limit: number$1().int() }),
-    strictObject({ kind: literal("not-text"), path: string() }),
-    strictObject({ kind: literal("not-json"), path: string() }),
-    strictObject({ kind: literal("grant"), path: string(), key: string() }),
-    strictObject({ kind: literal("unknown-key"), path: string(), key: string() }),
-    strictObject({ kind: literal("invalid"), path: string(), field: string() }),
-    strictObject({ kind: literal("too-often"), path: string(), minutes: number$1().int() }),
-    strictObject({ kind: literal("times-apart"), path: string(), minutes: number$1().int() }),
-    strictObject({ kind: literal("time-zone"), path: string(), zone: string() }),
-    strictObject({ kind: literal("passed"), path: string() }),
-    strictObject({ kind: literal("empty-prompt"), path: string() }),
-    strictObject({ kind: literal("unpaired"), path: string(), missing: string() }),
-    strictObject({ kind: literal("bad-key"), path: string() }),
-    strictObject({ kind: literal("unknown-file"), path: string() })
-  ]);
-  strictObject({
-    path: string().min(1).max(512),
-    change: _enum(["add", "edit", "remove"])
-  });
-  const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
-  const projectKeyChoiceSchema = string().trim().min(1).max(16);
-  const projectJoinSchema = string().trim().min(1).max(16);
-  const folderComputerSchema = string().trim().min(1).max(64);
-  discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("clone"),
-      origin: string().trim().min(1),
-      name: string().optional(),
-      key: projectKeyChoiceSchema.optional(),
-      project: projectJoinSchema.optional(),
-      /**
-       * The host's number for the account it uses there, picked in Add
-       * project when the host holds several (`forge-accounts`); absent, the
-       * app picks the one that can open it.
-       */
-      forgeAccount: string().min(1).max(100).optional(),
-      /** The account the person chose under Account, used only when several could serve the project. */
-      accountChoice: string().min(1).max(100).optional()
-    }),
-    strictObject({
-      kind: literal("init"),
-      name: string().trim().min(1),
-      key: projectKeyChoiceSchema.optional(),
-      project: projectJoinSchema.optional()
-    }),
-    strictObject({
-      kind: literal("adopt"),
-      path: string().trim().min(1),
-      name: string().optional(),
-      key: projectKeyChoiceSchema.optional(),
-      project: projectJoinSchema.optional(),
-      /** The account the person chose under Account, used only when several could serve the project. */
-      accountChoice: string().min(1).max(100).optional(),
-      /**
-       * The device id of the computer that runs work the folder is on: the
-       * home copies it into the projects folder and the folder there stays as
-       * it is (docs/fleet.md, "A folder on another computer"). Absent, the
-       * folder is on the home and is added where it is.
-       */
-      computer: folderComputerSchema.optional()
-    })
-  ]);
-  const repoKindSchema = _enum(["project", "personal"]);
-  const repoDeliverySchema = _enum(["direct-pr", "queue-pr", "local-only"]);
-  const repoHostSchema = object({
-    kind: _enum(["github", "gitlab", "bitbucket", "git"]),
-    name: string().nullable()
-  }).nullable();
-  const batchGapSchema = number$1().int().positive();
-  object({
-    contributionDestination: contributionDestinationSchema.optional(),
-    placementRequirements: placementRequirementsSchema.nullable().optional(),
-    delivery: repoDeliverySchema.optional(),
-    autonomy: boolean().optional(),
-    /**
-     * Settings → Projects' Decision cards (docs/fleet.md, "Decision cards"):
-     * who answers a crewmate's decision card in this repository. Only
-     * Settings and the first mate on the captain's exact words write it;
-     * a repository's own settings file never does (`PROJECT_FILE_GRANTS`).
-     */
-    decisionCards: decisionCardsSchema.optional(),
-    /**
-     * Settings → Projects' Show a note when work merges on its own
-     * (docs/card-authoring.md, "Merge notes turned off"): false shows no
-     * note for a merge here that no click of the person's made.
-     */
-    mergeNotes: boolean().optional(),
-    rigor: rigorSchema.nullable().optional(),
-    costLimit: costLimitSchema.nullable().optional(),
-    scope: string().nullable().optional(),
-    name: string().trim().min(1).max(120).optional(),
-    path: string().trim().min(1).max(4096).optional(),
-    origin: string().trim().min(1).max(4096).nullable().optional(),
-    /**
-     * Settings → Projects' Require pull request checks (docs/forge.md, "A
-     * project with no checks"): false records that the project runs no
-     * checks, true ends that record.
-     */
-    requireChecks: boolean().optional(),
-    /**
-     * Settings → Projects' When a batch starts, for a batched project
-     * (docs/forge.md, "The batch gap"): the least time in minutes from one
-     * batch's start to the next, or null to start one as soon as a change is approved.
-     */
-    batchGap: batchGapSchema.nullable().optional(),
-    /**
-     * Settings → Projects' Disclose AI assistance (docs/forge.md, "Disclosing AI
-     * assistance"): the line that opens what the crew posts to an
-     * outside contributor, an empty string to post none, or null for the
-     * default line.
-     */
-    contributorDisclosure: contributorDisclosureSchema.nullable().optional(),
-    /**
-     * Settings → Projects' Merges need a review (docs/forge.md, "A project
-     * whose merges need a review"): true opens the crew's pull requests as
-     * drafts that the merge click sends for review; false opens them ready,
-     * and the app records nothing more on its own.
-     */
-    reviewGate: boolean().optional(),
-    /**
-     * Settings → Projects' Working branch: the branch new work starts from,
-     * is brought up to date with, and is offered onto. Null clears it, and
-     * an empty setting keeps the host's default branch.
-     */
-    workingBranch: workingBranchSchema.nullable().optional(),
-    /**
-     * The project page's Account, shown once its host holds two accounts
-     * (docs/forge.md, "Several accounts on one host"): the host's permanent
-     * number for the account the project uses there. Null takes it back to
-     * the host's only account, or its first. Sent with an address on another
-     * host, it is the person's Account choice instead: the Add project rule
-     * picks the account, and this decides only when that rule leaves several.
-     */
-    forgeAccount: string().min(1).max(100).nullable().optional()
-  }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
-    // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, mergeNotes, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several"
-  });
-  const noChecksRecordSchema = object({
-    at: number$1(),
-    task: string().optional(),
-    head: string().optional(),
-    evidence: string().optional()
-  });
-  const reviewGateRecordSchema = object({
-    state: _enum(["on", "off"]),
-    at: number$1(),
-    from: _enum(["rules", "pull", "person"]),
-    task: string().optional(),
-    number: number$1().int().positive().optional()
-  });
-  const repoViewSchema = object({
-    id: string(),
-    /** The fleet name (unique; names the fleet-root entry), shown in surfaces. */
-    name: string(),
-    /** What work belongs here, in the captain's words; personal takes no scope. */
-    scope: string().nullable().optional(),
-    /** The repo's real working directory (external for adopted repos). */
-    path: string(),
-    setupKind: repoSetupKindSchema,
-    /**
-     * The workspace's nature (`project` or `personal`), migration 37. There
-     * is exactly one `personal` row - the app's own personal workspace - and
-     * it takes no delivery, autonomy or rigor.
-     */
-    kind: repoKindSchema,
-    /** Remote URL when known: the clone source, or a detected origin on adopt. */
-    origin: string().nullable(),
-    /** Where the project lives, read from `origin`; null = kept on this Mac. */
-    host: repoHostSchema,
-    /**
-     * The host's permanent number for the code-host account the project
-     * uses for everything there (docs/forge.md, "Several accounts on one
-     * host"); absent while its host held one account, which it uses.
-     */
-    forgeAccount: string().min(1).max(100).optional(),
-    contribution: contributionRouteSchema.optional(),
-    /** A successful host inspection, including a direct route with no fork requirement. */
-    contributionChecked: boolean().optional(),
-    delivery: repoDeliverySchema,
-    /** On = the agent may land green finished work on this repo by itself. */
-    autonomy: boolean(),
-    /**
-     * Who answers a crewmate's decision card here (docs/fleet.md, "Decision
-     * cards"). A home with the setting always sends it; its absence means an
-     * older home, which reads `ask` and gets no Decision cards row, so no
-     * window sends it a patch it would refuse.
-     */
-    decisionCards: decisionCardsSchema.optional(),
-    /**
-     * Whether work that merges here with no click of the person's leaves a
-     * note. A home with the setting always sends it; its absence means an
-     * older home, which always leaves one and gets no row.
-     */
-    mergeNotes: boolean().optional(),
-    /**
-     * The repository's standing delivery rigor (delivery rigor phase 3), set
-     * by talking or Settings → Projects; null = the host derives it per task
-     * from the posture and the intelligence tier (`rigorFor` in `./rigor.ts`).
-     */
-    rigor: rigorSchema.nullable(),
-    /** Null follows Settings → Intelligence; absent on older homes. */
-    costLimit: costLimitSchema.nullable().optional(),
-    /**
-     * Where the project's next task starts (multi-machine piece 11,
-     * docs/helper.md "Runs on"): the id of a paired computer that runs work,
-     * or null for this Mac.
-     */
-    runsOn: string().nullable(),
-    placementRequirements: placementRequirementsSchema.optional(),
-    /**
-     * This person's line of approved changes and open batch in the project,
-     * while there is either (docs/forge.md, "Batches of your own").
-     */
-    batch: batchRecordSchema.optional(),
-    /**
-     * Batch controls saved until a turn at the project's batches carries them out, and the last
-     * start that failed (docs/forge.md, "Batch controls").
-     */
-    batchAsks: batchAsksSchema.optional(),
-    /**
-     * The record that the project runs no pull request checks, while it has
-     * one; absent, its changes' checks hold their merge (docs/forge.md, "A
-     * project with no checks").
-     */
-    noChecks: noChecksRecordSchema.optional(),
-    /**
-     * The least time in minutes from one of this person's batches starting
-     * to the next (docs/forge.md, "The batch gap"); absent, a batch starts as
-     * soon as a change is approved. A held batch's repair never waits for it.
-     */
-    batchGap: batchGapSchema.optional(),
-    /**
-     * The project's own line opening what the crew posts to an outside
-     * contributor, or an empty string for none (docs/forge.md, "Disclosing AI
-     * assistance"); absent, the default line.
-     */
-    contributorDisclosure: contributorDisclosureSchema.optional(),
-    /**
-     * Whether the project's merges need a person's review, and where that was
-     * found (`reviewGateRecordSchema`); absent while nothing says so.
-     */
-    reviewGate: reviewGateRecordSchema.optional(),
-    /**
-     * The branch new work starts from, is brought up to date with, and is
-     * offered onto; absent, the host's default branch.
-     */
-    workingBranch: workingBranchSchema.optional(),
-    /**
-     * Whether a runbook that is on at the home offers batched pull requests,
-     * so the project may newly choose them (`deliveryChoices`); absent from an
-     * older home, which offers them by host alone.
-     */
-    batchesOffered: boolean().optional(),
-    /**
-     * The settings its own `.infinitary/settings.json` sets, which `scope`,
-     * `rigor` and `noChecks` above already read, and a change to it waiting
-     * for the captain's Apply (docs/project-files.md, "Settings"); absent
-     * while the file sets nothing and nothing waits.
-     */
-    fileSettings: repoFileSettingsSchema.optional()
-  });
-  const projectAccountRefSchema = strictObject({
-    accountId: string().min(1).max(256),
-    deviceId: string().min(1).max(64).optional()
-  });
-  const projectAccountChoicesSchema = array(projectAccountRefSchema);
-  object({
-    repo: repoViewSchema,
-    created: boolean(),
-    initializedGit: boolean().optional(),
-    createdInitialCommit: boolean().optional(),
-    accountAccessFailed: projectAccountChoicesSchema.optional(),
-    /**
-     * The folder a removed project left in the projects folder, linked where it
-     * is instead of cloning a second copy (docs/fleet.md, "Adding a removed
-     * project back").
-     */
-    leftFolder: string().optional(),
-    /** The computer and folder a folder on another computer was copied from; the copy is `repo.path`. */
-    copiedFrom: object({ computer: string(), folder: string() }).optional()
-  });
-  discriminatedUnion("kind", [
-    object({ kind: literal("card"), cardId: string().min(1) }),
-    object({ kind: literal("already"), name: string().min(1) })
-  ]);
-  union([
-    string().trim().min(1),
-    strictObject({ own: literal(true), key: string().trim().min(1).optional() })
-  ]);
-  object({
-    project: object({ id: string(), key: string(), name: string() }),
-    repos: array(object({ id: string(), name: string() })),
-    tasks: number$1().int().nonnegative()
-  });
-  object({
-    tasks: array(
-      object({
-        key: string(),
-        title: string(),
-        status: _enum(["planned", "working"])
-      })
-    )
-  });
-  object({
-    path: string(),
-    custom: boolean()
-  });
-  const accountHoldSchema = object({
-    class: _enum(CUT_OFF_CLASSES),
-    provider: string(),
-    resetsAt: number$1().optional(),
-    /** The model held for usage credits while the plan has room (`docs/quota.md`, "A hold on one model"). */
-    model: string().min(1).optional(),
-    /**
-     * Where the account is, for a task on a computer that runs work, which
-     * runs on that computer's own sign-in ("on Mac mini", "as Builder");
-     * absent for this Mac's own.
-     */
-    where: string().optional()
-  });
-  const workPostureSchema = object({
-    state: _enum(["active", "idle", "paused", "unknown"]),
-    reason: _enum([
-      "turn",
-      "job",
-      "checks",
-      "guidance",
-      "settlement",
-      "timed-wait",
-      "captain",
-      "inactive",
-      "access",
-      "dependency",
-      "unobserved"
-    ]),
-    /** Present on `access` while a typed cut-off stands on the task's account. */
-    hold: accountHoldSchema.optional(),
-    /**
-     * A crewmate failing at its provider (docs/inbox.md): `retrying` on the
-     * guidance posture while the app retries on its own, `stuck` once the same
-     * refusal stopped the retry. Older views ignore it and keep the reason's words.
-     */
-    atProvider: _enum(["retrying", "stuck"]).optional(),
-    /**
-     * Beside the inactive posture: its lane is held because the app, or the
-     * computer that runs work it ran on, stopped unexpectedly twice in a row
-     * during its turn (docs/inbox.md, "A turn the app stops under twice").
-     * Older views ignore it and read no continuing work.
-     */
-    crashHeld: literal(true).optional(),
-    /**
-     * A plan's critique runs while its card waits off the stack for it
-     * (docs/delivery-rigor.md, "Critiquing a plan"), with the model it runs
-     * on once known. Beside the job posture, so older views read background work.
-     */
-    critique: object({ model: string().min(1).optional() }).optional(),
-    /** Pending batch status on the offered version; older views keep their checks look. */
-    batch: _enum(["waiting", "in-batch", "paused"]).optional(),
-    /**
-     * The watched contribution is open with its upstream maintainers: `active`
-     * while a check still runs on its version, `idle` once only they can move it.
-     */
-    maintainers: boolean().optional(),
-    /**
-     * What a card of it the captain put off waits for, when nothing nearer
-     * moves it (`PutOffUntil`'s kind): `date`, `event` or the captain's `word`.
-     * A put-off until another task's close reads as that task's wait instead.
-     */
-    putOff: _enum(["date", "event", "word"]).optional(),
-    /**
-     * Who outside the captain and crew holds its next move, in their own words:
-     * an event put-off's integration, or the owner its crewmate declared outside.
-     */
-    outside: string().optional(),
-    /**
-     * A kept merge waits for a review the host requires (docs/forge.md, "A
-     * review the host requires"): `required` an approval, `changes` a changes
-     * request; `who` names the reviewers, absent when the host names no one.
-     * `outside` names them too, or the host, for views that read only it.
-     */
-    review: object({ state: _enum(["required", "changes"]), who: string().min(1).optional() }).optional()
-  });
-  function atProviderWords(state2) {
-    return state2 === "stuck" ? m.taskPostureProviderStuck() : m.taskPostureProviderRetrying();
-  }
-  function workPostureLabel(posture) {
-    if (posture.critique)
-      return posture.critique.model ? m.taskPostureCritique({ model: posture.critique.model }) : m.taskPostureCritiqueStarting();
-    if (posture.maintainers) return m.taskPostureMaintainers();
-    if (posture.putOff === "event" && posture.outside)
-      return m.taskPosturePutOffEvent({ source: posture.outside });
-    if (posture.putOff === "date") return m.taskPosturePutOffDate();
-    if (posture.putOff === "word") return m.taskPosturePutOffWord();
-    if (posture.review) {
-      const { state: state2, who } = posture.review;
-      if (state2 === "changes")
-        return who ? m.taskPostureChangesRequested({ who }) : m.taskPostureChangesRequestedUnnamed();
-      return who ? m.taskPostureReview({ who }) : m.taskPostureReviewUnnamed();
-    }
-    if (posture.outside) return m.taskPostureWaitingFor({ who: posture.outside });
-    if (posture.reason === "checks" && posture.batch) return m.taskPostureBatchCheck();
-    if (posture.atProvider) return atProviderWords(posture.atProvider);
-    if (posture.crashHeld) return m.taskPostureCrashHeld();
-    const reasons = {
-      // The status word itself, so the reading drops it as the same words.
-      turn: m.taskStatusWordWorking,
-      job: m.taskPostureJob,
-      checks: m.taskPostureChecks,
-      guidance: m.taskPostureGuidance,
-      settlement: m.taskPostureSettlement,
-      "timed-wait": m.taskPostureTimedWait,
-      // A supervision hold need not have a ready card; taskStatusOf owns that choice.
-      captain: m.taskPostureCaptain,
-      inactive: m.taskPostureInactive,
-      access: m.taskPostureAccess,
-      dependency: m.taskStatusBlocked,
-      unobserved: m.taskPostureUnobserved
-    };
-    return reasons[posture.reason]();
-  }
-  const usageCostSourceSchema = _enum(["listed-prices", "claude", "reported"]);
-  const usageCountsSchema = object({
-    input: number$1().optional(),
-    output: number$1().optional(),
-    cacheRead: number$1().optional(),
-    cacheWrite: number$1().optional(),
-    /** Reported thinking tokens, already included in output; never add to totals. */
-    reasoning: number$1().optional(),
-    cost: number$1().optional(),
-    /** The estimate by token category, where the session priced each one apart. */
-    costParts: object({
-      input: number$1().optional(),
-      output: number$1().optional(),
-      cacheRead: number$1().optional(),
-      cacheWrite: number$1().optional()
-    }).optional(),
-    costSource: usageCostSourceSchema.optional()
-  });
-  const USAGE_REQUEST_KINDS = ["turn", "summary", "warm"];
-  const USAGE_MEASURED_COUNTS = ["input", "output", "cacheRead", "cacheWrite"];
-  const usageMeasuredSchema = array(_enum(USAGE_MEASURED_COUNTS)).optional();
-  const usageRequestSchema = union([
-    object({
-      kind: literal("turn"),
-      measured: usageMeasuredSchema,
-      /** Milliseconds from the end of the conversation's previous request to this one's start. */
-      pauseMs: number$1().optional(),
-      /**
-       * A turn that read its conversation again after a pause: the pause was
-       * longer than the cache lifetime and the cache served under half its
-       * prompt. Absent when the counts or the lifetime cannot tell.
-       */
-      reread: boolean().optional(),
-      /**
-       * Neither the model's catalog nor the app's own measurement gives a cache
-       * lifetime, so the re-read was judged against
-       * an assumed five minutes (`UNLISTED_CACHE_LIFETIME_MS`): a possible re-read.
-       */
-      assumedLifetime: literal(true).optional(),
-      /** An attempt the provider failed and Pi retried; the wake stays with the retry. */
-      dropped: literal(true).optional()
-    }).refine((turn) => turn.reread === void 0 || turn.pauseMs !== void 0, {
-      message: "a re-read names its pause"
-    }).refine((turn) => turn.assumedLifetime === void 0 || turn.reread !== void 0, {
-      message: "an assumed lifetime judges a re-read"
-    }),
-    object({ kind: _enum(["summary", "warm"]), measured: usageMeasuredSchema })
-  ]);
-  const CACHE_LIFETIMES = ["1h", "5m"];
-  const usageSchema = usageCountsSchema.extend({
-    /** Set by the Pi session for each of its requests; Claude's usage leaves it out. */
-    request: usageRequestSchema.optional(),
-    /**
-     * The lifetime of the conversation's newest cache write as of this
-     * reading's newest main request (`CACHE_LIFETIMES`), where the session
-     * read the split; absent when nothing said it. Claude's usage sets it.
-     */
-    cacheLifetime: _enum(CACHE_LIFETIMES).optional(),
-    /**
-     * The reasoning level the request ran at, as a card's model chip reads it
-     * (`replyEffort`): the level the provider adapter sent, `off` where it
-     * switched thinking off or the model has none, `default` where the model
-     * keeps its own. Absent where the session cannot tell; Pi and Claude sessions set it.
-     */
-    effort: reasoningSchema.shape.level.optional(),
-    /**
-     * The provider the usage report names for a custom connection's model
-     * (`reportedProviderName`): the name the person stated, else its protocol's.
-     * Absent for every other provider, which the report names by its own id.
-     */
-    providerName: string().max(64).optional(),
-    /**
-     * Each model that served the turn, with its own share, when the session
-     * names them (Claude does: a turn can call several). The counts above are
-     * their sum.
-     */
-    models: array(usageCountsSchema.extend({ model: string().min(1) })).optional(),
-    /**
-     * Each model request's own counts, when one event carries several (a
-     * summary Pi made in two calls). The counts above stay Pi's combined
-     * result, one record as Settings counts it; Observe counts each request.
-     */
-    requests: array(usageCountsSchema.extend({ measured: usageMeasuredSchema })).optional(),
-    /**
-     * The counts the provider measured for a record with no request kind: a
-     * failed request it measured nothing for keeps its record, measuring none.
-     */
-    measured: usageMeasuredSchema
-  });
-  const observedSchema = usageSchema.optional();
-  const cutOffSchema = object({
-    class: _enum(CUT_OFF_CLASSES),
-    resetsAt: number$1().optional(),
-    /** The model a refusal for usage credits held, where the plan's allowance did not (`docs/quota.md`, "A hold on one model"). */
-    model: string().min(1).optional(),
-    /** The model group whose own spent limit holds `model`, as the provider names it (`model-hold-limits.md`). */
-    limit: string().min(1).optional()
-  });
-  const taskStatusSchema$1 = _enum(["completed", "cancelled", "failed"]);
-  const feedRunSchema = object({ id: string(), withdrawn: boolean().optional() });
-  const turnFailedSchema = object({
-    type: literal("turn_failed"),
-    taskId: string(),
-    error: string(),
-    /**
-     * The typed cut-off behind the failure, when the backend reported one
-     * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
-     * ordinary failure, and on every failure from a backend that reports
-     * prose only.
-     */
-    cutOff: cutOffSchema.optional(),
-    /** The backend exhausted its own context-length recovery. */
-    contextOverflow: literal(true).optional(),
-    /**
-     * The model refused the conversation (the API's `stop_reason`
-     * `refusal`), with the provider's category when it named one. Absent
-     * from a backend that reports prose only, and on an older side.
-     */
-    refused: object({ category: string().optional() }).optional(),
-    /**
-     * The server's own reason for a request it refused, as a custom
-     * connection's guarded transport kept it: one cleaned line, cut, never a
-     * secret (docs/custom-api.md, "P1: guarded transport"). It rides beside
-     * `error`, never in it. Absent from every other backend, and on an older side.
-     */
-    serverReason: string().optional(),
-    /**
-     * A Claude Code policy left the client in neither permission bypass nor
-     * auto mode, so a crewmate's commands and edits would each wait for a yes
-     * nobody can give: the turn stopped before its work (docs/claude-client.md, "A
-     * policy that turns bypass off"). Absent on an older side.
-     */
-    bypassWithheld: literal(true).optional(),
-    /**
-     * The computer that ran the turn stopped or crashed before it ended, as
-     * the home's own quit cuts one: no provider failed it, so its messages go
-     * again with their attempt given back (`InboxStore.releaseCut`). Set by
-     * the home on a conversation held on another computer (`cut-turn.md`).
-     */
-    cut: literal(true).optional(),
-    /**
-     * Beside `cut`: the computer stopped without its stop, a crash, a kill or
-     * a power loss, rather than a stop, quit or update (`unexpected-end.md`).
-     * Two in a row while one lane's turn runs hold that lane
-     * (`InboxStore.releaseCut`).
-     */
-    unexpected: literal(true).optional(),
-    /**
-     * The Firstmate's seat paused on this cut-off: its pause line and card
-     * speak for the failure. Absent when the cut-off paused nothing (a
-     * spent allowance with no known reset), which is an ordinary failure.
-     */
-    paused: boolean().optional(),
-    crewmate: string().optional(),
-    title: string().optional()
-  });
-  discriminatedUnion("type", [
-    object({
-      type: literal("task_started"),
-      taskId: string(),
-      title: string(),
-      machineId: string(),
-      crewmate: string()
-    }),
-    object({ type: literal("assistant_delta"), taskId: string(), text: string() }),
-    object({ type: literal("thinking_delta"), taskId: string(), text: string() }),
-    object({
-      type: literal("tool_start"),
-      taskId: string(),
-      callId: string(),
-      toolName: string()
-    }),
-    object({
-      type: literal("tool_end"),
-      taskId: string(),
-      callId: string(),
-      toolName: string(),
-      isError: boolean(),
-      /** Usage reported by model-powered tool work, separate from a conversational turn. */
-      usage: usageSchema.optional(),
-      observed: observedSchema
-    }),
-    object({
-      type: literal("turn_end"),
-      taskId: string(),
-      usage: usageSchema.optional(),
-      observed: observedSchema
-    }),
-    /**
-     * A turn that ended in a provider error (Pi resolves these instead of
-     * throwing, so without this event the failure would be invisible). The
-     * supervisor enriches crewmate ones with the crewmate name and task title.
-     */
-    turnFailedSchema,
-    object({
-      type: literal("task_finished"),
-      taskId: string(),
-      status: taskStatusSchema$1,
-      error: string().optional(),
-      title: string().optional()
-    }),
-    object({
-      type: literal("task_report"),
-      taskId: string(),
-      title: string(),
-      crewmate: string(),
-      /** First sentence of the report, capped, for the feed line. */
-      summary: string().optional()
-    }),
-    /** A finished task's branch was merged locally (Q5, forge-agnostic). */
-    object({
-      type: literal("task_landed"),
-      taskId: string(),
-      title: string(),
-      mode: _enum(["fast-forward", "merge"])
-    }),
-    object({ type: literal("auth_reconnect_required"), providerId: string() }),
-    /** The fleet changed (agent-operated); display surfaces refresh on these. */
-    object({
-      type: literal("repo_setup"),
-      actor: _enum(["captain", "firstmate"]).optional(),
-      repoId: string(),
-      name: string(),
-      path: string(),
-      kind: repoSetupKindSchema,
-      /** The project it joined, by name, when that project holds another repository (INF-4220). */
-      project: string().optional()
-    }),
-    object({
-      type: literal("repo_configured"),
-      /** Exact name, folder or approved address change, when one changed. */
-      description: string().optional(),
-      /**
-       * The line as a fact, worded where it is shown, when the app itself
-       * started or ended the project's no-checks record; `description` is its
-       * English (docs/i18n.md, "Saved facts").
-       */
-      said: saidSchema.optional(),
-      actor: _enum(["captain", "firstmate"]).optional(),
-      /** The panel the captain changed it in, by its title (docs/ui-plugins.md, "Changing settings"). */
-      panel: string().optional(),
-      /**
-       * That title as a saved fact, for one of the app's own panels, so the line names
-       * the panel in its reader's language (docs/i18n.md, "Saved facts"); `panel` is its English.
-       */
-      panelSaid: saidPartSchema.optional(),
-      repoId: string(),
-      name: string(),
-      delivery: repoDeliverySchema,
-      autonomy: boolean(),
-      /** The standing rigor the repository now declares; null = derived (phase 3). */
-      rigor: rigorSchema.nullable()
-    }),
-    object({
-      type: literal("repo_unregistered"),
-      actor: _enum(["captain", "firstmate"]).optional(),
-      repoId: string(),
-      name: string()
-    }),
-    /**
-     * A project's batch changed (docs/forge.md, "Batches of your own"): the
-     * changes in line, the open batch or its hold; or the default branch moved
-     * past a settings change waiting for Apply (docs/project-files.md,
-     * "Settings"), so the commit Apply takes moved. Settings reads the project
-     * again; no feed line.
-     */
-    object({
-      type: literal("repo_batch"),
-      repoId: string()
-    }),
-    /**
-     * A project's open batch's checks reading or waiting-line practice snapshot
-     * read differently, or went with the batch (docs/forge.md, "The Batches panel"):
-     * the Batches panel reads it again; no feed line. Both readings are kept in
-     * memory, never on the record.
-     */
-    object({
-      type: literal("batch_checks"),
-      repoId: string()
-    }),
-    /**
-     * Your asks moved with no board push saying so (docs/task-board.md, "Your
-     * asks"): a release fact came in, or the home caught up after a burst of
-     * board moves. A board showing Your asks reads it again; no feed line.
-     */
-    object({
-      type: literal("task_asks"),
-      seq: number$1()
-    }),
-    /**
-     * Which runbooks are on may have changed: a switch, a copy, an added or
-     * removed runbook, or a built-in turned back on for an offer in use
-     * (docs/runbooks.md, "Panels"). A window reads the runbooks again for the
-     * panels a built-in runbook shows; no feed line.
-     */
-    object({
-      type: literal("runbooks_changed")
-    }),
-    /**
-     * A project's Runs on changed (docs/helper.md, "Runs on"): where its next
-     * task starts, a computer that runs work by its id or null for this Mac.
-     * `text` is the whole feed line, in the design skill's words.
-     */
-    object({
-      type: literal("repo_runs_on"),
-      actor: _enum(["captain", "firstmate"]).optional(),
-      /** The panel the captain changed it in, by its title (docs/ui-plugins.md, "Changing settings"). */
-      panel: string().optional(),
-      /**
-       * That title as a saved fact, for one of the app's own panels, so the line names
-       * the panel in its reader's language (docs/i18n.md, "Saved facts"); `panel` is its English.
-       */
-      panelSaid: saidPartSchema.optional(),
-      repoId: string(),
-      name: string(),
-      runsOn: string().nullable(),
-      text: string(),
-      /** The line as a fact, worded where it is shown; `text` is its English (docs/i18n.md, "Saved facts"). */
-      said: saidSchema.optional()
-    }),
-    /**
-     * A device used its link and is on the home's list (docs/devices.md).
-     * `name` is the device's own words, drawn as text; nothing of the link
-     * rides it. A computer that runs work adds the macOS user it runs as,
-     * whether it is another user on this Mac, and what it said it has there.
-     * `again`: a device already on the list used the link to find this Mac
-     * where it is now, and stays as it was (docs/devices.md, "Finding the
-     * home again").
-     */
-    object({
-      type: literal("device_joined"),
-      deviceId: string(),
-      name: string(),
-      kind: deviceKindSchema,
-      user: string().optional(),
-      onThisMac: boolean().optional(),
-      found: foundToolsSchema.optional(),
-      again: boolean().optional(),
-      /** Where it reached this computer, when the socket says. */
-      reachedOn: _enum(["local", "private"]).optional(),
-      /**
-       * The one switch a computer with both parts joined with alone, when its
-       * link's add form turned the other off (docs/devices.md, "Choosing what
-       * it can do").
-       */
-      can: deviceAbilitySchema.optional()
-    }),
-    /**
-     * A step of adding a Mac by its address, updating Firstmate there, or
-     * removing what Firstmate set up there, over Remote Login (docs/devices.md,
-     * "Adding a computer by its address"). `text` is the whole feed line, in the
-     * design skill's words; a refusal is two of them, each `warn`. `stage`
-     * and `deviceId` are typed facts Settings -> Devices follows; nothing of a
-     * link rides it.
-     */
-    object({
-      type: literal("device_setup"),
-      address: string(),
-      doing: remoteLoginDoingSchema,
-      stage: remoteLoginStageSchema,
-      /** The other Mac's own name, once the home heard it. */
-      name: string().optional(),
-      deviceId: string().optional(),
-      text: string(),
-      tone: _enum(["info", "warn"]),
-      /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
-      said: saidSchema.optional(),
-      /** How far the copy of Firstmate has gone there, while it is set up or found again. */
-      copy: remoteLoginCopySchema.optional(),
-      /**
-       * The run of lines this one belongs to (`feedRunSchema`): each later
-       * count of the copy sent so far rewrites the line before it.
-       */
-      run: feedRunSchema.optional()
-    }),
-    /**
-     * A change in this Mac's own SSH connection to a computer it added by its
-     * address, said once (docs/devices.md, "Through the home's SSH"): it
-     * stopped trying until Try again, came back after that, the work there
-     * could not start, or this Mac gave up removing what it set up on one it
-     * removed. Nothing secret rides it.
-     */
-    object({
-      type: literal("device_connection"),
-      deviceId: string(),
-      name: string(),
-      state: _enum(["stopped", "connected", "not-started", "gave-up"]),
-      text: string(),
-      tone: _enum(["info", "warn"])
-    }),
-    /**
-     * One step of updating Firstmate on a computer that runs work over the
-     * connection (docs/devices.md, "Updating over the connection"): what the
-     * feed says, and each refusal's two `warn` lines. Nothing secret rides it.
-     */
-    object({
-      type: literal("device_update"),
-      deviceId: string(),
-      name: string(),
-      stage: _enum(["updating", "done", "refused"]),
-      text: string(),
-      tone: _enum(["info", "warn"]),
-      /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
-      said: saidSchema.optional(),
-      /**
-       * How far Firstmate has gone there (docs/devices.md, "Downloading over
-       * the connection"): its download's count, this computer's send's, or
-       * starting it again.
-       */
-      copy: remoteLoginCopySchema.optional(),
-      /** The run of lines this one belongs to (`feedRunSchema`): each later count rewrites the line before it. */
-      run: feedRunSchema.optional()
-    }),
-    /**
-     * A device's person chose Leave on it, and it is off the home's list
-     * (docs/devices.md, "Leave"). `name` is the device's own words.
-     */
-    object({
-      type: literal("device_left"),
-      deviceId: string(),
-      name: string(),
-      kind: deviceKindSchema
-    }),
-    /**
-     * The captain turned one of a computer's switches (docs/devices.md, "What a
-     * computer can do"): Can control your first mate or Can take work.
-     * `changedOn` names the computer whose window turned it, when that is not
-     * the first mate's own.
-     */
-    object({
-      type: literal("device_ability"),
-      deviceId: string(),
-      name: string(),
-      ability: deviceAbilitySchema,
-      on: boolean(),
-      changedOn: string().optional()
-    }),
-    /**
-     * The captain turned a computer's System resource scheduler on or off
-     * (docs/heavy-runs.md, "When the scheduler is off"). `deviceId` is absent
-     * for the first mate's own computer; `changedOn` names the computer whose
-     * window turned it, when that is not the first mate's own.
-     */
-    object({
-      type: literal("device_scheduler"),
-      deviceId: string().optional(),
-      name: string(),
-      on: boolean(),
-      changedOn: string().optional()
-    }),
-    /**
-     * A server the system had paused was woken by its guard, or ended by it
-     * and started again (docs/run.md, "When the system pauses it"), after
-     * `silentMs` without a sign of life. `deviceId` and `name` are absent for
-     * the first mate's own computer.
-     */
-    object({
-      type: literal("server_silent"),
-      outcome: _enum(["woken", "restarted"]),
-      silentMs: number$1().int().nonnegative(),
-      deviceId: string().optional(),
-      name: string().optional()
-    }),
-    /**
-     * A paired computer out of reach when Infinitary was reset came back and
-     * heard it was removed, or stayed out of reach for the 30 days the reset
-     * waits (docs/reset.md, "Computers out of reach"). `name` is how the old
-     * first mate's list named it.
-     */
-    object({
-      type: literal("device_reset_removal"),
-      deviceId: string(),
-      name: string(),
-      outcome: _enum(["removed", "stayed"])
-    }),
-    /**
-     * A computer that runs work signed in to one of its own subscriptions
-     * (docs/helper.md, "Its own sign-ins"). `who` is how the home names it -
-     * its own name, or the macOS user it runs as here - and `provider` the
-     * subscription's name; nothing the captain typed rides it.
-     */
-    object({
-      type: literal("device_signed_in"),
-      deviceId: string(),
-      who: string(),
-      provider: string()
-    }),
-    /**
-     * The captain signed a computer that runs work out of one of its own
-     * subscriptions (Disconnect). For Claude, `login` is what became of that
-     * computer's own Claude login: signed out when Firstmate made it there
-     * from a pasted code, kept when it did not; absent when the computer did
-     * not say.
-     */
-    object({
-      type: literal("device_signed_out"),
-      deviceId: string(),
-      who: string(),
-      provider: string(),
-      login: machineLoginOutcomeSchema.optional()
-    }),
-    /**
-     * A short FYI line from the Firstmate agent for the activity feed. One
-     * that names its task is a row on that task's record, which the feed
-     * reads back (docs/task-record.md, "What Activity holds"), so it never
-     * reaches a client as itself.
-     */
-    object({
-      type: literal("firstmate_note"),
-      text: string(),
-      taskId: string().optional(),
-      /** A task-less host notice may carry a physical warning; older views still receive its text. */
-      tone: _enum(["info", "warn"]).optional(),
-      /** The note as a fact, worded where it is shown; `text` is its English (docs/i18n.md, "Saved facts"). */
-      said: saidSchema.optional()
-    }),
-    /**
-     * A character reaction, drained by the character renderer: one the
-     * Firstmate wrote as an emote mark in its words, or a reply emote the host
-     * fired for a captain turn's steer (nod), note (tuck) or personalize
-     * (tick). A mark carries no words; `text` is only on a reply the host
-     * fired, the app's own words (`AUTOMATIC_EMOTE_WORDS`) already clean by
-     * the shared rule (`emoteWords`), marked `automatic`. The
-     * window shows them only as the turn's reply line, which the core chooses
-     * and sends as `firstmate_reply`.
-     */
-    object({
-      type: literal("firstmate_emote"),
-      emote: _enum(FIRSTMATE_EMOTES),
-      text: string().refine((text2) => {
-        const words2 = emoteWords(text2);
-        return words2.kind === "words" && words2.text === text2;
-      }, "emote words must be clean and at most EMOTE_WORDS_MAX characters").optional(),
-      automatic: literal(true).optional()
-    }),
-    /**
-     * A durable note was written (create/revise/retire/restore). The text is
-     * the feed body after "noted - "; the word memory never reaches the UI.
-     */
-    object({ type: literal("memory_noted"), text: string() }),
-    /**
-     * The Firstmate applied a preference on the captain's word (talk-to-
-     * personalize Step 1: theme, a panel's rail or visibility, a surface
-     * removed). One feed line, never a card; the
-     * text is the whole line. Catalog actions stamp their actor; older events
-     * without one retain the Firstmate personalization wording.
-     */
-    object({
-      type: literal("personalized"),
-      text: string(),
-      actor: _enum(["captain", "firstmate"]).optional(),
-      /** The panel the captain changed it in, by its title (docs/ui-plugins.md, "Changing settings"). */
-      panel: string().optional(),
-      /**
-       * That title as a saved fact, for one of the app's own panels, so the line names
-       * the panel in its reader's language (docs/i18n.md, "Saved facts"); `panel` is its English.
-       */
-      panelSaid: saidPartSchema.optional(),
-      /**
-       * The whole line as a fact, its lead included (`doneSaid` on the
-       * action), worded where it is shown (docs/i18n.md, "Saved facts");
-       * `text` stays the action's English words without the lead.
-       */
-      said: saidSchema.optional(),
-      /**
-       * The captain's settled run this line belongs to (docs/orchestrator-contract.md,
-       * "Settled runs"): a later step of the same run rewrites the run's line
-       * in place while it is still Activity's newest, and `withdrawn` takes
-       * the line away because the run came back where it started.
-       */
-      run: feedRunSchema.optional()
-    }),
-    /**
-     * A closed card was brought forward as a read-only past card (FI3-579
-     * piece 4, `inf:cards:show-past`). The shell opens its held entry; nothing
-     * is stored and no card is raised.
-     */
-    object({ type: literal("past_card_shown"), cardId: string() }),
-    /**
-     * A card still on the stack was brought to its front (What's new,
-     * `inf:release-notes:show`). The shell shows it; nothing is stored.
-     */
-    object({ type: literal("open_card_shown"), cardId: string() }),
-    /**
-     * The first mate opened a task's record in the captain's window
-     * (`show-task`, `inf:tasks:show`). The shell opens it; nothing is stored.
-     * A window from before ignores a type it does not know.
-     */
-    object({ type: literal("task_record_shown"), taskId: string() }),
-    /**
-     * The first mate opened Settings in the captain's window on a section and
-     * what it shows (`show-settings`, `inf:settings:show`), as a panel's
-     * `point.openSettings` does. Nothing is stored.
-     */
-    object({
-      type: literal("settings_shown"),
-      section: string(),
-      item: string().optional()
-    }),
-    /**
-     * A task's own browser changed for the captain (docs/task-browser.md, "The
-     * view"): it opened, moved, acted or stopped. Per-task invalidation for
-     * `tasks.detail`, which carries its fact; nothing is stored or shown.
-     */
-    object({ type: literal("task_browser"), taskId: string() }),
-    /**
-     * A write changed knowledge (docs/knowledge.md, "The browser"), or the
-     * purge cleared it. Invalidation for the browser's reads; nothing is
-     * stored or shown, and only an alpha or development build sends it.
-     */
-    object({ type: literal("knowledge_changed") }),
-    /** The captain submitted a home-input turn (text and/or images). */
-    object({
-      type: literal("user_turn"),
-      text: string(),
-      /** Sent from the captain's own command, `infinitary-axi`, not the window. */
-      through: throughSchema.optional(),
-      /** Spoken on a call with the first mate (docs/live-voice.md), not typed. */
-      spoken: literal(true).optional(),
-      /** The call's turn it was spoken in (docs/live-voice.md, "Turns"). Absent from an older core. */
-      callTurn: string().optional(),
-      /** The message's id, which a take back names (src/shared/lastTurn.ts). Absent from an older core. */
-      askId: string().optional(),
-      /** When the core accepted the message, in ms since the epoch. Absent from an older core. */
-      sentAt: number$1().optional(),
-      /**
-       * The text files it sent and the captain's own words, as the last turn
-       * reads them back (`LastTurn`'s `files` and `words`); `text` names the
-       * files for a view that draws no row. Absent from an older core.
-       */
-      ...sentLineFields
-    }),
-    /**
-     * The Firstmate's reply line to the captain's last message, sent as the
-     * turn that read it ends and before its busy signal falls (src/shared/
-     * lastTurn.ts, docs/composer.md "The last turn"); the same line is kept
-     * beside the message for the next launch.
-     */
-    object({
-      type: literal("firstmate_reply"),
-      text: string(),
-      problem: boolean().optional(),
-      /** Typed completion: absent is unknown, and the line stays. */
-      eligibility: lastTurnEligibilitySchema.optional(),
-      /** The closing words as written, when they differ from `text` (src/shared/lastTurn.ts). */
-      words: string().optional(),
-      /** Taken back before any turn read it (src/shared/lastTurn.ts). */
-      withdrawn: literal(true).optional(),
-      /**
-       * The message the line stands beside: the newest, or one the captain
-       * took back, whose undo the turn did or no turn read (docs/task-capture.md,
-       * "Taking back a message"). Absent from an older core, and the line is the newest's.
-       */
-      askId: string().optional()
-    }),
-    /**
-     * The Firstmate's words so far in the running model request of the turn
-     * that read the captain's newest message, emote marks taken out, each
-     * time more arrive (docs/composer.md "The last turn"). `text` is the
-     * whole of them, so a view that missed one draws the next whole. The
-     * reply line (`firstmate_reply`) replaces them when the turn ends; a view
-     * draws them only beside the message `askId` names, and never keeps them.
-     */
-    object({
-      type: literal("firstmate_writing"),
-      askId: string(),
-      text: string()
-    }),
-    /**
-     * A task record changed (task-system P3): per-task invalidation for
-     * `tasks.detail`. `seq` is the board sequence the change committed
-     * under, the same one the next board push carries (`inf:tasks` first and
-     * after rows vanish, `inf:tasks:delta` otherwise). Emitted after
-     * the commit, never from memory.
-     */
-    object({
-      type: literal("task_changed"),
-      taskId: string(),
-      key: string(),
-      kind: _enum(["work", "question", "decision", "operation"]),
-      status: _enum(["open", "active", "done", "dropped"]),
-      /**
-       * The status the record carried before this change, as the emitter
-       * last saw it; null for a row it had not seen. A status transition is
-       * `from !== status` - the one thing a reaction (the character's emote,
-       * P5) may key on, so a later write on a closed row never re-fires it.
-       */
-      from: _enum(["open", "active", "done", "dropped"]).nullable(),
-      activity: _enum(["starting", "running", "idle", "interrupted"]).nullable(),
-      workPosture: workPostureSchema.optional(),
-      /**
-       * A work task's served slot as the board reads it (`TaskView.tier`),
-       * so the crew orbit can paint the crewmate's solid; null when it never
-       * routed. Absent on a non-work row.
-       */
-      tier: slotSchema.nullable().optional(),
-      /** Builder id only for a host-commissioned review; null on other work. */
-      reviewOf: string().nullable().optional(),
-      /** Actual task placement, not the project's current Runs on. */
-      executionDeviceId: string().nullable().optional(),
-      /**
-       * A work task's project, so the crew stage grouped by project seats a
-       * starting crewmate before the board, pushed later, names it. Absent from
-       * an older core, and on a non-work row.
-       */
-      projectId: string().optional(),
-      closedReason: _enum([
-        "landed",
-        "merged",
-        "released",
-        "answered",
-        "settled",
-        "finished",
-        "cancelled",
-        "discarded",
-        "failed",
-        "superseded"
-      ]).nullable(),
-      seq: number$1()
-    }),
-    /**
-     * A timeline event landed on a task (task-system P3): the feed's source.
-     * `text` is the feed-ready line the core authored from the event and its
-     * record (src/core/tasks/taskFeed.ts), `feed` whether it belongs in the
-     * global feed (a crewmate's own progress notes do not).
-     */
-    object({
-      type: literal("task_event"),
-      taskId: string(),
-      key: string(),
-      kind: string(),
-      text: string(),
-      at: number$1(),
-      feed: boolean(),
-      /**
-       * Something sent reached the crewmate: words entered its turn, its turn
-       * was stopped, its task closed under it or was edited (INF-759). The
-       * center draws one spark out to it then. An announcement of its own,
-       * never on a recorded event: `kind` is `reached`, `text` is empty and
-       * `feed` false. Absent on every timeline event.
-       */
-      reached: literal(true).optional(),
-      /** A feed line's fact, worded where it is shown; `text` is its English (docs/i18n.md, "Saved facts"). */
-      said: saidSchema.optional()
-    }),
-    /**
-     * The Firstmate agent's own busy state (drives the thinking phase), and
-     * whether it is shortening its conversation now (the character's cinch);
-     * absent means not.
-     */
-    object({
-      type: literal("firstmate_state"),
-      busy: boolean(),
-      folding: boolean().optional()
-    }),
-    /** Live crew strip counts: runtimes plus queued work. */
-    object({
-      type: literal("crew_counts"),
-      working: number$1(),
-      idle: number$1(),
-      queued: number$1()
-    })
-  ]);
-  object({
-    working: number$1(),
-    idle: number$1(),
-    queued: number$1()
-  });
-  const FIRSTMATE_SESSION_ID = "firstmate";
-  const observeSessionKindSchema = _enum(["orchestrator", "crewmate"]);
-  const observeSessionStatusSchema = _enum([
-    "streaming",
-    "idle",
-    "done",
-    "failed",
-    "cancelled",
-    "interrupted",
-    "none"
-  ]);
-  const observeRecordedUsageSchema = object({
-    input: number$1(),
-    output: number$1(),
-    cacheRead: number$1(),
-    cacheWrite: number$1(),
-    cost: number$1().optional(),
-    records: number$1(),
-    reported: object({
-      input: number$1(),
-      output: number$1(),
-      cacheRead: number$1(),
-      cacheWrite: number$1()
-    }),
-    priced: number$1()
-  });
-  const observeUsageModelSchema = observeRecordedUsageSchema.extend({
-    provider: string().nullable(),
-    model: string().nullable(),
-    attribution: _enum(["served", "requested", "historical"])
-  });
-  const observeUsageTotalsSchema = object({
-    input: number$1(),
-    output: number$1(),
-    cacheRead: number$1(),
-    cacheWrite: number$1(),
-    cost: number$1().optional(),
-    /** Legacy record count, NOT a count of conversation turns. Kept for older clients. */
-    turns: number$1(),
-    /** Additive coverage facts; old clients keep their existing shape. */
-    records: number$1().optional(),
-    reported: observeRecordedUsageSchema.shape.reported.optional(),
-    priced: number$1().optional(),
-    models: array(observeUsageModelSchema).optional()
-  });
-  const observeRoutingSchema = object({
-    /** The slot the policy asked for (`tasks.difficulty`). */
-    tier: string().nullable(),
-    /** The slot the ladder actually served, null when none was recorded. */
-    served: string().nullable(),
-    /** The policy row that answered (R0-R10); null on a row routed before it. */
-    rule: string().nullable(),
-    /** What the host took the work to be, and how that kind was established. */
-    kind: string().nullable(),
-    kindSource: string().nullable(),
-    /** The delivery rigor the host derived (delivery rigor phase 3), null before it. */
-    rigor: string().nullable(),
-    /**
-     * What the host derived the task DELIVERS - `answer` or `change`
-     * (crew-posture rationalization Task B); null on a row shaped before the
-     * axis existed.
-     */
-    deliverable: string().nullable(),
-    /**
-     * The review's latest verdict and its risk (`pass · risk low`) - on the
-     * builder whose change was read, and on the review task that returned it.
-     */
-    review: string().nullable(),
-    /** On a review task: the title of the builder it reviews. */
-    reviewOf: string().nullable()
-  });
-  const transcriptDialectSchema = _enum(["pi", "claude"]);
-  const observeSessionSummarySchema = object({
-    id: string(),
-    kind: observeSessionKindSchema,
-    title: string(),
-    taskId: string(),
-    repo: string().nullable(),
-    model: string().nullable(),
-    status: observeSessionStatusSchema,
-    startedAt: number$1().nullable(),
-    endedAt: number$1().nullable(),
-    usage: observeUsageTotalsSchema.nullable(),
-    error: string().nullable(),
-    authFailure: boolean(),
-    /**
-     * The dialect this session's transcript is written in. The main session's
-     * is the seat that wrote its file (Pi, or Claude since W1); a crewmate's
-     * is its account's backend's, or null when that account is no longer
-     * registered. An Antigravity crewmate's record is written in the Pi
-     * dialect (docs/antigravity-client.md, "The record"), so it reads as Pi.
-     */
-    backend: transcriptDialectSchema.nullable(),
-    /**
-     * Why no transcript can be shown, in plain words, or null when one was
-     * read (even if it holds no turns yet). The detail pane renders it in
-     * place of the turns, so "nothing to show" is never a blank pane.
-     */
-    transcriptNote: string().nullable(),
-    /**
-     * The routing facts (S5), on a crewmate whose row carries a work shape.
-     * Null on the main session - it is not routed by the policy -
-     * and on a crewmate commissioned before the shape existed.
-     */
-    routing: observeRoutingSchema.nullable()
-  });
-  const observeTurnKindSchema = _enum([
-    "context",
-    "user",
-    "op",
-    "assistant",
-    "tool",
-    "usage",
-    "error",
-    "compaction"
-  ]);
-  const observeTurnSchema = object({
-    id: string(),
-    at: number$1(),
-    kind: observeTurnKindSchema,
-    text: string(),
-    toolName: string().optional(),
-    isError: boolean().optional(),
-    usage: usageSchema.optional(),
-    model: string().optional()
-  });
-  const observeCardThreadSchema = object({
-    cardId: string(),
-    title: string(),
-    messages: array(cardMessageSchema)
-  });
-  const observeRequestsSchema = object({
-    kinds: array(
-      observeRecordedUsageSchema.extend({ kind: _enum([...USAGE_REQUEST_KINDS, "unmarked"]) })
-    ),
-    /**
-     * Turns that read the conversation again after a pause, by the kind of
-     * message that woke them (null when the record names none), with possible
-     * re-reads, judged against an assumed cache lifetime, apart.
-     */
-    rereadsBy: array(
-      observeRecordedUsageSchema.extend({ wokenBy: string().nullable(), possible: boolean() })
-    ),
-    /** The newest re-reads, newest first, at most `OBSERVE_REREADS_SHOWN`. */
-    rereads: array(
-      observeRecordedUsageSchema.extend({
-        at: number$1(),
-        pauseMs: number$1(),
-        wokenBy: string().nullable(),
-        possible: boolean()
-      })
-    )
-  });
-  observeSessionSummarySchema.extend({
-    turns: array(observeTurnSchema),
-    /** Open cards on this session that have a thread, oldest message first. */
-    threads: array(observeCardThreadSchema).default([]),
-    /** Absent on a core built before request kinds, and when the session has no records. */
-    requests: observeRequestsSchema.optional()
-  });
-  const observeLiveToolSchema = object({
-    callId: string(),
-    toolName: string(),
-    isError: boolean().optional()
-  });
-  object({
-    id: string(),
-    text: string(),
-    tools: array(observeLiveToolSchema)
-  });
-  const WRITE_SLOT = "{write}";
-  const HOLDS = {
-    "asks-first": {
-      appliesWhen: ["merge"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "consent",
-      name: "asking first"
-    },
-    decisions: {
-      appliesWhen: ["close", "merge"],
-      endedBy: ["captain", "outside"],
-      level: "soft",
-      restsOn: "record",
-      name: "the open decisions"
-    },
-    waits: {
-      appliesWhen: ["close", "merge"],
-      endedBy: ["crewmate", "outside", "firstmate"],
-      level: "soft",
-      restsOn: "record",
-      name: "the waits"
-    },
-    parts: {
-      appliesWhen: ["close", "merge"],
-      endedBy: ["crewmate"],
-      level: "soft",
-      restsOn: "record",
-      name: "the open parts"
-    },
-    checks: {
-      appliesWhen: ["merge"],
-      endedBy: ["outside"],
-      level: "soft",
-      restsOn: "record",
-      name: "the checks"
-    },
-    proof: {
-      appliesWhen: ["close", "merge"],
-      endedBy: ["crewmate"],
-      level: "soft",
-      restsOn: "record",
-      name: "the delivery proof"
-    },
-    story: {
-      appliesWhen: ["publish", "merge"],
-      endedBy: ["crewmate"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the saved story"
-    },
-    escalation: {
-      appliesWhen: ["escalate"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "made-up number",
-      name: "the stronger-model limit",
-      way: "the captain names the model"
-    },
-    "program-bound": {
-      appliesWhen: ["file"],
-      endedBy: ["firstmate", "crewmate"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the program's bound",
-      way: "on the captain's words the crewmate that started it raises it with start_program, or the first mate with update_task program_bound"
-    },
-    "start-waits": {
-      appliesWhen: ["start", "move"],
-      endedBy: ["firstmate", "crewmate", "outside", "captain"],
-      level: "soft",
-      restsOn: "record",
-      name: "a start's waits",
-      way: "the first mate removes the wait on the captain's words"
-    },
-    // i18n-exempt: hold words served to the agents in their soft-hold sentence, not shown to a person
-    "card-question": {
-      appliesWhen: ["start"],
-      endedBy: ["captain", "firstmate"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the open question card",
-      way: "the first mate has read the captain's answer on that card, the captain types their own words, or the first mate withdraws the card, and the first mate starts the task again"
-    },
-    "load-line": {
-      appliesWhen: ["run"],
-      endedBy: ["outside"],
-      level: "soft",
-      restsOn: "record",
-      name: "the heavy-run line"
-    },
-    "cost-limit": {
-      appliesWhen: ["run"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the cost limit"
-    },
-    // i18n-exempt: hold words served to the agents in their soft-hold sentence, not shown to a person
-    "model-levels": {
-      appliesWhen: ["start", "move"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "record",
-      name: "the model levels",
-      way: "the captain places a model that can take it on a level in Settings, names one for the task, or adds a sign-in that serves one where it runs"
-    },
-    // i18n-exempt: hold words served to the agents in their soft-hold sentence, not shown to a person
-    "kept-write": {
-      appliesWhen: ["write"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the kept write",
-      way: `the captain clicks the button that sends it, or ${WRITE_SLOT} names as its allowance a yes that still stands and covers it: a direction the task's crew is served, heard from the captain, by its d: id, a card on the task's Already allowed list, or standing for the captain's standing override`
-    },
-    // i18n-exempt: the merge refusal is served to agents in English
-    "draft-review-only": {
-      appliesWhen: ["merge"],
-      endedBy: ["captain"],
-      level: "soft",
-      restsOn: "consent",
-      name: "the review-only merge hold",
-      way: "the captain chooses Send for review only if this pull request is still a draft, then clicks Merge on its current merge card; neither words nor an override pass it"
-    },
-    "host-rules": {
-      appliesWhen: ["merge"],
-      endedBy: ["outside"],
-      level: "fixed",
-      restsOn: "outside fact",
-      name: "the rules where the project lives"
-    },
-    "nothing-to-merge": {
-      appliesWhen: ["merge"],
-      endedBy: ["nobody"],
-      level: "fixed",
-      restsOn: "physical limit",
-      name: "nothing to merge"
-    },
-    "sign-in": {
-      appliesWhen: ["run"],
-      endedBy: ["captain"],
-      level: "fixed",
-      restsOn: "outside fact",
-      name: "the sign-in"
-    },
-    "sent-once": {
-      appliesWhen: ["write", "merge"],
-      endedBy: ["nobody"],
-      level: "fixed",
-      restsOn: "outside fact",
-      name: "sending once"
-    },
-    "recorded-path": {
-      appliesWhen: ["merge", "link"],
-      endedBy: ["nobody"],
-      level: "fixed",
-      restsOn: "physical limit",
-      name: "the recorded path"
-    }
-  };
-  const HOLD_KINDS = Object.keys(HOLDS);
-  HOLD_KINDS.filter(
-    (kind) => HOLDS[kind].level === "soft" && !("way" in HOLDS[kind])
-  );
-  const HOLD_NAMED = /(?:Soft hold|This is the fixed limit) ([a-z-]+):/g;
-  function holdNamedIn(text2) {
-    const kind = [...text2.matchAll(HOLD_NAMED)].at(-1)?.[1];
-    return kind && Object.hasOwn(HOLDS, kind) ? kind : void 0;
-  }
-  const HOST_UNREACHED_LINE = /* @__PURE__ */ saidPart("settleProblemHostUnreached");
-  const FORGE_PLACE = String.raw`(?:GitHub|GitLab|[a-z0-9-]+(?:\.[a-z0-9-]+)+)`;
-  const ANSWERED = `^${FORGE_PLACE} answered`;
-  function answered(statuses) {
-    return new RegExp(`${ANSWERED} (?:${statuses}) to [A-Z]+ /`);
-  }
-  function isMergeConflict(error2) {
-    return error2 !== void 0 && (/^GitHub (?:answered 40[59] to PUT \S+\/merge(?:-async)?|did not merge \S+): .*(?:merge conflicts|not mergeable)/i.test(
-      error2
-    ) || new RegExp(`${ANSWERED} 4(?:06|22) to PUT \\S+/merge: Branch cannot be merged`).test(error2));
-  }
-  function commandWaitedOn(error2) {
-    return /\bTurn timed out after \S+(?: minutes)? waiting on the app command (.+)$/.exec(
-      error2
-    )?.[1];
-  }
-  function isRunawayProviderError(error2) {
-    if (commandWaitedOn(error2) !== void 0) return false;
-    return /max_time_limit/i.test(error2) || /internal error during token generation/i.test(error2) || /timed out after/i.test(error2);
-  }
-  function isMessageTooBig(error2) {
-    return /\bWebSocket closed 1009\b/i.test(error2);
-  }
-  const SIGN_IN_LINE = "the provider did not accept your sign-in - sign in again";
-  const ALLOWANCE_LINE = "your plan's allowance ran out - it comes back when it resets";
-  const GIT_RULES = [
-    // The app's own sign-in where projects live (git integration PR 1.2):
-    // the forge seam's words for no sign-in, and a host's REST answers as the
-    // REST forges phrase them (`GitHub answered <status> to <request>`).
-    {
-      test: (error2) => /^Not signed in to [^()]+ \([a-z0-9.-]+\)/.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemNotSignedIn")
-    },
-    {
-      test: (error2) => answered("401").test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemSignInAgain")
-    },
-    {
-      test: (error2) => answered("403").test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemHostRefused")
-    },
-    {
-      test: (error2) => answered("404").test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemProjectNotFound")
-    },
-    {
-      // The merge endpoint's refusal of a change that conflicts with newer
-      // work: retrying cannot help, bringing the change up to date does.
-      test: isMergeConflict,
-      line: /* @__PURE__ */ saidPart("settleProblemConflict")
-    },
-    {
-      test: (error2) => new RegExp(`^could not reach ${FORGE_PLACE}: `).test(error2) || answered("50[234]").test(error2),
-      line: HOST_UNREACHED_LINE
-    },
-    {
-      test: (error2) => /could not read (?:Username|Password) for '|Authentication failed for '|Permission denied \(publickey\)|gh auth login|HTTP 401: Bad credentials/.test(
-        error2
-      ),
-      line: /* @__PURE__ */ saidPart("settleProblemSignInRefused")
-    },
-    {
-      test: (error2) => /remote: Repository not found|Could not resolve to a Repository/.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemProjectNotFound")
-    },
-    {
-      test: (error2) => /Could not resolve host: |Failed to connect to \S+ port \d+|error connecting to api\.github\.com/.test(
-        error2
-      ),
-      line: HOST_UNREACHED_LINE
-    },
-    {
-      test: (error2) => /^The repository has uncommitted changes/m.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemUncommittedEdits")
-    },
-    {
-      test: (error2) => /^The repository is on a detached HEAD/m.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemDetachedHead")
-    },
-    {
-      test: (error2) => /hit a conflict; resolve it manually/.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemLocalConflict")
-    },
-    {
-      test: (error2) => /^\S+ is checked out at .+; switch that folder to another branch first\./m.test(error2),
-      line: /* @__PURE__ */ saidPart("settleBranchOpenElsewhere")
-    }
-  ];
-  const REVIEW_COPY_RULES = [
-    {
-      test: (error2) => /The working copy has edits; nothing was replaced\./.test(error2),
-      line: /* @__PURE__ */ saidPart("feedReviewCopyHasEdits")
-    },
-    {
-      test: (error2) => /The working copy has other commits; nothing was replaced\./.test(error2),
-      line: /* @__PURE__ */ saidPart("feedReviewCopyHasCommits")
-    },
-    {
-      test: (error2) => /The task's branch holds another commit; nothing was replaced\./.test(error2),
-      line: /* @__PURE__ */ saidPart("feedReviewBranchHasCommit")
-    }
-  ];
-  const MERGE_HOLD_REFUSAL = {
-    captainWait: (reason) => `the crewmate is waiting on the captain: ${reason}`,
-    openQuestion: (title) => `the open question "${title}" needs an answer`,
-    storyNotReady: "the newest story is not ready at this version.",
-    commitAfterCard: "another commit came after the merge card.",
-    parked: "the task is parked on the captain",
-    allowance: "the task is waiting for your plan's allowance",
-    scheduled: "the task is waiting for its scheduled continuation",
-    reviewQuestions: "the review's open ",
-    closed: "the task closed",
-    settingsChanged: "its policies changed; recheck the current requirements before trying again",
-    destinationChanged: "the requested destination does not match its current delivery policy",
-    crewmateWorking: "its crewmate is still working",
-    crewmateWorkingWait: "the crewmate is still working; wait for its report or interrupt it first.",
-    offerChecking: "The current merge offer is being checked.",
-    /** After whose approval it was, such as "the captain's". */
-    approvalEnded: "merge approval ended",
-    otherVersion: "the pull request is not at the version the approval covers",
-    /** After the name of where the project lives. */
-    namesNoVersion: "merges whatever version the branch is at when it takes the merge"
-  };
-  const opensWith = (...openings) => (error2) => openings.some((opening) => error2.startsWith(opening));
-  const namesHold = (...kinds) => (error2) => {
-    const kind = holdNamedIn(error2);
-    return kind !== void 0 && kinds.includes(kind);
-  };
-  const wordedBy = (line2) => ({
-    test: (error2) => error2.startsWith(/* @__PURE__ */ englishOf(line2)),
-    line: line2
-  });
-  const MERGE_HOLD_RULES = [
-    {
-      test: opensWith(MERGE_HOLD_REFUSAL.captainWait("")),
-      line: /* @__PURE__ */ saidPart("settleHoldCrewmateWaiting")
-    },
-    {
-      test: (error2) => /^the open question "[\s\S]*" needs an answer\./.test(error2),
-      line: /* @__PURE__ */ saidPart("settleHoldOpenQuestion")
-    },
-    {
-      test: opensWith(MERGE_HOLD_REFUSAL.commitAfterCard),
-      line: /* @__PURE__ */ saidPart("settleHoldCommitAfterCard")
-    },
-    { test: opensWith(MERGE_HOLD_REFUSAL.allowance), line: /* @__PURE__ */ saidPart("settleHoldAllowance") },
-    { test: opensWith(MERGE_HOLD_REFUSAL.scheduled), line: /* @__PURE__ */ saidPart("settleHoldScheduled") },
-    {
-      test: opensWith(MERGE_HOLD_REFUSAL.reviewQuestions),
-      line: /* @__PURE__ */ saidPart("settleHoldReviewQuestions")
-    },
-    {
-      test: (error2) => error2.replace(/\.$/, "") === MERGE_HOLD_REFUSAL.closed,
-      line: /* @__PURE__ */ saidPart("settleHoldClosed")
-    },
-    {
-      test: opensWith(MERGE_HOLD_REFUSAL.settingsChanged, MERGE_HOLD_REFUSAL.destinationChanged),
-      line: /* @__PURE__ */ saidPart("settleHoldSettingsChanged")
-    },
-    {
-      test: opensWith(MERGE_HOLD_REFUSAL.crewmateWorking, MERGE_HOLD_REFUSAL.crewmateWorkingWait),
-      line: /* @__PURE__ */ saidPart("settleHoldCrewmateWorking")
-    },
-    { test: opensWith(MERGE_HOLD_REFUSAL.offerChecking), line: /* @__PURE__ */ saidPart("settleHoldOfferChecking") },
-    {
-      test: (error2) => error2.replace(/\.$/, "").endsWith(` ${MERGE_HOLD_REFUSAL.approvalEnded}`),
-      line: /* @__PURE__ */ saidPart("settleHoldApprovalEnded")
-    },
-    { test: opensWith(MERGE_HOLD_REFUSAL.otherVersion), line: /* @__PURE__ */ saidPart("settleHoldMoved") },
-    {
-      test: (error2) => error2.includes(` ${MERGE_HOLD_REFUSAL.namesNoVersion}, `),
-      line: /* @__PURE__ */ saidPart("settleHoldFromCard")
-    },
-    // Why a kept approval no longer covers its task (`KeptApproval.authorizationIdentity`).
-    wordedBy(/* @__PURE__ */ saidPart("recordNoteMergeWhyNoPullDelivery")),
-    wordedBy(/* @__PURE__ */ saidPart("recordNoteMergeWhyOtherProject")),
-    wordedBy(/* @__PURE__ */ saidPart("recordNoteMergeWhyPlaceChanged")),
-    wordedBy(/* @__PURE__ */ saidPart("recordNoteMergeWhyPullNotTasks")),
-    wordedBy(/* @__PURE__ */ saidPart("mergeDirectionStale")),
-    wordedBy(/* @__PURE__ */ saidPart("settleProjectAddressChanged")),
-    { test: namesHold("decisions"), line: /* @__PURE__ */ saidPart("settleHoldDecision") },
-    { test: namesHold("story"), line: /* @__PURE__ */ saidPart("settleHoldStoryNotReady") },
-    { test: namesHold("asks-first"), line: /* @__PURE__ */ saidPart("settleHoldAsksFirst") },
-    { test: namesHold("waits", "parts"), line: /* @__PURE__ */ saidPart("keptOpenWorkUnnamed") },
-    { test: namesHold("checks"), line: /* @__PURE__ */ saidPart("settleHoldChecksUnfinished") },
-    { test: namesHold("draft-review-only"), line: /* @__PURE__ */ saidPart("draftOnlyMergeHold") },
-    { test: namesHold("nothing-to-merge"), line: /* @__PURE__ */ saidPart("settleHoldNothingToMerge") }
-  ];
-  const CONVERSATION_FULL_LINE = "the conversation grew too long for the model - try again";
-  const LOCAL_RULES = [
-    {
-      test: (error2) => /\bENOENT\b|\bcommand not found\b/i.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemMissingHere")
-    },
-    {
-      test: (error2) => /\b(?:AbortError|aborted)\b/i.test(error2),
-      line: /* @__PURE__ */ saidPart("settleProblemStopped")
-    }
-  ];
-  const RULES = [
-    ...MERGE_HOLD_RULES,
-    ...GIT_RULES,
-    ...REVIEW_COPY_RULES,
-    {
-      test: (error2) => isAuthFailureMessage(error2) || error2.includes("No signed-in model"),
-      line: SIGN_IN_LINE,
-      readsClass: true
-    },
-    {
-      test: (error2) => commandWaitedOn(error2) !== void 0,
-      line: (error2) => /* @__PURE__ */ saidPart("feedFirstmateWaitedOnCommand", { command: commandWaitedOn(error2) ?? "" })
-    },
-    { test: isRunawayProviderError, line: "the model ran out of time on its answer - try again" },
-    {
-      // Checked before the rate limit: a 429 that says the allowance is spent
-      // is the allowance, not a request to slow down.
-      test: (error2) => /\b(?:insufficient_quota|quota exceeded|exceeded your current quota|usage limit|out of credits)\b/i.test(
-        error2
-      ),
-      line: ALLOWANCE_LINE,
-      readsClass: true
-    },
-    {
-      test: (error2) => /^\s*429\b|\(429\)|\b(?:status(?:\s+code)?|code)["']?\s*[:=]?\s*["']?429\b|\brate[_ -]?limit|\btoo many requests\b/i.test(
-        error2
-      ),
-      line: "the provider asked to slow down - try again shortly",
-      readsClass: true
-    },
-    {
-      test: (error2) => /\b(?:context[_ ]length|context window|maximum context|prompt is too long|context_length_exceeded)\b/i.test(
-        error2
-      ) || isMessageTooBig(error2),
-      line: CONVERSATION_FULL_LINE
-    },
-    { test: isConnectionFailure, line: "could not reach the provider - try again" },
-    {
-      test: (error2) => /^\s*5\d\d\b|\(5\d\d\)|\b(?:status(?:\s+code)?|code|upstream)["']?\s*[:=]?\s*["']?5\d\d\b|\boverloaded\b|\binternal server error\b|\bservice unavailable\b|\bbad gateway\b/i.test(
-        error2
-      ),
-      line: "the provider had a problem on its side - try again"
-    },
-    ...LOCAL_RULES
-  ];
-  function isConnectionFailure(error2) {
-    return /\b(?:ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH)\b|\bconnection error\b|\bfetch failed\b|\bsocket hang up\b|\bnetwork error\b/i.test(
-      error2
-    );
-  }
-  RULES.filter((rule) => !rule.readsClass);
-  const checkStateSchema = _enum([
-    "success",
-    "failure",
-    "error",
-    "cancelled",
-    "timed_out",
-    "action_required",
-    "startup_failure",
-    "stale",
-    "skipped",
-    "neutral",
-    "pending"
-  ]);
-  const checkItemSchema = object({
-    name: string(),
-    state: checkStateSchema,
-    manual: boolean().optional(),
-    expected: boolean().optional(),
-    failureAllowed: boolean().optional(),
-    queued: literal(true).optional(),
-    queuedAt: number$1().optional()
-  });
-  const checkSnapshotSchema = object({
-    headSha: string(),
-    /**
-     * The pull request the reading was of, as the reader named it (INF-1873):
-     * the task's own, or one it selected to read. The change record binds the
-     * reading to that pull request by this number, never by its head alone.
-     */
-    prNumber: number$1().int().positive().optional(),
-    items: array(checkItemSchema),
-    complete: boolean().optional(),
-    /** Why part of this reading could not be obtained, not a sign-out inference. */
-    problem: string().optional(),
-    absenceDeclared: boolean(),
-    /**
-     * The host read the pull request as conflicting with its base at this
-     * version (#544, #1757): it cannot merge, and GitHub starts no
-     * `pull_request` workflow while it conflicts, so checks that passed are
-     * not the pull request's whole reading and none may be coming.
-     */
-    conflict: literal(true).optional()
-  });
-  object({
-    sha: string(),
-    at: number$1(),
-    items: array(object({ name: string(), state: checkStateSchema }))
-  });
-  const CREW_STOP_OWNERS = ["task", "firstmate", "outside", "captain"];
-  const recordDeliveryFactSchema = object({
-    basis: _enum(["checked", "stated", "unread"]),
-    text: string().min(1),
-    said: saidSchema.optional()
-  });
-  const words$1 = string().trim().min(1).max(4e3);
-  const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
-  const id = string().regex(ID_RE);
-  const head = string().regex(/^[a-f0-9]{40,64}$/);
-  const revision = number$1().int().nonnegative();
-  const validationVerdictSchema = _enum(["go", "no-go", "inconclusive", "no-surface"]);
-  const validationScenarioSchema = object({
-    id,
-    source: words$1,
-    importance: _enum(["required", "supplementary"]),
-    action: words$1,
-    expected: words$1,
-    adverse: words$1,
-    environment: words$1,
-    signal: words$1,
-    /** The actual product, service or device the claim requires. */
-    boundary: words$1,
-    /**
-     * INF-1824: what a run uses or reaches that needs the captain's consent, in
-     * the check's own words. Declared, a run of this check needs its approval.
-     */
-    resources: words$1.optional(),
-    /** What one run of this check costs; an approval covers runs that fit it. */
-    cost: words$1.optional(),
-    /**
-     * The test, journey or manual step that observes this scenario, named at
-     * plan time. Absent when no check the task can run reaches it: its gap
-     * goes to the captain with the plan, before code (a planned gap).
-     */
-    observedBy: words$1.optional()
-  });
-  const validationObservationSchema = object({
-    scenario: id,
-    result: _enum(["pass", "fail", "untested"]),
-    live: boolean(),
-    actual: words$1,
-    evidence: array(id).max(32),
-    standIns: array(words$1).max(20),
-    unproven: array(words$1).max(20),
-    attempted: array(words$1).max(20),
-    missingCapability: words$1.optional(),
-    reason: words$1.optional()
-  });
-  const carriedObservationSchema = object({ scenario: id, carriedFrom: revision.min(1) }).strict();
-  const keptObservationSchema = validationObservationSchema.extend({
-    carriedFrom: revision.min(1).optional()
-  });
-  const validationEvidenceSourceSchema = object({
-    id,
-    path: words$1,
-    description: words$1,
-    /** A recording's still frame, checked by the existing card-media owner. */
-    poster: words$1.optional()
-  });
-  const validationEvidenceSchema = object({
-    id,
-    description: words$1,
-    digest: string().regex(/^[a-f0-9]{64}$/),
-    bytes: number$1().int().positive().max(16 * 1024 * 1024),
-    file: string().regex(/^[a-zA-Z0-9_-]+\.(png|jpg|webp|mp4|gif|txt|json|log)$/),
-    /** An immutable text excerpt or rendered attachment, not the original mutable path. */
-    text: string().max(1024 * 1024).optional(),
-    picture: string().optional(),
-    media: string().optional(),
-    durationMs: number$1().int().positive().optional(),
-    posterFile: string().optional(),
-    posterDigest: string().regex(/^[a-f0-9]{64}$/).optional()
-  });
-  const runFields = {
-    kind: literal("run"),
-    id,
-    head,
-    scenarioRevision: revision,
-    completion: _enum(["complete", "interrupted", "unknown"]),
-    verdict: validationVerdictSchema,
-    reason: words$1,
-    observations: array(union([validationObservationSchema, carriedObservationSchema])).max(100)
-  };
-  const validationRunInputSchema = object({
-    ...runFields,
-    evidence: array(validationEvidenceSourceSchema).max(32)
-  });
-  const validationRunSchema = object({
-    ...runFields,
-    observations: array(keptObservationSchema).max(100),
-    evidence: array(validationEvidenceSchema).max(32),
-    revision,
-    deviceId: string().nullable(),
-    at: number$1(),
-    /**
-     * The check approvals, or the approved effect whose one run it observed
-     * (INF-15072), that authorized this run's live observations, kept for the
-     * private audit.
-     */
-    checkApprovals: array(id).optional()
-  });
-  const validationReviewSchema = object({
-    kind: literal("review"),
-    head,
-    revision,
-    code: _enum(["clear", "findings", "blocked"]),
-    /** The findings the code judgment rests on (INF-1875): the verdict is this record, never a line of the report. */
-    findings: array(reviewFindingSchema).max(100).optional(),
-    /** The reviewer's risk of merging the change as it stands, recorded beside the checks and never a hold. */
-    risk: object({ level: reviewRiskSchema, why: words$1 }).optional(),
-    coverage: _enum(["complete", "missing"]),
-    coverageReason: words$1,
-    effects: array(id).max(100),
-    omitted: array(words$1).max(100),
-    verdict: validationVerdictSchema,
-    reason: words$1
-  });
-  const validationForgeWriteSchema = object({
-    host: string().min(1).max(255),
-    method: _enum(["POST", "PATCH", "PUT", "DELETE"]),
-    path: string().min(1).max(4096),
-    /** SHA-256 of the exact JSON body bytes, absent only when the call has no body. */
-    bodyDigest: string().regex(/^[a-f0-9]{64}$/).optional()
-  });
-  const validationEffectSchema = object({
-    kind: literal("effect"),
-    id,
-    head,
-    scenario: id,
-    action: words$1,
-    destination: words$1,
-    audience: words$1,
-    visibility: _enum(["captain-only", "others", "uncertain"]),
-    persistent: boolean(),
-    purpose: words$1,
-    lastingEffects: words$1,
-    cleanup: words$1,
-    access: words$1,
-    /** A reproduction before the first edit has no changed code to clear. */
-    preChange: boolean(),
-    /** Only a task's own PR needed to obtain proof; never permits merge or marks proof accepted. */
-    prerequisitePublication: boolean(),
-    publication: object({ repoId: id, branch: words$1 }).optional(),
-    /** A declared forge write is bound to the exact call sent, not merely a permission id. */
-    forgeWrite: validationForgeWriteSchema.optional(),
-    /** Current consent to use after exact independent review: direction id, standing, or a kept yes card. */
-    allowance: string().min(1).max(200).optional(),
-    /**
-     * INF-8125: the id of the finding that blocks in this version's review
-     * whose evidence this effect gathers, such as a check run showing a
-     * repaired test fails. A review that keeps that finding may clear the
-     * effect; that clears neither the finding nor the code.
-     */
-    diagnosticFor: reviewFindingSchema.shape.id.optional()
-  });
-  const validationGapSchema = object({
-    kind: literal("gap"),
-    id,
-    head,
-    scenario: id,
-    missingCapability: words$1,
-    reason: words$1,
-    alternatives: array(object({ attempted: words$1, result: words$1 })).min(1).max(20),
-    remedies: array(words$1).min(1).max(20),
-    /**
-     * INF-11899 part F: asked with the plan, before any run, for a required
-     * scenario that names no `observedBy`. Not bound to a run or a version.
-     */
-    planned: boolean().optional()
-  });
-  const validationCheckSchema = object({
-    kind: literal("check"),
-    id,
-    head,
-    scenario: id,
-    /**
-     * INF-4446: the yes on the task's Already allowed list that the crewmate
-     * judged covers the check's declared resources and cost per run: a kept
-     * yes's card, `standing` for the captain's standing override, or a `d:` direction id. The
-     * approval rests on that yes, with no new card, while it stands.
-     */
-    allowance: string().min(1).max(200).optional()
-  });
-  const validationRequestSchema = discriminatedUnion("kind", [
-    validationEffectSchema,
-    validationGapSchema,
-    validationCheckSchema
-  ]);
-  const validationPlanSchema = object({
-    kind: literal("plan"),
-    /** Compare-and-set, including zero for a task's first scenario set. */
-    previousRevision: revision,
-    reason: words$1,
-    scenarios: array(validationScenarioSchema).max(100)
-  });
-  const validationDecisionSchema = object({
-    kind: literal("decision"),
-    request: id,
-    /** An already emitted ordinary decision on this task; only its exact chrome choice grants permission. */
-    card: string().min(1).max(200),
-    action: id
-  });
-  const validationEffectStateSchema = object({
-    kind: literal("effect-state"),
-    request: id,
-    state: _enum(["started", "succeeded", "failed", "unknown"]),
-    evidence: words$1
-  });
-  discriminatedUnion("kind", [
-    validationPlanSchema,
-    validationRunInputSchema,
-    validationReviewSchema,
-    object({ kind: literal("request"), request: validationRequestSchema }),
-    validationEffectStateSchema
-  ]);
-  discriminatedUnion("kind", [
-    validationPlanSchema,
-    object({ ...runFields, evidence: array(validationEvidenceSchema).max(32) }),
-    validationReviewSchema,
-    object({ kind: literal("request"), request: validationRequestSchema }),
-    validationDecisionSchema,
-    validationEffectStateSchema
-  ]);
-  const validationPermissionSchema = object({
-    request: validationRequestSchema,
-    scenario: validationScenarioSchema,
-    state: _enum([
-      "requested",
-      "approved",
-      "declined",
-      "expired",
-      "started",
-      "succeeded",
-      "failed",
-      "unknown"
-    ]),
-    at: number$1(),
-    decision: object({
-      card: string(),
-      offer: string(),
-      action: string(),
-      lifecycle: string().optional()
-    }).optional(),
-    answer: object({ at: number$1(), action: string(), label: string() }).optional(),
-    outcome: words$1.optional(),
-    /**
-     * INF-16179: the version a validation write started at when it is not the
-     * one it was asked at, since its yes carries to later versions; the one
-     * run of a check it started is observed there.
-     */
-    startHead: head.optional(),
-    /** Source of the approval, once granted: a kept card, standing override, or a direction the task's crew is served. */
-    yes: string().min(1).max(200).optional(),
-    /** The named source as of the request, never rebound to later words under the same id. */
-    allowanceSnapshot: object({ at: number$1(), revision: number$1().int().positive().optional() }).optional()
-  });
-  object({
-    /** Changes to facts a reviewer reads, excluding judgments themselves. Older records start at zero. */
-    stateRevision: revision.optional(),
-    scenarioRevision: revision,
-    scenarios: array(validationScenarioSchema),
-    plans: array(
-      object({
-        revision,
-        reason: words$1,
-        scenarios: array(validationScenarioSchema),
-        at: number$1()
-      })
-    ),
-    runs: array(validationRunSchema),
-    reviews: array(
-      validationReviewSchema.extend({
-        reviewer: string(),
-        stateRevision: revision.optional(),
-        at: number$1(),
-        scenarioRevision: revision
-      })
-    ),
-    permissions: array(validationPermissionSchema)
-  });
-  const liveValidationSummarySchema = object({
-    label: string(),
-    line: string().optional(),
-    reason: string(),
-    head: string().optional(),
-    revision: number$1(),
-    /** Optional for readers of records served by an older home. */
-    live: number$1().int().nonnegative().optional(),
-    total: number$1().int().nonnegative().optional(),
-    verdict: string().optional(),
-    /** Private audit only; never published in forge Markdown. */
-    approvals: array(object({ scenario: string(), source: string(), runs: number$1() })).optional(),
-    rows: array(
-      object({
-        id: string(),
-        action: string(),
-        supplementary: boolean().optional(),
-        result: string(),
-        reason: string(),
-        evidence: array(validationEvidenceSchema)
-      })
-    )
-  });
-  const crewBandSchema = _enum(["room", "conserve", "near_floor", "unknown"]);
-  const crewDecidedBySchema = _enum([
-    "named",
-    "pinned",
-    "band",
-    "spend-priority",
-    "recency",
-    "runway-order",
-    "only-candidate"
-  ]);
-  const reviewerOutcomeSchema = _enum(["kept", "away"]);
-  const candidateOutcomeSchema = _enum([
-    "chosen",
-    "could-take",
-    "used-up",
-    "cannot-serve",
-    "not-reached",
-    "reviewer",
-    "allowance",
-    "turns"
-  ]);
-  const modelChoiceCandidateSchema = object({
-    /** The model as `provider/id`, named through the one model-name lookup. */
-    model: string(),
-    picked: boolean(),
-    band: crewBandSchema.optional(),
-    /**
-     * Its allowance was used up and it keeps going on the account's credits
-     * (routing's `credits` band); its `band` then reads `near_floor`.
-     */
-    onCredits: literal(true).optional(),
-    percentRemaining: number$1().optional(),
-    /** The score it was ranked by, after placed work where placed work applied. */
-    spendPriority: number$1().optional(),
-    /** The score before placed work, when placed work changed it. */
-    rawSpendPriority: number$1().optional(),
-    /** The most allowance, in percentage points, unfinished work was estimated to use. */
-    placedWorkPoints: number$1().optional(),
-    measuredAt: number$1().optional(),
-    resetsAtMs: number$1().optional(),
-    /**
-     * Its reading was its account's spending budget then (docs/quota.md, "A
-     * spending budget"): the amount, period and what it had spent.
-     */
-    budget: quotaBudgetSchema.optional(),
-    /** The model the reviewer placement passed over (`ModelChoice.reviewer`). */
-    passedOver: literal(true).optional(),
-    /**
-     * What became of it; on a decision saved before INF-11730, read from its
-     * saved status, and absent when that status names none.
-     */
-    outcome: candidateOutcomeSchema.optional(),
-    /** The levels it was placed at then; absent on a decision saved before INF-11730. */
-    levels: array(slotSchema).optional()
-  });
-  const modelChoiceSchema = object({
-    decidedBy: crewDecidedBySchema,
-    floorPercent: number$1(),
-    /** Ranked as the router ranked them: the picked one and those eligible beside it. */
-    candidates: array(modelChoiceCandidateSchema),
-    /**
-     * Set when models with no allowance reading took turns for the choice
-     * (INF-3782): the picked one was the one picked least recently.
-     */
-    turns: literal(true).optional(),
-    /**
-     * Set when the reviewer placement changed which model a review got
-     * (INF-9161); the candidate it passed over carries `passedOver`.
-     */
-    reviewer: reviewerOutcomeSchema.optional(),
-    /**
-     * The models weighed at a level the ladder tried that could not take the
-     * work - used up, or unable to serve this turn - each with its outcome
-     * (INF-11730, the captain's "show them dimmed, with why"); on a decision
-     * saved before it, those its saved status marks; absent when there are none.
-     */
-    dropped: array(modelChoiceCandidateSchema).optional(),
-    /** How many offered models sat at no level; absent on a decision saved before INF-11730. */
-    unplaced: number$1().int().nonnegative().optional()
-  });
-  const folderRefreshCauseSchema = _enum([
-    "missing",
-    "no-origin",
-    "no-default-branch",
-    "dirty",
-    "detached",
-    "other-branch",
-    "fetch-failed",
-    "no-remote-branch",
-    "diverged",
-    "changed",
-    "fast-forward-refused",
-    "unreadable"
-  ]);
-  const folderNoticedSchema = _enum(["merge", "start", "branch-home", "land", "app-start"]);
-  const fetchFailureKindSchema = _enum(["timeout", "ref-update", "transport", "other"]);
-  const fetchFailureSchema = object({
-    kind: fetchFailureKindSchema,
-    /** Git's own line, with any sign-in in an address and any token taken out (`fetchFailure`). */
-    said: string().optional()
-  });
-  const statusFailureSchema = object({
-    said: string().optional()
-  });
-  const spentHoldSchema = object({
-    provider: string().min(1),
-    resetsAt: number$1().optional(),
-    model: string().min(1).optional(),
-    limit: string().min(1).optional()
-  });
-  const modelSwitchSchema = object({
-    at: number$1(),
-    by: _enum(["captain", "firstmate"]),
-    model: string().min(1).optional(),
-    level: slotSchema.optional(),
-    to: string().min(1).optional(),
-    running: string().min(1).optional(),
-    from: string().min(1).optional(),
-    offered: string().min(1).optional(),
-    keepCrashHold: literal(true).optional(),
-    /** A carry-on move (`MoveAsk.carryOn`), which runs at its turn's end by the same rule. */
-    carryOn: literal(true).optional(),
-    /** A move off a refused model (`MoveAsk.offRefused`), which runs at its turn's end by the same rule. */
-    offRefused: literal(true).optional(),
-    /** With `carryOn`: the spent allowance it moves off, for its lines. */
-    ranOut: spentHoldSchema.optional()
-  });
-  const modelSwitchViewSchema = object({
-    to: string().optional(),
-    /**
-     * The Difficulty level it goes to, for the badge's arrow: the level asked
-     * for, or the strongest a named model is placed at, as routing records a
-     * named model's tier. Absent when neither is known.
-     */
-    level: slotSchema.optional(),
-    running: string(),
-    state: _enum(["waiting", "switching"])
-  });
-  const effortSwitchSchema = object({
-    at: number$1(),
-    by: _enum(["captain", "firstmate"]),
-    running: reasoningSchema.shape.level.optional(),
-    before: reasoningChoiceSchema.optional(),
-    /** `before` was Persistent (Max with its mark), with its time budget's start when one began. */
-    beforePersistent: object({ since: number$1().int().nonnegative().optional() }).optional(),
-    /** Asked while a reopen opened the conversation, after that open read the record. */
-    opening: literal(true).optional()
-  });
-  const effortSwitchViewSchema = object({
-    to: reasoningSchema.shape.level,
-    running: reasoningSchema.shape.level.optional(),
-    state: _enum(["waiting", "switching"])
-  });
-  const switchMissSchema = _enum([
-    "provider",
-    "unserved",
-    "kept",
-    "unplaced",
-    "spent",
-    "pictures",
-    "context"
-  ]);
-  const switchModelSchema = object({
-    key: string().min(1),
-    name: string(),
-    provider: string(),
-    miss: switchMissSchema.optional(),
-    tag: _enum(["planned", "built"]).optional()
-  });
-  const switchLevelSchema = object({
-    level: slotSchema,
-    auto: object({
-      key: string().min(1),
-      name: string(),
-      /** A review button's menu only: a standing direction decided this pick. */
-      direction: literal(true).optional()
-    }).optional(),
-    models: array(switchModelSchema)
-  });
-  discriminatedUnion("ok", [
-    object({
-      ok: literal(true),
-      running: string().optional(),
-      chosen: object({ model: string().optional(), level: slotSchema.optional() }),
-      levels: array(switchLevelSchema)
-    }),
-    object({ ok: literal(false), text: string().min(1) })
-  ]);
-  const startDirectionSchema = object({
-    id: string(),
-    revision: number$1().int().nonnegative(),
-    item: string().optional()
-  });
-  const taskPolicyEditsSchema = object({
-    delivery: repoDeliverySchema.nullable().optional(),
-    autonomy: boolean().nullable().optional(),
-    /** With `autonomy` true: the direction that set it at start; absent for the captain's own words. */
-    autonomyDirection: startDirectionSchema.nullable().optional(),
-    rigor: rigorSchema.nullable().optional(),
-    /**
-     * The task's own Decision cards (docs/fleet.md, "Decision cards"), on the
-     * captain's words; null follows the repository again. It is no merge
-     * policy: it moves no revision and holds on an answer task too.
-     */
-    decisionCards: decisionCardsSchema.nullable().optional()
-  });
-  const taskPolicyStateSchema = taskPolicyEditsSchema.extend({
-    revision: number$1().int().nonnegative()
-  });
-  const sourceSchema = _enum(["task", "project"]);
-  const effectiveTaskPoliciesSchema = object({
-    delivery: object({ value: repoDeliverySchema, source: sourceSchema }),
-    autonomy: object({
-      value: boolean(),
-      source: sourceSchema,
-      direction: startDirectionSchema.optional()
-    }),
-    rigor: object({ value: rigorSchema, source: sourceSchema, requested: rigorSchema }),
-    revision: number$1().int().nonnegative()
-  });
-  const taskRunsOnSchema = object({
-    label: string(),
-    source: _enum(["task", "parent", "project"]),
-    reason: string().optional(),
-    candidates: array(string()).max(65).optional()
-  });
-  const workKindSchema = _enum([
-    "plan",
-    "research",
-    "retrieval",
-    "reproduce",
-    "implement",
-    "fix",
-    "chore",
-    "review",
-    "unclear"
-  ]);
-  const deliverableSchema = _enum(["answer", "change", "operation"]);
-  const escalationSchema = object({
-    /** The task key whose result the captain rejected. */
-    from: string(),
-    /** 1-based position in the lineage; bounded by `maxEscalations`. */
-    attempt: number$1().int().positive(),
-    /** The tier this attempt runs at; an escalation never routes downward. */
-    floor: intelligenceBucketSchema
-  });
-  const workShapeSchema = object({
-    /** Current edits; original asks and dispatch stamps remain provenance. */
-    policies: taskPolicyStateSchema.optional(),
-    kind: workKindSchema,
-    /** Work persists across turns until explicitly finished. */
-    ongoing: boolean().optional(),
-    /** The first mate's requested intelligence; premium still needs the captain's ask. */
-    intelligence: intelligenceBucketSchema.optional(),
-    /** The task whose report is the spec or the reproduction, when one exists. */
-    basis: string().optional(),
-    /**
-     * Whether that basis resolved to a real task that is done or carries an
-     * outcome. A claimed spec never buys a cheaper tier by itself, so an
-     * unverified basis is treated as absent. Derived by the host at every
-     * read (`TaskService.graph.basisHolds`) and handed to the table with the
-     * shape; the task record never stores it.
-     */
-    basis_verified: boolean().optional(),
-    /** The captain asked for premium in words. */
-    premium_ask: boolean().optional(),
-    /** The captain named a specific model (bare id or provider-qualified key). */
-    override_model_id: string().optional(),
-    /**
-     * The Difficulty level a switch of the started task chose, with the app's
-     * pick in it (docs/task-record.md, "Switching a started task to another
-     * model"); Premium is `premium_ask` instead. A repair or reopen routes at
-     * it as rule R11 does, so the task keeps the level it was switched to.
-     */
-    level_ask: intelligenceBucketSchema.exclude(["premium"]).optional(),
-    /**
-     * A review's model the decision model picked from the person's standing
-     * directions (`provider/model`, docs/delivery-rigor.md, "Which model
-     * reviews"): a preference, never a pin. Routing tries it first while it
-     * passes the ladder's own checks, and otherwise chooses as usual and says
-     * why; nothing ever waits for it.
-     */
-    review_model: string().optional(),
-    /** Only the captain requests a faster speed; absent inherits the model default. */
-    override_speed: crewSpeedSchema.optional(),
-    /**
-     * The captain named this task's reasoning effort. It wins over the
-     * Settings → Models choice and the level's default for this task alone,
-     * capped to what the serving model offers; absent inherits them.
-     */
-    override_reasoning: reasoningChoiceSchema.optional(),
-    /**
-     * The captain named OpenAI's Persistent level for this task: only beside
-     * `override_reasoning` max, so a version that knows no Persistent runs Max
-     * (docs/task-record.md, "Requested reasoning").
-     */
-    override_persistent: literal(true).optional(),
-    /**
-     * When the task's first Persistent request went (epoch ms): its time budget
-     * runs from here (docs/model-lists.md, "Persistent"). Naming Persistent
-     * again clears it, so a new budget starts.
-     */
-    persistent_since: number$1().int().nonnegative().optional(),
-    /** The task the captain rejected; the Firstmate's escalation ask (S4). */
-    escalate_from: string().optional(),
-    /** The host's stamp for that ask (S4). */
-    escalation: escalationSchema.optional(),
-    /** How the kind was established, for the audit row (e.g. `classifier:xai/grok-4.6`). */
-    kind_source: string().optional(),
-    /**
-     * The captain said in words how carefully this work should ship
-     * (delivery rigor phase 2). The Firstmate passes it only then, the way it
-     * passes `premium_ask`; the host derives the rigor from it and the other
-     * facts (`src/shared/rigor.ts`).
-     */
-    rigor_ask: rigorSchema.optional(),
-    /**
-     * The captain asked in words for this task to ship at a different
-     * posture than the repository's default. The Firstmate passes it only
-     * then, the way it passes `rigor_ask`; the host uses it for this task
-     * alone (`deliveryFor` in `./repos.ts`) and the repo is unchanged.
-     */
-    delivery_ask: repoDeliverySchema.optional(),
-    /**
-     * The captain said in words whether this task's green work may be merged
-     * by the fleet itself or should be brought to him first. The Firstmate
-     * passes it only then, the way it passes `rigor_ask`; the host uses it
-     * for this task alone (`autonomyFor` in `./repos.ts`) and the
-     * repository's default is unchanged. `false` is an ask too - "ask me
-     * before merging this one" on an autonomous repository - so this field
-     * is read by presence, never by truthiness.
-     */
-    autonomy_ask: boolean().optional(),
-    /**
-     * The captain's heard standing direction, with its item, that the first
-     * mate cited for `autonomy_ask` true at the start (`startDirectionSchema`);
-     * the host sets it only after checking the direction, never from the ask.
-     */
-    autonomy_direction: startDirectionSchema.optional(),
-    /**
-     * The captain said in words where this task runs (docs/helper.md, "A
-     * task's own Runs on"): a computer that runs work by its device id, or
-     * `this-mac` (`RUNS_ON_THIS_MAC`). The Firstmate passes it only then, at
-     * spawn or with update_task before the task starts; it wins over the
-     * project's Runs on for this task and for each part of it with none of
-     * its own. Absent follows the parent's, else the project's.
-     */
-    runs_on_ask: string().optional(),
-    placement_requirements: placementRequirementsSchema.optional(),
-    /** Host-owned acceptance of the existing fallback while an Automatic start waits. */
-    placement_fallback_accepted: boolean().optional(),
-    /**
-     * The latest Automatic wait, written by the host onto the record so a
-     * restart keeps the words and does not say the line again (INF-416 piece F).
-     * Not the could-not-start notice. Absent once the task is no longer waiting.
-     */
-    placement_wait: placementWaitSchema.optional(),
-    /** Start-wait source timestamps, never a cached readiness decision. */
-    start_wait_since: object({
-      policy: number$1().optional(),
-      gate: number$1().optional(),
-      dependencies: number$1().optional()
-    }).optional(),
-    /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
-    computer_move: computerMoveSchema.optional(),
-    /** The captain's keep of the task in its computer's heavy-run line, written only by the host (`lineKeepSchema`). */
-    line_kept: lineKeepSchema.optional(),
-    /** What the app keeps of a started Automatic task for its computer's own work hours, written only by the host (`hoursWatchSchema`). */
-    hours_watch: hoursWatchSchema.optional(),
-    /** What the app's own moves of its waiting heavy runs read, written only by the host (`waitMoveSchema`). */
-    wait_move: waitMoveSchema.optional(),
-    /** A switch to another model waiting for its crewmate's turn to end, written only by the host (`modelSwitchSchema`). */
-    model_switch: modelSwitchSchema.optional(),
-    /** A change of effort waiting for its crewmate's turn to end, written only by the host (`effortSwitchSchema`). */
-    effort_switch: effortSwitchSchema.optional(),
-    /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
-    move_cancel: moveCancelSchema.optional(),
-    /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
-    home_copy: homeCopySchema.optional(),
-    /** Places of its heavy runs that left a line for its move, written only by the host (`linePlaceSchema`). */
-    line_places: array(linePlaceSchema).max(64).optional(),
-    /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
-    away_copies: array(awayCopySchema).max(16).optional(),
-    /**
-     * The Firstmate's own declaration, made when it creates the task: this is
-     * an internal step of a sequence it is running for an ask, whose answer is
-     * handed to the next step (docs/sequences.md). Its judgment, taught by its
-     * instructions - never inferred by the host, which only stores it and
-     * honours it: `settle_task` done, why answered, closes an answer task only when it
-     * was declared this way, and the brief tells such a step that its report
-     * is the answer handed on. Absent - the default, and every row from
-     * before it - is the captain's own ask, his to close.
-     */
-    internal_step: boolean().optional(),
-    /**
-     * Who does the task: the first mate itself, for work only it can do with
-     * its own tools, such as a change in the app (docs/task-graph.md, "A task
-     * assigned to the first mate"); a crewmate when absent. A start on such a
-     * task - the captain's Start, start_now or the ready sweep once its
-     * `blocks` waits clear - hands it to the first mate and opens no crewmate.
-     * A typed fact the first mate or the host declares when filing it; the
-     * host never infers it from words.
-     */
-    doer: _enum(["firstmate"]).optional(),
-    /**
-     * The first mate's declaration that this answer task reads words from
-     * outside its project's own people, such as issues and pull requests
-     * strangers open (docs/agents-reach.md, "An unsafe data reader"): its session
-     * gets no shell, no browser and no subagent, its file reads stay in its
-     * working copy, its reads where the project lives stay in its own project
-     * and arrive fenced, its web is public pages only, a new address waiting
-     * once it holds something of the captain's, and every write it makes there
-     * waits for the captain's click on one host card. The host refuses it on a task that is
-     * not an answer, and the task runs only on the computer keeping the record.
-     */
-    unsafe_data_reader: boolean().optional(),
-    /**
-     * The shape this task's report must carry as its typed result (INF-799
-     * piece 1): a JSON Schema object with an object at its root, declared by
-     * the first mate when it plans or spawns the task. The host prints it in
-     * the brief and checks each report's `result` against it, refusing a
-     * mismatch by naming the first failing field (`src/core/tasks/taskResult.ts`).
-     */
-    result_schema: record(string(), unknown()).optional(),
-    /**
-     * The task, by key, whose last commit this task's working copy starts at
-     * (INF-799 piece 1): its branch head while its working copy is present,
-     * else its kept ref. Declared by the first mate; the host checks it holds
-     * when it is named and again when the task starts.
-     */
-    branch_from: string().optional(),
-    /**
-     * The tasks, by key in the order listed, whose saved work this task
-     * brings in, each as one commit of its own (docs/programs.md, "Parts that
-     * combine"): written by the program runner when a task() call's `from`
-     * lists two or more parts, or declared by the first mate. Never beside
-     * `branch_from`: the task starts at the branch work goes into, and its
-     * brief names each listed task's saved commit.
-     */
-    merge_from: array(string()).optional(),
-    /**
-     * The earlier part of a plan, by key, whose approved merge starts this
-     * task (docs/task-graph.md, "A part that starts at approval"): one of its
-     * `blocks` prerequisites, declared by the first mate to name which wait
-     * the start follows. On batched pull requests a wait starts the task at
-     * its approval without the mark too, unless `needs_merge` names it.
-     */
-    start_at_approval: string().optional(),
-    /**
-     * The `blocks` prerequisites, by key, whose merge this task needs, not
-     * only their code (docs/task-graph.md, "A part that starts at approval"):
-     * declared by the first mate, such as for a release. Each one waits for
-     * its merge on batched pull requests too.
-     */
-    needs_merge: array(string()).optional(),
-    /**
-     * The first mate's mark on a task whose only job is an outside action
-     * that waits on work, such as closing a work item (docs/task-graph.md,
-     * "A side-effect task"): every one of its waits needs the merge, the ones
-     * added later too, so no approval starts or releases it.
-     */
-    side_effect: boolean().optional(),
-    /**
-     * When a side-effect task's outside action may happen, set by the first
-     * mate from how the project ships (docs/task-graph.md, "A side-effect
-     * task"): `tag` keeps it unstarted until one tag, matching
-     * `side_effect_tag` when set, holds all the merged work it waits on, a
-     * merged wait or a finished wait's merged part; `merge`, or none, starts
-     * it once every wait closed done. Only on a task marked `side_effect`.
-     * A `release` an earlier build saved became `tag` at the upgrade
-     * (`moveReleaseWaitsToTags`, src/core/storage/releaseWaitMigration.ts).
-     */
-    side_effect_moment: _enum(["tag", "merge"]).optional(),
-    /**
-     * The regular expression a tag-moment task's tag name must match, such as
-     * `^v[0-9]`; none means any tag. Refused when it does not compile.
-     */
-    side_effect_tag: string().optional(),
-    /**
-     * The approved version of an earlier part this task's working copy
-     * started on (`start_at_approval`): that task, its pushed branch and the
-     * approved commit, written by the host at the start. The brief, the
-     * review, the line counts and the batch line read the task's own
-     * difference against it.
-     */
-    built_on: object({ task: string(), branch: string(), head: string() }).optional(),
-    /**
-     * The final name chosen before the working copy exists. Only an unnamed
-     * task gets a title slug with a code (docs/architecture.md, "A task's branch").
-     */
-    branch: string().optional(),
-    /**
-     * The branch this task starts from and its change goes into, written by
-     * the first mate from the captain's words for this one piece of work
-     * (docs/forge.md, "A task's own branch"). It wins over the project's
-     * working branch and the host's default branch (`branchWorkGoesInto`),
-     * and a change going into a branch other than the project's working
-     * branch opens its own pull request and merges alone.
-     */
-    into: string().optional(),
-    /**
-     * The program this task runs (INF-799 piece 2, docs/programs.md): a plain
-     * JavaScript script the first mate declared, the args it reads, and the
-     * upper bound it proposed on the script's task() calls. A task with a
-     * program has no crewmate and no working copy: the host's runner
-     * evaluates the script in its own process and files each task() call as
-     * a part, a child task. The host checks that the script compiles and
-     * imports nothing, and reads nothing of what it means.
-     */
-    program: object({
-      script: string(),
-      args: unknown().optional(),
-      bound: number$1().int().positive()
-    }).optional(),
-    /**
-     * Which call of its parent's program filed this part (INF-799 piece 2):
-     * the call's number in the order the script made them, a digest of the
-     * call's prompt and options, and its label. The runner's journal: after
-     * a quit it replays the script, and a call equal to a recorded one takes
-     * that part's result instead of filing another. Written by the host when
-     * it files the part.
-     */
-    program_part: object({
-      call: number$1().int().nonnegative(),
-      hash: string(),
-      label: string(),
-      /** The script's choice, not a model pin or permission to use premium. */
-      intelligence: intelligenceBucketSchema.optional(),
-      /** The model the captain named for the part; the pin itself is `override_model_id`. */
-      model: string().optional()
-    }).optional(),
-    /** Firstmate's stated reason for skipping a plan; the host does not judge it. */
-    skipped_plan_because: string().optional(),
-    /**
-     * The rigor the host derived at dispatch and stamped here, so a queued
-     * row and the record both carry what the crewmate was told. Absent on a
-     * row dispatched before phase 2, and on a `review` task, which ships
-     * nothing.
-     */
-    rigor: rigorSchema.optional(),
-    /**
-     * What this task DELIVERS, derived by the host at the mint (Task B).
-     * Optional on the schema so a row shaped before the axis existed parses;
-     * every mint since stamps it, and a row that carries none is read as a
-     * `change`, which is what it shipped at.
-     */
-    deliverable: deliverableSchema.optional(),
-    /**
-     * The autonomy the host derived at dispatch and stamped here, beside the
-     * rigor, so the record carries what the task was commissioned under.
-     * Provenance only: every reader - the settle refusal, `crew_status`, the
-     * fact strip - derives the EFFECTIVE value live from the ask and the
-     * repository, so flipping a repository's default reaches the work
-     * already in flight.
-     */
-    autonomy: boolean().optional(),
-    /**
-     * Free prose about HOW the kind was established, when there is any: a
-     * native decision model's own certainty, or the note that one failed and
-     * the adapter answered in its place (S7b). One reason line on the routing
-     * decision; absent on an ordinary answer. It replaced `kind_confidence`,
-     * which nothing ever filled - the decision interface carries no
-     * confidence, on the captain's call.
-     */
-    kind_detail: string().optional(),
-    /**
-     * The host filed this task to work in place, in its project's own folder,
-     * with no working copy, branch, pull request or completion decision
-     * (INF-549, docs/task-record.md "A folder a merge left behind"). Only the
-     * host writes it, in one of two shapes.
-     *
-     * A folder a merge left behind, or one missing or behind where other work
-     * found it (INF-572), carries the facts the folder was refused on: the default branch, the merged version the folder must reach
-     * (`reach`), origin's default branch as last read (`remote`) and the typed
-     * cause. The host closes the task once the folder is clean, on `branch`
-     * and at or past `reach`.
-     *
-     * A pull request an abandoned task could not close carries that pull
-     * request (`pull`): the host closes the task once it reads it closed.
-     *
-     * The host renders the brief from each at each start.
-     *
-     * Work the first mate declared works in the project's folder
-     * (`in_folder` on its ask, INF-567) carries `folder: true`: its brief is
-     * the first mate's intent, it runs on the computer keeping the folder
-     * whatever the project's Runs on says, and it closes as any task does.
-     */
-    in_place: union([
-      object({
-        /** Absent when origin was missing or named no default branch. */
-        branch: string().optional(),
-        reach: string().optional(),
-        remote: string().optional(),
-        cause: folderRefreshCauseSchema,
-        /** How the fetch failed, on `fetch-failed` (INF-14571); absent on a repair filed before it. */
-        fetch: fetchFailureSchema.optional(),
-        /** How git status failed, on `unreadable` (INF-14995); absent on a repair filed before it. */
-        status: statusFailureSchema.optional(),
-        /** The merged task whose refresh was refused, by key, or the task that found the folder. */
-        after: string().optional(),
-        /** What found the folder so (INF-572); absent on a repair a merge filed before it. */
-        noticed: folderNoticedSchema.optional(),
-        /**
-         * Where the repair's crewmate works when the folder was missing as it
-         * started: the nearest folder above it that exists (INF-572). A resume
-         * opens there again, even once the folder is back; a new start reads
-         * the project's folder again and opens in it when it is there (INF-757).
-         */
-        started_in: string().optional()
-      }),
-      object({
-        pull: object({
-          number: number$1(),
-          /** The host's own label for it, such as #12 or !12. */
-          label: string(),
-          url: string().optional(),
-          /** The branch it carries where the project lives. */
-          branch: string().optional(),
-          /** What the host answered when Infinitary tried to close it, as it said it. */
-          problem: string().optional()
-        }),
-        /** The abandoned task that opened it, by key and by id. */
-        after: string().optional(),
-        after_id: string()
-      }),
-      object({ folder: literal(true) })
-    ]).optional()
-  });
-  workShapeSchema.pick({
-    ongoing: true,
-    intelligence: true,
-    basis: true,
-    premium_ask: true,
-    override_model_id: true,
-    override_speed: true,
-    override_reasoning: true,
-    override_persistent: true,
-    escalate_from: true,
-    rigor_ask: true,
-    delivery_ask: true,
-    autonomy_ask: true,
-    autonomy_direction: true,
-    runs_on_ask: true,
-    placement_requirements: true,
-    internal_step: true,
-    doer: true,
-    unsafe_data_reader: true,
-    skipped_plan_because: true,
-    result_schema: true,
-    branch_from: true,
-    merge_from: true,
-    start_at_approval: true,
-    needs_merge: true,
-    side_effect: true,
-    side_effect_moment: true,
-    side_effect_tag: true,
-    branch: true,
-    into: true,
-    program: true
-  }).extend({
-    kind: workKindSchema.exclude(["review"]).optional(),
-    /**
-     * The task an independent reviewer should read (delivery rigor phase 2).
-     * An ask only: the host commissions the review as a CHILD of that
-     * builder, so the parent edge is the one stored join - the shape never
-     * carries a builder pointer beyond `basis`.
-     */
-    review_of: string().optional(),
-    /**
-     * The first mate's declaration that this task works in its project's
-     * own folder, not a working copy (INF-567): the host stamps
-     * `in_place: { folder: true }` from it.
-     */
-    in_folder: boolean().optional()
-  });
-  const ruleIdSchema = _enum([
-    "R0",
-    "R1a",
-    "R1b",
-    "R2",
-    "R3",
-    "R4",
-    "R5",
-    "R6",
-    "R7",
-    "R8",
-    "R9",
-    "R10",
-    "R12"
-  ]);
-  object({
-    version: literal(1),
-    /** kind -> tier when no basis is required to tell them apart. */
-    kindTier: object({
-      plan: intelligenceBucketSchema,
-      research: intelligenceBucketSchema,
-      retrieval: intelligenceBucketSchema,
-      reproduce: intelligenceBucketSchema,
-      chore: intelligenceBucketSchema,
-      /** An independent review reads like research (delivery rigor phase 2, Q5). */
-      review: intelligenceBucketSchema
-    }),
-    /** The two kinds whose tier turns on a verified basis. */
-    groundedTier: object({
-      implement: object({
-        grounded: intelligenceBucketSchema,
-        ungrounded: intelligenceBucketSchema
-      }),
-      fix: object({
-        grounded: intelligenceBucketSchema,
-        ungrounded: intelligenceBucketSchema
-      })
-    }),
-    /** R8: what an abstained, failed or skipped classification routes to. */
-    unclearTier: intelligenceBucketSchema,
-    /** R1b's ladder, weakest first. The only automatic path into premium. */
-    escalationLadder: array(intelligenceBucketSchema),
-    /** How many escalations one lineage may spend. */
-    maxEscalations: number$1().int().nonnegative(),
-    /**
-     * The live thinking level requested for each served tier. Backends clamp
-     * it to the chosen model; a Quick change steps down one offered rung.
-     */
-    effort: object({
-      premium: string(),
-      high: string(),
-      medium: string(),
-      low: string()
-    }).optional()
-  });
-  const modelReasonSchema = object({
-    rule: ruleIdSchema,
-    asked: slotSchema,
-    served: slotSchema,
-    /** R2: the kind the rule read. */
-    kind: _enum(["plan", "research", "reproduce", "review"]).optional(),
-    /** R4, R6: the key of the verified basis. */
-    basis: string().optional(),
-    /** R1b: the key of the attempt the captain rejected. */
-    escalatedFrom: string().optional(),
-    /** A review: the key of the builder whose change it reads. */
-    reviewOf: string().optional(),
-    /** R9: another provider than the builder's serves the review. */
-    elsewhere: boolean().optional(),
-    /**
-     * R9: the review stayed on the builder's provider because every other
-     * provider's model at its level was at or below the near-floor or on
-     * credits (INF-9161).
-     */
-    kept: boolean().optional(),
-    /** R0: the served model is the one the captain named. */
-    named: boolean().optional(),
-    /** The served model is pinned in Settings, which outranks every slot. */
-    pinned: boolean().optional(),
-    /**
-     * The kind of work as its shape saved it, for every rule (INF-11730): the
-     * Why this model drawing's first step names it in words.
-     */
-    work: workKindSchema.optional(),
-    /** The work is an operation (R12's deliverable), whatever its kind. */
-    operation: literal(true).optional(),
-    /**
-     * Why the level asked for could not serve, read from the outcomes the
-     * decision saved for the models placed there (INF-11730): none was
-     * offered there (`empty`), each had used up its allowance (`used-up`),
-     * each could not serve the turn (`cannot-serve`), or some of each
-     * (`mixed`). Absent when it served as asked, or on a decision saved before
-     * those outcomes, which says only that none could take it.
-     */
-    fell: _enum(["empty", "used-up", "cannot-serve", "mixed"]).optional()
-  });
-  const personalVersionSchema = object({
-    version: string().regex(/^[0-9a-f]{64}$/),
-    since: number$1(),
-    files: number$1().int().nonnegative()
-  });
-  const personalReadSchema = union([
-    personalVersionSchema.extend({ home: literal(true) }),
-    personalVersionSchema.extend({ computer: string().min(1).max(256) })
-  ]);
-  const tagName = string().trim().min(1);
-  const tagDescription = string().trim().min(1);
-  const projectTagViewSchema = object({
-    id: string(),
-    name: string(),
-    description: string(),
-    /** Rises each time the description changes. */
-    revision: number$1(),
-    /** Tasks carrying it now, at any state. */
-    tasks: number$1()
-  });
-  const tagSetterSchema = _enum(["decision", "captain", "firstmate"]);
-  const taskTagViewSchema = object({
-    id: string(),
-    name: string(),
-    by: tagSetterSchema
-  });
-  discriminatedUnion("op", [
-    strictObject({
-      op: literal("add"),
-      projectId: string().min(1),
-      name: tagName,
-      description: tagDescription
-    }),
-    strictObject({
-      op: literal("edit"),
-      tagId: string().min(1),
-      name: tagName.optional(),
-      description: tagDescription.optional()
-    }),
-    strictObject({ op: literal("remove"), tagId: string().min(1) })
-  ]);
-  object({
-    projectId: string(),
-    tags: array(projectTagViewSchema),
-    done: object({
-      op: _enum(["add", "edit", "remove"]),
-      name: string(),
-      /** The name before a rename. */
-      was: string().optional(),
-      /** Whether an edit changed the description. */
-      described: boolean().optional(),
-      /** Tasks a removal took it off. */
-      tasks: number$1().optional()
-    })
-  });
-  const localYesKindSchema = _enum(["session", "files", "update", "control"]);
-  const LOCAL_YES_ASKS_MAX = 32;
-  const nameSchema = string().min(1).max(256);
-  const localYesVersionsSchema = object({
-    from: string().min(1).max(64),
-    to: string().min(1).max(64)
-  });
-  const localYesAskSchema = object({
-    id: string().uuid(),
-    deviceId: string().min(1).max(256),
-    /** The asking device's name, as this computer knows it. */
-    device: nameSchema,
-    kind: localYesKindSchema,
-    /** An update's two versions; absent for every other kind. */
-    versions: localYesVersionsSchema.optional(),
-    /** When it was first asked, in ms since the epoch. */
-    at: number$1()
-  });
-  const localYesGrantSchema = object({
-    deviceId: string().min(1).max(256),
-    device: nameSchema,
-    at: number$1(),
-    until: number$1()
-  });
-  const localYesStateSchema = object({
-    version: literal(1),
-    required: boolean(),
-    asks: array(localYesAskSchema).max(LOCAL_YES_ASKS_MAX),
-    yeses: array(localYesGrantSchema).max(256)
-  });
-  const localYesRefusalSchema = object({
-    kind: literal("local-yes"),
-    state: _enum(["waiting", "refused"]),
-    computer: nameSchema
-  });
-  const localYesAnswerSchema = _enum(["allow", "not-now"]);
-  discriminatedUnion("verb", [
-    object({
-      verb: literal("answer"),
-      ask: string().uuid().optional(),
-      /** Answers every ask of the device so named, when no ask id is given. */
-      device: nameSchema.optional(),
-      answer: localYesAnswerSchema
-    }),
-    object({ verb: literal("end"), device: nameSchema.optional() }),
-    object({ verb: literal("state") }),
-    /**
-     * The home's update over Remote Login, to `to`, asks the yes here as its
-     * order over the connection does; the run names the home and this
-     * computer's own version.
-     */
-    object({ verb: literal("update"), to: string().min(1).max(64) })
-  ]);
-  union([
-    object({
-      ok: literal(true),
-      state: localYesStateSchema,
-      answered: number$1().int(),
-      /** An update's wait or refusal (`update`); absent when it may run. */
-      refusal: localYesRefusalSchema.optional()
-    }),
-    object({ ok: literal(false), refused: string() })
-  ]);
-  object({
-    port: number$1().int().min(1).max(65535),
-    key: string().regex(/^[a-f0-9]{64}$/),
-    pid: number$1().int().positive()
-  });
-  object({
-    state: localYesStateSchema.nullable(),
-    failed: boolean()
-  });
-  const phoneStandbySchema = object({
-    deviceId: string().min(1).max(64),
-    name: deviceNameSchema,
-    pin: string().regex(/^[A-Za-z0-9_-]{43}$/),
-    listens: array(dialAddressSchema).max(PAIRING_LINK_ALSO_MAX + 1)
-  });
-  const phoneStandbysSchema = array(phoneStandbySchema).max(64);
-  const takeOverAskedSchema = object({
-    state: _enum(["running", "started", "refused"]),
-    text: string().min(1).max(600)
-  });
-  const STANDBY_PHONE_OFFER = "inf:standby:offer";
-  const STANDBY_PHONE_TAKE_OVER = "inf:standby:take-over";
-  object({
-    /** When its copy is from; null while it holds no whole copy. */
-    copyAt: number$1().int().nonnegative().nullable(),
-    home: object({
-      name: string().max(160).nullable(),
-      contact: _enum(["reaching", "in-reach", "lost", "closed"]),
-      /** When this computer last heard the home. */
-      heardAt: number$1().int().nonnegative().nullable(),
-      /** The home said it went to sleep before this computer lost it. */
-      slept: boolean()
-    }),
-    homeNumber: number$1().int().positive(),
-    copies: array(
-      object({
-        name: string().min(1).max(160),
-        copyAt: number$1().int().nonnegative().nullable(),
-        newer: boolean()
-      })
-    ).max(64),
-    ready: boolean(),
-    asked: takeOverAskedSchema.nullable()
-  });
-  ({
-    [STANDBY_PHONE_OFFER]: {
-      request: tuple([])
-    },
-    /**
-     * The person's Take over, confirmed on the phone: `id` names the ask, so
-     * one asked again after a dropped link is the same takeover. Answered once
-     * the work there started the first mate or refused; while it still runs
-     * the answer says so.
-     */
-    [STANDBY_PHONE_TAKE_OVER]: {
-      request: tuple([object({ id: string().uuid() })])
-    }
-  });
-  discriminatedUnion("t", [
-    object({
-      t: literal("ask"),
-      id: number$1().int().nonnegative(),
-      channel: string().min(1).max(64),
-      args: array(unknown()).max(4)
-    }),
-    object({ t: literal("answer"), id: number$1().int().nonnegative(), value: unknown() }),
-    object({
-      t: literal("refused"),
-      id: number$1().int().nonnegative(),
-      error: string().max(600)
-    })
-  ]);
-  strictObject({
-    commit: string().regex(/^[a-f0-9]{40,64}$/)
-  });
-  strictObject({
-    /** The code of the link a command carries; absent from a computer already on the list. */
-    code: string().regex(KEY_TEXT_PATTERN).optional(),
-    /**
-     * The system and chip the asking computer runs (docs/devices.md, "Firstmate
-     * for another system"), from protocol `FETCH_APP_SYSTEM_SINCE` on: the home
-     * answers the Firstmate published for them at its own version, or its own
-     * when it is that system's. A computer that names neither gets the home's
-     * own, as before; one that names a system the home cannot send is `none`.
-     */
-    system: deviceSystemSchema.optional(),
-    chip: deviceChipSchema.optional(),
-    /**
-     * Asks for the Ubuntu package for that system and chip rather than its
-     * AppImage (major 15): the command for another computer
-     * asks it on Ubuntu 24.04 and 26.04 with no Infinitary installed, and
-     * installs it there (docs/devices.md, "Joining by a command"). Only this
-     * home's own command asks it, so no older home is ever asked it.
-     */
-    package: literal("deb").optional(),
-    /**
-     * Asks only whether the code is still open, and sends nothing (from
-     * protocol 8.15): the home answers 204, or the same refusal. A command
-     * asks it before it downloads Firstmate from its published release
-     * (docs/devices.md, "Joining by a command"), and only this home's own
-     * command does, so no older home is ever asked it.
-     */
-    check: literal(true).optional()
-  });
-  const deviceUserSchema = union([
-    strictObject({ name: deviceUserNameSchema, uid: number$1().int().nonnegative() }),
-    strictObject({
-      name: deviceUserNameSchema,
-      sid: string().regex(/^S-1-\d+(?:-\d+)+$/).max(184)
-    })
-  ]);
-  strictObject({
-    code: string().regex(KEY_TEXT_PATTERN),
-    kind: deviceKindSchema,
-    name: deviceNameSchema,
-    user: deviceUserSchema.optional(),
-    found: foundToolsSchema.optional(),
-    again: literal(true).optional(),
-    /**
-     * The app joining at its own first launch, with its window, rather than
-     * its work mode (docs/view.md, "Joining"): from this Mac itself it joins
-     * as a second app that only controls, never as work run as anyone here.
-     */
-    window: literal(true).optional(),
-    /**
-     * The system the device runs (docs/devices.md, "What a device is").
-     * A phone (`ios` or `android`) joins as a `view` whichever link it used, so it is never
-     * a computer that runs work (docs/devices.md, "Joining").
-     */
-    system: deviceSystemSchema.optional(),
-    /**
-     * A computer that already hosts its own first mate, or runs work for
-     * another, joins as one that only controls, whatever the link was made for
-     * (docs/devices.md, "A computer that only controls"). An older home refuses
-     * the field as malformed before spending the link, and the computer then
-     * joins as before and sets no work up for it.
-     */
-    controls: literal(true).optional()
-  });
-  strictObject({
-    deviceId: string().min(1).max(64),
-    kind: deviceKindSchema
-  });
-  strictObject({
-    refused: _enum([
-      "malformed",
-      "unknown",
-      "unproven",
-      "kind",
-      "paired",
-      "same-user",
-      "used",
-      "expired",
-      "removed"
-    ]),
-    reason: string()
-  });
-  strictObject({
-    refused: _enum(["malformed", "unknown", "kind", "used", "expired", "none"]),
-    reason: string()
-  });
-  const CONNECTION_MAX_FRAME_BYTES = 64 * 1024 * 1024;
-  const versionSchema = string().regex(/^\d+\.\d+\.\d+$/);
-  const ownAbilitiesSchema = strictObject({ control: boolean(), work: boolean() });
-  const connectionCursorSchema = strictObject({
-    epoch: string().min(1).max(64),
-    seq: number$1().int().nonnegative()
-  });
-  const spellingsSchema = array(string().min(1).max(32)).max(16).optional();
-  const CHANGES_LIMIT = 256;
-  const changesSchema = array(string().min(1).max(64)).max(CHANGES_LIMIT).optional();
-  const laterChangesSchema = array(string().min(1).max(64)).optional();
-  const requestIdSchema = union([number$1().int().nonnegative(), string().min(1).max(64)]);
-  const invokeFrameSchema = object({
-    t: literal("invoke"),
-    id: requestIdSchema,
-    channel: string().min(1).max(128),
-    args: unknown(),
-    /**
-     * A view's request sent in parts (docs/connection.md, "A request longer than a frame"): its
-     * long strings came first in `stage` frames naming its id. Absent, the request is read as it came.
-     */
-    staged: literal(true).optional(),
-    /**
-     * A view's read names the digest of the answer it holds to the same read (`held-answers`;
-     * docs/connection.md, "A read the view already holds"). Absent, the home answers whole.
-     */
-    held: string().min(1).max(64).optional()
-  });
-  const resultFrameSchemas = [
-    object({
-      t: literal("result"),
-      id: requestIdSchema,
-      ok: literal(true),
-      value: unknown().optional(),
-      /** The answer the read named by its digest stands, and no value crosses (`held-answers`). */
-      held: literal(true).optional()
-    }),
-    object({
-      t: literal("result"),
-      id: requestIdSchema,
-      ok: literal(false),
-      error: string(),
-      /** The order waits for, or was refused by, the person at the computer that answered (`local-yes`). */
-      refusal: localYesRefusalSchema.optional()
-    })
-  ];
-  union([
-    discriminatedUnion("t", [
-      object({
-        t: literal("hello"),
-        /** The contract version the device speaks (`PROTOCOL_VERSION`); the version rule reads its major. */
-        protocolVersion: versionSchema,
-        /**
-         * The version of Firstmate the device runs, the app's own, which the
-         * home says in Settings -> Devices when it is not its own
-         * (docs/devices.md, "Another version"). Absent from a device too old
-         * to say it.
-         */
-        appVersion: string().min(1).max(64).optional(),
-        /**
-         * A computer that runs work went back to the copy it kept, because the
-         * one an update brought did not reach the home (docs/helper.md, "A copy
-         * that does not start"), which is the home's own version, the one it
-         * sent. Said until the home has heard it.
-         */
-        failedUpdate: literal(true).optional(),
-        /**
-         * A Linux computer that runs work keeping no copy of its own for the
-         * update order to replace, such as Ubuntu's system package
-         * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
-         */
-        systemPackage: literal(true).optional(),
-        canKeepCopy: literal(true).optional(),
-        keepsOwnCopy: literal(true).optional(),
-        /**
-         * Which system package it runs from, read from that package's
-         * `resources/package-type` (`package-install-order`; docs/devices.md,
-         * "Updating a package over the connection"). Said only beside
-         * `systemPackage`; absent from any other.
-         */
-        packageKind: _enum(["deb", "rpm", "arch", "nix"]).optional(),
-        /**
-         * The build it runs (`source-builds`; docs/devices.md, "Matching the
-         * home's build"): a release's commit, or that it runs from source
-         * (`source: true`) with the commit it names. Absent from a device too
-         * old to say it, which the home compares by version alone.
-         */
-        build: buildIdentitySchema.optional(),
-        /** The last push it saw on an earlier connection; absent on a first one. */
-        cursor: connectionCursorSchema.optional(),
-        /**
-         * A computer's join dials once only to hear the home's name
-         * (docs/helper.md, "Joining"): the home welcomes it, and counts
-         * nothing of it as that computer in reach, so Devices can tell a
-         * computer whose work never reached the home since it joined.
-         */
-        nameOnly: literal(true).optional(),
-        automaticStartup: automaticStartupSchema.optional(),
-        /**
-         * What this connection of the device does (docs/connection.md,
-         * "Hello"): `view`, Firstmate open there controlling this one, or
-         * `work`, its work. A Mac that does both says it on each; absent, a
-         * device does what its kind does, and a Mac its work.
-         */
-        as: deviceRoleSchema.optional(),
-        /**
-         * For a view: the oldest home major it can still change things on, its
-         * own build's `VIEW_FLOOR` (docs/contract.md, "The version rule"), so a
-         * newer view keeps changing things on an older home. Absent from a
-         * view too old to say it, which changes things on its own major and
-         * newer only; a computer that runs work never says it.
-         */
-        viewFloor: number$1().int().nonnegative().optional(),
-        /**
-         * The system the device runs and its chip (docs/devices.md, "What a
-         * device is"), which the home keeps beside its kind. Absent from a
-         * device too old to say them, or on a system it has no word for.
-         */
-        system: deviceSystemSchema.optional(),
-        chip: deviceChipSchema.optional(),
-        spellings: spellingsSchema,
-        changes: changesSchema,
-        laterChanges: laterChangesSchema
-      }),
-      invokeFrameSchema,
-      object({ t: literal("leave") }),
-      /**
-       * A phone's catch-up showed (`CATCH_UP_SHOWN`): its replay was read, or
-       * a re-read's first reads were answered, `ms` after it sent its hello by
-       * its own clock. Sent once per connection.
-       */
-      object({ t: literal("shown"), ms: number$1().int().nonnegative() }),
-      /**
-       * A view's long string sent ahead of request `id`, which is marked `staged` and names it
-       * by `key` (docs/connection.md, "A request longer than a frame").
-       */
-      object({
-        t: literal("stage"),
-        id: requestIdSchema,
-        key: string().min(1).max(64),
-        text: string()
-      })
-    ]),
-    ...resultFrameSchemas
-  ]);
-  union([
-    object({
-      t: literal("welcome"),
-      protocolVersion: versionSchema,
-      /** The journal's run and its newest push; the cursor a device starts from. */
-      epoch: string().min(1).max(64),
-      seq: number$1().int().nonnegative(),
-      catchUp: _enum(["replay", "reload"]),
-      /**
-       * What the version rule lets this device ask, from the version its hello
-       * spoke and, for a view, the floor it said: everything, or the reads
-       * alone (`contractAccess`).
-       */
-      access: _enum(["full", "read"]),
-      /**
-       * The home Mac's own name, such as its computer name, which a view says
-       * it controls. Absent when the home could not read it.
-       */
-      name: deviceNameSchema.optional(),
-      /** Authenticated routing alternatives; absent on an older home. */
-      addresses: array(dialAddressSchema).optional(),
-      /**
-       * Which home of its record this is: 1 until the first mate moves to
-       * another computer, then one more at each move (`home-move`,
-       * docs/devices.md "Moving the first mate"). A device that heard a higher
-       * number refuses this home. Absent on a home from before, read as 1.
-       */
-      homeNumber: number$1().int().positive().optional(),
-      /**
-       * The takeover that made this home from a copy (`standby-take-over`,
-       * docs/devices.md "Taking over"): a device keeps it beside the home
-       * number, and refuses another home that says the same number with
-       * another id. Absent on a home a move or a first join made.
-       */
-      takeOver: string().uuid().optional(),
-      /**
-       * For a phone: each computer that keeps a copy, with its own key and
-       * where it listens, so a phone that cannot reach this home asks one of
-       * them to take over (`standby-phone`, docs/devices.md "Taking over from a
-       * phone"). Absent for a computer, and on a home from before.
-       */
-      standbys: phoneStandbysSchema.optional(),
-      /**
-       * For a computer that runs work alone: whether its version may take new
-       * work from this home, which needs the same major (`takesWork`,
-       * docs/helper.md). Absent for a view.
-       */
-      takesWork: boolean().optional(),
-      /**
-       * For a computer that runs work: the home's own app version, which an
-       * update that waits for a yes there names beside its own (`local-yes`).
-       * Absent for a view, and on a home from before.
-       */
-      appVersion: string().min(1).max(64).optional(),
-      /**
-       * For a computer that runs work: whether it runs on the home's own Mac,
-       * as the home found where it joined from (`onThisMac` on its list), which
-       * decides the priority its work runs at (docs/helper.md, "In the
-       * background"). Absent for a view, and while the home's list does not
-       * say (protocol 9.1).
-       */
-      onHomeMac: boolean().optional(),
-      /**
-       * For a computer's work whose hello listed `device-abilities`: its own
-       * switches (docs/devices.md, "What a computer can do"), which it keeps
-       * beside its grant for its window to read. Absent otherwise.
-       */
-      abilities: ownAbilitiesSchema.optional(),
-      /**
-       * Sent only to a view from before one rule for every view
-       * (`every-view-asks`), which waits to hear it before it asks what every
-       * view now may. No build on this major reads it; a major that breaks
-       * views removes it.
-       */
-      startedByCommand: literal(true).optional(),
-      spellings: spellingsSchema,
-      changes: changesSchema,
-      laterChanges: laterChangesSchema
-    }),
-    object({
-      t: literal("push"),
-      seq: number$1().int().positive(),
-      channel: string(),
-      payload: unknown(),
-      /**
-       * On an `inf:event` push whose event changes what Activity holds
-       * (`changesFeed`, `src/shared/feed.ts`), from a home with
-       * `feed-push-stamp`; absent on every other push.
-       */
-      changesFeed: literal(true).optional()
-    }),
-    /**
-     * A push for this connection alone, such as a picture of a task's page it
-     * watches (docs/connection.md, "Live pushes"): never numbered, journaled or
-     * replayed, so it moves no cursor. A device that does not know it ignores it.
-     */
-    object({
-      t: literal("live"),
-      channel: string(),
-      payload: unknown()
-    }),
-    /**
-     * To a device whose hello listed `frame-parts`: the next frame, longer
-     * than one piece, comes as whole text messages after this one, each a
-     * piece of its JSON text, whose UTF-8 bytes add up to `bytes`
-     * (docs/connection.md, "Pacing and liveness").
-     */
-    object({
-      t: literal("parts"),
-      bytes: number$1().int().positive().max(CONNECTION_MAX_FRAME_BYTES)
-    }),
-    /**
-     * To a device whose hello listed `removal-notice`, once its pairing went:
-     * the last frame it is sent, in place of any not yet begun. It closes the
-     * connection itself; the home closes it as `unpaired` a second after the
-     * device answered for this frame, if it has not.
-     */
-    object({ t: literal("unpaired") }),
-    /**
-     * To a window whose hello listed `device-abilities`, once its computer's
-     * Can control your first mate went off (docs/devices.md, "What a computer
-     * can do"): the last frame it is sent, before the `controlOff` close. It
-     * stays on the list and stops dialing as a window until told control is on.
-     */
-    object({ t: literal("control-off") }),
-    ...resultFrameSchemas,
-    invokeFrameSchema
-  ]);
-  const TASK_BROWSER_PAGE_MIN = { width: 320, height: 240 };
-  const TASK_BROWSER_PAGE_MAX = { width: 3840, height: 2400 };
-  object({
-    width: number$1().int().min(TASK_BROWSER_PAGE_MIN.width).max(TASK_BROWSER_PAGE_MAX.width),
-    height: number$1().int().min(TASK_BROWSER_PAGE_MIN.height).max(TASK_BROWSER_PAGE_MAX.height)
-  });
-  const TASK_BROWSER_PAGES_MAX = 2;
-  const TASK_BROWSER_STOPS = ["captain", "crewmate", "idle", "gone", "task-closed"];
-  const browserIdentity = {
-    session: string().optional(),
-    generation: number$1().int().positive().optional()
-  };
-  const TASK_BROWSER_CONTROLS = ["waiting", "taking", "captain"];
-  const TASK_BROWSER_PASTE_MAX = Math.floor(CONNECTION_MAX_FRAME_BYTES / 8);
-  const TASK_BROWSER_REQUEST_MAX = 200;
-  const taskBrowserRequestSchema = object({
-    reason: string().min(1).max(TASK_BROWSER_REQUEST_MAX),
-    after: string().min(1).max(TASK_BROWSER_REQUEST_MAX),
-    /**
-     * The crewmate declared it asks the captain to sign in
-     * (docs/task-browser.md, "Signed-in sites"): the captain's Take control opens the
-     * site in the computer's kept profile. The host never guesses it.
-     */
-    signIn: literal(true).optional()
-  });
-  const SAVED_SIGN_INS_PER_TASK = 8;
-  const offeredSignInSchema = object({
-    site: string(),
-    savedAt: number$1(),
-    failedAt: number$1().optional()
-  });
-  const taskBrowserPageSchema = object({ site: string(), title: string() });
-  const TASK_BROWSER_ASK_KINDS = [
-    "camera",
-    "microphone",
-    "camera-microphone",
-    "notifications",
-    "clipboard",
-    "passkey"
-  ];
-  const taskBrowserAskSchema = object({
-    id: number$1().int().positive(),
-    kind: _enum(TASK_BROWSER_ASK_KINDS),
-    site: string(),
-    /** A passkey the captain let run with Use passkey: Chrome's own prompt answers it now. */
-    allowed: literal(true).optional()
-  });
-  const TASK_BROWSER_DIALOG_KINDS = ["alert", "confirm", "prompt"];
-  const TASK_BROWSER_DIALOG_TEXT_MAX = 4e3;
-  const taskBrowserDialogSchema = object({
-    id: number$1().int().positive(),
-    kind: _enum(TASK_BROWSER_DIALOG_KINDS),
-    site: string(),
-    message: string().max(TASK_BROWSER_DIALOG_TEXT_MAX),
-    text: string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional()
-  });
-  const taskBrowserToldSchema = object({
-    kind: literal("passkey"),
-    site: string(),
-    where: _enum(["engine", "away"])
-  });
-  const taskBrowserToldAppSchema = object({ site: string() });
-  const taskBrowserReachSchema = object({
-    id: number$1().int().positive(),
-    site: string(),
-    port: string().max(300).optional(),
-    app: string().max(300).optional(),
-    allowed: literal(true).optional()
-  }).refine((reach) => reach.port === void 0 !== (reach.app === void 0));
-  const TASK_BROWSER_BLOCKS = ["local", "private", "insecure"];
-  const taskBrowserFactSchema = discriminatedUnion("state", [
-    object({
-      state: literal("open"),
-      /** The current page's host and port, as the address names them (`localhost:5173`). */
-      site: string(),
-      url: string(),
-      title: string(),
-      /**
-       * Every page, in the order they opened, while it holds more than one
-       * (a page opened a second); absent with one. `page` is the current
-       * one's place, from 1, whose site, address and title the fact names.
-       */
-      pages: array(taskBrowserPageSchema).max(TASK_BROWSER_PAGES_MAX).optional(),
-      page: number$1().int().min(1).max(TASK_BROWSER_PAGES_MAX).optional(),
-      /** What the crewmate did last, in a few words; never what it typed. */
-      did: string().optional(),
-      /** Who holds it besides the crewmate; absent while it is the crewmate's. */
-      control: _enum(TASK_BROWSER_CONTROLS).optional(),
-      request: taskBrowserRequestSchema.optional(),
-      /** The captain has handed it back: it may hold what he signed in to, until it stops. */
-      returned: literal(true).optional(),
-      /**
-       * Started by the captain's own click on a page from the task's project
-       * (docs/task-browser.md, "A page from the project"): his alone, so the
-       * view closes it rather than handing it to a crewmate.
-       */
-      own: literal(true).optional(),
-      /**
-       * While the captain holds it, the computer it runs on can hide the page
-       * from the crewmate at Return control (`return-hides-page`,
-       * docs/task-browser.md, "Hiding the page"); a view offers the tick only
-       * then, so an older computer is never asked for what it would drop.
-       */
-      canHide: literal(true).optional(),
-      /**
-       * The signed-in sites this browser may use (docs/task-browser.md,
-       * "Signed-in sites"): one the captain let it use on its request card,
-       * one whose rule lets tasks use it without asking, or one the captain
-       * signed in to as he held it. Absent while it may use none.
-       */
-      saved: array(string()).min(1).max(SAVED_SIGN_INS_PER_TASK).optional(),
-      /**
-       * Its pages run in the computer's kept profile, where the captain's
-       * sign-ins stay (docs/task-browser.md, "Signed-in sites"); absent while
-       * they run in its own empty context.
-       */
-      kept: literal(true).optional(),
-      /**
-       * The computer that runs work it runs on, by the name the home gives it,
-       * whose kept profile holds what the captain signs in to there; the home
-       * adds it, and it is absent for a browser on the first mate's computer.
-       */
-      computer: string().min(1).max(256).optional(),
-      /**
-       * While the captain holds it in the kept profile, the captain's rule for
-       * the page's site on the computer it runs on (docs/task-browser.md, "The
-       * rule"): the Return control question starts from it. Absent while that
-       * computer lists no sign-in for the site.
-       */
-      rule: _enum(["ask", "automatic"]).optional(),
-      /**
-       * While the captain holds it in the kept profile, the wider site the
-       * page's sign-in would be kept under when its cookies cover a name above
-       * the page's (docs/task-browser.md, "The rule"): the Return control
-       * question names it. Absent while that is the page's own site.
-       */
-      keepAs: string().min(1).optional(),
-      /**
-       * While the captain does not hold it, the signed-in site the computer it
-       * runs on keeps for the page's site, which a request card offers;
-       * absent when it keeps none the browser does not already use.
-       */
-      offer: offeredSignInSchema.optional(),
-      /** While the captain holds it, what its page asks the captain now (docs/task-browser.md, "A site's asks"). */
-      ask: taskBrowserAskSchema.optional(),
-      /** While the captain holds it, the dialog its page waits on the captain to answer (docs/task-browser.md, "A page's dialog"). */
-      dialog: taskBrowserDialogSchema.optional(),
-      /** While the captain holds it, the passkey request it last told the site no to. */
-      told: taskBrowserToldSchema.optional(),
-      /** While the captain holds it, a move to another app it last refused, when no passkey was told since. */
-      toldApp: taskBrowserToldAppSchema.optional(),
-      /** While the captain holds it, a refused call to a program on its computer that Allow once can let through. */
-      reach: taskBrowserReachSchema.optional(),
-      /**
-       * Nothing answers at the loopback address its page is on: a connection
-       * to it was refused (docs/task-browser.md, "When nothing answers"). It
-       * stays until that address answers again.
-       */
-      unanswered: literal(true).optional(),
-      /**
-       * While nothing answers there, Infinitary runs the start command its
-       * crewmate saved for the page and waits for it to answer
-       * (docs/task-browser.md, "Starting a page again").
-       */
-      starting: literal(true).optional(),
-      /**
-       * The page is on an address its browser refuses, so it shows the
-       * browser's own refusal (docs/task-browser.md, "A page on a refused
-       * address"): another server on the browser's computer, a private
-       * network, or a website over plain http. Read off the page's address as
-       * it is now, so it goes once the page moves on.
-       */
-      blocked: _enum(TASK_BROWSER_BLOCKS).optional(),
-      /**
-       * The page is on an address the organization's rules keep its browser
-       * from (docs/task-browser.md, "An organization's rules"), so it shows the
-       * browser's own refusal. Its own field rather than a kind of `blocked`,
-       * so a view that does not know it shows no line rather than failing to
-       * read the fact (`browser-policy-rules.md`).
-       */
-      policyBlocked: literal(true).optional(),
-      /**
-       * The page is Google's refusal of a sign-in in a browser built into an
-       * app, and the browser runs the built-in engine (docs/task-browser.md,
-       * "Google's sign-in"): the view says why and that Google Chrome on the
-       * browser's computer lets task browsers sign in. Read off the page's
-       * address as it is now, so it goes once the page moves on.
-       */
-      googleRefused: literal(true).optional(),
-      /**
-       * The organization turned Open over http off on the browser's computer
-       * (`disableBrowserHttpOverride`): the view never offers it.
-       */
-      httpLocked: literal(true).optional(),
-      ...browserIdentity
-    }),
-    object({
-      state: literal("stopped"),
-      site: string(),
-      /** The page it was on: Open again starts there. */
-      url: string(),
-      stopped: _enum(TASK_BROWSER_STOPS),
-      at: number$1(),
-      /**
-       * It was open when Infinitary quit, read again after the restart from
-       * the page kept with its task (docs/task-browser.md, "After a
-       * restart"); its `stopped` is then `gone`, which a reader without this
-       * field shows.
-       */
-      quit: literal(true).optional(),
-      ...browserIdentity
-    })
-  ]);
-  object({
-    taskId: string().min(1).max(64),
-    data: string().max(8e6),
-    width: number$1().int().positive(),
-    height: number$1().int().positive()
-  });
-  const pagePoint = {
-    x: number$1().min(0).max(TASK_BROWSER_PAGE_MAX.width),
-    y: number$1().min(0).max(TASK_BROWSER_PAGE_MAX.height)
-  };
-  const modifiers = number$1().int().min(0).max(15);
-  discriminatedUnion("kind", [
-    object({
-      kind: literal("pointer"),
-      type: _enum(["move", "down", "up"]),
-      ...pagePoint,
-      button: _enum(["none", "left", "middle", "right"]),
-      clickCount: number$1().int().min(0).max(3),
-      modifiers
-    }),
-    object({
-      kind: literal("wheel"),
-      ...pagePoint,
-      deltaX: number$1().min(-1e4).max(1e4),
-      deltaY: number$1().min(-1e4).max(1e4),
-      modifiers
-    }),
-    object({
-      kind: literal("key"),
-      type: _enum(["down", "up"]),
-      key: string().min(1).max(32),
-      code: string().max(32),
-      keyCode: number$1().int().min(0).max(255),
-      text: string().max(4).optional(),
-      modifiers,
-      /** An editing command the key stands for in the window's own key system: select all, undo, paste. */
-      command: _enum(["selectAll", "undo", "redo", "cut", "copy", "paste"]).optional(),
-      /**
-       * With paste, the words on the clipboard of the computer whose window
-       * the captain pressed it in, which need not be the page's own. Without
-       * it, the page pastes from its own computer's clipboard.
-       */
-      clipboard: string().max(TASK_BROWSER_PASTE_MAX).optional()
-    }),
-    object({ kind: literal("go"), go: _enum(["back", "forward", "reload"]) }),
-    /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
-    object({ kind: literal("page"), page: number$1().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
-    /**
-     * What the captain typed or pasted in the address field, as typed: the
-     * page's computer reads it. Like a paste, it fits one connection frame.
-     */
-    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
-    /**
-     * The captain's Open over http on the line under the row
-     * (docs/task-browser.md, "Open over http"): what they typed whose https did
-     * not answer, or the plain-http address the page rests on. The page's
-     * computer reads it again and allows its origin over http until Return
-     * control or a stop.
-     */
-    object({ kind: literal("http"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
-    /**
-     * The captain's OK (`accept`) or Cancel on the page's dialog numbered `id`
-     * (docs/task-browser.md, "A page's dialog"); with OK on a prompt, `text` is
-     * the answer the page gets.
-     */
-    object({
-      kind: literal("dialog"),
-      id: number$1().int().positive(),
-      accept: boolean(),
-      text: string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional()
-    })
-  ]);
-  object({
-    session: string().min(1).max(64),
-    generation: number$1().int().positive()
-  });
-  union([
-    object({ ok: literal(true), warning: string().optional() }),
-    object({ ok: literal(false), text: string() })
-  ]);
-  union([
-    object({
-      ok: literal(true),
-      copied: string().max(TASK_BROWSER_PASTE_MAX).optional(),
-      menu: literal(true).optional()
-    }),
-    /**
-     * `http`: a typed address whose https did not answer, so the line may offer
-     * Open over http for it (docs/task-browser.md, "Open over http").
-     */
-    object({ ok: literal(false), text: string(), http: literal(true).optional() })
-  ]);
-  _enum(["copy", "paste", "select-all"]);
-  const TASK_BROWSER_PLACES_MAX = 400;
-  const taskBrowserPlaceSchema = object({
-    role: string().max(64),
-    name: string().max(240),
-    x: number$1().int().nonnegative(),
-    y: number$1().int().nonnegative(),
-    width: number$1().int().positive(),
-    height: number$1().int().positive()
-  });
-  union([
-    object({
-      ok: literal(true),
-      width: number$1().int().positive(),
-      height: number$1().int().positive(),
-      url: string().max(2048),
-      title: string().max(240),
-      places: array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX)
-    }),
-    object({ ok: literal(false) })
-  ]);
-  object({
-    remember: boolean().optional(),
-    site: string().optional(),
-    savedId: string().optional(),
-    words: string().max(CARD_REPLY_MAX_CHARS).optional(),
-    automatic: boolean().optional(),
-    hidePage: literal(true).optional()
-  });
-  const savedSignInSchema = object({
-    site: string(),
-    savedAt: number$1(),
-    id: string().optional(),
-    automatic: boolean().optional()
-  });
-  const computerSignInsSchema = object({
-    deviceId: string(),
-    name: string(),
-    signIns: array(savedSignInSchema),
-    unreachable: literal(true).optional(),
-    browserDisabled: literal(true).optional()
-  });
-  object({
-    available: boolean(),
-    signIns: array(savedSignInSchema),
-    computers: array(computerSignInsSchema).optional()
-  });
-  m.taskBrowserStaleAttachment();
-  m.taskTabInfo();
-  m.taskTabCards();
-  m.taskTabActivity();
-  const webCookieSchema = object({
-    name: string(),
-    value: string(),
-    domain: string(),
-    hostOnly: boolean(),
-    path: string(),
-    secure: boolean(),
-    httpOnly: boolean(),
-    expirationDate: number$1().optional(),
-    sameSite: _enum(["unspecified", "no_restriction", "lax", "strict"])
-  });
-  const originStorageSchema = object({
-    origin: string().min(1),
-    items: array(tuple([string(), string()]))
-  });
-  object({
-    cookies: array(webCookieSchema),
-    storage: array(originStorageSchema),
-    session: array(originStorageSchema).optional()
-  });
-  const served = string().min(1).max(1024);
-  const sha256 = string().regex(/^[0-9a-f]{64}$/);
-  const taskCardDemoSchema = strictObject({
-    src: served,
-    kind: _enum(["mp4", "gif"]),
-    durationMs: number$1().int().positive(),
-    sha256,
-    /** The demo's figcaption; empty for none. */
-    caption: string().max(2e3),
-    /** The host marked the recording as keeping a sound track. */
-    sound: literal(true).optional()
-  });
-  const taskCardPictureSchema = strictObject({
-    src: served,
-    alt: string().max(2e3),
-    width: number$1().int().positive(),
-    height: number$1().int().positive(),
-    /** Verified content identity; absent on a picture kept before pictures carried one. */
-    sha256: sha256.optional(),
-    /** The recording this picture is the poster of. */
-    demo: taskCardDemoSchema.optional()
-  });
-  const taskCardSoundSchema = strictObject({
-    src: served,
-    caption: string().max(2e3),
-    durationMs: number$1().int().positive()
-  });
-  const taskCardHoldsShape = {
-    /** Its latest version's files for the captain, a merge card's from its saved story included. */
-    files: array(cardFileSchema).min(1).optional(),
-    /** Its latest version's pictures in body order, demo posters with their recording. */
-    pictures: array(taskCardPictureSchema).min(1).optional(),
-    /** Its latest version's sound clips in body order. */
-    sounds: array(taskCardSoundSchema).min(1).optional()
-  };
-  const TASK_TIME_LANES = [
-    "working",
-    "checks",
-    "review",
-    "waiting-on-you",
-    "waiting-in-line",
-    "merging",
-    "nothing-recorded"
-  ];
-  const taskTimeSpanSchema = strictObject({
-    from: number$1(),
-    to: number$1()
-  });
-  const taskTimeLaneSchema = strictObject({
-    lane: _enum(TASK_TIME_LANES),
-    /** Its spans, oldest first, each overlap within the lane joined into one. */
-    spans: array(taskTimeSpanSchema),
-    /** The sum of its spans, in milliseconds. */
-    totalMs: number$1().nonnegative()
-  });
-  const taskTimeSchema = strictObject({
-    /** When the task was created. */
-    from: number$1(),
-    /** When it closed, or when the read was taken while it is open. */
-    to: number$1(),
-    /** Whether `to` is now: the task is still open. */
-    open: boolean(),
-    /** Every lane, in `TASK_TIME_LANES` order, empty ones included. */
-    lanes: array(taskTimeLaneSchema)
-  });
-  const words = {
-    backlog: m.taskStatusWordBacklog,
-    queued: m.taskStatusWordQueued,
-    starting: m.taskStatusWordStarting,
-    working: m.taskStatusWordWorking,
-    idle: m.taskStatusWordIdle,
-    interrupted: m.taskStatusWordInterrupted,
-    waiting: m.taskStatusWordWaiting,
-    done: m.taskStatusWordDone,
-    dropped: m.taskStatusWordDropped
-  };
-  function taskStatusOf(task, now = Date.now()) {
-    const reading = (mark, reason2) => {
-      const word = words[mark]();
-      return { mark, word, reason: reason2 === word ? "" : reason2 };
-    };
-    const connecting = task.place?.reach === "connecting";
-    const updating = task.place?.reach !== void 0 && task.place.updating === true;
-    const catchingUpSince = task.place?.reach === "in-reach" && !updating ? task.place.catchingUpSince : void 0;
-    const away = task.place?.reach !== void 0 && (task.place.reach !== "in-reach" || catchingUpSince !== void 0 || updating) ? task.place.name : null;
-    const awayWords = updating ? task.place?.restarting ? m.taskStatusComputerRestarting({ computer: away ?? "" }) : m.taskStatusComputerUpdating({ computer: away ?? "" }) : catchingUpSince !== void 0 ? m.taskStatusComputerCatchingUp({
-      computer: away ?? "",
-      time: waitRecordedTime(catchingUpSince, now)
-    }) : connecting ? m.taskStatusComputerConnecting({ computer: away ?? "" }) : task.place?.noNewWork ? m.taskStatusComputerNoNewWork({ computer: away ?? "" }) : m.taskStatusComputerOutOfReach({ computer: away ?? "" });
-    const awayReading = (mark, reason2) => ({
-      ...reading(mark, reason2 ?? awayWords),
-      ...updating || connecting || catchingUpSince !== void 0 ? {} : { outOfReach: true }
-    });
-    if (task.status === "done") {
-      return reading(
-        "done",
-        task.requiredAction?.result ?? (task.closedReason === "answered" ? m.taskStatusClosedAnswered() : "")
-      );
-    }
-    if (task.status === "dropped") {
-      return reading(
-        "dropped",
-        task.requiredAction?.result ?? (task.closedReason === "failed" ? m.taskStatusClosedFailed() : "")
-      );
-    }
-    if (task.requiredAction && stepAsksCaptain(task.requiredAction))
-      return reading("waiting", stepStatusWords(task.requiredAction));
-    if (task.answerNoteId)
-      return {
-        ...reading(
-          "waiting",
-          task.answerSince !== void 0 ? answerWaitWords(task.answerSince, now) : m.taskStatusAnswerReady()
-        ),
-        ...task.answerSince !== void 0 ? { since: task.answerSince } : {}
-      };
-    if (task.waitingCardId) {
-      return reading(
-        "waiting",
-        task.waitingCardMerges ? m.taskStatusWaitingMerge() : m.taskStatusDecisionReady()
-      );
-    }
-    if (task.requiredAction) return reading("queued", stepStatusWords(task.requiredAction));
-    if (task.startAttempt?.phase === "preparing" || task.startAttempt?.phase === "checking" || task.status === "active" && task.activity === "starting") {
-      return reading("starting", "");
-    }
-    if (task.status === "active" && task.modelSwitch?.state === "switching")
-      return reading("working", m.taskStatusSwitchingModel());
-    if (task.status === "active" && task.backlogSince !== void 0) {
-      const stop = task.backlogStop;
-      const reason2 = !stop ? m.taskStatusStartedInBacklog() : stop.by === "review" ? m.taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why }) : m.taskStatusStoppedByCrewmate({ why: stop.why });
-      return { ...reading("backlog", reason2), since: task.backlogSince };
-    }
-    if (task.startNotice && (task.status === "open" || task.status === "active")) {
-      const mark = task.startPolicy === "on-request" ? "backlog" : "queued";
-      return reading(mark, m.taskStatusCouldNotStart());
-    }
-    if (task.status === "open" && task.firstmate === "handed")
-      return reading("working", m.taskStatusWithFirstmate());
-    if (task.status === "open") {
-      const mark = task.partsStatus ?? (task.startPolicy === "on-request" ? "backlog" : "queued");
-      if (task.queueWait) return reading(mark, task.queueWait.line);
-      const parts = task.children.total;
-      const holds = task.flags.blocked ? m.taskStatusBlocked() : task.flags.held ? m.taskStatusHeld() : parts > 0 ? m.taskStatusPartsDoWork({ count: parts }) : null;
-      if (away) return awayReading(mark, holds);
-      return reading(
-        mark,
-        holds ?? (mark === "backlog" ? task.firstmate === "assigned" ? m.taskStatusFirstmateOnStart() : m.taskStatusStartsOnStart() : m.taskStatusStartsWhenReady())
-      );
-    }
-    const waits = task.blockedBy ?? [];
-    const dependency = task.workPosture?.reason === "dependency" && waits.length > 0;
-    const chain = task.status === "active" && task.waitChain && (dependency ? waits.length === 1 && waits[0] === task.waitChain.on : task.workPosture?.reason === "inactive" && !task.workPosture.atProvider && !task.workPosture.crashHeld) ? task.waitChain : void 0;
-    const reason = chain ? waitChainWords(chain, now) : dependency ? dependencyWaitWords(waits) : task.workPosture ? workPostureLabel(task.workPosture) : task.activity === "running" || task.activity === "starting" ? m.taskStatusWordWorking() : task.activity === "interrupted" ? m.taskStatusWorkInterrupted() : m.taskPostureInactive();
-    if (task.workPosture?.state === "active" || !task.workPosture && (task.activity === "running" || task.activity === "starting")) {
-      if (away) return awayReading("working", null);
-      const wait = task.workPosture?.state === "active" ? task.workPosture.reason : void 0;
-      if (wait === "checks" && task.workPosture?.batch)
-        return { ...reading("working", reason), wait: "batch" };
-      return wait === "checks" || wait === "job" ? { ...reading("working", reason), wait } : reading("working", reason);
-    }
-    if (task.activity === "interrupted") return reading("interrupted", reason);
-    if (away) return awayReading("idle", null);
-    if (!dependency) return reading("idle", reason);
-    const since = waits.length === 1 ? task.blockedSince?.[waits[0] ?? ""] : void 0;
-    return { ...reading("idle", reason), waitsOn: waits, ...since === void 0 ? {} : { since } };
-  }
-  function dependencyWaitWords(blockedBy) {
-    return blockedBy.length === 1 ? m.taskStatusWaitingOnKey({ key: blockedBy[0] ?? "" }) : m.taskStatusWaitingOnTasks({ count: blockedBy.length });
-  }
-  function waitChainWords(chain, now = Date.now()) {
-    const { on, end } = chain;
-    if (chain.update) return end ? m.taskWaitChainUpdate({ on, end }) : m.taskWaitOnUpdate({ on });
-    if (chain.until !== void 0) {
-      const time2 = waitRecordedTime(chain.until, now);
-      return end ? m.taskWaitChainUntil({ on, end, time: time2 }) : m.taskWaitOnUntil({ on, time: time2 });
-    }
-    return end ? m.taskWaitChainVia({ on, end }) : m.taskWaitOn({ on });
-  }
-  function waitRecordedTime(at, now) {
-    const date2 = new Date(at);
-    const time2 = formatTime(date2, { hour: "numeric", minute: "2-digit" });
-    if (date2.toDateString() === new Date(now).toDateString()) return time2;
-    return `${formatDate(date2, { month: "short", day: "numeric" })}, ${time2}`;
-  }
-  function stepStatusWords({ state: state2, wayBack }) {
-    const back = wayBack ? stepWayBackWords(wayBack) : void 0;
-    if (state2 === "deferred") return back ?? (wayBack ? m.taskStatusStepPutOff() : "");
-    if (state2 === "blocked") return back ?? m.taskStatusWaitingPrerequisites();
-    return "";
-  }
-  const taskWaitSchema = object({
-    id: string(),
-    kind: _enum(["dependency", "checks", "run", "job", "allowance", "start", "decision", "backlog"]),
-    label: string(),
-    taskKeys: array(string()).optional(),
-    since: number$1().optional(),
-    next: object({
-      kind: _enum(["next-read", "check-back", "reset", "start"]),
-      at: number$1()
-    }).optional()
-  });
-  const TIMELINE_SCHEMA_VERSION = 1;
-  const TIMELINE_ACTORS = [
-    "captain",
-    "firstmate",
-    "crewmate",
-    "supervisor",
-    "host",
-    "frame"
-  ];
-  const timelineActorSchema = object({ kind: _enum(TIMELINE_ACTORS) });
-  const timelineSourceRefSchema = discriminatedUnion("source", [
-    object({
-      source: literal("task-event"),
-      taskId: string(),
-      eventId: number$1().int()
-    }),
-    object({
-      source: literal("card-observation"),
-      cardId: string(),
-      lifecycleId: string(),
-      observationId: string(),
-      offerId: string().nullable(),
-      interactionId: string().nullable(),
-      messageId: number$1().int().nullable()
-    }),
-    object({
-      source: literal("card-message"),
-      cardId: string(),
-      messageId: number$1().int()
-    }),
-    object({
-      source: literal("session-observation"),
-      observationId: string(),
-      conversation: string()
-    }),
-    object({
-      source: literal("session-action"),
-      file: string(),
-      index: number$1().int()
-    })
-  ]);
-  const TIMELINE_CONTENT_KINDS = [
-    // Task events.
-    "filing",
-    "ask",
-    "answer",
-    "brief",
-    "dispatch",
-    "steer",
-    "progress",
-    "report",
-    "failure",
-    "card-raised",
-    "card-choice",
-    "status",
-    "link",
-    "move",
-    "change",
-    "check",
-    "merge",
-    "triage",
-    "note",
-    "compacted",
-    "interruption",
-    "decision",
-    "escalation",
-    "review",
-    "cap-reset",
-    "reply",
-    // Card evidence and threads; a choice reads as `card-choice` too.
-    "card-offer",
-    "card-availability",
-    "card-message",
-    "card-exit",
-    "effect-result",
-    "card-seen",
-    // A crewmate's kept session.
-    "session-action",
-    "session-observation"
-  ];
-  const timelineContentSchema = object({
-    kind: _enum(TIMELINE_CONTENT_KINDS),
-    version: literal(1),
-    ref: timelineSourceRefSchema
-  });
-  const timelineLinkSchema = discriminatedUnion("rel", [
-    object({ rel: _enum(["reply", "revision", "cause"]), to: string() }),
-    object({ rel: literal("concern"), taskId: string(), relation: string() })
-  ]);
-  const timelineEntrySchema = object({
-    schemaVersion: literal(TIMELINE_SCHEMA_VERSION),
-    /** Stable across restart: derived from the source's own identity, never from words. */
-    id: string(),
-    /** The task whose timeline it is on. */
-    taskId: string(),
-    /** When it happened, as recorded; null when the source holds no time. */
-    at: number$1().nullable(),
-    actor: timelineActorSchema.nullable(),
-    /** The same short line wherever the entry appears; the content opens whole from its source. */
-    summary: string(),
-    content: timelineContentSchema,
-    links: array(timelineLinkSchema),
-    /**
-     * Bookkeeping or evidence a view may fold (Activity's folded and
-     * evidence places, a card's availability or seen mark, a crewmate's
-     * actions); it stays on the timeline either way.
-     */
-    quiet: boolean(),
-    /** Other entries' ids the owner recorded as the same occurrence, folded into this one. */
-    aliases: array(string())
-  });
-  const timelineReadingSchema = object({
-    entry: timelineEntrySchema,
-    /**
-     * The fact the entry's summary was worded from (docs/i18n.md, "Saved
-     * facts"), such as a card's offer or how it ended, which a window words in
-     * its own language and cuts to one line as the summary is. Its English
-     * fills a card's title or label with the fact its body saved those words
-     * from, where it saved one. The entry, as agents read it, keeps the
-     * English. Absent where the summary is a record's own words, and from an
-     * older home.
-     */
-    summarySaid: saidSchema.optional(),
-    /** Notes retain their paragraphs rather than using the one-line summary. */
-    wholeSummary: literal(true).optional(),
-    /** Literal runs (including separators) and message runs in reading order. */
-    textParts: array(union([string(), saidSchema])).optional(),
-    /** Who recorded it, in English; a window words it again from `entry.actor`. */
-    actorLabel: string(),
-    /** A folded Activity parent, for presentation only, never a claimed cause. */
-    activityRowId: number$1().int().optional(),
-    text: string().nullable(),
-    /**
-     * The fact the plain reading opens with (docs/i18n.md, "Saved facts"): its
-     * English is `text`'s opening, such as a card's ending before its author's
-     * note, which a window words in its own language, the rest kept as written.
-     * Absent where the reading opens with no words of the app's own, and from
-     * an older home.
-     */
-    textSaid: saidSchema.optional(),
-    /**
-     * The facts of an offer's choices, which `text` lists last, one line each
-     * (docs/i18n.md, "Saved facts"): a line's fact is the app's own words in
-     * it, such as the recommended mark or the app's Decline, and its English
-     * is the whole line; null on a line of the card's author's words alone. A
-     * window words each line in its own language. Absent where no line holds
-     * the app's words, and from an older home.
-     */
-    choicesSaid: array(saidSchema.nullable()).optional(),
-    /** Exact retained raw text, disclosed beneath the plain reading when present. */
-    details: string().optional()
-  });
-  const taskStatusSchema = _enum(["open", "active", "done", "dropped"]);
-  const taskActivitySchema = _enum(["starting", "running", "idle", "interrupted"]);
-  const taskKindSchema = _enum(["work", "question", "decision", "operation"]);
-  const taskClosedReasonSchema = _enum([
-    "landed",
-    "merged",
-    "released",
-    "answered",
-    "settled",
-    "finished",
-    "cancelled",
-    "discarded",
-    "failed",
-    "superseded"
-  ]);
-  const taskLinkTypeSchema = _enum(["blocks", "related", "discovered-from", "replaced-by"]);
-  const taskEventActorSchema = _enum([
-    "captain",
-    "firstmate",
-    "crewmate",
-    "supervisor",
-    "host"
-  ]);
-  const taskEventKindSchema = _enum([
-    "created",
-    "ask",
-    "answered",
-    "briefed",
-    "dispatched",
-    "steered",
-    "progress",
-    "report",
-    "failed",
-    "card_raised",
-    "card_resolved",
-    "status",
-    "linked",
-    "unlinked",
-    "moved",
-    "pr_opened",
-    "ci",
-    "landed",
-    "merged",
-    "triaged",
-    "note",
-    "compacted",
-    "interrupted",
-    "decided",
-    "escalated",
-    "review",
-    "cap_reset",
-    "replied"
-  ]);
-  const taskDeliveryModeSchema = _enum([...repoDeliverySchema.options, "in-place"]);
-  const runChecksSchema = object({
-    runId: number$1(),
-    name: string(),
-    state: _enum(["running", "passed", "failed", "cancelled"]),
-    startedAt: number$1().optional(),
-    finishedAt: number$1().optional(),
-    /** When the app read it. */
-    at: number$1()
-  });
-  const taskPullRequestSchema = object({
-    number: number$1(),
-    url: string().optional(),
-    ci: _enum(["green", "red", "pending", "no-pr", "merged"]).optional(),
-    merged: literal(true).optional(),
-    closes: literal(true).optional()
-  });
-  const reviewFromSchema = object({
-    taskId: string(),
-    key: string(),
-    title: string(),
-    proof: boolean()
-  });
-  const taskDeliveryViewSchema = object({
-    captainAction: captainActionSchema.optional(),
-    mode: taskDeliveryModeSchema,
-    /** `prUrl`, `prNumber` and `changeLabel` name the task's current pull request. */
-    prUrl: string().optional(),
-    prNumber: number$1().optional(),
-    /**
-     * Every pull request on the task, in number order (INF-2490). Only the
-     * record's read carries it, from the changes the record keeps; absent on
-     * a task with none, and on an older home.
-     */
-    pullRequests: array(taskPullRequestSchema).optional(),
-    /** The change's name where the project lives: `#N`, or the sent-up branch. */
-    changeLabel: string().optional(),
-    /** The PR head the last CI read saw. */
-    headSha: string().optional(),
-    ci: _enum(["green", "red", "pending", "no-pr", "merged"]).optional(),
-    ciAt: number$1().optional(),
-    /** Reported checks; a merge offer itself expresses the crew's judgment. */
-    checks: checkSnapshotSchema.optional(),
-    /**
-     * When the host says the first check on that head started (INF-587):
-     * the checks cell counts from it. Absent until a check has started.
-     */
-    ciStartedAt: number$1().optional(),
-    /**
-     * When finished checks finished: the last check's finish when they
-     * passed, the first failure's when they failed. Absent while running.
-     */
-    ciFinishedAt: number$1().optional(),
-    /** A hand-started run's checks; the checks cell shows them while the task has no change. */
-    runChecks: runChecksSchema.optional(),
-    landedMode: _enum(["fast-forward", "merge", "pr"]).optional(),
-    /** The independent review's latest verdict on a reviewed task (delivery rigor phase 2). */
-    reviewVerdict: reviewVerdictSchema.optional(),
-    /** The head the reviewer read. */
-    reviewSha: string().optional(),
-    /** The change reading taken when that review was assigned. */
-    reviewChange: string().optional(),
-    /**
-     * A later head a pass covered, because the change lines matched.
-     * No longer written. An older record's value still covers its head.
-     */
-    reviewCarrySha: string().optional(),
-    /**
-     * Whether a passed review covers `headSha`, the version on offer, by the
-     * home's coverage rule (exact version or the same change reading). Set
-     * only when the review passed and both versions are known; absent from
-     * an older home (INF-3141).
-     */
-    reviewCovers: boolean().optional(),
-    /**
-     * Whether that pass covers `headSha` because it read another version with
-     * the same files (INF-7520). Absent from an older home.
-     */
-    reviewSameFiles: boolean().optional(),
-    reviewRisk: reviewRiskSchema.optional(),
-    reviewRiskNote: string().optional(),
-    reviewedAt: number$1().optional(),
-    /** The earlier task that earned the pass above, when this task carries it. */
-    reviewFrom: reviewFromSchema.optional(),
-    /**
-     * Legacy count history remains readable; it no longer places holds or changes readiness.
-     */
-    ciRounds: number$1().optional(),
-    ciRedHead: string().optional(),
-    ciCapAt: number$1().optional(),
-    reviewRounds: number$1().optional(),
-    /** The head the last COUNTED findings round read: a round is one per head. */
-    reviewRoundSha: string().optional(),
-    reviewCapAt: number$1().optional(),
-    reviewCapOwner: _enum(["firstmate", "captain"]).optional(),
-    /** The captain answered a Firstmate decision card on the task since the cap. */
-    capAnsweredAt: number$1().optional(),
-    /**
-     * The risk assessment on the task's newest completion card: the levels and
-     * lines its crewmate declared
-     * (docs/card-authoring.md "The risk chart"). No overall level exists.
-     */
-    risk: riskAssessmentSchema.optional()
-  });
-  const taskFlagsSchema = object({
-    /** An uncleared `blocks` edge points at it. */
-    blocked: boolean(),
-    /** A gate (quota-reset, at-time, captain) holds it. */
-    held: boolean(),
-    /** An open decision card on it, a captain hold, or a dead blocker. */
-    needsYou: boolean(),
-    /** Open, unblocked, unheld work: dispatches when its start policy is when-ready. */
-    ready: boolean()
-  });
-  const startAttemptSchema = object({
-    phase: _enum(["preparing", "checking"]),
-    /** When the attempt was accepted, for the record's slow-start line. */
-    since: number$1()
-  });
-  const startNoticeSchema = object({
-    reason: string(),
-    /**
-     * The start failed for want of room where the task runs, so the app starts
-     * it again by itself once a subscription there has room
-     * (docs/task-graph.md, "A start that found no room").
-     */
-    retries: literal(true).optional()
-  });
-  const taskMoveAllowanceSchema = discriminatedUnion("ok", [
-    object({ ok: literal(true) }),
-    object({ ok: literal(false), text: string() })
-  ]);
-  const taskPlaceSchema = object({
-    name: string(),
-    where: string(),
-    said: object({
-      /** A computer's own name stays as it is; another user of this one is a message. */
-      name: union([string(), saidPartSchema]),
-      where: saidPartSchema
-    }).optional(),
-    /** The core's one reach reading; absent on a historical task place. */
-    reach: computerReachSchema.optional(),
-    /** Connected on an older app, so it takes no new work until updated. */
-    noNewWork: literal(true).optional(),
-    /**
-     * Its computer is being updated (`DeviceView.updating`): the task reads
-     * updating, with its mark as it was, whatever its reach.
-     */
-    updating: literal(true).optional(),
-    /** That update is a restart (`DeviceView.restarting`): the task reads restarting instead. */
-    restarting: literal(true).optional(),
-    /**
-     * In reach and still catching up with this task, since this time (epoch
-     * ms): its computer came back, or its conversation is opening on this Mac.
-     * Absent once caught up, and while the computer is out of reach.
-     */
-    catchingUpSince: number$1().optional()
-  });
-  const computerMoveViewSchema = object({
-    from: string(),
-    to: string(),
-    state: _enum(["waiting", "moving", "retiring"]),
-    waitingFor: array(string()),
-    /** `waitingFor`'s facts in the same order, for a window to word in its own language. */
-    waitingForSaid: array(saidSchema).optional(),
-    problem: string().optional(),
-    /** The fact `problem` was worded from; absent for one saved before it kept its fact. */
-    problemSaid: saidSchema.optional(),
-    /**
-     * A waiting move whose computer went out of reach: what stays behind if
-     * it moves without that computer now, in one line, and the destination
-     * by device id or `this-mac` for that move. Absent otherwise.
-     */
-    leftBehind: string().optional(),
-    leftBehindSaid: saidSchema.optional(),
-    toId: string().optional(),
-    /**
-     * What happens to messages to the task now: `wait` while the move holds
-     * its lane, from its work crossing until it is open there; `reach` while
-     * it waits on a computer in reach and keeps working. Absent when neither
-     * holds, such as a move off a computer out of reach.
-     */
-    messages: _enum(["wait", "reach"]).optional(),
-    /**
-     * The move was cancelled and the computer it stays on (`from`) has not
-     * confirmed the cancel yet; messages to it wait until it has. Absent
-     * otherwise.
-     */
-    cancelling: literal(true).optional()
-  });
-  const moveDestinationSchema = object({
-    /** A computer that runs work by its device id, or `this-mac`. */
-    id: string(),
-    name: string(),
-    /** Absent when it can take the task now. */
-    unavailable: string().optional(),
-    /** The fact `unavailable` was worded from; absent from a home before it sent one for each reason. */
-    unavailableSaid: saidSchema.optional()
-  });
-  const moveRefusedSchema = object({
-    ok: literal(false),
-    text: string().min(1),
-    said: saidSchema.optional()
-  });
-  discriminatedUnion("ok", [
-    object({
-      ok: literal(true),
-      from: string(),
-      destinations: array(moveDestinationSchema),
-      /**
-       * The computer it runs on is out of reach: what stays behind there if
-       * it moves now, in one line, which the move must leave behind. Absent
-       * when that computer is in reach.
-       */
-      leftBehind: string().optional(),
-      leftBehindSaid: saidSchema.optional()
-    }),
-    moveRefusedSchema
-  ]);
-  discriminatedUnion("ok", [
-    object({ ok: literal(true), text: string() }),
-    moveRefusedSchema
-  ]);
-  const crewStopViewSchema = strictObject({
-    by: _enum(["crewmate", "review"]),
-    /** The review's key, when the review stopped the change it reads. */
-    review: string().optional(),
-    why: string(),
-    until: string()
-  });
-  const CAPTAIN_GIVES = ["choice", "consent", "sign-in", "money", "device"];
-  strictObject({
-    gives: _enum(CAPTAIN_GIVES),
-    card: string()
-  });
-  crewStopViewSchema.extend({
-    /** A stop saved before owners were typed has none. */
-    owner: _enum(CREW_STOP_OWNERS).optional()
-  });
-  const taskViewShape = {
-    id: string(),
-    /** `<PROJECT_KEY>-<seq>`, the conversational handle (D6). */
-    key: string(),
-    projectId: string(),
-    parentId: string().nullable(),
-    /** Builder whose change this active host-commissioned review reads; absent for other work. */
-    reviewOf: string().nullable().optional(),
-    /** Actual execution device; null is the home Mac, absent on an older home. */
-    executionDeviceId: string().nullable().optional(),
-    /**
-     * The task runs a program the host runs (`shape.program`, docs/programs.md):
-     * its parts are its children. Absent on every other task, and on an older
-     * home, so the stage draws a constellation only for a program.
-     */
-    program: literal(true).optional(),
-    /**
-     * The task is assigned to the first mate (`WorkShape.doer`): `handed` once
-     * a start or its filing handed it over (docs/task-graph.md, "A task
-     * assigned to the first mate"), `assigned` before. Absent on every other
-     * task, and on an older home, so the board draws such a task as any other.
-     */
-    firstmate: _enum(["assigned", "handed"]).optional(),
-    /** Where it runs, in words, when another computer runs it; absent on this Mac. */
-    place: taskPlaceSchema.optional(),
-    /**
-     * Started work that may move to another computer now: the record offers
-     * Move to a computer. Absent otherwise, and on an older home.
-     */
-    movable: literal(true).optional(),
-    computerMove: computerMoveViewSchema.optional(),
-    /**
-     * A switch of started work to another model that waits for its
-     * crewmate's turn to end or runs now (docs/task-record.md, "Switching a
-     * started task to another model"). Absent otherwise, and on an older home.
-     */
-    modelSwitch: modelSwitchViewSchema.optional(),
-    /**
-     * Started work the record's model menu may switch (docs/task-record.md,
-     * "The model menu"): it runs on a model, and where it runs is in reach.
-     */
-    modelSwitchable: literal(true).optional(),
-    /**
-     * A change of started work's reasoning effort that waits for its
-     * crewmate's turn to end or reopens the conversation now
-     * (docs/task-record.md, "Changing a started task's effort"). Absent
-     * otherwise, and on an older home.
-     */
-    effortSwitch: effortSwitchViewSchema.optional(),
-    kind: taskKindSchema,
-    title: string(),
-    /**
-     * Its name in at most three words, as its title's author wrote it
-     * (docs/task-record.md, "A task's short title"). Absent when none was
-     * written, and on an older home: a reader uses `taskShortTitle`.
-     */
-    shortTitle: string().optional(),
-    /**
-     * The task's goal text. A home with `board-rows-slim` sends null on every
-     * row it sends as a Tasks row (the board, its pushes, search and key
-     * lookups, a record's parts), which keeps the published row shape, and the
-     * whole text on the record's own read (`inf:tasks:detail`); an older home
-     * sends it on every row.
-     */
-    goal: string().nullable(),
-    /** 0 urgent .. 3 low. */
-    priority: number$1(),
-    status: taskStatusSchema,
-    activity: taskActivitySchema.nullable(),
-    workPosture: workPostureSchema.optional(),
-    /** Standing owner facts for permitted desktop wait presentations; absent on older homes. */
-    waits: array(taskWaitSchema).optional(),
-    closedReason: taskClosedReasonSchema.nullable(),
-    startPolicy: _enum(["when-ready", "on-request"]),
-    flags: taskFlagsSchema,
-    /** Keys of live (open/active) blockers; closed edges remain graph history. */
-    blockedBy: array(string()),
-    /**
-     * When each wait in `blockedBy` was recorded, by blocker key (INF-38): a
-     * key with no known time is absent, and so is the whole field on an older
-     * home. A recorded wait's time, never when the crewmate stopped working.
-     */
-    blockedSince: record(string(), number$1()).optional(),
-    /**
-     * Where a started task's wait on other work stops (INF-5578 finding 4):
-     * the one task it waits on (`on`) - a lone wait in `blockedBy`, or the
-     * change a review waits for - and, following each task's own lone wait,
-     * the last task in that line (`end`, absent when it is `on` itself), with
-     * that task's hold: when it ends (`until`), and whether it waits for an
-     * app update (`update`). Absent with no lone wait, and on an older home.
-     */
-    waitChain: object({
-      on: string(),
-      end: string().optional(),
-      until: number$1().optional(),
-      update: literal(true).optional()
-    }).optional(),
-    /** Keys of the tasks waiting on this one. */
-    blocks: array(string()),
-    /**
-     * Its parts: how many, how many closed, and the closed ones' ids in the
-     * order they closed, oldest first. `closedIds` is absent on an older home.
-     * `tree` counts every task under it at any depth the same way, on a board
-     * row one of whose parts has parts of its own (the Tasks panel's count and
-     * bar, INF-13436's plan, the captain's choice "Count and bar read the
-     * whole tree"); absent on every other row, and from an older home.
-     */
-    children: object({
-      total: number$1(),
-      closed: number$1(),
-      closedIds: array(string()).optional(),
-      tree: object({ total: number$1(), closed: number$1(), closedIds: array(string()) }).optional()
-    }),
-    /**
-     * The most pressing status among its open parts, on a backlog parent that
-     * runs no program and nothing blocks (INF-6805's plan, piece 2): its parts
-     * do its work, so its status word follows them. Absent on every other
-     * task, on a row read without its parts, and from an older home.
-     */
-    partsStatus: _enum(["waiting", "interrupted", "working", "starting", "idle", "queued", "backlog"]).optional(),
-    assignee: string().nullable(),
-    model: string().nullable(),
-    /**
-     * The intelligence slot the task's crewmate is served on: its newest
-     * routing decision's served slot - the weaker one when the ladder fell
-     * back - or, on a row routed before `served` was recorded, the slot it
-     * asked for. Null when the task never routed. The crew orbit paints it
-     * as the crewmate's solid.
-     */
-    tier: slotSchema.nullable(),
-    repo: object({
-      name: string(),
-      branch: string(),
-      /**
-       * The branch this task's work goes into when it is not the project's
-       * own (docs/forge.md, "A task's own branch"); absent while the task
-       * follows its project.
-       */
-      into: string().optional()
-    }).nullable(),
-    /**
-     * On a Tasks row from a home with `board-rows-slim`, only the summary its
-     * rows draw (`BOARD_DELIVERY_FIELDS`): the change, its checks and its
-     * review. The record's own read carries the whole delivery.
-     */
-    delivery: taskDeliveryViewSchema.nullable(),
-    /**
-     * The latest report's one-line headline: the summary its crewmate gave,
-     * else its first sentence past any Intent section.
-     */
-    outcomeSummary: string().nullable(),
-    /** Reachable shown ready decision on a live task; not durable attention/holds. */
-    waitingCardId: string().nullable(),
-    /**
-     * Its plan card away for its critique (docs/delivery-rigor.md, "Critiquing
-     * a plan"): off the stack and not the captain's turn, though opening it
-     * brings it forward now (`inf:cards:show`). Absent otherwise.
-     */
-    awayCardId: string().optional(),
-    /** A saved answer note ready for the captain’s explicit Done, even after reading it. */
-    answerNoteId: string().optional(),
-    answerSince: number$1().optional(),
-    /** Desktop presentation only; not a decision, gate or task status. */
-    minimizedCardId: string().optional(),
-    /** Its waiting card settles with a merge: only that card's own button merges. Absent otherwise. */
-    waitingCardMerges: literal(true).optional(),
-    /**
-     * Open, underway or dropped work: which lifecycle moves (`TASK_LIFECYCLE_OPS`)
-     * it allows now, and why not, by the task record's own rule
-     * (`taskMovesOf`, src/shared/taskMoves.ts). `inf:task:run` checks again.
-     */
-    moves: object({
-      "start-task": taskMoveAllowanceSchema,
-      "start-again": taskMoveAllowanceSchema.optional(),
-      "stop-task": taskMoveAllowanceSchema,
-      "continue-task": taskMoveAllowanceSchema,
-      "drop-task": taskMoveAllowanceSchema,
-      "queue-task": taskMoveAllowanceSchema,
-      "unqueue-task": taskMoveAllowanceSchema,
-      "show-card": taskMoveAllowanceSchema.optional(),
-      "answer-done": taskMoveAllowanceSchema.optional(),
-      "dismiss-question": taskMoveAllowanceSchema.optional()
-    }).optional(),
-    /**
-     * Its crewmate's last report declared that it waits on the captain
-     * (FI3-435), with or without a card up. Present only while that stands.
-     */
-    captainWait: boolean().optional(),
-    requiredAction: requiredActionStatusSchema.optional(),
-    /** Replacement key, including a stronger-model retry; absent when none replaced it. */
-    replacedBy: string().optional(),
-    /** Origin key when a crewmate filed this row. Absent otherwise. */
-    foundOn: string().optional(),
-    /** Crew-filed, and the captain has not opened the record yet. */
-    filingNew: boolean().optional(),
-    /**
-     * A crew filing waiting in the backlog (docs/task-graph.md, "The quiet
-     * ledger"), derived at read: `unread` before the first mate's verdict,
-     * `yours` after it, with that verdict. Absent on any other row, and from
-     * an older home.
-     */
-    crewFiling: object({ state: _enum(["unread", "yours"]), verdict: string().optional() }).optional(),
-    /** Accepted start, not yet a running crewmate. Absent otherwise. */
-    startAttempt: startAttemptSchema.optional(),
-    /** Confirmed manual start failure. Absent once cleared. */
-    startNotice: startNoticeSchema.optional(),
-    /** One dated start wait, shared with the first mate. Absent after starting. */
-    queueWait: object({
-      line: string(),
-      since: number$1().optional(),
-      /** When it starts, while a set start time is all it waits for; `line` says that time. */
-      starts: number$1().optional(),
-      /** The wait's saved fact, which a display in another language words with `since`. Absent on older waits. */
-      said: saidPartSchema.optional()
-    }).optional(),
-    /**
-     * Started work that went back to the backlog (INF-2062): when it went.
-     * It waits there for Start with its work kept. Absent otherwise, and on an older home.
-     */
-    backlogSince: number$1().optional(),
-    /**
-     * Who stopped it, when the crew did (INF-10347's plan, part crew-stop):
-     * its crewmate, or the review of its change, with why and what it waits
-     * until, as they wrote them. Absent when the captain or the first mate
-     * moved it, and on an older home.
-     */
-    backlogStop: crewStopViewSchema.optional(),
-    /**
-     * When the captain pinned it to the top of Tasks (INF-3127): it lists in
-     * Pinned whatever its state. Absent while it is not pinned, and on an older home.
-     */
-    pinnedAt: number$1().optional(),
-    /**
-     * The tags it carries, alphabetical, each with who set it
-     * (docs/task-tags.md). Absent while it carries none, and on an older home.
-     */
-    tags: array(taskTagViewSchema).optional(),
-    createdAt: number$1(),
-    updatedAt: number$1(),
-    startedAt: number$1().nullable(),
-    closedAt: number$1().nullable()
-  };
-  const TASK_KEYS_PER_READ = 500;
-  const taskViewSchema = object(taskViewShape);
-  function isUnstartedWork(task) {
-    return task.kind === "work" && task.status === "open" && task.startedAt == null && task.activity == null;
-  }
-  const dropEffectTaskSchema = object({
-    key: string(),
-    title: string()
-  });
-  const dropEffectsSchema = object({
-    parts: array(dropEffectTaskSchema.extend({ started: boolean() })),
-    waiting: array(dropEffectTaskSchema),
-    underway: array(dropEffectTaskSchema)
-  });
-  const taskLinkViewSchema = object({
-    fromId: string(),
-    toId: string(),
-    type: taskLinkTypeSchema
-  });
-  const projectRepoViewSchema = object({
-    /** The repository's id, as `project-move` names it (INF-5005); an older home sends none. */
-    id: string().optional(),
-    name: string(),
-    delivery: repoDeliverySchema,
-    autonomy: boolean(),
-    /**
-     * The repository's kind: `personal` for the app's own workspace
-     * (major 15). An older home sends none, read as `project`.
-     */
-    kind: repoKindSchema.optional()
-  });
-  const projectViewSchema = object({
-    id: string(),
-    key: string(),
-    name: string(),
-    /** The project's first repository, for a reader of one; null for Scratch. */
-    repo: projectRepoViewSchema.nullable(),
-    /**
-     * Every repository the project holds, first first (INF-4220); an older
-     * home sends none, read as `repo` alone.
-     */
-    repos: array(projectRepoViewSchema).optional(),
-    archived: boolean(),
-    /**
-     * The project's own tags, alphabetical (docs/task-tags.md). Absent while
-     * it has none, and on an older home.
-     */
-    tags: array(projectTagViewSchema).optional(),
-    counts: object({
-      /** Broader durable attention, including holds and dead dependencies. */
-      needsYou: number$1(),
-      /** Live tasks with a reachable shown ready decision, each counted once. */
-      waitingOnYou: number$1(),
-      open: number$1(),
-      active: number$1(),
-      /** Done within the board's recent window. */
-      doneRecent: number$1()
-    })
-  });
-  object({
-    /** Monotonic per mutation; a later push with a lower seq is stale. */
-    seq: number$1(),
-    at: number$1(),
-    projects: array(projectViewSchema),
-    tasks: array(taskViewSchema),
-    /** Edges whose both ends are on the board. */
-    links: array(taskLinkViewSchema),
-    /**
-     * Present when this board was read without the closed rows
-     * (`inf:tasks:board` with `{ closed: false }`, `boardWithoutClosed`): it
-     * left out every closed row that is not pinned, not a parent of a row it
-     * keeps, not a part of live work and not the task of a card on the stack.
-     * `done` lists the ids of the rows it left out that Tasks shows under Done,
-     * by project id, so a client counts them before it reads them. A delta
-     * that brings one back, or takes one off the whole board, takes its id
-     * out. A snapshot push carries the whole board and none of this.
-     */
-    closedLeftOut: object({ done: record(string(), array(string())) }).optional()
-  });
-  object({ closed: boolean() });
-  strictObject({ board: literal(true).optional() });
-  const taskEventViewSchema = object({
-    id: number$1(),
-    at: number$1(),
-    actor: taskEventActorSchema,
-    kind: taskEventKindSchema,
-    /** The captain-facing event line; the saved event remains the exact source record. */
-    text: string(),
-    data: record(string(), unknown()).nullable(),
-    ref: string().nullable(),
-    feed: boolean()
-  });
-  const taskActivityLineSchema = object({
-    /** The event it reads, so a client can key it. */
-    id: number$1(),
-    at: number$1(),
-    kind: taskEventKindSchema,
-    text: string(),
-    /**
-     * The other task that wrote it, when the event is a linked task's that
-     * concerns this one (docs/task-record.md, "Whom an event concerns"), so
-     * a client can name it and open its record. Absent on the task's own.
-     */
-    from: object({ id: string(), key: string() }).optional(),
-    /**
-     * The words of `text` that name a pull request with a page - `[from, to)`,
-     * such as "pull request #612" - and that page, so a client links them
-     * (the design skill's TaskRecord, "Pull request links"). Absent when the
-     * line names none, or the host has no page for it.
-     */
-    change: object({ url: string(), from: number$1(), to: number$1() }).optional(),
-    /**
-     * The line is in the first mate's computer's own words (what the host, its
-     * own steering or the first mate wrote), so a computer that controls the
-     * first mate names that computer where it says this computer (docs/view.md,
-     * "The first mate's own words"). Absent on the captain's and a crewmate's
-     * words, and from an older home.
-     */
-    saidHere: literal(true).optional(),
-    /**
-     * The app's own words of `text` saved as a fact (docs/i18n.md, "Saved
-     * facts"), so the window and the phone (`PhoneWords.line`) word the line
-     * in their own language; `text` keeps the English for a reader that words
-     * nothing itself. Absent on every other line, and from an older home.
-     */
-    said: saidSchema.optional()
-  });
-  const taskActionLineSchema = object({
-    at: number$1(),
-    text: string()
-  });
-  const taskActivityRowSchema = taskActivityLineSchema.extend({
-    folded: array(taskActivityLineSchema).optional(),
-    actions: array(taskActionLineSchema).optional()
-  });
-  const taskAskViewSchema = object({
-    id: string(),
-    at: number$1(),
-    text: string(),
-    /** How many images rode the ask; never the bytes. */
-    images: number$1(),
-    attachedVia: string().nullable(),
-    turnState: _enum(["open", "closed", "failed"])
-  });
-  const taskIntentViewSchema = object({
-    goal: string(),
-    userWords: string(),
-    constraints: array(
-      object({
-        kind: _enum([
-          // Retired at contract 4.6 (a plan is its own step now); a stored
-          // intent may still name it.
-          "plan-first",
-          "read-only",
-          "operation",
-          "tests-required",
-          "no-new-deps",
-          "minimal-diff",
-          "free"
-        ]),
-        text: string().optional()
-      })
-    ).optional(),
-    deliveryNote: string().optional()
-  });
-  const taskCardRowSchema = strictObject({
-    id: string(),
-    kind: _enum(["decision", "note"]),
-    title: string(),
-    state: _enum(["open", "closed"]),
-    /** Open but taken off the Mac stack by the captain. */
-    minimized: literal(true).optional(),
-    /** How a closed card ended, in English (`endingSaid`'s); absent while it is open. */
-    ending: string().optional(),
-    /**
-     * The fact `ending` was worded from (`pastCardEndingSaid`), which a window
-     * and the phone word in their own language; absent while it is open, and
-     * from an older home.
-     */
-    endingSaid: saidSchema.optional(),
-    /** When it ended, or when an open card was raised. */
-    at: number$1(),
-    /**
-     * What its latest version holds for the task's Files tab (`./taskFiles`,
-     * `task-card-files`): absent from an older home, and on a card holding none.
-     */
-    ...taskCardHoldsShape
-  });
-  taskViewSchema.extend({
-    cost: taskCostViewSchema.optional(),
-    /**
-     * The key of the task it is part of (`parentId`), so its page names that
-     * task without reading its whole record. Absent on a task that is part of
-     * none, and from an older home.
-     */
-    parentKey: string().optional(),
-    /**
-     * Its parts, each as its Tasks row reads it, in the order they were filed
-     * (INF-6805's plan, item 1). Absent on a task with none, and from an
-     * older home.
-     */
-    parts: array(taskViewSchema).optional(),
-    /**
-     * The open work under its finished parts, each as its Tasks row reads it:
-     * down each line from a finished part, the nearest open task. Its parts
-     * sentence counts these beside its open parts, as its status word reads
-     * them (INF-13436's plan). Absent when there is none, and from an older
-     * home.
-     */
-    partsUnderFinished: array(taskViewSchema).optional(),
-    liveValidation: liveValidationSummarySchema.optional(),
-    /** Current policies, separate from dispatch and published delivery history. */
-    policies: effectiveTaskPoliciesSchema.nullable().optional(),
-    /**
-     * Who answers its crewmate's decision cards, when it is not Ask me
-     * (docs/fleet.md, "Decision cards"), and whether the task or its project
-     * set it. Absent on Ask me, and from an older home.
-     */
-    decisionCards: object({ value: decisionCardsSchema, source: _enum(["task", "project"]) }).optional(),
-    /**
-     * Where the task runs, once a computer that runs work is on the list:
-     * where it started, or where it would start now. Absent otherwise, and
-     * for a task that only ever runs on this Mac.
-     */
-    runsOn: taskRunsOnSchema.optional(),
-    placement: placementSnapshotSchema.optional(),
-    /**
-     * The version of the home's personal instructions and skills the task's
-     * newest conversation read, and the computer it read it on
-     * (docs/personal-resources.md). Absent while none read them.
-     */
-    personal: personalReadSchema.optional(),
-    intent: taskIntentViewSchema.nullable(),
-    /** Dispatch-time care; current care lives in policies. */
-    rigor: rigorSchema.nullable(),
-    /**
-     * What the host derived this task DELIVERS (Task B of the crew-posture
-     * rationalization); null on a row shaped before the axis existed, which
-     * shipped as a change.
-     */
-    deliverable: deliverableSchema.nullable(),
-    /**
-     * The task this work builds on, as the record names it (a key or an id),
-     * and whether it holds - done or reported - derived at read, never
-     * stored. Null when no basis was named.
-     */
-    basis: object({ ref: string(), verified: boolean() }).nullable(),
-    /** Firstmate's declared reason for building without a plan, if any. */
-    skippedPlanBecause: string().nullable(),
-    /** The rendered brief the crewmate ran from. */
-    brief: string(),
-    /** The latest complete report; an answer given on a card reads as the card's words. */
-    outcome: string().nullable(),
-    /** The assigned model as the captain knows it ("GPT-6 Sol"); null when none. */
-    modelLabel: string().nullable(),
-    /**
-     * Why the crewmate runs on that model, off its routing decision's typed
-     * columns; absent when the task never routed or the record cannot say.
-     */
-    modelReason: modelReasonSchema.optional(),
-    /**
-     * How the routing decision behind that model compared it with the others
-     * (INF-1714), as saved when it was made; absent before INF-1714 or when the
-     * crewmate runs on another model than the decision chose.
-     */
-    modelChoice: modelChoiceSchema.optional(),
-    /**
-     * The reasoning the crewmate's session opened at on that model, as its
-     * newest dispatch recorded it (FI3-439); absent when the record cannot say
-     * or the crewmate has since moved to another model.
-     */
-    reasoning: reasoningSchema.optional(),
-    /** Every card the task showed, open and past, newest first. */
-    cards: array(taskCardRowSchema),
-    /** The whole timeline, as recorded. */
-    events: array(taskEventViewSchema),
-    /** The timeline condensed for reading (the record's Activity; the popup audit, A8). */
-    activityLog: array(taskActivityRowSchema),
-    /** Every retained source, including evidence, opened read-only from its exact reference. */
-    timeline: array(timelineReadingSchema).optional(),
-    /**
-     * Where the task's time went, worked out at this read from the records the
-     * app keeps (the Timeline tab, docs/task-record.md "Where a task's time
-     * went"). Absent from an older home.
-     */
-    time: taskTimeSchema.optional(),
-    /**
-     * The last sentence the crewmate wrote in its session, with its time
-     * (`CrewActions.said`): its Now line between its notes (INF-557). Absent
-     * or null when it wrote none, or nothing reads its sessions.
-     */
-    said: taskActionLineSchema.nullable().optional(),
-    /**
-     * The latest plan the crewmate reported with a progress note (FI3-734):
-     * the whole list as declared, with its time; null when it never sent one.
-     */
-    plan: taskPlanSchema.nullable(),
-    /**
-     * How a closed row closed: when, and the words recorded with the close
-     * (a drop's reason) when there were any beyond the reason's own word, with
-     * the fact they were worded from where the app wrote them (`noteSaid`).
-     * A close as done adds the delivery facts it recorded (`facts`), and
-     * `onWord` when the captain's own word asked it (INF-3169's plan, piece
-     * 3); both are absent on any other close, and from an older home.
-     */
-    closing: object({
-      at: number$1(),
-      note: string().nullable(),
-      noteSaid: saidSchema.optional(),
-      facts: array(recordDeliveryFactSchema).optional(),
-      onWord: literal(true).optional()
-    }).nullable(),
-    /**
-     * The newest failure or interruption in plain words (`plainProblem`, whose
-     * sign-in reading is the one classifier's); null when there was none. The
-     * raw error stays on the timeline.
-     */
-    problem: string().nullable(),
-    /**
-     * Why a gate holds open work and what ends the wait, in the captain's
-     * words (`taskHoldWords`, src/shared/taskHold.ts), read from its gate and
-     * its own ask; absent when no gate holds it, or the captain's own does.
-     */
-    hold: object({ title: string(), text: string() }).optional(),
-    asks: array(taskAskViewSchema),
-    /** The filing, in the open on the record. Absent when this row was not crew-filed. */
-    filing: object({
-      why: string(),
-      originKey: string(),
-      verdict: string().nullable()
-    }).optional(),
-    /**
-     * Retired (`task-detail-issue-retired.md`): a home with that change never
-     * sends it, and a view draws nothing from it. It stays in the schema
-     * because removing a field breaks the contract until the next major.
-     */
-    issue: object({ number: number$1().int().positive(), url: string() }).optional(),
-    /** Present only while Drop task applies. The footer confirms these lists. */
-    dropEffects: dropEffectsSchema.optional(),
-    /**
-     * The task's own browser on this Mac, as the captain reads it
-     * (docs/task-browser.md, "The view"); absent while it never had one, and
-     * on another computer.
-     */
-    browser: taskBrowserFactSchema.optional(),
-    browserDisabled: literal(true).optional()
-  });
-  object({
-    /** The seq the client's board must carry for this delta to apply. */
-    baseSeq: number$1(),
-    /** The seq the board carries after applying it. */
-    seq: number$1(),
-    at: number$1(),
-    /** Rows new or changed since the base, whole. */
-    upserts: array(taskViewSchema),
-    removed: array(string()),
-    projects: array(projectViewSchema),
-    links: object({
-      added: array(taskLinkViewSchema),
-      removed: array(taskLinkViewSchema)
-    })
-  });
-  function sortBoardTasks(tasks) {
-    return [...tasks].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  }
-  function linkKey(link) {
-    return `${link.fromId} ${link.toId} ${link.type}`;
-  }
-  function sortBoardLinks(links) {
-    return [...links].sort((a, b) => linkKey(a).localeCompare(linkKey(b)));
-  }
-  function applyTaskBoardDelta(board, delta) {
-    if (delta.seq <= board.seq) return board;
-    if (delta.baseSeq !== board.seq) return null;
-    const rows = new Map(board.tasks.map((task) => [task.id, task]));
-    for (const id2 of delta.removed) rows.delete(id2);
-    for (const task of delta.upserts) rows.set(task.id, task);
-    const links = new Map(board.links.map((link) => [linkKey(link), link]));
-    for (const link of delta.links.removed) links.delete(linkKey(link));
-    for (const link of delta.links.added) links.set(linkKey(link), link);
-    const next = {
-      seq: delta.seq,
-      at: delta.at,
-      projects: delta.projects,
-      tasks: sortBoardTasks([...rows.values()]),
-      links: sortBoardLinks([...links.values()])
-    };
-    if (board.closedLeftOut) {
-      const gone = /* @__PURE__ */ new Set([...delta.removed, ...delta.upserts.map((task) => task.id)]);
-      const done = {};
-      for (const [projectId, ids] of Object.entries(board.closedLeftOut.done)) {
-        const left = ids.filter((id2) => !gone.has(id2));
-        if (left.length > 0) done[projectId] = left;
-      }
-      next.closedLeftOut = { done };
-    }
-    return next;
-  }
-  function boardDeltaMovesRecord(delta, id2, held) {
-    if (!held || delta.removed.length > 0) return true;
-    const named = /* @__PURE__ */ new Set([id2, ...held.blockedBy, ...held.blocks]);
-    const under = /* @__PURE__ */ new Set([id2]);
-    for (const part of [...held.parts ?? [], ...held.partsUnderFinished ?? []]) {
-      named.add(part.id);
-      under.add(part.id);
-    }
-    for (const other of [
-      held.parentId,
-      held.replacedBy,
-      held.reviewOf,
-      held.waitChain?.on,
-      held.waitChain?.end,
-      held.basis?.ref
-    ])
-      if (other) named.add(other);
-    for (const row of held.activityLog) {
-      for (const line2 of [row, ...row.folded ?? []]) if (line2.from) named.add(line2.from.id);
-    }
-    return delta.upserts.some(
-      (row) => named.has(row.id) || named.has(row.key) || row.parentId !== null && under.has(row.parentId)
-    ) || [...delta.links.added, ...delta.links.removed].some(
-      (link) => link.fromId === id2 || link.toId === id2
-    );
-  }
-  function cardsMoveRecord(cards, before, id2, held) {
-    if (!held || !before) return true;
-    const listed = new Set(held.cards.map((card) => card.id));
-    const own2 = (all) => JSON.stringify(all.filter((card) => card.taskId === id2 || listed.has(card.id)));
-    return own2(cards) !== own2(before);
-  }
-  function threadMovesRecord(thread, held) {
-    return !held || held.cards.some((card) => card.id === thread.cardId);
-  }
-  function responseMovesRecord(taskId2, id2, held) {
-    if (!held || taskId2 === id2) return true;
-    const parts = held.parts ?? [];
-    const underFinished = held.partsUnderFinished ?? [];
-    return underFinished.length > 0 || parts.some((part) => part.id === taskId2 || part.status === "open" || part.status === "active");
-  }
-  object({
-    // The kind supplies the activity line's semantic dot color and accessible label.
-    kind: _enum(["info", "ok", "warn", "danger", "you"]),
-    text: string(),
-    at: number$1(),
-    /** The task the line is about, by key; a task-less line has none. */
-    taskKey: string().optional(),
-    /**
-     * The timeline event a task line was authored from (`report`,
-     * `dispatched`, `landed`, ...); a task-less line has none. A typed fact,
-     * so a reader finds a line by what happened, never by its words.
-     */
-    event: taskEventKindSchema.optional(),
-    /**
-     * The line is the first mate's computer's own words, so its "this
-     * computer" (`HERE`) is that computer: a computer that controls it shows
-     * the line naming that computer instead (`hereAs`; docs/view.md, "The
-     * first mate's own words"). A line of the captain's or a crewmate's
-     * words has none, and neither does one from a home built before it.
-     */
-    saidHere: literal(true).optional(),
-    /**
-     * The line as a fact, worded where it is shown (docs/i18n.md, "Saved
-     * facts"); `text` is its English, for a reader that words nothing itself.
-     * A line said as it was written, such as a crewmate's, has none.
-     */
-    said: saidSchema.optional()
-  });
-  const FEED_EVENT_TYPES = [
-    "task_event",
-    "firstmate_note",
-    "memory_noted",
-    "personalized",
-    "user_turn",
-    "repo_setup",
-    "repo_configured",
-    "repo_runs_on",
-    "repo_unregistered",
-    "device_joined",
-    "device_setup",
-    "device_update",
-    "device_connection",
-    "device_left",
-    "device_ability",
-    "device_scheduler",
-    "device_reset_removal",
-    "server_silent",
-    "device_signed_in",
-    "device_signed_out",
-    "turn_failed"
-  ];
-  const feedTypes = new Set(FEED_EVENT_TYPES);
-  function isFeedEvent(event) {
-    return feedTypes.has(event.type);
-  }
-  function writesFeedLine(event) {
-    switch (event.type) {
-      case "task_event":
-        return event.feed;
-      case "personalized":
-        return !event.run?.withdrawn;
-      case "turn_failed":
-        return event.taskId === FIRSTMATE_SESSION_ID && !event.paused;
-      default:
-        return true;
-    }
-  }
-  function feedRunOf(event) {
-    return event.type === "personalized" || event.type === "device_setup" || event.type === "device_update" ? event.run : void 0;
-  }
-  function changesFeed(event) {
-    return isFeedEvent(event) && writesFeedLine(event) || feedRunOf(event)?.withdrawn === true;
-  }
   const PANEL_SETTING_NAMES = [
     "theme",
     "font",
@@ -29318,6 +13520,24 @@ ${FRAME_KEYBOARD_SCRIPT}
   ];
   const panelSettingNameSchema = _enum(PANEL_SETTING_NAMES);
   const panelSettingNamesSchema = array(panelSettingNameSchema).min(1).max(PANEL_SETTING_NAMES.length);
+  const transcriptHeld = (read) => typeof read === "object" && read !== null && read.unchanged === true;
+  const transcriptTail = (read) => typeof read === "object" && read !== null && typeof read.from === "number";
+  function withTail(held, tail) {
+    const shift = tail.earlier - held.earlier;
+    if (tail.taskId !== held.taskId || tail.base !== held.revision || shift < 0 || shift + tail.from > held.lines.length)
+      return null;
+    return {
+      taskId: tail.taskId,
+      earlier: tail.earlier,
+      lines: [...held.lines.slice(shift, shift + tail.from), ...tail.lines],
+      revision: tail.revision
+    };
+  }
+  function transcriptAfter(held, read) {
+    if (transcriptHeld(read)) return read.revision === held.revision ? held : null;
+    if (transcriptTail(read)) return withTail(held, read);
+    return read;
+  }
   const USAGE_PERIODS = ["7d", "30d", "all"];
   const usagePeriodSchema = _enum(USAGE_PERIODS);
   const USAGE_SCOPES = ["all", "task", "firstmate", "other"];
@@ -29325,112 +13545,6 @@ ${FRAME_KEYBOARD_SCRIPT}
   const usageQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema
-  });
-  _enum(["tokens", "usd"]);
-  const categoriesSchema = (value) => object({ input: value, output: value, cacheRead: value, cacheWrite: value });
-  const usageAmountSchema = object({
-    tokens: categoriesSchema(number$1()),
-    records: number$1(),
-    /** Records that reported any token count. */
-    counted: number$1(),
-    /** Records reporting each token category; absent on older homes, never inferred from counted. */
-    tokenReported: categoriesSchema(number$1()).optional(),
-    cost: number$1().nullable(),
-    /** Records with a price. */
-    priced: number$1(),
-    /** The estimate by category over the priced records that split it, null where none did. */
-    costParts: categoriesSchema(number$1().nullable()),
-    /** Priced records whose estimate is split by category. */
-    split: number$1()
-  });
-  const usagePlaceSchema = object({
-    kind: _enum(["task", "firstmate", "other"]),
-    /** The task's key, title and project; null for the Firstmate and other work. */
-    task: object({ key: string(), title: string(), project: string().nullable() }).nullable(),
-    amount: usageAmountSchema
-  });
-  const USAGE_WORK_KINDS = [
-    "plan",
-    "research",
-    "retrieval",
-    "reproduce",
-    "implement",
-    "fix",
-    "chore",
-    "review",
-    "operation"
-  ];
-  const usageWorkKindSchema = _enum(USAGE_WORK_KINDS);
-  const usageProjectSchema = object({
-    /** Null when the record no longer has the task's project. */
-    project: object({ id: string(), name: string() }).nullable(),
-    amount: usageAmountSchema,
-    /** Each kind once; together they are the subtotal, never added to it. */
-    kinds: array(object({ kind: usageWorkKindSchema.nullable(), amount: usageAmountSchema }))
-  });
-  const usageWhereSchema = object({
-    firstmate: usageAmountSchema,
-    projects: array(usageProjectSchema),
-    other: usageAmountSchema
-  });
-  const usageAttributionSchema = _enum(["served", "requested", "recorded"]);
-  const usagePriceSourceSchema = union([usageCostSourceSchema, literal("unrecorded")]);
-  const usageModelSchema = object({
-    /** Stable identity: the provider and model as recorded. */
-    id: string(),
-    provider: string().nullable(),
-    providerName: string().nullable(),
-    model: string().nullable(),
-    /** The model by the name every surface gives it, or its id; null when none was recorded. */
-    name: string().nullable(),
-    attribution: usageAttributionSchema,
-    priceSources: array(usagePriceSourceSchema),
-    amount: usageAmountSchema,
-    /** The work it served: the Firstmate, other work, and its largest tasks. */
-    places: array(usagePlaceSchema),
-    /** Its work, by project and kind, over this model's records alone. */
-    where: usageWhereSchema
-  });
-  const usageDaySchema = object({
-    /** The local calendar date, YYYY-MM-DD. */
-    date: string(),
-    amount: usageAmountSchema
-  });
-  object({
-    query: usageQuerySchema,
-    /** The first local day the period covers; null for all time with nothing recorded. */
-    since: number$1().nullable(),
-    /** When the summary was read: today is partial until it ends. */
-    at: number$1(),
-    total: usageAmountSchema,
-    /** Every local day of the period, oldest first, today last. */
-    days: array(usageDaySchema),
-    models: array(usageModelSchema),
-    /**
-     * The Firstmate, other work, and the largest tasks by tokens and by
-     * estimate, so either unit can name its own three largest.
-     */
-    places: array(usagePlaceSchema),
-    where: usageWhereSchema,
-    /** Tasks finished in the period and kind of work. */
-    finished: number$1(),
-    /** Tasks finished across all retained history, for the milestones. */
-    finishedEver: number$1()
-  });
-  const usageReportingRefusalReasonSchema = _enum([
-    "unreachable",
-    "secure-connection",
-    "refused"
-  ]);
-  object({
-    host: string().nullable(),
-    claudeOnly: literal(true).optional(),
-    managed: literal(true).optional(),
-    refusal: object({ host: string(), reason: usageReportingRefusalReasonSchema }).optional(),
-    /** The host of the reporting connection the person added, which gets every model's work. */
-    connection: string().optional(),
-    /** Why that connection's last send did not get through, until one does or it is saved again. */
-    connectionRefusal: usageReportingRefusalReasonSchema.optional()
   });
   const USAGE_TASKS_MAX = 5e3;
   const usageTaskSortSchema = _enum(["newest", "highest-cost"]);
@@ -29440,101 +13554,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     limit: number$1().int().min(1).max(USAGE_TASKS_MAX),
     sort: usageTaskSortSchema.optional()
   });
-  const usageTaskSchema = object({
-    task: object({ key: string(), title: string(), project: string().nullable() }),
-    /** When the task was created: the list's order, newest first. */
-    createdAt: number$1(),
-    amount: usageAmountSchema,
-    reported: categoriesSchema(number$1()),
-    costReported: categoriesSchema(number$1())
-  });
-  object({
-    query: usageTasksQuerySchema,
-    /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
-    tasks: array(usageTaskSchema),
-    /** How many tasks have recorded usage in the period and work. */
-    matching: number$1()
-  });
   const usageTaskCostsQuerySchema = strictObject({ period: usagePeriodSchema });
-  const usageTaskCostSchema = object({
-    /** When it closed done: where it falls on the chart. */
-    closedAt: number$1(),
-    /** Null when the record no longer has the task's project. */
-    project: object({ id: string(), name: string() }).nullable(),
-    /** Its saved kind; null for none, `unclear` or one the list does not know. Never `review`. */
-    kind: usageWorkKindSchema.nullable(),
-    /** Tokens it and its reviews recorded; null when no record reported any. */
-    tokens: number$1().nullable(),
-    /** Its and its reviews' known estimate in USD; null when nothing was priced. */
-    cost: number$1().nullable()
-  });
-  object({
-    query: usageTaskCostsQuerySchema,
-    /** The period's first moment; null for all time with nothing finished. */
-    since: number$1().nullable(),
-    /** When it was read: the chart's last point. */
-    at: number$1(),
-    /** Finished tasks from one window before `since`, oldest closed first. */
-    tasks: array(usageTaskCostSchema)
-  });
   const USAGE_WRAPPED_PERIODS = ["year", "30d", "all"];
   const usageWrappedQuerySchema = strictObject({
     period: _enum(USAGE_WRAPPED_PERIODS)
   });
   const WRAPPED_POLL_MS = 10 * 6e4;
-  const usageWrappedModelSchema = object({
-    provider: string().nullable(),
-    providerName: string().nullable(),
-    model: string(),
-    /** The model by the name every surface gives it, or its id. */
-    name: string(),
-    /** Its whole percent of crew time; the models' shares add up to 100. */
-    share: number$1().int().min(0).max(100)
-  });
-  object({
-    query: usageWrappedQuerySchema,
-    /** The first local day the period covers; null for all time with nothing recorded. */
-    since: number$1().nullable(),
-    /** When it was read: today is partial until it ends. */
-    at: number$1(),
-    /**
-     * The first and last local day (YYYY-MM-DD) in the period with a ledger
-     * record or a finished task, so a short record can draw its own days;
-     * absent when the period has neither.
-     */
-    firstDay: string().optional(),
-    lastDay: string().optional(),
-    /** Tasks finished in the period, by Usage's own rule (`UsageSummary.finished`). */
-    finished: number$1().int().positive().optional(),
-    /** Changes whose receipt says they merged in the period. */
-    merged: number$1().int().positive().optional(),
-    /**
-     * Cards the captain answered with one of the choices they offered, where
-     * one choice was recommended: `kept` took the recommendation as offered,
-     * `changed` chose another or changed an answer to one of its questions.
-     */
-    decisions: object({
-      made: number$1().int().positive(),
-      kept: number$1().int().nonnegative(),
-      changed: number$1().int().nonnegative()
-    }).optional(),
-    /** The weekday with the most finished tasks, 0 for Sunday through 6 for Saturday. */
-    bestDay: number$1().int().min(0).max(6).optional(),
-    /** Every model with recorded crew time, most first. */
-    models: array(usageWrappedModelSchema),
-    /** Tokens across every category any record reported. */
-    tokens: number$1().nonnegative().optional(),
-    /** Usage's own known estimate in US dollars over the priced records; never repriced. */
-    cost: number$1().nonnegative().optional(),
-    /** Estimated crew time in milliseconds (`CREW_GAP_MS`). */
-    crewMs: number$1().positive().optional(),
-    /** The most tasks with a model response in one `PEAK_CREW_WINDOW_MS` window. */
-    peakCrew: number$1().int().positive().optional(),
-    /** The most days in a row with a finished task. */
-    longestRunDays: number$1().int().positive().optional(),
-    /** Every local day of the period, oldest first, with how many tasks finished on it. */
-    days: array(object({ date: string(), finished: number$1().int().nonnegative() }))
-  });
   function entry(definition) {
     return definition;
   }
@@ -29665,7 +13690,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         // A left-out change's task mostly moves nothing the panel says of it.
         sameValue: (current, next) => JSON.stringify(current) === JSON.stringify(next)
       },
-      // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
+      // Agents read the same answer with `tasks` and `batches` (src/core/batches/agentRead.ts).
+      // i18n-exempt: read by whoever writes a panel, never shown in the app
       description: "Each project on batched pull requests: the approved changes in line, the open batch with its checks, the changes left out and the batches that ended in the last day."
     }),
     // A delivery is handled when a Firstmate turn ends, which no feed line says.
@@ -29921,7 +13947,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       args: strictObject({ query: string().max(200) }),
       toRequest: (args) => [args.query],
       invalidate: { pushes: ["inf:tasks", "inf:tasks:delta"] },
-      description: "Closed work older than the board's window, or dropped, matching typed text."
+      description: "Closed work older than the board's window, or dropped, that typed words find anywhere in its record, each with where they matched."
     }),
     // Your asks (docs/task-board.md, "Your asks"): re-read when the board
     // moves, since its rows are the board's, and on `task_asks`, which the
@@ -30536,9 +14562,9 @@ ${FRAME_KEYBOARD_SCRIPT}
   function parseCardDataFileName(name) {
     const match = DATA_FILE_NAME.exec(name);
     if (!match) return void 0;
-    const [, taskId2, hex2] = match;
-    if (!taskId2 || !hex2) return void 0;
-    return { taskId: taskId2, id: `${taskId2}-${hex2}`, fileName: name };
+    const [, taskId, hex] = match;
+    if (!taskId || !hex) return void 0;
+    return { taskId, id: `${taskId}-${hex}`, fileName: name };
   }
   function cardDataName(src) {
     const prefix = `${APP_FRAME_SCHEME}://${CARD_DATA_HOST}/`;
@@ -30549,9 +14575,9 @@ ${FRAME_KEYBOARD_SCRIPT}
   function parseCardLibraryFileName(name) {
     const match = LIBRARY_FILE_NAME.exec(name);
     if (!match) return void 0;
-    const [, taskId2, hex2, kind] = match;
-    if (!taskId2 || !hex2 || !kind) return void 0;
-    return { taskId: taskId2, id: `${taskId2}-${hex2}`, hex: hex2, kind, fileName: name };
+    const [, taskId, hex, kind] = match;
+    if (!taskId || !hex || !kind) return void 0;
+    return { taskId, id: `${taskId}-${hex}`, hex, kind, fileName: name };
   }
   function cardLibraryName(src, kind) {
     const prefix = `${APP_FRAME_SCHEME}://${CARD_LIBRARY_HOSTS[kind]}/`;
@@ -30677,6 +14703,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     retiredDocuments = /* @__PURE__ */ new Set();
     /** Counts the documents the mount was pointed at, so an answer finds the one that asked. */
     births = 0;
+    /** Whether the document has read its form: one not started yet, such as a held page's, posts no reading. */
+    formRead = false;
     disposed = false;
     inFlight = 0;
     subscriptions;
@@ -30838,7 +14866,7 @@ ${FRAME_KEYBOARD_SCRIPT}
         noteDroppedLinkMessage(data, "its frame is gone");
         return;
       }
-      const parsed = frameMessageSchema.safeParse(data);
+      const parsed = frameMessageSchema.safeParse(windowFrameMessage(data));
       if (!parsed.success) {
         noteDroppedLinkMessage(data, "its message is not one the bridge sends");
         return;
@@ -30873,9 +14901,11 @@ ${FRAME_KEYBOARD_SCRIPT}
           this.dropSubscriptions();
           this.storeSeen.forget();
           this.births += 1;
+          this.formRead = false;
           this.ready = true;
           this.reuseReads = message.reuseReads === true;
           this.documentId = message.document;
+          this.spec.onReady?.();
           this.port.post(this.themeMessage());
           if (this.spec.state !== void 0) {
             this.port.post({ fm: V, type: "state", state: this.spec.state });
@@ -30987,13 +15017,13 @@ ${FRAME_KEYBOARD_SCRIPT}
         }
         case "pong":
           if (message.seq > this.answeredSeq) this.answeredSeq = message.seq;
-          for (const [seq, heard] of this.hearing) if (seq <= message.seq) heard();
+          for (const [seq, heard] of this.hearing) if (seq <= message.seq) heard(true);
           return;
         case "resize":
           if (message.document !== this.documentId) return;
           if (message.initialized && message.live) this.spec.onLiveChange?.();
           if (message.width !== 0) {
-            this.spec.onResize?.(message.height);
+            this.spec.onResize?.(message.height, message.initialized === true);
             this.spec.onFactsLine?.(message.line);
           }
           this.spec.onScrollsItself?.(message.scrolls === true);
@@ -31085,25 +15115,28 @@ ${FRAME_KEYBOARD_SCRIPT}
           return;
         }
         case "log": {
-          const { src, name, bytes: bytes2 } = message;
-          this.spec.onLog?.({ src, name, bytes: bytes2 });
+          const { src, name, bytes } = message;
+          this.spec.onLog?.({ src, name, bytes });
           return;
         }
         case "answers": {
           if (!this.spec.form) return;
-          const { answered: answered2, of, changed, picked, defaults, steps, answers, seq } = message;
-          if (answered2 > of || changed > of || picked > of || answers.length !== of) return;
+          const { answered, of, changed, picked, defaults, steps, answers, pageSet, seq } = message;
+          if (answered > of || changed > of || picked > of) return;
+          if (questionAnswers(answers).length !== of) return;
           if (steps !== void 0 && steps > of) return;
           if (defaults !== void 0 && defaults > of) return;
           const reading = {
-            answered: answered2,
+            answered,
             of,
             changed,
             picked,
             ...defaults ? { defaults } : {},
             ...steps !== void 0 ? { steps } : {},
-            answers
+            answers,
+            ...pageSet?.length ? { pageSet } : {}
           };
+          this.formRead = true;
           this.spec.form.onAnswers(reading);
           if (seq !== void 0) {
             this.collecting.get(seq)?.({ ...reading, ...questionsOf(message) });
@@ -31112,8 +15145,8 @@ ${FRAME_KEYBOARD_SCRIPT}
           return;
         }
         case "request": {
-          const { id: id2, fm: _fm, type: _type, ...rest } = message;
-          const asker = { id: id2, document: this.documentId, birth: this.births };
+          const { id, fm: _fm, type: _type, ...rest } = message;
+          const asker = { id, document: this.documentId, birth: this.births };
           const request = frameRequestSchema.safeParse(rest);
           if (!request.success) {
             this.refuse(asker, "bad_request", "malformed request");
@@ -31146,8 +15179,8 @@ ${FRAME_KEYBOARD_SCRIPT}
       return offer ? this.reveal(offer, target.start, false, target.span, picture) : Promise.resolve(void 0);
     }
     /** Reveal a known target on this exact offer; a retired or silent document answers nothing. */
-    reveal(offerId2, start, keyboard, span, picture) {
-      if (this.disposed || !this.ready || !this.documentId || this.spec.revision?.offerId !== offerId2 || !this.spec.revision.starts.includes(start))
+    reveal(offerId, start, keyboard, span, picture) {
+      if (this.disposed || !this.ready || !this.documentId || this.spec.revision?.offerId !== offerId || !this.spec.revision.starts.includes(start))
         return Promise.resolve(void 0);
       this.revealing?.resolve(void 0);
       const seq = ++this.revealSeq;
@@ -31158,13 +15191,13 @@ ${FRAME_KEYBOARD_SCRIPT}
           resolve(box);
         };
         const timer = globalThis.setTimeout(() => finish(void 0), FRAME_COLLECT_TIMEOUT_MS);
-        this.revealing = { seq, offerId: offerId2, resolve: finish };
+        this.revealing = { seq, offerId, resolve: finish };
         this.port.post({
           fm: V,
           type: "reveal",
           document: this.documentId,
           seq,
-          offerId: offerId2,
+          offerId,
           start,
           keyboard,
           ...span ? { span } : {},
@@ -31230,13 +15263,16 @@ ${FRAME_KEYBOARD_SCRIPT}
     /**
      * Another window's change to the card's draft (docs/card-authoring.md,
      * "Unsent picks follow you"): the bridge applies the answers by name to the
-     * body on screen. False for a mount that watches no form, a read-only
-     * body, or a document not yet born, which takes the draft at its birth.
+     * body on screen, and to a page whose form has not started, such as one
+     * prepared off screen, as it starts. True once this document has read its
+     * form, whose next reading then says what it made of them. False for a
+     * mount that watches no form, a read-only body, or a document not yet
+     * born, which takes the draft at its birth.
      */
     fill(answers) {
       if (this.disposed || !this.ready || !this.spec.form || this.spec.form.readOnly) return false;
       this.port.post({ fm: V, type: "fill", answers });
-      return true;
+      return this.formRead;
     }
     /**
      * The host just gave the frame focus back (docs/keyboard.md, "Cards and
@@ -31299,20 +15335,20 @@ ${FRAME_KEYBOARD_SCRIPT}
      * press that began in the frame before the ping reached it (`pressed`,
      * app/presses.ts). A document not yet born has begun none; one that is
      * gone, or silent for FRAME_COLLECT_TIMEOUT_MS (a wedged frame), resolves
-     * it too.
+     * it too. Resolves with whether the frame itself answered.
      */
     heard() {
-      if (this.disposed || !this.ready) return Promise.resolve();
+      if (this.disposed || !this.ready) return Promise.resolve(false);
       this.pingSeq += 1;
       const seq = this.pingSeq;
       return new Promise((resolve) => {
-        const timer = globalThis.setTimeout(() => answered2(), FRAME_COLLECT_TIMEOUT_MS);
-        const answered2 = () => {
+        const timer = globalThis.setTimeout(() => settle2(false), FRAME_COLLECT_TIMEOUT_MS);
+        const settle2 = (answered) => {
           globalThis.clearTimeout(timer);
           this.hearing.delete(seq);
-          resolve();
+          resolve(answered);
         };
-        this.hearing.set(seq, answered2);
+        this.hearing.set(seq, settle2);
         this.port.post({ fm: V, type: "ping", seq });
       });
     }
@@ -31334,7 +15370,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       this.find.stop();
       for (const resolve of this.collecting.values()) resolve(void 0);
       this.collecting.clear();
-      for (const heard of this.hearing.values()) heard();
+      for (const heard of this.hearing.values()) heard(false);
       this.disarmWatchdog();
       this.dropSubscriptions();
       this.stopStoreNotices?.();
@@ -31408,6 +15444,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       this.documentId = void 0;
       this.spec.form?.onDocumentChange?.();
       this.births += 1;
+      this.formRead = false;
       this.ready = false;
       this.spec.capture?.documentGone();
       this.dropSubscriptions();
@@ -31540,7 +15577,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       this.disarmWatchdog();
       this.ready = false;
       this.spec.capture?.documentGone();
-      for (const heard of this.hearing.values()) heard();
+      for (const heard of this.hearing.values()) heard(false);
       this.dropSubscriptions();
       this.spec.onUnresponsive?.();
     }
@@ -31829,7 +15866,10 @@ details[open]::details-content {
   --wire-hot: #ffa257;
   --wire-dim: #2e6a8c; /* far side — same cyan family, darker */
   --wire-boost: 1; /* @kind other */ /* alpha multiplier — raised in light theme where thin lines wash out */
-  --halo-boost: 1.2; /* @kind other */ /* the Firstmate's halo, lifted so it reads over the material */
+  --halo-boost: var(
+    --halo,
+    1.2
+  ); /* @kind other */ /* the Firstmate's halo, lifted so it reads over the material */
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -31873,7 +15913,7 @@ details[open]::details-content {
   --wire-hot: #e8760a;
   --wire-dim: #82b4cf; /* far side — same cyan family, lighter/desaturated */
   --wire-boost: 1.4; /* @kind other */
-  --halo-boost: 1.2; /* @kind other */
+  --halo-boost: var(--halo, 1.2); /* @kind other */
   color-scheme: light;
 }
 /* Semantic aliases — declared on BOTH theme scopes so var() re-resolves inside [data-theme="light"] (aliases declared only on :root would freeze to dark values). */
@@ -31884,15 +15924,16 @@ details[open]::details-content {
   --text-body: var(--fg-1);
   --text-muted: var(--fg-2);
   --text-faint: var(--fg-3);
-  --focus-ring: 0 0 0 1px var(--line-2), 0 0 24px -6px var(--accent-glow);
+  --focus-ring: 0 0 0 1px var(--focus-line, var(--line-2)), 0 0 24px -6px var(--accent-glow);
   /* The same ring, drawn inside an edge that cuts it. */
-  --focus-ring-inset: inset 0 0 0 1px var(--line-2), inset 0 0 24px -6px var(--accent-glow);
+  --focus-ring-inset:
+    inset 0 0 0 1px var(--focus-line, var(--line-2)), inset 0 0 24px -6px var(--accent-glow);
 }
 `;
-  const effectsCss = '/* Infinitary — radii, shadows, glow, blur, motion. */\n:root {\n  --radius-xs: 3px; /* small controls: a 14-16px box that must read square, not round */\n  --radius-s: 6px; /* badges, keycaps */\n  --radius-m: 10px; /* buttons, inputs */\n  --radius-l: 16px; /* cards, panels */\n  --radius-pill: 999px; /* voice input shell, pills */\n  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);\n  --shadow-2: 0 8px 30px -12px rgba(0, 0, 0, 0.6);\n  --shadow-card: 0 12px 40px -16px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(150, 180, 255, 0.06) inset;\n  --glow-accent: 0 0 32px -8px var(--accent-glow);\n  /* solid card material (legacy acrylic token names) */\n  --acrylic-bg: var(--bg-2);\n  --acrylic-blur: none; /* @kind other */\n  --acrylic-border: var(--line-1);\n  --acrylic-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 48px -24px rgba(0, 0, 0, 0.6);\n  --blur-overlay: blur(16px); /* @kind other */\n  /* motion — 160 in place, 360 for a surface, 700 for a dissolve; the card\n     stack, popovers, summaries and button labels have their own moves below */\n  --ease-drift: cubic-bezier(0.25, 0.1, 0.25, 1); /* @kind other */\n  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* @kind other — the glide */\n  --dur-fast: 160ms; /* @kind other */\n  --dur-med: 360ms; /* @kind other */\n  --dur-slow: 700ms; /* @kind other */\n  --dur-fade: 160ms; /* @kind other — opacity-only opt-in, also under reduced motion */\n  --dur-quick: 200ms; /* @kind other — a popover grows, a summary slides or moves, a closed card drops away */\n  --dur-page: 300ms; /* @kind other — a card pages in, or comes forward after a close */\n  --dur-arrive: 420ms; /* @kind other — a card arrives on an empty stage */\n  --dur-popover-out: 120ms; /* @kind other */\n  --dur-summary-out: 100ms; /* @kind other */\n  --delay-label: 500ms; /* @kind other — the first icon-button label waits this long */\n  --hold-key-reminder: 5000ms; /* @kind other — the key reminder shows this long after a click */\n  --move-page: 32px; /* @kind other — paging slides this far, with the arrow */\n  --move-arrive: 12px; /* @kind other */\n  --move-drop: 10px; /* @kind other — a closed card drops this far */\n  --move-stack: 8px; /* @kind other — the next card comes forward from this far up */\n  --move-summary: 8px; /* @kind other — a summary slides this far from what it describes */\n  --scale-arrive: 0.98; /* @kind other */\n  --scale-stack: 0.97; /* @kind other — a card behind the shown one */\n  --scale-pop: 0.94; /* @kind other — a popover grows from this size */\n}\n[data-theme="light"] {\n  --shadow-1: 0 1px 2px rgba(20, 30, 60, 0.1);\n  --shadow-2: 0 8px 30px -12px rgba(20, 30, 60, 0.18);\n  --shadow-card: 0 12px 40px -16px rgba(20, 30, 60, 0.22);\n  --acrylic-bg: var(--bg-2);\n  --acrylic-blur: none; /* @kind other */\n  --acrylic-border: var(--line-1);\n  --acrylic-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 32px -12px rgba(20, 30, 60, 0.28),\n    0 2px 8px -2px rgba(20, 30, 60, 0.1);\n}\n\n/* Shared by the shell and every frame. Character motion has its own guard.\n   Only short, explicitly opted-in opacity fades survive. */\n@media (prefers-reduced-motion: reduce) {\n  :root {\n    --dur-fast: 0ms;\n    --dur-med: 0ms;\n    --dur-slow: 0ms;\n    --dur-quick: 0ms;\n    --dur-page: 0ms;\n    --dur-arrive: 0ms;\n    --dur-popover-out: 0ms;\n    --dur-summary-out: 0ms;\n  }\n}\n';
+  const effectsCss = '/* Infinitary — radii, shadows, glow, blur, motion. */\n:root {\n  /* small controls: a 14-16px box that must read square, not round */\n  --radius-xs: calc(3px * var(--corners, 1));\n  --radius-s: calc(6px * var(--corners, 1)); /* badges, keycaps */\n  --radius-m: calc(10px * var(--corners, 1)); /* buttons, inputs */\n  --radius-l: calc(16px * var(--corners, 1)); /* cards, panels */\n  --radius-pill: var(--corners-pill, 999px); /* voice input shell, pills */\n  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);\n  --shadow-2: 0 8px 30px -12px rgba(0, 0, 0, 0.6);\n  --shadow-card:\n    0 12px 40px -16px rgba(0, 0, 0, 0.65),\n    0 1px 0 rgba(150, 180, 255, calc(0.06 * var(--edge-light, 1))) inset;\n  --glow-accent: 0 0 32px -8px var(--accent-glow);\n  /* solid card material (legacy acrylic token names) */\n  --acrylic-bg: var(--bg-2);\n  --acrylic-blur: none; /* @kind other */\n  --acrylic-border: var(--line-1);\n  --acrylic-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, calc(0.1 * var(--edge-light, 1))),\n    0 24px 48px -24px rgba(0, 0, 0, 0.6);\n  --blur-overlay: blur(16px); /* @kind other */\n  /* motion — 160 in place, 360 for a surface, 700 for a dissolve; the card\n     stack, popovers, summaries and button labels have their own moves below */\n  --ease-drift: cubic-bezier(0.25, 0.1, 0.25, 1); /* @kind other */\n  --ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* @kind other — the glide */\n  --dur-fast: 160ms; /* @kind other */\n  --dur-med: 360ms; /* @kind other */\n  --dur-slow: 700ms; /* @kind other */\n  --dur-fade: 160ms; /* @kind other — opacity-only opt-in, also under reduced motion */\n  --dur-quick: 200ms; /* @kind other — a popover grows, a summary slides or moves, a closed card drops away */\n  --dur-page: 300ms; /* @kind other — a card pages in, or comes forward after a close */\n  --dur-arrive: 420ms; /* @kind other — a card arrives on an empty stage */\n  --dur-popover-out: 120ms; /* @kind other */\n  --dur-summary-out: 100ms; /* @kind other */\n  --delay-label: 500ms; /* @kind other — the first icon-button label waits this long */\n  --hold-key-reminder: 5000ms; /* @kind other — the key reminder shows this long after a click */\n  --move-page: 32px; /* @kind other — paging slides this far, with the arrow */\n  --move-arrive: 12px; /* @kind other */\n  --move-drop: 10px; /* @kind other — a closed card drops this far */\n  --move-stack: 8px; /* @kind other — the next card comes forward from this far up */\n  --move-summary: 8px; /* @kind other — a summary slides this far from what it describes */\n  --scale-arrive: 0.98; /* @kind other */\n  --scale-stack: 0.97; /* @kind other — a card behind the shown one */\n  --scale-pop: 0.94; /* @kind other — a popover grows from this size */\n}\n[data-theme="light"] {\n  --shadow-1: 0 1px 2px rgba(20, 30, 60, 0.1);\n  --shadow-2: 0 8px 30px -12px rgba(20, 30, 60, 0.18);\n  --shadow-card: 0 12px 40px -16px rgba(20, 30, 60, 0.22);\n  --acrylic-bg: var(--bg-2);\n  --acrylic-blur: none; /* @kind other */\n  --acrylic-border: var(--line-1);\n  --acrylic-shadow:\n    inset 0 1px 0 rgba(255, 255, 255, calc(0.9 * var(--edge-light, 1))),\n    0 12px 32px -12px rgba(20, 30, 60, 0.28), 0 2px 8px -2px rgba(20, 30, 60, 0.1);\n}\n\n/* Shared by the shell and every frame. Character motion has its own guard.\n   Only short, explicitly opted-in opacity fades survive. */\n@media (prefers-reduced-motion: reduce) {\n  :root {\n    --dur-fast: 0ms;\n    --dur-med: 0ms;\n    --dur-slow: 0ms;\n    --dur-quick: 0ms;\n    --dur-page: 0ms;\n    --dur-arrive: 0ms;\n    --dur-popover-out: 0ms;\n    --dur-summary-out: 0ms;\n  }\n}\n';
   const fontsCss = '/* Infinitary webfonts - Space Grotesk (UI/display) + JetBrains Mono (data/code).\n   Vendored locally from Google Fonts (SIL Open Font License 1.1) so the package is offline-complete.\n   Binaries live in assets/fonts/; regenerate by re-fetching the css2 URL below with a woff2-capable UA.\n   https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:ital,wght@0,300..700;1,300..700&display=swap */\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-cyrillic-ext.woff2) format("woff2");\n  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-cyrillic.woff2) format("woff2");\n  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-greek.woff2) format("woff2");\n  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-vietnamese.woff2) format("woff2");\n  unicode-range:\n    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-latin-ext.woff2) format("woff2");\n  unicode-range:\n    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: italic;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-italic-latin.woff2) format("woff2");\n  unicode-range:\n    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-cyrillic-ext.woff2) format("woff2");\n  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-cyrillic.woff2) format("woff2");\n  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-greek.woff2) format("woff2");\n  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-vietnamese.woff2) format("woff2");\n  unicode-range:\n    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-latin-ext.woff2) format("woff2");\n  unicode-range:\n    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n@font-face {\n  font-family: "JetBrains Mono";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/jetbrainsmono-normal-latin.woff2) format("woff2");\n  unicode-range:\n    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n@font-face {\n  font-family: "Space Grotesk";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/spacegrotesk-vietnamese.woff2) format("woff2");\n  unicode-range:\n    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;\n}\n@font-face {\n  font-family: "Space Grotesk";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/spacegrotesk-latin-ext.woff2) format("woff2");\n  unicode-range:\n    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n}\n@font-face {\n  font-family: "Space Grotesk";\n  font-style: normal;\n  font-weight: 300 700;\n  font-display: swap;\n  src: url(../assets/fonts/spacegrotesk-latin.woff2) format("woff2");\n  unicode-range:\n    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n}\n';
-  const scrollbarsCss = "/* The one scroll bar (design skill readme, \"Scroll bars\"): every scroller in\n   the window, a card's page and a panel's page draws it, and no other sheet\n   styles a scroll bar (scripts/scroll-bars.ts). A constant bar on a Mac whose\n   own bars hide would add something to look at, so the root carries\n   `data-bars-take-room` only while the system's bars take room\n   (src/shared/scrollBars.ts). */\n:root {\n  /* The strip a bar takes from its scroller, for a view that gives it room\n     inside padding it already has; 0px while the system draws its own bars. */\n  --bar-room: 0px;\n}\n/* High contrast keeps the system's bars. */\n@media not (forced-colors: active) {\n  :root[data-bars-take-room] {\n    --bar-room: 12px;\n  }\n}\n/* In a layer, so any bar a person's own panel or card styles wins whatever\n   its selector. The drawn bar is the thumb's background, which that person's\n   own `background` replaces whole. The `:where` is needed: Chromium\n   never draws the pointer state of a plain `*::-webkit-scrollbar-thumb:hover`. */\n@layer scroll-bars {\n  @media not (forced-colors: active) {\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar {\n      width: 12px;\n      height: 12px;\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-track,\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-corner {\n      background: transparent;\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-button {\n      display: none;\n      width: 0;\n      height: 0;\n    }\n    /* The background fills the thumb inside its border: the rest of the strip\n       is that clear border, still taking the press (Chromium gives a thumb no\n       padding). The inline end is the bar's outer side in either direction,\n       since a bar stands at its scroller's inline end. */\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-thumb {\n      min-width: 32px;\n      min-height: 32px;\n      border: 0 solid transparent;\n      border-inline-start-width: 9px;\n      background: linear-gradient(var(--fg-3), var(--fg-3)) no-repeat;\n    }\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal {\n      border-inline-start-width: 0;\n      border-block-start-width: 9px;\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-thumb:hover,\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:active {\n      border-inline-start-width: 4px;\n      background-image: linear-gradient(var(--fg-2), var(--fg-2));\n    }\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal:hover,\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal:active {\n      border-inline-start-width: 0;\n      border-block-start-width: 4px;\n    }\n    /* A panel's page that scrolls its own list says so (data-inf-scrolls):\n       while it does, that list's bar is the one to see, and the panel around\n       it keeps the strip but draws nothing in it. */\n    :root[data-bars-take-room]\n      [data-side-panel-body]:has(iframe[data-frame-scrolls])::-webkit-scrollbar-thumb {\n      background: none;\n    }\n  }\n}\n";
-  const spacingCss = "/* Infinitary — spacing scale (4px base). Generous whitespace is the default; density is the exception. */\n:root {\n  --space-1: 4px;\n  --space-2: 8px;\n  --space-3: 12px;\n  --space-4: 16px;\n  --space-5: 24px;\n  --space-6: 32px;\n  --space-7: 48px;\n  --space-8: 64px;\n  --space-9: 96px;\n  /* layout - dock rails are at least one fifth of the window, not resizable */\n  --rail-width: max(300px, 20vw);\n  /* layout - the voice input: one line is the pill, and the radius stays half of it at every height */\n  --prompt-height: calc(var(--space-7) + var(--space-1));\n  --prompt-radius: calc(var(--prompt-height) / 2);\n  /* layout - a card's reply field: one line of --text-sm is the pill (2px is its hairline), and the radius stays half of it at every height */\n  --reply-height: calc(var(--text-sm) * var(--leading-body) + 2 * var(--space-2) + 2px);\n  --reply-radius: calc(var(--reply-height) / 2);\n}\n";
+  const scrollbarsCss = "/* The one scroll bar (design skill readme, \"Scroll bars\"): every scroller in\n   the window, a card's page and a panel's page draws it, and no other sheet\n   styles a scroll bar (scripts/scroll-bars.ts). A constant bar on a Mac whose\n   own bars hide would add something to look at, so the root carries\n   `data-bars-take-room` only while the system's bars take room\n   (src/shared/scrollBars.ts). */\n:root {\n  /* The strip a bar takes from its scroller, for a view that gives it room\n     inside padding it already has; 0px while the system draws its own bars. */\n  --bar-room: 0px;\n}\n/* High contrast keeps the system's bars. */\n@media not (forced-colors: active) {\n  :root[data-bars-take-room] {\n    --bar-room: 12px;\n  }\n}\n/* In a layer, so any bar a person's own panel or card styles wins whatever\n   its selector. The drawn bar is the thumb's background, which that person's\n   own `background` replaces whole. The `:where` is needed: Chromium\n   never draws the pointer state of a plain `*::-webkit-scrollbar-thumb:hover`. */\n@layer scroll-bars {\n  @media not (forced-colors: active) {\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar {\n      width: 12px;\n      height: 12px;\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-track,\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-corner {\n      background: transparent;\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-button {\n      display: none;\n      width: 0;\n      height: 0;\n    }\n    /* The background fills the thumb inside its border: the rest of the strip\n       is that clear border, still taking the press (Chromium gives a thumb no\n       padding). The inline end is the bar's outer side in either direction,\n       since a bar stands at its scroller's inline end. */\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-thumb {\n      min-width: 32px;\n      min-height: 32px;\n      border: 0 solid transparent;\n      border-inline-start-width: calc(12px - var(--bar-width, 3px));\n      background: linear-gradient(var(--bar-color, var(--fg-3)), var(--bar-color, var(--fg-3)))\n        no-repeat;\n    }\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal {\n      border-inline-start-width: 0;\n      border-block-start-width: calc(12px - var(--bar-width, 3px));\n    }\n    :where(:root[data-bars-take-room], :root[data-bars-take-room] *)::-webkit-scrollbar-thumb:hover,\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:active {\n      border-inline-start-width: calc(12px - max(8px, var(--bar-width, 3px)));\n      background-image: linear-gradient(\n        var(--bar-color-hover, var(--fg-2)),\n        var(--bar-color-hover, var(--fg-2))\n      );\n    }\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal:hover,\n    :where(\n        :root[data-bars-take-room],\n        :root[data-bars-take-room] *\n      )::-webkit-scrollbar-thumb:horizontal:active {\n      border-inline-start-width: 0;\n      border-block-start-width: calc(12px - max(8px, var(--bar-width, 3px)));\n    }\n    /* A panel's page that scrolls its own list says so (data-inf-scrolls):\n       while it does, that list's bar is the one to see, and the panel around\n       it keeps the strip but draws nothing in it. */\n    :root[data-bars-take-room]\n      [data-side-panel-body]:has(iframe[data-frame-scrolls])::-webkit-scrollbar-thumb {\n      background: none;\n    }\n  }\n}\n";
+  const spacingCss = "/* Infinitary — spacing scale (4px base). Generous whitespace is the default; density is the exception. */\n:root {\n  --space-1: 4px;\n  --space-2: 8px;\n  --space-3: 12px;\n  --space-4: 16px;\n  --space-5: 24px;\n  --space-6: 32px;\n  --space-7: 48px;\n  --space-8: 64px;\n  --space-9: 96px;\n  /* layout - dock rails are at least one fifth of the window, not resizable */\n  --rail-width: max(300px, 20vw);\n  /* layout - the voice input: one line is the pill, and the radius stays half of it at every height */\n  --prompt-height: calc(var(--space-7) + var(--space-1));\n  --prompt-radius: calc(var(--prompt-height) / 2 * min(1, var(--corners, 1)));\n  /* layout - a card's reply field: one line of --text-sm is the pill (2px is its hairline), and the radius stays half of it at every height */\n  --reply-height: calc(var(--text-sm) * var(--leading-body) + 2 * var(--space-2) + 2px);\n  --reply-radius: calc(var(--reply-height) / 2 * min(1, var(--corners, 1)));\n}\n";
   const typographyCss = `/* Infinitary — typography. Space Grotesk for UI and display, JetBrains Mono for data, keybinds, code. */
 /* Each stack is the chosen face, then the faces for other scripts, then the
    computer's own. The faces are Infinitary's until the captain chooses a font
@@ -32021,6 +16062,7 @@ a:hover {
     return `${cachedPanel}
 ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
   }
+  const actionNameSchema = string().min(1).max(64).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
   const PANEL_SETTINGS_ACTION = "settings.change";
   const changeSchema = strictObject({
     action: actionNameSchema,
@@ -32049,25 +16091,44 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       return settings.change(arg.action, arg.value);
     };
   }
+  const TASK_LIFECYCLE_OPS = [
+    "answer-done",
+    "dismiss-question",
+    "start-task",
+    "start-again",
+    "start-anyway",
+    "stop-task",
+    "continue-task",
+    "drop-task",
+    "queue-task",
+    "unqueue-task",
+    "show-card"
+  ];
+  const taskLifecycleOpSchema = _enum(TASK_LIFECYCLE_OPS);
+  const dropTaskReviewSchema = object({
+    parts: array(string().min(1).max(64)).max(64),
+    waiting: array(string().min(1).max(64)).max(64),
+    underway: array(string().min(1).max(64)).max(64)
+  });
   const PANEL_TASKS_ACTIONS = ["tasks.run", "tasks.pin"];
   m.panelMoveNotAsked();
   const pinSchema = strictObject({
     taskId: string().min(1).max(64),
     pinned: boolean()
   });
-  const pinForReal = (taskId2, pinned, from) => window.infinitary.task.pin(taskId2, pinned, from);
+  const pinForReal = (taskId, pinned, from) => window.infinitary.task.pin(taskId, pinned, from);
   const runSchema = strictObject({
     taskId: string().min(1).max(64),
     move: taskLifecycleOpSchema,
     review: dropTaskReviewSchema.optional()
   });
-  const runForReal = (taskId2, op, review, from) => window.infinitary.task.run(taskId2, op, review, from);
+  const runForReal = (taskId, op, review, from) => window.infinitary.task.run(taskId, op, review, from);
   function panelTasks(panel, gate, run = runForReal, pin = pinForReal) {
     return {
       // A pin is checked and gated as a move is (INF-3127): only the captain's
       // own click or key in this page writes it, naming the panel.
-      pin: async (taskId2, pinned) => {
-        const parsed = pinSchema.safeParse({ taskId: taskId2, pinned });
+      pin: async (taskId, pinned) => {
+        const parsed = pinSchema.safeParse({ taskId, pinned });
         if (!parsed.success) {
           const issue2 = parsed.error.issues[0];
           throw new Error(`tasks.pin: ${issue2?.path.join(".") || "pin"}: ${issue2?.message}`);
@@ -32083,9 +16144,9 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
           return { ok: false, text: caught instanceof Error ? caught.message : String(caught) };
         }
       },
-      run: async (taskId2, move, review) => {
+      run: async (taskId, move, review) => {
         const parsed = runSchema.safeParse({
-          taskId: taskId2,
+          taskId,
           move,
           ...review === void 0 ? {} : { review }
         });
@@ -32108,12 +16169,12 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     };
   }
   function frameTasksAction(tasks) {
-    return async (id2, value) => {
-      if (id2 === "tasks.pin") {
+    return async (id, value) => {
+      if (id === "tasks.pin") {
         const arg2 = value ?? {};
         return tasks.pin(arg2.taskId, arg2.pinned);
       }
-      if (id2 !== "tasks.run") throw new Error(`"${id2}" is not a panel's move`);
+      if (id !== "tasks.run") throw new Error(`"${id}" is not a panel's move`);
       const arg = value ?? {};
       return tasks.run(arg.taskId, arg.move, arg.review);
     };
@@ -32142,8 +16203,8 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       { id: panel.id, title: panel.title, own: panel.source === "app" },
       tapped2,
       // An empty review crosses the connection as null before the panel's name (`inf:task:run`).
-      (taskId2, op, review, from) => send("inf:task:run", [taskId2, op, review ?? null, ...from ? [from] : []]),
-      (taskId2, pinned, from) => send("inf:task:pin", [taskId2, pinned, ...from ? [from] : []])
+      (taskId, op, review, from) => send("inf:task:run", [taskId, op, review ?? null, ...from ? [from] : []]),
+      (taskId, pinned, from) => send("inf:task:pin", [taskId, pinned, ...from ? [from] : []])
     ));
     const settings = frameSettingsAction(pageSettings(
       { id: panel.id },
@@ -32151,14 +16212,115 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       (extensionId, action, to) => send("inf:plugins:settings:change", [extensionId, action, to])
     ));
     const changes2 = changesSettings(panel);
-    return (id2, value) => {
-      if (panel.moves && PANEL_TASKS_ACTIONS.includes(id2)) return tasks(id2, value);
-      if (changes2 && id2 === PANEL_SETTINGS_ACTION) return settings(value);
+    return (id, value) => {
+      if (panel.moves && PANEL_TASKS_ACTIONS.includes(id)) return tasks(id, value);
+      if (changes2 && id === PANEL_SETTINGS_ACTION) return settings(value);
       return void 0;
     };
   }
   function pageScheme(theme) {
     document.documentElement.style.colorScheme = theme;
+  }
+  const PAUSE_MS = COALESCE_MS + 10;
+  const pause = () => new Promise((done) => {
+    setTimeout(done, PAUSE_MS);
+  });
+  function panelSettling(send) {
+    let asked = 0;
+    let newest = 0;
+    const waiting = /* @__PURE__ */ new Set();
+    return {
+      ask(channel, args) {
+        asked += 1;
+        const answer = send(channel, args);
+        waiting.add(answer);
+        const answered = () => {
+          waiting.delete(answer);
+        };
+        answer.then(answered, answered);
+        return answer;
+      },
+      async settled(heard) {
+        newest += 1;
+        const mine = newest;
+        for (; ; ) {
+          await pause();
+          while (waiting.size > 0) await Promise.allSettled([...waiting]);
+          const before = asked;
+          if (!await heard()) return false;
+          await pause();
+          if (!await heard() || mine !== newest) return false;
+          if (asked === before) return true;
+        }
+      }
+    };
+  }
+  function panelQuotaSnapshot(view) {
+    if (!view) return null;
+    return { fetchedAt: view.fetchedAt, providers: view.providers.map(panelQuotaProvider) };
+  }
+  function panelQuotaProvider(row) {
+    return {
+      provider: row.provider,
+      label: row.label,
+      ...row.panelAccountLabel === void 0 ? {} : { accountLabel: row.panelAccountLabel },
+      ...row.plan === void 0 ? {} : { plan: row.plan },
+      status: row.status,
+      stale: row.stale,
+      ...row.measuredAt === void 0 ? {} : { measuredAt: row.measuredAt },
+      ...row.detail === void 0 ? {} : { detail: row.detail },
+      windows: row.windows.map(panelQuotaWindow)
+    };
+  }
+  function panelQuotaWindow(window2) {
+    return {
+      id: window2.id,
+      label: window2.label,
+      ...window2.percentRemaining === void 0 ? {} : { percentRemaining: window2.percentRemaining },
+      ...window2.pace === void 0 ? {} : { pace: window2.pace },
+      ...window2.resetText === void 0 ? {} : { resetText: window2.resetText },
+      ...window2.resetsAtMs === void 0 ? {} : { resetsAtMs: window2.resetsAtMs },
+      ...window2.windowSeconds === void 0 ? {} : { windowSeconds: window2.windowSeconds }
+    };
+  }
+  function mergeEffectOf(action) {
+    const effect = action.effect;
+    if (effect?.kind === "merge") return effect;
+    if (effect?.kind === "settle" && effect.mode === "merge")
+      return {
+        kind: "merge",
+        after: "close",
+        ...effect.proceedWithOpen ? { proceedWithOpen: true } : {}
+      };
+    if (effect?.kind === "request_merge" && typeof effect.review === "string")
+      return { kind: "merge", review: effect.review, after: "continue" };
+    return void 0;
+  }
+  function isReadyDecision(card) {
+    return !card.awaiting && card.actions.length > 0 && !mergeHeldOn(card);
+  }
+  function mergeHeldOn(card) {
+    return card.body?.includes(MERGE_HELD_MARK) === true;
+  }
+  const MERGE_HELD_MARK = "data-inf-merge-held";
+  function stepWayBackWords(wayBack) {
+    const back = stepWayBackSaid(wayBack);
+    return back && wordSaid(back);
+  }
+  function stepWayBackSaid(wayBack) {
+    switch (wayBack.kind) {
+      case "event":
+        return /* @__PURE__ */ saidPart("taskStatusStepBackOnEvent", { event: wayBack.event });
+      case "work":
+        return /* @__PURE__ */ saidPart("taskStatusStepBackOnWork", { tasks: wayBack.work.join(", ") });
+      case "tag":
+        return wayBack.tag ? /* @__PURE__ */ saidPart("taskStatusStepBackOnTag", { tag: wayBack.tag }) : /* @__PURE__ */ saidPart("taskStatusStepBackOnAnyTag");
+      case "none":
+        return void 0;
+    }
+  }
+  function stepAsksCaptain(step) {
+    return step.state !== "blocked";
   }
   function waitsOnCaptain(task) {
     if (task.answerNoteId || task.minimizedCardId) return true;
@@ -32166,6 +16328,199 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     return Boolean(
       task.waitingCardId || task.requiredAction && stepAsksCaptain(task.requiredAction)
     );
+  }
+  function formatDurationShort(ms) {
+    const totalMinutes = Math.max(0, Math.round(ms / 6e4));
+    const days = Math.floor(totalMinutes / (60 * 24));
+    const hours = Math.floor(totalMinutes % (60 * 24) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+    return `${minutes}m`;
+  }
+  object({
+    icon: literal("minus"),
+    label: string(),
+    restWords: string(),
+    /** The core's operation lets a view predict the same change without classifying the card again. */
+    operation: _enum(["aside", "read", "hide"]).optional()
+  });
+  object({
+    label: string(),
+    restWords: string(),
+    closesTask: boolean(),
+    /** Absent from a core before the button was worded from the catalog, an ended card's Close included. */
+    said: object({ label: saidSchema, restWords: saidSchema }).optional()
+  });
+  function answerWaitWords(since, now) {
+    return m.taskStatusAnswerReadyWaiting({
+      duration: formatDurationShort(Math.max(0, now - since))
+    });
+  }
+  function atProviderWords(state2) {
+    return state2 === "stuck" ? m.taskPostureProviderStuck() : m.taskPostureProviderRetrying();
+  }
+  function workPostureLabel(posture) {
+    if (posture.critique)
+      return posture.critique.model ? m.taskPostureCritique({ model: posture.critique.model }) : m.taskPostureCritiqueStarting();
+    if (posture.advice)
+      return posture.advice.model ? m.taskPostureAdvice({ model: posture.advice.model }) : m.taskPostureAdviceStarting();
+    if (posture.maintainers) return m.taskPostureMaintainers();
+    if (posture.putOff === "event" && posture.outside)
+      return m.taskPosturePutOffEvent({ source: posture.outside });
+    if (posture.putOff === "date") return m.taskPosturePutOffDate();
+    if (posture.putOff === "word") return m.taskPosturePutOffWord();
+    if (posture.review) {
+      const { state: state2, who } = posture.review;
+      if (state2 === "changes")
+        return who ? m.taskPostureChangesRequested({ who }) : m.taskPostureChangesRequestedUnnamed();
+      return who ? m.taskPostureReview({ who }) : m.taskPostureReviewUnnamed();
+    }
+    if (posture.outside) return m.taskPostureWaitingFor({ who: posture.outside });
+    if (posture.reason === "checks" && posture.batch) return m.taskPostureBatchCheck();
+    if (posture.atProvider) return atProviderWords(posture.atProvider);
+    if (posture.crashHeld) return m.taskPostureCrashHeld();
+    const reasons = {
+      // The status word itself, so the reading drops it as the same words.
+      turn: m.taskStatusWordWorking,
+      job: m.taskPostureJob,
+      checks: m.taskPostureChecks,
+      guidance: m.taskPostureGuidance,
+      settlement: m.taskPostureSettlement,
+      "timed-wait": m.taskPostureTimedWait,
+      // A supervision hold need not have a ready card; taskStatusOf owns that choice.
+      captain: m.taskPostureCaptain,
+      inactive: m.taskPostureInactive,
+      access: m.taskPostureAccess,
+      dependency: m.taskStatusBlocked,
+      unobserved: m.taskPostureUnobserved
+    };
+    return reasons[posture.reason]();
+  }
+  const words = {
+    backlog: m.taskStatusWordBacklog,
+    queued: m.taskStatusWordQueued,
+    starting: m.taskStatusWordStarting,
+    working: m.taskStatusWordWorking,
+    idle: m.taskStatusWordIdle,
+    interrupted: m.taskStatusWordInterrupted,
+    waiting: m.taskStatusWordWaiting,
+    done: m.taskStatusWordDone,
+    dropped: m.taskStatusWordDropped
+  };
+  function taskStatusOf(task, now = Date.now()) {
+    const reading = (mark, reason2) => {
+      const word = words[mark]();
+      return { mark, word, reason: reason2 === word ? "" : reason2 };
+    };
+    const connecting = task.place?.reach === "connecting";
+    const updating = task.place?.reach !== void 0 && task.place.updating === true;
+    const catchingUpSince = task.place?.reach === "in-reach" && !updating ? task.place.catchingUpSince : void 0;
+    const away = task.place?.reach !== void 0 && (task.place.reach !== "in-reach" || catchingUpSince !== void 0 || updating) ? task.place.name : null;
+    const awayWords = updating ? task.place?.restarting ? m.taskStatusComputerRestarting({ computer: away ?? "" }) : m.taskStatusComputerUpdating({ computer: away ?? "" }) : catchingUpSince !== void 0 ? m.taskStatusComputerCatchingUp({
+      computer: away ?? "",
+      time: waitRecordedTime(catchingUpSince, now)
+    }) : connecting ? m.taskStatusComputerConnecting({ computer: away ?? "" }) : task.place?.noNewWork ? m.taskStatusComputerNoNewWork({ computer: away ?? "" }) : m.taskStatusComputerOutOfReach({ computer: away ?? "" });
+    const awayReading = (mark, reason2) => ({
+      ...reading(mark, reason2 ?? awayWords),
+      ...updating || connecting || catchingUpSince !== void 0 ? {} : { outOfReach: true }
+    });
+    if (task.status === "done") {
+      return reading(
+        "done",
+        task.requiredAction?.result ?? (task.closedReason === "answered" ? m.taskStatusClosedAnswered() : "")
+      );
+    }
+    if (task.status === "dropped") {
+      return reading(
+        "dropped",
+        task.requiredAction?.result ?? (task.closedReason === "failed" ? m.taskStatusClosedFailed() : "")
+      );
+    }
+    if (task.requiredAction && stepAsksCaptain(task.requiredAction))
+      return reading("waiting", stepStatusWords(task.requiredAction));
+    if (task.answerNoteId)
+      return {
+        ...reading(
+          "waiting",
+          task.answerSince !== void 0 ? answerWaitWords(task.answerSince, now) : m.taskStatusAnswerReady()
+        ),
+        ...task.answerSince !== void 0 ? { since: task.answerSince } : {}
+      };
+    if (task.waitingCardId) {
+      return reading(
+        "waiting",
+        task.waitingCardMerges ? m.taskStatusWaitingMerge() : m.taskStatusDecisionReady()
+      );
+    }
+    if (task.requiredAction) return reading("queued", stepStatusWords(task.requiredAction));
+    if (task.startAttempt?.phase === "preparing" || task.startAttempt?.phase === "checking" || task.status === "active" && task.activity === "starting") {
+      return reading("starting", "");
+    }
+    if (task.status === "active" && task.modelSwitch?.state === "switching")
+      return reading("working", m.taskStatusSwitchingModel());
+    if (task.status === "active" && task.backlogSince !== void 0) {
+      const stop = task.backlogStop;
+      const reason2 = !stop ? m.taskStatusStartedInBacklog() : stop.by === "review" ? m.taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why }) : m.taskStatusStoppedByCrewmate({ why: stop.why });
+      return { ...reading("backlog", reason2), since: task.backlogSince };
+    }
+    if (task.startNotice && (task.status === "open" || task.status === "active")) {
+      const mark = task.startPolicy === "on-request" ? "backlog" : "queued";
+      return reading(mark, m.taskStatusCouldNotStart());
+    }
+    if (task.status === "open" && task.firstmate === "handed")
+      return reading("working", m.taskStatusWithFirstmate());
+    if (task.status === "open") {
+      const mark = task.partsStatus ?? (task.startPolicy === "on-request" ? "backlog" : "queued");
+      if (task.queueWait) return reading(mark, task.queueWait.line);
+      const parts = task.children.total;
+      const holds = task.flags.blocked ? m.taskStatusBlocked() : task.flags.held ? m.taskStatusHeld() : parts > 0 ? m.taskStatusPartsDoWork({ count: parts }) : null;
+      if (away) return awayReading(mark, holds);
+      return reading(
+        mark,
+        holds ?? (mark === "backlog" ? task.firstmate === "assigned" ? m.taskStatusFirstmateOnStart() : m.taskStatusStartsOnStart() : m.taskStatusStartsWhenReady())
+      );
+    }
+    const waits = task.blockedBy ?? [];
+    const dependency = task.workPosture?.reason === "dependency" && waits.length > 0;
+    const chain = task.status === "active" && task.waitChain && (dependency ? waits.length === 1 && waits[0] === task.waitChain.on : task.workPosture?.reason === "inactive" && !task.workPosture.atProvider && !task.workPosture.crashHeld) ? task.waitChain : void 0;
+    const reason = chain ? waitChainWords(chain, now) : dependency ? dependencyWaitWords(waits) : task.workPosture ? workPostureLabel(task.workPosture) : task.activity === "running" || task.activity === "starting" ? m.taskStatusWordWorking() : task.activity === "interrupted" ? m.taskStatusWorkInterrupted() : m.taskPostureInactive();
+    if (task.workPosture?.state === "active" || !task.workPosture && (task.activity === "running" || task.activity === "starting")) {
+      if (away) return awayReading("working", null);
+      const wait = task.workPosture?.state === "active" ? task.workPosture.reason : void 0;
+      if (wait === "checks" && task.workPosture?.batch)
+        return { ...reading("working", reason), wait: "batch" };
+      return wait === "checks" || wait === "job" ? { ...reading("working", reason), wait } : reading("working", reason);
+    }
+    if (task.activity === "interrupted") return reading("interrupted", reason);
+    if (away) return awayReading("idle", null);
+    if (!dependency) return reading("idle", reason);
+    const since = waits.length === 1 ? task.blockedSince?.[waits[0] ?? ""] : void 0;
+    return { ...reading("idle", reason), waitsOn: waits, ...since === void 0 ? {} : { since } };
+  }
+  function dependencyWaitWords(blockedBy) {
+    return blockedBy.length === 1 ? m.taskStatusWaitingOnKey({ key: blockedBy[0] ?? "" }) : m.taskStatusWaitingOnTasks({ count: blockedBy.length });
+  }
+  function waitChainWords(chain, now = Date.now()) {
+    const { on, end } = chain;
+    if (chain.update) return end ? m.taskWaitChainUpdate({ on, end }) : m.taskWaitOnUpdate({ on });
+    if (chain.until !== void 0) {
+      const time2 = waitRecordedTime(chain.until, now);
+      return end ? m.taskWaitChainUntil({ on, end, time: time2 }) : m.taskWaitOnUntil({ on, time: time2 });
+    }
+    return end ? m.taskWaitChainVia({ on, end }) : m.taskWaitOn({ on });
+  }
+  function waitRecordedTime(at, now) {
+    const date2 = new Date(at);
+    const time2 = formatTime(date2, { hour: "numeric", minute: "2-digit" });
+    if (date2.toDateString() === new Date(now).toDateString()) return time2;
+    return `${formatDate(date2, { month: "short", day: "numeric" })}, ${time2}`;
+  }
+  function stepStatusWords({ state: state2, wayBack }) {
+    const back = wayBack ? stepWayBackWords(wayBack) : void 0;
+    if (state2 === "deferred") return back ?? (wayBack ? m.taskStatusStepPutOff() : "");
+    if (state2 === "blocked") return back ?? m.taskStatusWaitingPrerequisites();
+    return "";
   }
   function recordBarOf(task) {
     if (task.status === "done") return null;
@@ -32181,9 +16536,9 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     const blocked = !backlog && (task.blockedBy.length > 0 || task.flags.blocked);
     const startable = backlog || task.status === "open" && !parent && task.firstmate !== "handed" && (task.startPolicy === "on-request" || blocked);
     const next = mark === "waiting" ? task.waitingCardId || task.requiredAction && task.requiredAction.state !== "blocked" ? "show-card" : null : (
-      // A plan card away for its critique comes forward early from its record
+      // A card away for its critique or advice comes forward early from its record
       // (docs/delivery-rigor.md, "Critiquing a plan").
-      task.awayCardId ? "show-card" : mark === "starting" ? "starting" : !work ? null : startable ? task.startNotice ? "try-again" : "start" : (
+      task.awayCardId ? "show-card" : mark === "starting" ? "starting" : !work ? null : startable ? task.startNotice ? "try-again" : "start" : task.status === "open" && task.startPolicy === "when-ready" && !parent && task.firstmate !== "handed" && task.queueWait?.startNow ? "start-anyway" : (
         // A held turn crashed the app twice: Continue would replay it, and the
         // first mate chooses the way on (docs/inbox.md, "A turn the app stops under twice").
         mark === "interrupted" && !task.workPosture?.crashHeld ? "continue" : null
@@ -32194,6 +16549,9 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       next,
       blocked: next === "starting" || (next === "start" || next === "try-again") && blocked
     };
+  }
+  function isUnstartedWork(task) {
+    return task.kind === "work" && task.status === "open" && task.startedAt == null && task.activity == null;
   }
   const OK = Object.freeze({ ok: true });
   const no = (text2) => ({ ok: false, text: text2 });
@@ -32210,6 +16568,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
         "dismiss-question": no("This is not a question."),
         "start-task": captainOwns,
         "start-again": captainOwns,
+        "start-anyway": captainOwns,
         "stop-task": captainOwns,
         "continue-task": captainOwns,
         "drop-task": no("Ask your first mate to cancel this action with a reason."),
@@ -32252,6 +16611,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
       "dismiss-question": no("This is not a question."),
       "start-task": start,
       "start-again": bar?.next === "start-again" ? OK : no("Only dropped work without a replacement or parts starts again."),
+      "start-anyway": bar?.next === "start-anyway" ? OK : no(m.taskMoveNoRoomWait()),
       "stop-task": stop,
       "continue-task": resume,
       "drop-task": drop,
@@ -32401,7 +16761,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     const readApi = {
       read: async (name, args, grant) => {
         const entry2 = readCatalog[name];
-        if (name === "tasks.board" || name === "tasks.detail") needCards();
+        if (entry2.invalidate.presentation) needCards();
         if (grant.panel && (name === "feed.recent" || name === "tasks.detail")) {
           const { panel: _named, ...recorded } = grant;
           return ask2(entry2.channel, entry2.toRequest(args, grant)).catch(() => ask2(entry2.channel, entry2.toRequest(args, recorded)));
@@ -32410,7 +16770,6 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
           return ask2(entry2.channel, entry2.toRequest(args, grant)).catch(() => ask2(entry2.channel, entry2.toRequest({}, grant)));
         }
         if (name === "projects.list") {
-          needCards();
           const value = await ask2(entry2.channel, entry2.toRequest(args, grant));
           const boardRead = readCatalog["tasks.board"];
           rememberBoard(await ask2(boardRead.channel, boardRead.toRequest({ closed: false }, void 0)).catch(() => ask2(boardRead.channel, boardRead.toRequest({}, void 0))));
@@ -32426,7 +16785,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
         if (name === "projects.list" && board) return presentProjects(value, presentBoard(board, cards).tasks);
         if (name === "tasks.detail") return presentTask(value, cards);
         if (name === "feed.recent") {
-          return value.map(({ said, ...line2 }) => said ? { ...line2, text: wordedLine({ text: line2.text, said }) } : line2);
+          return value.map(({ said, ...line }) => said ? { ...line, text: wordedLine({ text: line.text, said }) } : line);
         }
         if (name === "computers.resources") return panelComputerResources(value);
         if (name === "quota.snapshot") return panelQuotaSnapshot(value);
@@ -32521,6 +16880,31 @@ svg { ${pinned} }
     { name: "--wire-hot", dark: "#ffa257", light: "#e8760a" },
     { name: "--wire-dim", dark: "#2e6a8c", light: "#82b4cf" }
   ];
+  const hexColor = string().regex(/^#[0-9a-fA-F]{6}$/);
+  const CARD_CORNER = 16;
+  const LINES_TODAY = 40;
+  const themeLookSchema = strictObject({
+    corners: number$1().min(0).max(24).optional().describe("px at a card, 0 square to 24; smaller corners follow in proportion; 16 is usual"),
+    lines: number$1().min(0).max(100).optional().describe("strength of borders and dividers, 0 none to 100 strongest; 40 is usual"),
+    glow: number$1().min(0).max(100).optional().describe("light around the message box and the first mate, 0 none to 100, the usual"),
+    quietText: union([literal("text"), hexColor]).optional().describe('card paragraphs and other secondary words: #rrggbb, or "text", as bright as text'),
+    scrollBar: strictObject({
+      width: number$1().min(2).max(12).optional().describe("px, 3 is usual"),
+      color: hexColor.optional().describe("#rrggbb")
+    }).optional().describe("the scroll bar's width and color, where the system shows scroll bars")
+  });
+  const LOOK_INPUTS = [
+    "--corners",
+    "--corners-pill",
+    "--edge-light",
+    "--halo",
+    "--field-line",
+    "--focus-line",
+    "--bar-width",
+    "--bar-color",
+    "--bar-color-hover"
+  ];
+  record(string(), themeLookSchema);
   const BUILT_IN_THEMES = {
     "rose-pine": {
       name: "Rosé Pine",
@@ -32679,8 +17063,8 @@ svg { ${pinned} }
       }
     }
   };
-  function isBuiltInTheme(id2) {
-    return typeof id2 === "string" && Object.hasOwn(BUILT_IN_THEMES, id2);
+  function isBuiltInTheme(id) {
+    return typeof id === "string" && Object.hasOwn(BUILT_IN_THEMES, id);
   }
   string().min(1).max(40).regex(/^[a-z0-9-]+$/);
   const FLOORS = {
@@ -32689,12 +17073,14 @@ svg { ${pinned} }
     faintText: 3,
     /** Accent, hot, danger and captain, on the card surface. */
     state: 3,
-    onAccent: 4.5
+    onAccent: 4.5,
+    /** What a look may not hide: field outlines, the focus ring and the scroll bar, on every surface. */
+    outline: 3
   };
   const APART = { accentHot: 0.12, accentDanger: 0.12, hotDanger: 0.06 };
   const SHIPPED_ON_ACCENT = "#05070d";
-  const hexToRgb = (hex2) => {
-    const h = hex2.replace("#", "");
+  const hexToRgb = (hex) => {
+    const h = hex.replace("#", "");
     return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16) / 255);
   };
   const rgbToHex = (rgb) => `#${rgb.map(
@@ -32725,8 +17111,8 @@ svg { ${pinned} }
       gamma(-0.0041960863 * l - 0.7034186147 * m2 + 1.707614701 * s)
     ];
   }
-  function toLch(hex2) {
-    const [L, a, b] = rgbToOklab(hexToRgb(hex2));
+  function toLch(hex) {
+    const [L, a, b] = rgbToOklab(hexToRgb(hex));
     return { L, C: Math.hypot(a, b), H: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 };
   }
   const inGamut = (rgb) => rgb.every((v) => v >= -5e-4 && v <= 1.0005);
@@ -32743,8 +17129,8 @@ svg { ${pinned} }
     }
     return rgbToHex(at(lo));
   }
-  function luminance(hex2) {
-    const [r, g, b] = hexToRgb(hex2).map(linear);
+  function luminance(hex) {
+    const [r, g, b] = hexToRgb(hex).map(linear);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
   function contrast(a, b) {
@@ -32756,12 +17142,22 @@ svg { ${pinned} }
     const q = rgbToOklab(hexToRgb(b));
     return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   }
-  const rgba = (hex2, alpha) => {
-    const [r, g, b] = hexToRgb(hex2).map((v) => Math.round(v * 255));
+  const rgba = (hex, alpha) => {
+    const [r, g, b] = hexToRgb(hex).map((v) => Math.round(v * 255));
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   };
+  function leastContrast(color, grounds) {
+    return Math.min(...grounds.map((ground) => contrast(color, ground)));
+  }
+  function over(color, alpha, ground) {
+    const under = hexToRgb(ground);
+    return rgbToHex(
+      hexToRgb(color).map((v, i) => v * alpha + under[i] * (1 - alpha))
+    );
+  }
   function lift(color, ground, floor, dark) {
-    if (contrast(color, ground) >= floor) return { color, moved: 0 };
+    const grounds = typeof ground === "string" ? [ground] : ground;
+    if (leastContrast(color, grounds) >= floor) return { color, moved: 0 };
     const c = toLch(color);
     let lo = c.L;
     let hi = dark ? 1 : 0;
@@ -32769,14 +17165,25 @@ svg { ${pinned} }
     for (let i = 0; i < 24; i++) {
       const mid = (lo + hi) / 2;
       const tried = fromLch({ ...c, L: mid });
-      if (contrast(tried, ground) >= floor) {
+      if (leastContrast(tried, grounds) >= floor) {
         hi = mid;
         out = tried;
       } else lo = mid;
     }
     return { color: out, moved: Math.abs(toLch(out).L - c.L) };
   }
-  function workOutTheme(seed) {
+  function outlineFrom(text2, surfaces, dark) {
+    for (let strength = 1; strength <= 100; strength++) {
+      const tried = over(text2, strength / 100, surfaces[0]);
+      if (leastContrast(tried, surfaces) >= FLOORS.outline) return tried;
+    }
+    return lift(text2, surfaces, FLOORS.outline, dark).color;
+  }
+  const rounded = (value) => Math.round(value * 1e3) / 1e3;
+  function lineAlpha(today, lines) {
+    return lines <= LINES_TODAY ? rounded(today * lines / LINES_TODAY) : rounded(today + (0.75 - today) * (lines - LINES_TODAY) / (100 - LINES_TODAY));
+  }
+  function workOutTheme(seed, asked) {
     const moved = [];
     const faults = [];
     const bg = toLch(seed.background);
@@ -32841,7 +17248,7 @@ svg { ${pinned} }
       FLOORS.onAccent,
       luminance(onAccent) < luminance(accentStrong)
     ).color;
-    const line2 = fromLch(dark ? { L: 0.777, C: 0.113, H: hue } : { L: 0.323, C: 0.076, H: hue });
+    const line = fromLch(dark ? { L: 0.777, C: 0.113, H: hue } : { L: 0.323, C: 0.076, H: hue });
     const idle = fromLch({ L: dark ? 0.519 : 0.672, C: 0.04, H: hue });
     const slotLow = fromLch({ L: dark ? 0.663 : 0.672, C: 0.034, H: hue });
     const wireDim = fromLch({ L: dark ? 0.5 : 0.744, C: a.C * (dark ? 0.8 : 0.5), H: a.H });
@@ -32862,14 +17269,15 @@ svg { ${pinned} }
         `text cannot reach ${FLOORS.text}:1 on background ${seed.background}: make the background darker or lighter.`
       );
     const dim = dark ? 0.14 : 0.1;
+    const alphas = dark ? { line1: 0.2, line2: 0.24, accentGlow: 0.35, hotGlow: 0.35 } : { line1: 0.18, line2: 0.26, accentGlow: 0.25, hotGlow: 0.28 };
     const tokens = {
       "--bg-0": bg0,
       "--material-tint": rgba(bg0, 1),
       "--bg-1": bg1,
       "--bg-2": bg2,
       "--bg-3": bg3,
-      "--line-1": rgba(line2, dark ? 0.2 : 0.18),
-      "--line-2": rgba(line2, dark ? 0.24 : 0.26),
+      "--line-1": rgba(line, alphas.line1),
+      "--line-2": rgba(line, alphas.line2),
       "--fg-1": fg1,
       "--fg-2": fg2,
       "--fg-3": fg3,
@@ -32877,12 +17285,12 @@ svg { ${pinned} }
       "--accent-strong": accentStrong,
       "--accent-hover": accentHover,
       "--accent-dim": rgba(accent, dim),
-      "--accent-glow": rgba(accent, dark ? 0.35 : 0.25),
+      "--accent-glow": rgba(accent, alphas.accentGlow),
       "--ok": accent,
       "--ok-dim": rgba(accent, dim),
       "--hot": hot,
       "--hot-dim": rgba(hot, dark ? 0.14 : 0.12),
-      "--hot-glow": rgba(hot, dark ? 0.35 : 0.28),
+      "--hot-glow": rgba(hot, alphas.hotGlow),
       "--warn": hot,
       "--warn-dim": rgba(hot, dark ? 0.14 : 0.12),
       "--danger": danger,
@@ -32899,14 +17307,64 @@ svg { ${pinned} }
       "--wire-dim": wireDim,
       "--on-accent": onAccent
     };
-    return { base: dark ? "dark" : "light", tokens, moved, faults };
+    const look = {};
+    const surfaces = [bg0, bg1, bg2, bg3];
+    const holdOnEvery = (name, color, floor) => {
+      const r = lift(color, surfaces, floor, dark);
+      if (r.moved > 4e-3) moved.push(`${name} ${color} → ${r.color} to reach ${floor}:1`);
+      return r.color;
+    };
+    const { corners, lines, glow, quietText, scrollBar } = asked ?? {};
+    if (corners !== void 0) {
+      look["--corners"] = `${rounded(corners / CARD_CORNER)}`;
+      look["--corners-pill"] = corners >= CARD_CORNER ? "999px" : `${rounded(13 * corners / CARD_CORNER)}px`;
+    }
+    const line1 = lines === void 0 ? alphas.line1 : lineAlpha(alphas.line1, lines);
+    const drawnLine = lines === void 0 || lines <= LINES_TODAY ? line : over(fg1, (lines - LINES_TODAY) / (100 - LINES_TODAY), line);
+    if (lines !== void 0) {
+      look["--line-1"] = rgba(drawnLine, line1);
+      look["--line-2"] = rgba(drawnLine, lineAlpha(alphas.line2, lines));
+      look["--edge-light"] = `${rounded(Math.min(1, lines / LINES_TODAY))}`;
+    }
+    if (glow !== void 0) {
+      look["--accent-glow"] = rgba(accent, rounded(alphas.accentGlow * glow / 100));
+      look["--hot-glow"] = rgba(hot, rounded(alphas.hotGlow * glow / 100));
+      look["--halo"] = `${rounded(1.2 * glow / 100)}`;
+    }
+    if ((lines !== void 0 || glow !== void 0 && glow < 100) && surfaces.some((ground) => contrast(over(drawnLine, line1, ground), ground) < FLOORS.outline)) {
+      const outline = outlineFrom(fg1, surfaces, dark);
+      look["--field-line"] = outline;
+      look["--focus-line"] = outline;
+      moved.push(
+        `field outlines and the focus ring drawn in ${outline} to reach ${FLOORS.outline}:1`
+      );
+    }
+    if (quietText !== void 0)
+      look["--fg-2"] = holdOnEvery(
+        "quiet text",
+        quietText === "text" ? fg1 : quietText,
+        FLOORS.quietText
+      );
+    if (scrollBar?.width !== void 0) look["--bar-width"] = `${scrollBar.width}px`;
+    if (scrollBar?.color !== void 0) {
+      const bar = holdOnEvery("scroll bar", scrollBar.color, FLOORS.outline);
+      const at = toLch(bar);
+      look["--bar-color"] = bar;
+      look["--bar-color-hover"] = lift(
+        fromLch({ ...at, L: at.L + (dark ? 0.12 : -0.12) }),
+        surfaces,
+        FLOORS.outline,
+        dark
+      ).color;
+    }
+    return { base: dark ? "dark" : "light", tokens, look, moved, faults };
   }
   const worked = /* @__PURE__ */ new Map();
-  function builtInTheme(id2) {
-    let theme = worked.get(id2);
+  function builtInTheme(id) {
+    let theme = worked.get(id);
     if (!theme) {
-      theme = workOutTheme(BUILT_IN_THEMES[id2].seed);
-      worked.set(id2, theme);
+      theme = workOutTheme(BUILT_IN_THEMES[id].seed);
+      worked.set(id, theme);
     }
     return theme;
   }
@@ -32915,23 +17373,23 @@ svg { ${pinned} }
     if (isBuiltInTheme(saved)) return builtInTheme(saved);
     const mine = own2.find((theme2) => theme2.id === saved);
     if (!mine) return null;
-    let theme = ownWorked.get(mine.colors);
-    if (!theme) {
-      theme = workOutTheme(mine.colors);
-      ownWorked.set(mine.colors, theme);
-    }
+    const held = ownWorked.get(mine.colors);
+    if (held && held.look === mine.look) return held.theme;
+    const theme = workOutTheme(mine.colors, mine.look);
+    ownWorked.set(mine.colors, { look: mine.look, theme });
     return theme;
   }
   function shippedTokens(base) {
     return Object.fromEntries(COLOR_TOKENS.map((token) => [token.name, token[base]]));
   }
-  function themeRule(tokens) {
-    const declarations = Object.entries(tokens).map(([name, value]) => `${name}: ${value};`).join(" ");
+  function themeRule(tokens, look = {}) {
+    const cleared = Object.fromEntries(LOOK_INPUTS.map((name) => [name, "initial"]));
+    const declarations = Object.entries({ ...cleared, ...tokens, ...look }).map(([name, value]) => `${name}: ${value};`).join(" ");
     return `:root, [data-theme="light"], [data-theme="dark"] { ${declarations} }`;
   }
   function frameThemeRule(base, saved, own2 = []) {
     const theme = themeOf(saved, own2);
-    return themeRule(theme?.base === base ? theme.tokens : shippedTokens(base));
+    return theme?.base === base ? themeRule(theme.tokens, theme.look) : themeRule(shippedTokens(base));
   }
   function phoneThemeRule(base, theme) {
     return theme && typeof theme === "object" ? themeRule(theme) : frameThemeRule(base, theme);
@@ -32948,9 +17406,11 @@ svg { ${pinned} }
   }
   const native = (message) => window.webkit.messageHandlers.panelHost.postMessage(message);
   const ask = (channel, args) => native({ type: "ask", channel, args });
-  const reads = phoneReads(ask);
+  const settling = panelSettling(ask);
+  const reads = phoneReads(settling.ask);
   let frame;
   let controller;
+  let born = Promise.resolve();
   let input;
   let changes;
   let scale = 1;
@@ -32963,8 +17423,8 @@ svg { ${pinned} }
   }
   function viewState() {
     if (input.card) {
-      const { data, kept, revision: revision2 } = input.card;
-      return { card: { data, kept, revision: revision2 }, view: viewOf(), keys: {} };
+      const { data, kept, revision } = input.card;
+      return { card: { data, kept, revision }, view: viewOf(), keys: {} };
     }
     const askedBy = Object.fromEntries(Object.keys(state.asks).map((button) => [button, "click"]));
     return { asks: state.asks, askedBy, focus: 0, view: viewOf(), collapsed: state.collapsed, keys: {} };
@@ -32983,8 +17443,8 @@ svg { ${pinned} }
     const where = issue2 && issue2.path.length > 0 ? `${issue2.path.join(".")}: ` : "";
     return new Error(`cards.emit: ${where}${issue2?.message ?? "not a card"}`);
   }
-  async function onCardAction(id2, value) {
-    switch (id2) {
+  async function onCardAction(id, value) {
+    switch (id) {
       case "cards.emit": {
         const parsed = panelCardEmitSchema.safeParse(value);
         if (!parsed.success) throw emitRefusal(parsed.error);
@@ -33009,12 +17469,12 @@ svg { ${pinned} }
         return void 0;
       }
       default:
-        throw new Error(`"${id2}" is not one of a panel's card actions`);
+        throw new Error(`"${id}" is not one of a panel's card actions`);
     }
   }
-  async function onPointAction(id2, value) {
+  async function onPointAction(id, value) {
     const arg = value;
-    switch (id2) {
+    switch (id) {
       case PANEL_DRAFT_ACTION: {
         const parsed = panelDraftSchema.safeParse(arg?.text);
         if (!parsed.success) throw new Error(`point.draft: words on one line, at most ${PANEL_DRAFT_MAX} characters`);
@@ -33032,7 +17492,7 @@ svg { ${pinned} }
       case "point.openTask":
       case "point.openRecord":
         if (typeof arg?.taskId !== "string" || !pressed()) return false;
-        return native({ type: "point", op: id2 === "point.openTask" ? "task" : "record", taskId: arg.taskId });
+        return native({ type: "point", op: id === "point.openTask" ? "task" : "record", taskId: arg.taskId });
       case "point.showCard":
         if (typeof arg?.cardId !== "string" || !pressed()) return false;
         return native({ type: "point", op: "card", cardId: arg.cardId });
@@ -33043,27 +17503,27 @@ svg { ${pinned} }
         return false;
     }
   }
-  async function onAction(id2, value) {
+  async function onAction(id, value) {
     const { panel } = input;
-    const changed = changes?.(id2, value);
+    const changed = changes?.(id, value);
     if (changed) return changed;
-    if (id2 === PANEL_SERVER_ACTION && panel.server) {
+    if (id === PANEL_SERVER_ACTION && panel.server) {
       const call = value;
       if (typeof call?.action !== "string" || call.action.length === 0 || call.action.length > 64) throw new Error("server.invoke: an action name");
       const result = await ask("inf:plugins:invoke", [panel.id, call.action, call.input ?? null]);
       if (!result.ok) throw new Error(result.error ?? "The panel's background work refused.");
       return result.result;
     }
-    if (id2 === PANEL_FILES_SHOW_ACTION && panel.server && panel.source === "yours") {
+    if (id === PANEL_FILES_SHOW_ACTION && panel.server && panel.source === "yours") {
       const fileId = value?.id;
       if (typeof fileId !== "string" || !PANEL_KEPT_FILE_ID.test(fileId)) throw new Error("files.show: a kept file's id");
       if (!pressed()) return false;
       return await native({ type: "files", op: "show", id: fileId }) === true;
     }
-    if (id2 === PANEL_INTEGRATIONS_ACTION && panel.source !== "app") return ask("inf:plugins:integrations", [panel.id, value]);
-    if (id2.startsWith("cards.") || id2 === "card.keep") return onCardAction(id2, value);
-    if (id2.startsWith("point.")) return onPointAction(id2, value);
-    if (id2 === "rail.show") {
+    if (id === PANEL_INTEGRATIONS_ACTION && panel.source !== "app") return ask("inf:plugins:integrations", [panel.id, value]);
+    if (id.startsWith("cards.") || id === "card.keep") return onCardAction(id, value);
+    if (id.startsWith("point.")) return onPointAction(id, value);
+    if (id === "rail.show") {
       if (!panel.decides) throw new Error('rail.show: say "presence": { "code": true } in manifest.json to decide');
       const shown = shownOf(value);
       if (shown === void 0) throw new Error("rail.show: true or false");
@@ -33071,8 +17531,17 @@ svg { ${pinned} }
       });
       return void 0;
     }
-    if (id2 === "rail.summarize") return void 0;
-    throw new Error(`"${id2}" is not something a panel can do on this phone yet.`);
+    if (id === "rail.summarize") {
+      const parts = (panelSummaryOf(value) ?? []).map((part) => {
+        if (!("line" in part)) return part;
+        const { feed: _feed, ...line } = part;
+        return line;
+      });
+      void native({ type: "summary", parts }).catch(() => {
+      });
+      return void 0;
+    }
+    throw new Error(`"${id}" is not something a panel can do on this phone yet.`);
   }
   window.addEventListener("message", (event) => {
     if (!frame || event.source !== frame.contentWindow) return;
@@ -33127,24 +17596,30 @@ svg { ${pinned} }
       await native({ type: "document", body, csp });
       state = { collapsed: value.collapsed, shown: true, asks: {} };
       pageScheme(value.theme);
-      const store = phonePanelStore(ask, reads);
+      const store = phonePanelStore(settling.ask, reads);
       frame = document.createElement("iframe");
       frame.title = card ? card.title : panel.title;
       frame.setAttribute("sandbox", FRAME_SANDBOX);
       frame.style.cssText = `display:block;width:100%;height:${fill ? "100%" : "48px"};border:0;background:transparent`;
+      let onBorn = () => {
+      };
+      born = new Promise((done) => {
+        onBorn = done;
+      });
       controller = new FrameController(
         {
           pluginId: pluginIdOf(panel),
           reads: [...panel.reads, ...panel.sql.length ? ["sql"] : []],
           grant: { sql: panel.sql },
           actions: panelPageActions(value),
-          onAction: (id2, actionValue) => onAction(id2, actionValue),
+          onAction: (id, actionValue) => onAction(id, actionValue),
           onResize: (height) => {
             if (fill || !frame) return;
             frame.style.height = `${Math.max(0, Math.ceil(height))}px`;
             void native({ type: "height", height: Math.max(0, Math.ceil(height)) }).catch(() => {
             });
           },
+          onBorn: () => onBorn(),
           onDrawn: (height) => {
             sendScale();
             void native({ type: "drawn", height: Math.max(0, Math.ceil(height)) }).catch(() => {
@@ -33191,14 +17666,15 @@ svg { ${pinned} }
       input = { ...input, card: { ...input.card, ...value } };
       controller?.setState(viewState());
     },
-    push(channel, payload) {
-      reads.push(channel, payload);
-    },
     pushes(list) {
       for (const { channel, payload } of list) reads.push(channel, payload);
     },
     resync() {
       reads.resync();
+    },
+    settle(mark) {
+      void born.then(() => settling.settled(async () => await controller?.heard() === true)).then((settled) => settled ? native({ type: "settled", mark }) : void 0).catch(() => {
+      });
     },
     // The device's Text Size changed while the panel shows: it redraws at it in place.
     textScale(value) {

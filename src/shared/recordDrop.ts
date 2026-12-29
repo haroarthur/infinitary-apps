@@ -1,7 +1,7 @@
-import type { DropTaskReview } from "./cards";
 import * as m from "./i18n/messages.generated.ts";
 import { englishOf, type Said, said } from "./i18n/said.ts";
-import type { RecordBarEnd } from "./recordBar";
+import type { RecordBarEnd } from "./recordBarRule";
+import type { DropTaskReview } from "./taskLifecycleOps";
 import type { DropEffects } from "./tasks";
 
 /**
@@ -43,6 +43,14 @@ export function dropConfirmLead(key: string, started = false): string {
   return started
     ? `Drop ${key}? It ends the task and keeps a copy of its unfinished work.`
     : `Drop ${key}? It won't start, and there is no unfinished work to keep. Its record stays.`;
+}
+
+/** The cards a drop takes down before the captain answered them, one sentence each. */
+export function dropOpenCardsLine(
+  questions: readonly { title: string }[] | null | undefined,
+): string | null {
+  if (!questions?.length) return null;
+  return questions.map(({ title }) => m.recordDropOpenCard({ title })).join(" ");
 }
 
 export function dropWaitingLine(waiting: readonly { key: string }[]): string | null {
@@ -96,7 +104,8 @@ export function dropRefusalOf(
 }
 
 /**
- * Drop task's question on the record: its lead, then, for never-started
+ * Drop task's question on the record: its lead, then the cards it takes
+ * down unanswered (`TaskDetail.openQuestions`), then, for never-started
  * work, what happens to its parts and to the tasks waiting on it or already
  * working.
  */
@@ -104,6 +113,7 @@ export function dropQuestionOf(
   key: string,
   end: RecordBarEnd,
   effects: DropEffects | null | undefined,
+  questions?: readonly { title: string }[],
 ): string {
   const consequences =
     end === "drop-task" && effects
@@ -113,7 +123,9 @@ export function dropQuestionOf(
           dropUnderwayLine(effects.underway),
         ]
       : [];
-  return [dropConfirmLead(key, end === "stop-task"), ...consequences].filter(Boolean).join(" ");
+  return [dropConfirmLead(key, end === "stop-task"), dropOpenCardsLine(questions), ...consequences]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function dropStartedRefusal(taskKey: string): string {

@@ -13,7 +13,7 @@ public enum PhoneRecord {
     public enum End: String, Sendable { case dropTask = "drop-task", stopTask = "stop-task", dismissQuestion = "dismiss-question" }
     /// The next slot, at the bar's trailing edge.
     public enum Next: String, Sendable {
-        case start, tryAgain = "try-again", starting, startAgain = "start-again", `continue`, showCard = "show-card"
+        case start, tryAgain = "try-again", starting, startAgain = "start-again", startAnyway = "start-anyway", `continue`, showCard = "show-card"
         case answerDone = "answer-done"
         public var label: String { PhoneRecordWords.next[rawValue] ?? rawValue }
         /// The host's move the button runs; Starting runs none and Show the card is its own.
@@ -21,6 +21,7 @@ public enum PhoneRecord {
             switch self {
             case .start, .tryAgain: "start-task"
             case .startAgain: "start-again"
+            case .startAnyway: "start-anyway"
             case .continue: "continue-task"
             case .answerDone: "answer-done"
             case .starting, .showCard: nil
@@ -76,15 +77,27 @@ public enum PhoneRecord {
         let startable = backlog || (task.status == "open" && !parent && (task.startPolicy == "on-request" || blocked))
         let next: Next? = mark == "waiting"
             ? (task.waitingCardId != nil || (task.requiredAction != nil && task.requiredAction?.state != "blocked") ? .showCard : nil)
-            // A plan card away for its critique comes forward early from its record, as the Mac's `recordBarOf` says.
+            // A card away for its critique or advice comes forward early from its record, as the Mac's `recordBarOf` says.
             : task.awayCardId != nil ? .showCard
             : mark == "starting" ? .starting
             : !work ? nil
             : startable ? (task.startNotice != nil ? .tryAgain : .start)
+            // Queued work that waits only for a computer with room starts there anyway, asked once (`startAnywayAsk`).
+            : task.status == "open" && task.startPolicy == "when-ready" && !parent && task.queueWait?.startNow != nil ? .startAnyway
             // A held turn crashed the app twice: Continue would replay it, as the Mac's `recordBarOf` says.
             : mark == "interrupted" && task.workPosture?.crashHeld != true ? .continue : nil
         return Bar(end: mark == "starting" ? nil : end, next: next,
                    blocked: next == .starting || ((next == .start || next == .tryAgain) && blocked))
+    }
+
+    /// What Start now asks once on a task that waits for room (`startAnywayAsk`).
+    public static func startAnywayAsk(_ start: PhoneTask.RoomStart) -> String {
+        switch start.short {
+        case .critical: PhoneMessages.taskStartAnywayCritical(computer: start.computer)
+        case .warning: PhoneMessages.taskStartAnywayWarning(computer: start.computer)
+        case .memory: PhoneMessages.taskStartAnywayMemory(computer: start.computer)
+        case .processor: PhoneMessages.taskStartAnywayProcessor(computer: start.computer)
+        }
     }
 
     // MARK: The top row
@@ -210,7 +223,7 @@ public enum PhoneRecord {
     // MARK: The tabs
 
     public enum Tab: Hashable, Sendable {
-        case info, timeline, cards(Int), files(Int), activity, crewmate
+        case info, timeline, cards(Int), files(Int), activity, crewmate, browser
         public var label: String {
             switch self {
             case .info: PhoneRecordWords.info
@@ -219,6 +232,7 @@ public enum PhoneRecord {
             case .files: PhoneMessages.taskTabFiles()
             case .activity: PhoneRecordWords.activity
             case .crewmate: PhoneRecordWords.crewmate
+            case .browser: PhoneMessages.phoneCardBrowser()
             }
         }
         public var id: String {
@@ -229,6 +243,7 @@ public enum PhoneRecord {
             case .files: "files"
             case .activity: "activity"
             case .crewmate: "crewmate"
+            case .browser: "browser"
             }
         }
         /// The number beside a tab's name: Cards' and Files'.
@@ -242,7 +257,8 @@ public enum PhoneRecord {
 
     /// Info, then Timeline once the record has an Activity line and the computer sent where its time went, Cards with
     /// its count once the task showed one, Files with its count once a card held a file, picture, recording or sound
-    /// clip, Activity once it has a line, Crewmate once a crewmate ran it; none while there is only Info. The captain
+    /// clip, Activity once it has a line, Crewmate once a crewmate ran it, Browser once its
+    /// crewmate opened one; none while there is only Info. The captain
     /// placed Files on INF-9315: "Info, Cards, Files, Activity, Crewmate, Browser", and Timeline next to Info on the
     /// plan for outside request #457. A computer on an older app sends no time, so its records show no Timeline.
     public static func tabs(_ task: PhoneTask) -> [Tab] {
@@ -253,6 +269,7 @@ public enum PhoneRecord {
         if case let count = PhoneTaskFiles.list(task.cards ?? []).count, count > 0 { tabs.append(.files(count)) }
         if activity { tabs.append(.activity) }
         if task.startedAt != nil { tabs.append(.crewmate) }
+        if task.browser != nil { tabs.append(.browser) }
         return tabs.count > 1 ? tabs : []
     }
 
@@ -408,6 +425,14 @@ public enum PhoneRecord {
         }
     }
 
+    /// The line under why a filing was filed, waiting or started (`filingVerdictOf` in src/renderer/src/cards/RecordHead.tsx):
+    /// the first mate's verdict, or that they have not said yet while they owe it a reading; nil when they owe none.
+    public static func filingVerdict(_ task: PhoneTask) -> String? {
+        guard let filing = task.filing else { return nil }
+        if let verdict = filing.verdict { return PhoneMessages.phoneRecordFirstMateVerdict(verdict: verdict) }
+        return task.crewFiling?.state == "unread" ? PhoneMessages.phoneRecordFirstMatePending() : nil
+    }
+
     public static func closedLine(_ task: PhoneTask) -> ClosedLine? {
         guard task.status == "done" || task.status == "dropped" else { return nil }
         let at = task.closing?.at ?? task.closedAt
@@ -546,17 +571,23 @@ public enum PhoneRecord {
         return task.dropEffects == nil ? PhoneRecordWords.dropReviewStale : nil
     }
 
-    /// Drop task's one question: whether unfinished work is kept, then its parts, who still waits on it and what keeps
+    /// Drop task's one question: whether unfinished work is kept, then the cards it takes down unanswered, its parts, who still waits on it and what keeps
     /// working.
     public static func dropQuestion(_ task: PhoneTask, end: End) -> String {
         let effects = end == .dropTask ? task.dropEffects : nil
-        return [dropLead(task.key, started: end == .stopTask), effects.flatMap { dropParts($0.parts) },
+        return [dropLead(task.key, started: end == .stopTask), dropOpenCards(task.openQuestions), effects.flatMap { dropParts($0.parts) },
                 effects.flatMap { dropWaiting($0.waiting.map(\.key)) },
                 effects.flatMap { dropUnderway($0.underway.map(\.key)) }].compactMap(\.self).joined(separator: " ")
     }
 
     static func dropLead(_ key: String, started: Bool) -> String {
         started ? PhoneMessages.phoneRecordDropStarted(key: key) : PhoneMessages.phoneRecordDropUnstarted(key: key)
+    }
+
+    /// The cards the drop takes down unanswered, one sentence each (`dropOpenCardsLine`).
+    static func dropOpenCards(_ questions: [PhoneTask.OpenQuestion]?) -> String? {
+        guard let questions, !questions.isEmpty else { return nil }
+        return questions.map { PhoneMessages.phoneRecordDropOpenCard(title: $0.title) }.joined(separator: " ")
     }
 
     static func dropWaiting(_ keys: [String]) -> String? {

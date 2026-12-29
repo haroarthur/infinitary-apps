@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { mergeEffectOf } from "@shared/cardActionEffects";
 import { withAppDecline } from "@shared/cardDecline";
 import type {
   Card,
@@ -7,7 +8,7 @@ import type {
   CardObservationSource,
   CardThread,
 } from "@shared/cards";
-import { cardWord, mergeEffectOf, onStage } from "@shared/cards";
+import { cardWord, onStage } from "@shared/cards";
 import { said } from "@shared/i18n/said";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardAuthorRef, CardServiceHost, CloseOut } from "./cardStackTypes";
@@ -220,9 +221,9 @@ export class CardRelease {
       this.holdRework(card, verdict);
       return false;
     }
-    // A plan card sent away for its critique waits for it, not its author;
-    // the captain showing it brings it now (docs/delivery-rigor.md,
-    // "Critiquing a plan").
+    // A card sent away for its critique or advice waits for it, not its
+    // author; the captain showing it brings it now (docs/delivery-rigor.md,
+    // "Critiquing a plan" and "Advising on review findings").
     if (
       card.awaiting === "close-out" &&
       ask !== "shown" &&
@@ -249,7 +250,7 @@ export class CardRelease {
     // rechecks held cards.
     this.host.critiqueBack?.(shown);
     if (card.author !== "crewmate" || !card.taskId) return true;
-    // A plan card back from its critique is the captain's to answer, as
+    // A card back from its critique or advice is the captain's to answer, as
     // one back after a reply is: never a first arrival Decide automatically takes.
     const returned =
       critiqued === true ||

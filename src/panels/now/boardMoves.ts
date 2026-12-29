@@ -7,11 +7,13 @@ import type {
 import {
   DROP_WORDS,
   dropConfirmLead,
+  dropOpenCardsLine,
   dropPartsLine,
   dropReviewKeys,
   dropUnderwayLine,
   dropWaitingLine,
   PIN_WORDS,
+  startAnywayAsk,
   taskStatusOf,
 } from "@infinitary/ui";
 import type { BoardColumn, BoardLane } from "./boardTiles";
@@ -37,7 +39,9 @@ type DropEffects = NonNullable<PanelTaskDetail["dropEffects"]>;
  *   or hold stands, and after asking once when it could start at once.
  * - Working is the record's Start: it asks once, and refuses blocked, held,
  *   parent, queued, started and closed work, except started work in the
- *   backlog, which it picks up again.
+ *   backlog, which it picks up again, and queued work that waits only for
+ *   a computer with room: the captain may start it there anyway, asked once
+ *   with that computer named.
  * - Waiting on you is never a target: only a ready decision
  *   puts a task there.
  * - Done brings the task's completion card forward while one is up; the
@@ -82,7 +86,10 @@ export function isUnstartedWork(
 /** A move that asks once on the tile where it landed: its sentence and its confirm button. */
 export type BoardAsk = {
   kind: "ask";
-  op: Extract<PanelTaskMove, "queue-task" | "start-task" | "drop-task" | "stop-task">;
+  op: Extract<
+    PanelTaskMove,
+    "queue-task" | "start-task" | "start-anyway" | "drop-task" | "stop-task"
+  >;
   sentence: string;
   confirm: string;
 };
@@ -258,6 +265,15 @@ export function boardMoveOf(
     };
   }
   if (task.startPolicy === "when-ready") {
+    const room = task.queueWait?.startNow;
+    if (room && task.moves?.["start-anyway"]?.ok) {
+      return {
+        kind: "ask",
+        op: "start-anyway",
+        sentence: startAnywayAsk(room),
+        confirm: BOARD_LABELS.START_NOW_LABEL,
+      };
+    }
     return {
       kind: "refused",
       text: m.nowPanelBoardMoveAlreadyQueued(),
@@ -332,20 +348,22 @@ function dropMoveOf(task: PanelTaskRow): BoardMove {
 }
 
 /**
- * The record's own confirmation for never-started work, read from the
- * effects its record lists (`tasks.detail`'s `dropEffects`): the sentence the
- * record asks with, saying its open parts stay planned, and the review the
- * host checks again.
+ * The record's own confirmation for never-started work, read from what its
+ * record lists (`tasks.detail`'s `dropEffects` and `openQuestions`): the
+ * sentence the record asks with, naming the cards the drop takes down and
+ * saying its open parts stay planned, and the review the host checks again.
  */
 export function dropAskOf(
   key: string,
   effects: DropEffects | null | undefined,
+  questions?: PanelTaskDetail["openQuestions"],
 ): { kind: "ask"; sentence: string; review: PanelDropReview } | { kind: "refused"; text: string } {
   if (!effects) return { kind: "refused", text: m.nowPanelBoardDropChanged({ key }) };
   return {
     kind: "ask",
     sentence: [
       dropConfirmLead(key),
+      dropOpenCardsLine(questions),
       dropPartsLine(effects.parts),
       dropWaitingLine(effects.waiting),
       dropUnderwayLine(effects.underway),
@@ -354,6 +372,11 @@ export function dropAskOf(
       .join(" "),
     review: dropReviewKeys(effects),
   };
+}
+
+/** The record's confirmation for started work, naming the cards its stop takes down unanswered. */
+export function stopSentenceOf(key: string, questions?: PanelTaskDetail["openQuestions"]): string {
+  return [dropConfirmLead(key, true), dropOpenCardsLine(questions)].filter(Boolean).join(" ");
 }
 
 /** What Pin or Unpin did, for the live line. */
@@ -373,6 +396,7 @@ export function boardDoneText(key: string, op: PanelTaskMove): string {
     case "start-again":
       return m.nowPanelBoardDoneStartedAgain({ key });
     case "start-task":
+    case "start-anyway":
       return m.nowPanelBoardDoneStarting({ key });
     case "continue-task":
       return m.nowPanelBoardDoneContinued({ key });

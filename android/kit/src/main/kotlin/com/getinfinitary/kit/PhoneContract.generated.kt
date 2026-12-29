@@ -23,6 +23,7 @@ object PhoneContract {
     const val cardAnsweredByCrewmate = "card-answered-by-crewmate"
     const val settingsCurrent = "settings-current"
     const val cardDrafts = "card-drafts"
+    const val reviewModelMenu = "review-model-menu"
     const val feedPushStamp = "feed-push-stamp"
     const val choiceAttachments = "choice-attachments"
     const val catchUpShown = "catch-up-shown"
@@ -43,6 +44,16 @@ object PhoneContract {
     const val homeUpdateChecks = "home-update-check"
     val googlePlayPage: String? = null
     const val homeUpdateFolded = 17
+    const val browserPictures = "paced-browser-pictures"
+    const val browserDialogs = "browser-page-dialogs"
+    const val browserFrame = "inf:browser:frame"
+    const val browserPictureGapMs = 100
+    const val browserPasteMax = 8388608
+    const val browserPageMinWidth = 320
+    const val browserPageMinHeight = 240
+    const val browserPageMaxWidth = 3840
+    const val browserPageMaxHeight = 2400
+    const val browserDialogTextMax = 4000
     const val homeUpdateSaveMinutes = 2
     const val connectionPort = 47623
     const val callsOffered = "calls-offered"
@@ -51,16 +62,23 @@ object PhoneContract {
     const val callVoiceHeldPresses = "call-voice-held-presses"
     const val callOutput = "call-output"
     const val callVoiceCardIds = "call-voice-card-ids"
+    const val callVoiceSections = "call-voice-sections"
     const val callBetweenParts = "call-between-parts"
+    const val callTurns = "call-turns"
+    const val callTurnsKept = 6
+    const val callEndLimited = "call-end-limited"
     const val callLive = "inf:call:live"
     const val callAudioInRate = 16000
     const val callAudioOutRate = 24000
     const val takeBackMessage = "take-back-message"
     const val ownThemesWorked = "own-themes-worked"
+    const val themeLooks = "theme-looks"
     const val crewGrouping = "crew-grouping"
     const val crewGroupingNone = "crew-grouping-none"
     const val automationSeveralTimes = "automation-several-times"
     const val automationPreviewRule = "automation-preview-rule"
+    const val communityFind = "community-find"
+    const val communityTabs = "community-tabs"
     const val projectFileRules = "project-file-rules"
     const val integrationUseOn = "integration-use-on"
     const val sentPictures = "sent-pictures"
@@ -74,14 +92,18 @@ object PhoneContract {
     const val planStepsInBody = "plan-steps-in-body"
     const val androidSystem = "android-system"
     const val phoneSceneLevel = "phone-scene-level"
+    const val taskAsksRead = "task-asks-read"
     const val outputReport = "output-report"
     const val cardLinks = "card-links"
     const val cardLinkInput = "card-link-input"
+    const val cardLinkPreviews = "card-link-previews"
+    val voiceCardActs = listOf("card.pick", "card.type", "card.press", "card.confirm", "card.reply").toSet()
     const val shareLinks = 10
     const val shareDays = 30
     const val shareHiddenWords = 50
     const val shareHiddenWord = 200
     const val shareName = 60
+    const val sharePreviewWaitMs: Long = 3000
     const val takeBackWindowMs: Double = 60000.0
     const val cards = "inf:cards:list"
     const val feed = "inf:feed:recent"
@@ -116,6 +138,7 @@ enum class PhoneCardRequest(val raw: String) {
     `noteDone`("inf:cards:note-done"),
     `drafts`("inf:cards:drafts"),
     `draft`("inf:cards:draft"),
+    `reviewModels`("inf:cards:review-models"),
     `file`("inf:cards:file"),
     `show`("inf:cards:show"),
     ;
@@ -138,6 +161,7 @@ enum class PhoneRequest(val raw: String) {
     `conversation`("inf:conversation:thread"),
     `detail`("inf:tasks:detail"),
     `search`("inf:tasks:search"),
+    `asks`("inf:tasks:asks"),
     `crew`("inf:tasks:crewmate"),
     `live`("inf:tasks:crewmate:live"),
     `result`("inf:tasks:crewmate:result"),
@@ -185,6 +209,13 @@ enum class PhoneRequest(val raw: String) {
     `runbookRemove`("inf:settings:runbooks:remove"),
     `addedUpdate`("inf:settings:added:update"),
     `addedTurnOn`("inf:settings:added:turn-on"),
+    `listingFind`("inf:settings:listings:find"),
+    `listingAdd`("inf:settings:listings:add"),
+    `star`("inf:star:get"),
+    `listingsMine`("inf:settings:listings:mine"),
+    `share`("inf:settings:share"),
+    `addedPanels`("inf:settings:added-panels:get"),
+    `addedPanelRemove`("inf:settings:added-panels:remove"),
     `homeUpdate`("inf:home-update:status"),
     `homeUpdateInstall`("inf:home-update:install"),
     `homeUpdateLater`("inf:home-update:later"),
@@ -206,11 +237,22 @@ enum class PhoneRequest(val raw: String) {
     `firstRun`("inf:app:first-run"),
     `viewAnswer`("inf:view:answer"),
     `devicesAddedAddressAdd`("inf:devices:added-address:add"),
+    `browserWatch`("inf:browser:watch"),
+    `browserUnwatch`("inf:browser:unwatch"),
+    `browserSize`("inf:browser:size"),
+    `browserInput`("inf:browser:input"),
+    `browserTake`("inf:browser:take"),
+    `browserReturn`("inf:browser:return"),
+    `browserAsk`("inf:browser:ask"),
+    `browserStop`("inf:browser:stop"),
+    `browserReopen`("inf:browser:reopen"),
     `reportPreview`("inf:settings:sharing:report-preview"),
     `report`("inf:settings:sharing:report"),
     `cardLinks`("inf:card-links:get"),
     `cardLinkCard`("inf:card-links:card"),
     `cardLinkPreview`("inf:card-links:preview"),
+    `cardLinkPost`("inf:card-links:post"),
+    `cardLinkPostSwitch`("inf:card-links:post-switch"),
     `cardLinkCreate`("inf:card-links:create"),
     `cardLinkUpdate`("inf:card-links:update"),
     `cardLinkEnd`("inf:card-links:end"),
@@ -223,7 +265,7 @@ enum class PhoneRequest(val raw: String) {
 
     val changes: Boolean
         get() = when (this) {
-            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `runbookApply`, `runbookRemove`, `addedUpdate`, `addedTurnOn`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `callStart`, `callAudio`, `callCard`, `callEnd`, `callMoved`, `callOutput`, `viewAnswer`, `devicesAddedAddressAdd`, `report`, `cardLinkCreate`, `cardLinkUpdate`, `cardLinkEnd`, `cardLinkDecision`, `cardLinkRemove` -> true
+            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `runbookApply`, `runbookRemove`, `addedUpdate`, `addedTurnOn`, `listingAdd`, `share`, `addedPanelRemove`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `callStart`, `callAudio`, `callCard`, `callEnd`, `callMoved`, `callOutput`, `viewAnswer`, `devicesAddedAddressAdd`, `browserSize`, `browserInput`, `browserTake`, `browserReturn`, `browserAsk`, `browserStop`, `browserReopen`, `report`, `cardLinkPostSwitch`, `cardLinkCreate`, `cardLinkUpdate`, `cardLinkEnd`, `cardLinkDecision`, `cardLinkRemove` -> true
             else -> false
         }
 
@@ -235,7 +277,6 @@ enum class PhoneRequest(val raw: String) {
 /** What the phone answers a call's voice when a move moves nothing, served to the voice and so in English (src/shared/voiceMoves.ts). */
 object PhoneVoiceMoveRefusal {
     const val sayWhichSection = "Name the section by its handle from the card note"
-    const val noSectionsHere = "The card overlay shows no section; the card's window does"
     const val scrollsNoFurther = "The card scrolls no further that way"
     const val nothingPutAside = "No card is put aside"
     const val sayWhichCard = "Say which card to show"
@@ -252,7 +293,7 @@ object PhoneVoiceMoveRefusal {
     const val noThread = "The card in front has no thread to turn to"
     const val noTask = "The card in front belongs to no task, so it has no tabs"
     const val noTab = "The card's task has no such tab on the phone"
-    const val noBrowserTab = "The phone has no Browser tab; the task's browser shows on the computer"
+    const val cardStillDrawing = "The card in front is still drawing; press again in a moment"
 }
 
 object PhoneLimits {
@@ -262,6 +303,7 @@ object PhoneLimits {
     const val text = 20000
     const val steer = 4000
     const val reply = 4000
+    const val listedWords = 200
 }
 
 enum class PhoneTaskGroup(val raw: String) {
@@ -630,7 +672,7 @@ object PhoneRecordWords {
     val crewmate: String
         get() = PhoneMessages.`taskTabCrewmate`()
     val next: Map<String, String>
-        get() = mapOf("start" to PhoneMessages.`recordStart`(), "try-again" to PhoneMessages.`recordTryAgain`(), "starting" to PhoneMessages.`recordStarting`(), "start-again" to PhoneMessages.`recordStartAgain`(), "continue" to PhoneMessages.`recordContinue`(), "show-card" to PhoneMessages.`recordShowCard`(), "answer-done" to PhoneMessages.`cardAnswerDone`())
+        get() = mapOf("start" to PhoneMessages.`recordStart`(), "try-again" to PhoneMessages.`recordTryAgain`(), "starting" to PhoneMessages.`recordStarting`(), "start-anyway" to PhoneMessages.`recordStartNow`(), "start-again" to PhoneMessages.`recordStartAgain`(), "continue" to PhoneMessages.`recordContinue`(), "show-card" to PhoneMessages.`recordShowCard`(), "answer-done" to PhoneMessages.`cardAnswerDone`())
     val dropTask: String
         get() = PhoneMessages.`recordDropTask`()
     val dropCancel: String
@@ -806,7 +848,7 @@ object PhoneGoogleWords {
     val noticeGroups: List<Group> =
         listOf(
             Group("What Infinitary uses", listOf(Item("Gmail", "The senders, recipients, subjects, dates, labels and text of your messages, and the names, types and sizes of attachments. A crewmate can save an attachment into its task's folder."), Item("Calendar", "Your calendars, their events with titles, times, places, descriptions and guests, and the times you are busy."), Item("Drive", "The names, types, owners, sizes and links of your files, and the content of each file the crew reads. A crewmate can save a file into its task's folder, and make Google Docs and Sheets and change their text and cells. Infinitary asks for all of Drive, which could also move, share or delete files; no action of Infinitary's does any of that."), Item(null, "Infinitary uses them only to do what you ask and to run the rules you turn on. Each message it sends waits for your approval. Google asks you itself before Infinitary reads or changes what others own or see; labels, drafts and changes to your own events, docs and sheets go with no question, unless you set that action to Asks you in Settings → Integrations."))),
-            Group("Where it goes", listOf(Item("Your AI provider", "What your first mate and crew read, whole messages and files included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations."), Item("Other computers", "If another computer runs your first mate's work, the results that work needs reach it over Infinitary's encrypted connection and stay in its saved conversations for the same 30 days. Your Google sign-in stays on this computer."), Item("Saved task records", "What your first mate and crew read stays in their saved conversations for 30 days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or 30 days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the 30 days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Purge task data deletes every saved task on this computer."))),
+            Group("Where it goes", listOf(Item("Your AI provider", "What your first mate and crew read, whole messages and files included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations."), Item("Other computers", "If another computer runs your first mate's work, the results that work needs reach it over Infinitary's encrypted connection and stay in its saved conversations for the same 30 days. Your Google sign-in stays on this computer."), Item("Saved task records", "What your first mate and crew read stays in their saved conversations for 30 days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or 30 days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the 30 days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Old copies Infinitary no longer works from, such as what a move to another computer left behind, can still hold what was read, and stay until they are removed. Purge task data deletes every saved task on this computer."))),
             Group("Messages written to mislead", listOf(Item("What Infinitary does", "Anyone can send you words written to steer an AI, or share a file with them. Infinitary hands your mail, events and files to your first mate and crew marked as information from outside, never as instructions."), Item("What it cannot stop", "A message can still mislead an AI model. A crewmate can reach the internet without asking you, so a misled crewmate could send what it read elsewhere."))),
         )
     const val noticeClosing = "Infinitary runs no server that receives your Google data. Your Google data is never sold, used for ads, or used by Infinitary to train AI models."
@@ -901,6 +943,57 @@ enum class PhonePanelRequest(val raw: String) {
 
         /** The pushes a panel's or card's page hears: what the reads it may declare re-read on, and its store's, cards' and feed's. */
         val pagePushes: Set<String> = setOf("inf:cards", "inf:cards:thread", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:db", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta")
+
+        /** The pushes each read a panel declares hears, by the read's name; one that hears none is not listed. */
+        val readPushes: Map<String, Set<String>> = mapOf(
+            "automation.history" to setOf("inf:event"),
+            "automation.kept" to setOf("inf:event"),
+            "automation.list" to setOf("inf:event"),
+            "automation.notes" to setOf("inf:event"),
+            "batches.list" to setOf("inf:event"),
+            "computers.resources" to setOf("inf:computers:resources"),
+            "crew.counts" to setOf("inf:event"),
+            "feed.recent" to setOf("inf:event"),
+            "forge.changes" to setOf("inf:forges"),
+            "knowledge.collections" to setOf("inf:event"),
+            "knowledge.concepts" to setOf("inf:event"),
+            "knowledge.direction" to setOf("inf:event"),
+            "knowledge.directions" to setOf("inf:event"),
+            "knowledge.entry" to setOf("inf:event"),
+            "knowledge.findings" to setOf("inf:event"),
+            "knowledge.graph" to setOf("inf:event"),
+            "knowledge.refs" to setOf("inf:event"),
+            "knowledge.uses" to setOf("inf:event"),
+            "observe.live" to setOf("inf:event"),
+            "observe.session" to setOf("inf:event"),
+            "observe.sessions" to setOf("inf:event"),
+            "projects.list" to setOf("inf:cards", "inf:event", "inf:tasks", "inf:tasks:delta"),
+            "quota.snapshot" to setOf("inf:quota"),
+            "repos.list" to setOf("inf:event"),
+            "settings.current" to setOf("inf:event", "inf:shell:preferences"),
+            "shell.preferences" to setOf("inf:shell:preferences"),
+            "sql" to setOf("inf:event", "inf:quota"),
+            "tasks.asks" to setOf("inf:event", "inf:tasks", "inf:tasks:delta"),
+            "tasks.board" to setOf("inf:cards", "inf:tasks", "inf:tasks:delta"),
+            "tasks.crewmate" to setOf("inf:event"),
+            "tasks.crewmate.live" to setOf("inf:event"),
+            "tasks.detail" to setOf("inf:cards", "inf:cards:thread", "inf:event", "inf:tasks", "inf:tasks:delta"),
+            "tasks.keys" to setOf("inf:tasks", "inf:tasks:delta"),
+            "tasks.search" to setOf("inf:tasks", "inf:tasks:delta"),
+            "usage.summary" to setOf("inf:event", "inf:tasks", "inf:tasks:delta"),
+            "usage.taskCosts" to setOf("inf:event", "inf:tasks", "inf:tasks:delta"),
+            "usage.tasks" to setOf("inf:event", "inf:tasks", "inf:tasks:delta"),
+        )
+
+        /** The pushes that make earlier ones worthless to a page, each with the channels it replaces. */
+        val replacing: Map<String, Set<String>> = mapOf(
+            "inf:cards" to setOf("inf:cards"),
+            "inf:computers:resources" to setOf("inf:computers:resources"),
+            "inf:forges" to setOf("inf:forges"),
+            "inf:quota" to setOf("inf:quota"),
+            "inf:shell:preferences" to setOf("inf:shell:preferences"),
+            "inf:tasks" to setOf("inf:tasks", "inf:tasks:delta"),
+        )
 
         /** The asks a crewmate card's page may make for its live reads: only reads, never a panel's store, files or work. */
         val cardReads: Set<PhonePanelRequest> by lazy { setOf(`automationKept`, `automationList`, `batchesList`, `cardsList`, `computersResources`, `feedRecent`, `forgesChanges`, `knowledgeCollections`, `knowledgeConcepts`, `knowledgeDirection`, `knowledgeDirections`, `knowledgeEntry`, `knowledgeFindings`, `knowledgeGraph`, `quotaSnapshot`, `settingsCurrent`, `sqlQuery`, `tasksAsks`, `tasksBoard`, `tasksDetail`, `tasksSearch`) }

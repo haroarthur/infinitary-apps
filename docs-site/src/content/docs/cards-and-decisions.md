@@ -266,7 +266,7 @@ A website you allow the camera in the [crew's browser](/the-crews-browser/) can 
 That yes covers every program Infinitary starts, so Infinitary stops a crewmate's program that opens the camera or microphone and names it in the task's Activity.
 It acts just after the program opened it, not before, and only on an administrator account.
 
-A card on your phone, a past card and a card shared as a link can use neither.
+A card on your phone, a card in a web browser, a past card and a card shared as a link can use neither.
 
 ## Sharing a card
 
@@ -313,7 +313,8 @@ When their record already covers the version on offer, **Review carefully** asks
 **The buttons.**
 **Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** asks for confirmation before ending the task without merging.
 Your work stays saved.
-**Review carefully** also shows on a project that merges on its own when the crewmate, following one of your directions, leaves this merge to you.
+**Review carefully** also shows on a project that merges on its own whenever a merge waits for your click, such as when one of your directions leaves it to you or Infinitary cannot tell what your directions say about it.
+If Infinitary then merges the change itself, the card's buttons go away.
 When the project's host still needs a person's review, the button reads **Merge once approved**: your click is kept, the task waits on the reviewers it names, and the change merges once they approve. If GitHub lets your sign-in merge without the review, the button keeps **Merge the pull request**, the Approval line says your sign-in may merge without it, and your click merges at once.
 When a project's merges need a review, its pull request opens as a draft, and the button reads **Send for review**: your click marks it ready for the reviewers the card names, or says who may approve where the host asks no one, and the change merges once approved.
 See [Your first task](/your-first-task/) for what each button does while the checks run or after they fail.
@@ -333,9 +334,20 @@ A Critique line at the end of the card, just above its buttons, says how the cri
 After the plan changes, the button reads **Critique again**.
 Decide automatically and swiping never press it.
 
-**Critique** and **Review carefully** each have a small arrow beside their words that chooses the model doing the review.
+**Critique**, **Advise** and **Review carefully** each have a small arrow beside their words that chooses the model doing the review.
 **Auto**, the default, lets the app choose as before; a level or a model you pick shows in the button, such as **Critique with Grok 5 Heavy**, and starts nothing until you press the button.
 Choose **Auto** again, or press Delete on the arrow, to clear it.
+
+## Get advice on a review's findings
+
+When an independent review needs your choice, its **Review finding** card has an **Advise** button left of its main button.
+Press it to have another model weigh the findings before you answer: it reads the change, the card, your words and the reports, never the reviewer's or the builder's conversation, and says for each question whether the finding is correct, which option it would pick and whether a better one is missing.
+Nothing is answered or closed.
+The card leaves your stack and comes back once the reviewer has answered the advice, or at once if the advice could not run; you can open it early the same ways as a plan away for its critique.
+The reviewer revises the same card: it moves its recommendation, adds an option or withdraws a finding where it agrees, says why where it does not, and folds the advice into the card.
+If the review has already closed, the card shows the advice as it was given.
+After the card changes, the button reads **Advise again**.
+Decide automatically and swiping never press it.
 
 ## Things only you can do
 

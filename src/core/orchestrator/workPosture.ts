@@ -61,6 +61,12 @@ export function deriveWorkPosture(record: TaskRecord, gather: () => PostureFacts
       reason: "job",
       critique: critique.model ? { model: critique.model } : {},
     };
+  // So does the advice on its reviewer's findings, which the row of the work they ask about says.
+  const advice = record.delivery?.reviewAdvice?.find(
+    (entry) => entry.run?.state === "running",
+  )?.run;
+  if (advice)
+    return { state: "active", reason: "job", advice: advice.model ? { model: advice.model } : {} };
   if (facts.pendingSettle) return { state: "active", reason: "settlement" };
   // A held lane is not evidence that its queued delivery can proceed.
   if (facts.accountHeld)
@@ -234,10 +240,10 @@ export class WorkPostures {
     return this.options.tasks.projectedFact(record, this.postureInputs, () => {
       const runtime = this.host.runtime(record.id);
       const hold = this.holdOf(record);
-      const stuck = this.options.inbox.stuck(record.id);
+      const stuck = this.options.inbox.holds.stuck(record.id);
       const atProvider = stuck
         ? ("stuck" as const)
-        : this.options.inbox.outage(record.id).failures > 0
+        : this.options.inbox.holds.outage(record.id).failures > 0
           ? ("retrying" as const)
           : undefined;
       const putOffWait = this.host.putOffWait?.(record.id);

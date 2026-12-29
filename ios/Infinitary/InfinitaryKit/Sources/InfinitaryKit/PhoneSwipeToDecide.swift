@@ -216,11 +216,18 @@ public enum PhoneSwipeDecision {
     /// Whether a footer action is handled only on the computer, matching `PhoneCardFoot.onMac`.
     public static func onMac(_ action: PhoneJSON, on card: PhoneCard) -> Bool {
         let effect = action["effect"]
-        return (effect["kind"].text == "open" && !(effect["target"].text == "browser" && effect["savedSignIn"].flag))
+        return (effect["kind"].text == "open" && effect["target"].text != "browser")
             || (effect["kind"].text == "host" && effect["op"].text == "restore-account")
             || (effect["kind"].text == "host" && effect["op"].text == "secrets-decision"
                 && !(PhoneSecretAsk.of(card) != nil && action["declines"].flag)
                 && !PhoneSecretBring.isDecision(action, on: card))
+    }
+
+    /// Whether an action opens the task's browser for the person, which this phone shows (docs/ios.md, "A task's browser").
+    /// Its press takes control after the phone's own check, so no throw presses it. A saved sign-in's press takes nothing.
+    public static func opensBrowser(_ action: PhoneJSON) -> Bool {
+        let effect = action["effect"]
+        return effect["kind"].text == "open" && effect["target"].text == "browser" && !effect["savedSignIn"].flag
     }
 
     /// Whether an action is marked danger by typed fields (`danger: true` or `variant: "danger"`).
@@ -247,10 +254,11 @@ public enum PhoneSwipeDecision {
         return nil
     }
 
-    /// A plan card's Critique (#426): its press starts a critique and sends the card off the stage until the critique is
-    /// in, as the Mac does, so its tap flies the card off like any other while no throw presses it.
-    public static func isCritique(_ action: PhoneJSON) -> Bool {
-        action["critique"].flag
+    /// A plan card's Critique (#426) or a Review finding card's Advise: its press starts a second read and sends the card
+    /// off the stage until that read is in, as the Mac does (`asksSecondRead`, src/shared/reviewAdvice.ts), so its tap
+    /// flies the card off like any other while no throw presses it.
+    public static func asksSecondRead(_ action: PhoneJSON) -> Bool {
+        action["critique"].flag || action["advise"].flag
     }
 
     /// Which way a tapped footer button flies a card off the deck in Swipe to decide mode.
@@ -312,15 +320,15 @@ public enum PhoneSwipeDecision {
         let hiddenOnBack: Set<String> = state.showsBack
             ? Set([PhoneSecretAsk.of(card)?.pass, PhoneSecretBring.of(card)?.pass].compactMap { $0 })
             : []
-        // A throw only decides: Critique takes a tap, so neither side nor the menu ever offers it.
-        let ordered = footerOrder(of: card).filter { !hiddenOnBack.contains($0["id"].text ?? "") && !isCritique($0) }
+        // A throw only decides: Critique and Advise take a tap, so neither side nor the menu ever offers it.
+        let ordered = footerOrder(of: card).filter { !hiddenOnBack.contains($0["id"].text ?? "") && !asksSecondRead($0) }
 
         switch side {
         case .towardMain:
             guard let main = ordered.first(where: { $0["default"].flag }) else {
                 return .resist(.takesATap)
             }
-            if isDanger(main) || isSecretAction(main, isSecretsApproval: state.isSecretsApproval) {
+            if isDanger(main) || opensBrowser(main) || isSecretAction(main, isSecretsApproval: state.isSecretsApproval) {
                 return .resist(.takesATap)
             }
             if onMac(main, on: card) {
@@ -339,7 +347,7 @@ public enum PhoneSwipeDecision {
             if others.count == 1 {
                 let only = others[0]
                 let blockedForDirectThrow = isDanger(only)
-                    || onMac(only, on: card)
+                    || onMac(only, on: card) || opensBrowser(only)
                     || isSecretAction(only, isSecretsApproval: state.isSecretsApproval)
                 if !blockedForDirectThrow {
                     return .pressAction(only)
@@ -350,13 +358,15 @@ public enum PhoneSwipeDecision {
     }
 }
 
-/// Identifies a card's exact version so a held choice is dropped if the card changes or closes before it is sent.
+/// What counts as a changed card: a held choice, an open swipe menu, the second question before Discard or Review carefully
+/// and a card still flying off all end when this differs. It holds the card's face, never its body: the computer rewrites
+/// the body's fact strip under the same offer about once a minute, and comparing it dropped choices unsent.
 public struct PhoneSwipeCardVersion: Equatable, Sendable {
     public let cardID: String
     public let offerID: String?
     public let lifecycleID: String?
     public let currentUpdateID: String?
-    public let body: String
+    public let face: String
     public let actions: [PhoneJSON]
 
     public init(_ card: PhoneCard) {
@@ -364,7 +374,7 @@ public struct PhoneSwipeCardVersion: Equatable, Sendable {
         self.offerID = card.offerID
         self.lifecycleID = card.lifecycleID
         self.currentUpdateID = card.currentUpdateID
-        self.body = card.body
+        self.face = card.faceID
         self.actions = card.actions
     }
 
@@ -373,14 +383,14 @@ public struct PhoneSwipeCardVersion: Equatable, Sendable {
         offerID: String? = nil,
         lifecycleID: String? = nil,
         currentUpdateID: String? = nil,
-        body: String = "",
+        face: String = "",
         actions: [PhoneJSON] = []
     ) {
         self.cardID = cardID
         self.offerID = offerID
         self.lifecycleID = lifecycleID
         self.currentUpdateID = currentUpdateID
-        self.body = body
+        self.face = face
         self.actions = actions
     }
 }

@@ -145,7 +145,7 @@ struct PhoneCallInWorkspace: ViewModifier {
             .onChange(of: context.cardInFront) { _, card in call.show(card: card) }
             // A phone left on the table during a call stays awake, as it does on a phone call with the loudspeaker on.
             .onChange(of: call.on) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
-            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; call.mover = nil }
     }
 }
 
@@ -163,7 +163,7 @@ private struct PhoneCallTimer: View {
 }
 
 /// The levels as drawn: up fast, down slowly, kept across frames.
-@MainActor private final class PhoneCallLevels {
+@MainActor final class PhoneCallLevels {
     private var captain = 0.0, mate = 0.0
     func step(_ call: PhoneCall) -> (captain: Double, mate: Double) {
         captain = Self.ease(captain, call.captainLevel); mate = Self.ease(mate, call.mateLevel)
@@ -295,14 +295,6 @@ struct PhoneCallChip: View {
     }
 }
 
-/// The voice mark before words the captain said on a call.
-struct PhoneSpokenMark: View {
-    var body: some View {
-        Image(systemName: "waveform").font(.system(size: 11, weight: .medium)).foregroundStyle(PhoneTheme.muted)
-            .accessibilityLabel(PhoneMessages.phoneCallSpoken()).accessibilityIdentifier("spoken-mark")
-    }
-}
-
 /// The line under the message box after a call that ended without the captain, or could not start, with the one thing to
 /// do about it. It stays until they dismiss it, call again or send a message.
 struct PhoneCallNotice: View {
@@ -333,6 +325,7 @@ struct PhoneCallNotice: View {
         case .dropped: PhoneMessages.phoneCallDropped()
         case .notStarted: PhoneMessages.phoneCallNotStarted()
         case .unavailable: PhoneMessages.phoneCallUnavailable(computer: computer)
+        case .limited: PhoneMessages.phoneCallLimited(computer: computer)
         case .noModel: PhoneMessages.phoneCallNoModel(computer: computer)
         case .busy: PhoneMessages.phoneCallBusy()
         case .microphone: PhoneMessages.phoneCallMicrophoneOff()
@@ -344,7 +337,7 @@ struct PhoneCallNotice: View {
         switch problem {
         case .dropped, .left: PhoneMessages.phoneCallAgain()
         case .microphone: PhoneMessages.phoneCallOpenSettings()
-        case .notStarted, .busy, .unavailable, .noModel: PhoneMessages.phoneCommonTryAgain()
+        case .notStarted, .busy, .unavailable, .limited, .noModel: PhoneMessages.phoneCommonTryAgain()
         }
     }
 

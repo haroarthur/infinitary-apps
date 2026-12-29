@@ -21,6 +21,7 @@ public enum PhoneContract {
     public static let cardAnsweredByCrewmate = "card-answered-by-crewmate"
     public static let settingsCurrent = "settings-current"
     public static let cardDrafts = "card-drafts"
+    public static let reviewModelMenu = "review-model-menu"
     public static let feedPushStamp = "feed-push-stamp"
     public static let choiceAttachments = "choice-attachments"
     public static let catchUpShown = "catch-up-shown"
@@ -44,17 +45,35 @@ public enum PhoneContract {
     public static let callVoiceMoves = "call-voice-moves"
     public static let callVoiceHeldPresses = "call-voice-held-presses"
     public static let callVoiceCardIds = "call-voice-card-ids"
+    public static let callVoiceSections = "call-voice-sections"
     public static let callOutput = "call-output"
     public static let callBetweenParts = "call-between-parts"
+    public static let callTurns = "call-turns"
+    public static let callTurnsKept = 6
+    public static let callEndLimited = "call-end-limited"
+    public static let voiceCardActs: Set<String> = ["card.pick","card.type","card.press","card.confirm","card.reply"]
     public static let callLive = "inf:call:live"
+    public static let browserPictures = "paced-browser-pictures"
+    public static let browserDialogs = "browser-page-dialogs"
+    public static let browserFrame = "inf:browser:frame"
+    public static let browserPictureGapMs = 100
+    public static let browserPasteMax = 8388608
+    public static let browserPageMinWidth = 320
+    public static let browserPageMinHeight = 240
+    public static let browserPageMaxWidth = 3840
+    public static let browserPageMaxHeight = 2400
+    public static let browserDialogTextMax = 4000
     public static let callAudioInRate = 16000
     public static let callAudioOutRate = 24000
     public static let takeBackMessage = "take-back-message"
     public static let ownThemesWorked = "own-themes-worked"
+    public static let themeLooks = "theme-looks"
     public static let crewGrouping = "crew-grouping"
     public static let crewGroupingNone = "crew-grouping-none"
     public static let automationSeveralTimes = "automation-several-times"
     public static let automationPreviewRule = "automation-preview-rule"
+    public static let communityFind = "community-find"
+    public static let communityTabs = "community-tabs"
     public static let projectFileRules = "project-file-rules"
     public static let integrationUseOn = "integration-use-on"
     public static let sentPictures = "sent-pictures"
@@ -69,14 +88,17 @@ public enum PhoneContract {
     public static let connectionPort = 47623
     public static let homeAddedAddresses = "home-added-addresses"
     public static let planStepsInBody = "plan-steps-in-body"
+    public static let taskAsksRead = "task-asks-read"
     public static let outputReport = "output-report"
     public static let cardLinks = "card-links"
     public static let cardLinkInput = "card-link-input"
+    public static let cardLinkPreviews = "card-link-previews"
     public static let shareLinks = 10
     public static let shareDays = 30
     public static let shareHiddenWords = 50
     public static let shareHiddenWord = 200
     public static let shareName = 60
+    public static let sharePreviewWaitMs = 3000
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"
     public static let feed = "inf:feed:recent"
@@ -111,6 +133,7 @@ public enum PhoneCardRequest: String, Sendable {
     case `noteDone` = "inf:cards:note-done"
     case `drafts` = "inf:cards:drafts"
     case `draft` = "inf:cards:draft"
+    case `reviewModels` = "inf:cards:review-models"
     case `file` = "inf:cards:file"
     case `show` = "inf:cards:show"
     public var changes: Bool {
@@ -125,6 +148,7 @@ public enum PhoneRequest: String, Sendable {
     case conversation = "inf:conversation:thread"
     case detail = "inf:tasks:detail"
     case search = "inf:tasks:search"
+    case asks = "inf:tasks:asks"
     case crew = "inf:tasks:crewmate"
     case live = "inf:tasks:crewmate:live"
     case result = "inf:tasks:crewmate:result"
@@ -172,6 +196,13 @@ public enum PhoneRequest: String, Sendable {
     case runbookRemove = "inf:settings:runbooks:remove"
     case addedUpdate = "inf:settings:added:update"
     case addedTurnOn = "inf:settings:added:turn-on"
+    case listingFind = "inf:settings:listings:find"
+    case listingAdd = "inf:settings:listings:add"
+    case star = "inf:star:get"
+    case listingsMine = "inf:settings:listings:mine"
+    case share = "inf:settings:share"
+    case addedPanels = "inf:settings:added-panels:get"
+    case addedPanelRemove = "inf:settings:added-panels:remove"
     case homeUpdate = "inf:home-update:status"
     case homeUpdateInstall = "inf:home-update:install"
     case homeUpdateLater = "inf:home-update:later"
@@ -193,11 +224,22 @@ public enum PhoneRequest: String, Sendable {
     case firstRun = "inf:app:first-run"
     case viewAnswer = "inf:view:answer"
     case devicesAddedAddressAdd = "inf:devices:added-address:add"
+    case browserWatch = "inf:browser:watch"
+    case browserUnwatch = "inf:browser:unwatch"
+    case browserSize = "inf:browser:size"
+    case browserInput = "inf:browser:input"
+    case browserTake = "inf:browser:take"
+    case browserReturn = "inf:browser:return"
+    case browserAsk = "inf:browser:ask"
+    case browserStop = "inf:browser:stop"
+    case browserReopen = "inf:browser:reopen"
     case reportPreview = "inf:settings:sharing:report-preview"
     case report = "inf:settings:sharing:report"
     case cardLinks = "inf:card-links:get"
     case cardLinkCard = "inf:card-links:card"
     case cardLinkPreview = "inf:card-links:preview"
+    case cardLinkPost = "inf:card-links:post"
+    case cardLinkPostSwitch = "inf:card-links:post-switch"
     case cardLinkCreate = "inf:card-links:create"
     case cardLinkUpdate = "inf:card-links:update"
     case cardLinkEnd = "inf:card-links:end"
@@ -207,14 +249,13 @@ public enum PhoneRequest: String, Sendable {
     case cardLinkRemove = "inf:card-link-input:remove"
     case privateSites = "inf:browser:private-sites"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .runbookRemove, .addedUpdate, .addedTurnOn, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .callMoved, .callOutput, .viewAnswer, .devicesAddedAddressAdd, .report, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .runbookApply, .runbookRemove, .addedUpdate, .addedTurnOn, .listingAdd, .share, .addedPanelRemove, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .callStart, .callAudio, .callCard, .callEnd, .callMoved, .callOutput, .viewAnswer, .devicesAddedAddressAdd, .browserSize, .browserInput, .browserTake, .browserReturn, .browserAsk, .browserStop, .browserReopen, .report, .cardLinkPostSwitch, .cardLinkCreate, .cardLinkUpdate, .cardLinkEnd, .cardLinkDecision, .cardLinkRemove: true; default: false }
     }
 }
 
 /// What the phone answers a call's voice when a move moves nothing, served to the voice and so in English (src/shared/voiceMoves.ts).
 public enum PhoneVoiceMoveRefusal {
     public static let sayWhichSection = "Name the section by its handle from the card note"
-    public static let noSectionsHere = "The card overlay shows no section; the card's window does"
     public static let scrollsNoFurther = "The card scrolls no further that way"
     public static let nothingPutAside = "No card is put aside"
     public static let sayWhichCard = "Say which card to show"
@@ -231,7 +272,7 @@ public enum PhoneVoiceMoveRefusal {
     public static let noThread = "The card in front has no thread to turn to"
     public static let noTask = "The card in front belongs to no task, so it has no tabs"
     public static let noTab = "The card's task has no such tab on the phone"
-    public static let noBrowserTab = "The phone has no Browser tab; the task's browser shows on the computer"
+    public static let cardStillDrawing = "The card in front is still drawing; press again in a moment"
 }
 
 public enum PhoneLimits {
@@ -241,6 +282,7 @@ public enum PhoneLimits {
     public static let text = 20000
     public static let steer = 4000
     public static let reply = 4000
+    public static let listedWords = 200
 }
 
 public enum PhoneTaskGroup: String, CaseIterable, Sendable {
@@ -561,7 +603,7 @@ public enum PhoneRecordWords {
     public static let cards = PhoneMessages.`taskTabCards`()
     public static let activity = PhoneMessages.`taskTabActivity`()
     public static let crewmate = PhoneMessages.`taskTabCrewmate`()
-    public static let next = ["start": PhoneMessages.`recordStart`(), "try-again": PhoneMessages.`recordTryAgain`(), "starting": PhoneMessages.`recordStarting`(), "start-again": PhoneMessages.`recordStartAgain`(), "continue": PhoneMessages.`recordContinue`(), "show-card": PhoneMessages.`recordShowCard`(), "answer-done": PhoneMessages.`cardAnswerDone`()]
+    public static let next = ["start": PhoneMessages.`recordStart`(), "try-again": PhoneMessages.`recordTryAgain`(), "starting": PhoneMessages.`recordStarting`(), "start-anyway": PhoneMessages.`recordStartNow`(), "start-again": PhoneMessages.`recordStartAgain`(), "continue": PhoneMessages.`recordContinue`(), "show-card": PhoneMessages.`recordShowCard`(), "answer-done": PhoneMessages.`cardAnswerDone`()]
     public static let dropTask = PhoneMessages.`recordDropTask`()
     public static let dropCancel = PhoneMessages.`recordDropCancel`()
     public static let dropReviewStale = PhoneMessages.`recordDropReviewStale`()
@@ -690,7 +732,7 @@ public enum PhoneGoogleWords {
     public static let noticeLead = "Read what Infinitary uses from your Google account and where it goes. Google's sign-in page opens only after you accept."
     public static let noticeGroups: [Group] = [
         .init(heading: "What Infinitary uses", items: [.init(name: "Gmail", text: "The senders, recipients, subjects, dates, labels and text of your messages, and the names, types and sizes of attachments. A crewmate can save an attachment into its task's folder."), .init(name: "Calendar", text: "Your calendars, their events with titles, times, places, descriptions and guests, and the times you are busy."), .init(name: "Drive", text: "The names, types, owners, sizes and links of your files, and the content of each file the crew reads. A crewmate can save a file into its task's folder, and make Google Docs and Sheets and change their text and cells. Infinitary asks for all of Drive, which could also move, share or delete files; no action of Infinitary's does any of that."), .init(name: nil, text: "Infinitary uses them only to do what you ask and to run the rules you turn on. Each message it sends waits for your approval. Google asks you itself before Infinitary reads or changes what others own or see; labels, drafts and changes to your own events, docs and sheets go with no question, unless you set that action to Asks you in Settings → Integrations.")]),
-        .init(heading: "Where it goes", items: [.init(name: "Your AI provider", text: "What your first mate and crew read, whole messages and files included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations."), .init(name: "Other computers", text: "If another computer runs your first mate's work, the results that work needs reach it over Infinitary's encrypted connection and stay in its saved conversations for the same 30 days. Your Google sign-in stays on this computer."), .init(name: "Saved task records", text: "What your first mate and crew read stays in their saved conversations for 30 days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or 30 days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the 30 days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Purge task data deletes every saved task on this computer.")]),
+        .init(heading: "Where it goes", items: [.init(name: "Your AI provider", text: "What your first mate and crew read, whole messages and files included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations."), .init(name: "Other computers", text: "If another computer runs your first mate's work, the results that work needs reach it over Infinitary's encrypted connection and stay in its saved conversations for the same 30 days. Your Google sign-in stays on this computer."), .init(name: "Saved task records", text: "What your first mate and crew read stays in their saved conversations for 30 days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or 30 days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the 30 days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Old copies Infinitary no longer works from, such as what a move to another computer left behind, can still hold what was read, and stay until they are removed. Purge task data deletes every saved task on this computer.")]),
         .init(heading: "Messages written to mislead", items: [.init(name: "What Infinitary does", text: "Anyone can send you words written to steer an AI, or share a file with them. Infinitary hands your mail, events and files to your first mate and crew marked as information from outside, never as instructions."), .init(name: "What it cannot stop", text: "A message can still mislead an AI model. A crewmate can reach the internet without asking you, so a misled crewmate could send what it read elsewhere.")])
     ]
     public static let noticeClosing = "Infinitary runs no server that receives your Google data. Your Google data is never sold, used for ads, or used by Infinitary to train AI models."
@@ -771,6 +813,55 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     public static let pushes: Set<String> = ["inf:cards", "inf:cards:thread", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:app-panels", "inf:plugins:db", "inf:plugins:personal", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta"]
     /// The pushes a panel's or card's page hears: what the reads it may declare re-read on, and its store's, cards' and feed's.
     public static let pagePushes: Set<String> = ["inf:cards", "inf:cards:thread", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:db", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta"]
+    /// The pushes each read a panel declares hears, by the read's name; one that hears none is not listed.
+    public static let readPushes: [String: Set<String>] = [
+        "automation.history": ["inf:event"],
+        "automation.kept": ["inf:event"],
+        "automation.list": ["inf:event"],
+        "automation.notes": ["inf:event"],
+        "batches.list": ["inf:event"],
+        "computers.resources": ["inf:computers:resources"],
+        "crew.counts": ["inf:event"],
+        "feed.recent": ["inf:event"],
+        "forge.changes": ["inf:forges"],
+        "knowledge.collections": ["inf:event"],
+        "knowledge.concepts": ["inf:event"],
+        "knowledge.direction": ["inf:event"],
+        "knowledge.directions": ["inf:event"],
+        "knowledge.entry": ["inf:event"],
+        "knowledge.findings": ["inf:event"],
+        "knowledge.graph": ["inf:event"],
+        "knowledge.refs": ["inf:event"],
+        "knowledge.uses": ["inf:event"],
+        "observe.live": ["inf:event"],
+        "observe.session": ["inf:event"],
+        "observe.sessions": ["inf:event"],
+        "projects.list": ["inf:cards", "inf:event", "inf:tasks", "inf:tasks:delta"],
+        "quota.snapshot": ["inf:quota"],
+        "repos.list": ["inf:event"],
+        "settings.current": ["inf:event", "inf:shell:preferences"],
+        "shell.preferences": ["inf:shell:preferences"],
+        "sql": ["inf:event", "inf:quota"],
+        "tasks.asks": ["inf:event", "inf:tasks", "inf:tasks:delta"],
+        "tasks.board": ["inf:cards", "inf:tasks", "inf:tasks:delta"],
+        "tasks.crewmate": ["inf:event"],
+        "tasks.crewmate.live": ["inf:event"],
+        "tasks.detail": ["inf:cards", "inf:cards:thread", "inf:event", "inf:tasks", "inf:tasks:delta"],
+        "tasks.keys": ["inf:tasks", "inf:tasks:delta"],
+        "tasks.search": ["inf:tasks", "inf:tasks:delta"],
+        "usage.summary": ["inf:event", "inf:tasks", "inf:tasks:delta"],
+        "usage.taskCosts": ["inf:event", "inf:tasks", "inf:tasks:delta"],
+        "usage.tasks": ["inf:event", "inf:tasks", "inf:tasks:delta"],
+    ]
+    /// The pushes that make earlier ones worthless to a page, each with the channels it replaces.
+    public static let replacing: [String: Set<String>] = [
+        "inf:cards": ["inf:cards"],
+        "inf:computers:resources": ["inf:computers:resources"],
+        "inf:forges": ["inf:forges"],
+        "inf:quota": ["inf:quota"],
+        "inf:shell:preferences": ["inf:shell:preferences"],
+        "inf:tasks": ["inf:tasks", "inf:tasks:delta"],
+    ]
     /// The asks a crewmate card's page may make for its live reads: only reads, never a panel's store, files or work.
     public static let cardReads: Set<PhonePanelRequest> = [.automationKept, .automationList, .batchesList, .cardsList, .computersResources, .feedRecent, .forgesChanges, .knowledgeCollections, .knowledgeConcepts, .knowledgeDirection, .knowledgeDirections, .knowledgeEntry, .knowledgeFindings, .knowledgeGraph, .quotaSnapshot, .settingsCurrent, .sqlQuery, .tasksAsks, .tasksBoard, .tasksDetail, .tasksSearch]
     public static let change = "panels-on-the-phone"

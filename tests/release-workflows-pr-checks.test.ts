@@ -5,21 +5,22 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { data, Evaluator, Lexer, Parser } from "@actions/expressions";
 import { describe, expect, it, vi } from "vitest";
 import { TEST_GROUPS } from "../scripts/check-lanes.mjs";
 import { laneOf } from "../scripts/journey-budget.ts";
 import { STATUS } from "../scripts/journey-status.ts";
-import { REACH_PARTS_AT_ONCE } from "../scripts/unit-repeats.ts";
+import { REACH_PARTS_AT_ONCE, reachPart } from "../scripts/unit-repeats.ts";
 import vitestConfig from "../vitest.config";
 import {
   AT_ONCE,
   BRANCH_CHECK,
   BRANCH_CHECKOUT,
+  LATER,
   PARTS,
   STARTED,
   WIDE,
@@ -29,6 +30,8 @@ import {
   chooserInputs,
   chooserSteps,
   ciJobs,
+  failsJob,
+  firstTry,
   interpolated,
   loadCi,
   loadYamlFile,
@@ -45,8 +48,48 @@ import { scratchDir } from "./helpers/scratchDirs";
 
 // Preserve the original release-contract budget; discovery keeps its explicit budget.
 vi.setConfig({ testTimeout: 10_000 });
+const GATE_JOBS = [...BRANCH_CHECK, PARTS, WIDE, "journeys-list"];
 
 /** The pull request's checks and main's sweep jobs (ci.yml). */
+
+// The weekly CI audit's approved reuse rule shortens a push without
+// changing its named successful proof or skipping push-only checks.
+it("turns only the covered push jobs into successful proof readers", () => {
+  const { jobs } = loadCi();
+  const context = (event: string, full: boolean, batch: string, reused = "") => ({
+    github: { event_name: event },
+    inputs: { branch_check: full },
+    runner: { environment: "github-hosted" },
+    steps: { base: { outputs: { batch, reused } } },
+  });
+  for (const id of [...STARTED, WIDE, "journeys-list"]) {
+    const job = jobs[id];
+    if (!job) throw new Error(`Missing ${id}`);
+    const base = job.steps.findIndex((step) => step.id === "base");
+    const later = job.steps.slice(base + 1);
+    const [marker] = later;
+    for (const event of ["push", "workflow_dispatch", "pull_request"]) {
+      for (const full of [false, true]) {
+        for (const batch of ["", "held-version"]) {
+          expect(workflowValue(marker?.if ?? "true", context(event, full, batch)), id).toBe(
+            event === "workflow_dispatch" && full && batch === "",
+          );
+        }
+      }
+    }
+    if (STARTED.includes(id)) {
+      expect(job.steps[base]?.with?.["reuse-request"], id).toBe(true);
+      const reused = context("push", false, "", "52393502309/attempts/2");
+      const running = later.filter((step) => workflowValue(step.if ?? "true", reused));
+      expect(running, id).toEqual([]);
+    } else {
+      expect(job.steps[base]?.with?.["reuse-request"], id).toBeUndefined();
+    }
+  }
+  expect(workflowString(jobs["code-checks"]?.name ?? "", { github: { event_name: "push" } })).toBe(
+    "Branch push · Code checks (Linux)",
+  );
+});
 
 describe("local packaging identity (electron-builder.dev.yml)", () => {
   /**
@@ -80,19 +123,17 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // captain's pick on INF-3759, "the pushed branch": each push of a task's
     // branch starts them (tests/batch-pull.test.ts holds which branches).
     expect(Object.keys(ci.on).toSorted()).toEqual(["pull_request", "push", "workflow_dispatch"]);
-    const github = new data.Dictionary(
-      { key: "event_name", value: new data.StringData(eventName) },
-      { key: "head_ref", value: new data.StringData(headRef) },
-      { key: "base_ref", value: new data.StringData(eventName === "pull_request" ? "main" : "") },
-      { key: "ref", value: new data.StringData(ref) },
-    );
+    const github = {
+      event_name: eventName,
+      head_ref: headRef,
+      base_ref: eventName === "pull_request" ? "main" : "",
+      ref,
+    };
     // INF-5577's review, the captain's pick "Split the branch check into
     // three jobs that run side by side": the branch check is three jobs,
     // whose steps together are the one gate a change passes, with the later
     // parts of a wide change's tests in two more (INF-5493).
-    const gate = [...BRANCH_CHECK, PARTS, WIDE, "journeys-list"].flatMap(
-      (id) => ci.jobs[id]?.steps ?? [],
-    );
+    const gate = GATE_JOBS.flatMap((id) => firstTry(ci.jobs[id]?.steps ?? []));
     // INF-2414 (captain: "why can't we catch release note problems before
     // merge?"): the pull request's notes step (docs/release-notes.md, "The
     // release check").
@@ -161,9 +202,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // stable tags and the pushed commit in branch-check and docs site jobs,
     // instead of all 969 branches"). "the change's base (ci.yml)" below runs
     // the second.
-    const checkouts = [...BRANCH_CHECK, PARTS, WIDE, "journeys-list"].map(
-      (id) => ci.jobs[id]?.steps.slice(0, 2) ?? [],
-    );
+    const checkouts = GATE_JOBS.map((id) => firstTry(ci.jobs[id]?.steps ?? []).slice(0, 2));
     const [[pullRequestCheckout, branchCheckout] = []] = checkouts;
     for (const pair of checkouts) expect(pair).toEqual([pullRequestCheckout, branchCheckout]);
     expect(pullRequestCheckout?.uses).toMatch(/^actions\/checkout@/);
@@ -194,6 +233,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const {
       "size-headroom": sized,
       "main-files": mainFiles,
+      "reuse-request": _reuse,
       ...shared
     }: Record<string, unknown> = { ...base?.with };
     expect(sized).toBe(true);
@@ -201,7 +241,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect(ci.jobs["code-checks"]?.steps).toContain(base);
     for (const other of bases.slice(1)) {
       expect(other.uses).toBe(base?.uses);
-      expect(other.with).toEqual(shared);
+      const { "reuse-request": _reuse, ...withoutReuse } = { ...other.with };
+      expect(withoutReuse).toEqual(shared);
     }
     // INF-2441 (captain's choice: "Run the tests that read each changed file
     // inside the pull request's build check"): the pull request's round of
@@ -228,7 +269,6 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       'node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --needs-part "$PART"',
     );
     expect(ci.jobs[PARTS]?.steps).toContain(partCount);
-    expect(ci.jobs[PARTS]?.strategy?.matrix).toEqual({ part: AT_ONCE });
     const partSteps = ci.jobs[PARTS]?.steps ?? [];
     expect(partSteps.indexOf(partCount ?? {})).toBe(
       partSteps.findIndex((step) => step.run === "pnpm install --frozen-lockfile") + 1,
@@ -301,6 +341,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       pullRequestCheckout,
       branchCheckout,
       ...bases,
+      ...gate.filter((step) => step.name?.startsWith("Full branch scope (")),
       notes,
       languages,
       phoneFlag,
@@ -339,7 +380,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       (step) => step.id === "windows-tests",
     );
     expect(windowsTests?.run).toBe(
-      'node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --windows',
+      'node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --windows --branch-parts',
     );
     gated.push(windowsTests);
     // INF-18127's development review: journeys-list also says which path-listed
@@ -380,40 +421,22 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       // INF-17868: the stand-ins run only for a change to a job order, and are
       // no gate step of this one (tests/job-order.test.ts).
       if (id.startsWith("job-order")) continue;
-      // INF-5493, INF-8593: the parts past the ones that start at once alone
-      // wait, for the code checks' count of them, which says whether they
-      // start: the wide machines below.
-      expect(job.needs, id).toBe(id === WIDE ? "code-checks" : undefined);
-      const expression = (id === WIDE ? "true" : (job.if ?? "true")).replace(
-        /^\$\{\{\s*|\s*\}\}$/g,
-        "",
-      );
-      const ast = new Parser(new Lexer(expression).lex().tokens, ["github", "inputs"], []).parse();
-      const eligible = new Evaluator(
-        ast,
-        new data.Dictionary(
-          { key: "github", value: github },
-          {
-            key: "inputs",
-            value: new data.Dictionary(
-              {
-                key: "sweep",
-                value: new data.BooleanData(_name === "requested full sweep"),
-              },
-              { key: "branch_check", value: new data.BooleanData(false) },
-            ),
-          },
-        ),
-      );
-      const fullSweep = id === "unit-tests" || id === "integration-tests" || id === "probe-tests";
-      // A request reaches no change's tests; its sweep runs them all.
-      // journeys-list runs only on a pushed task branch or a branch_check request.
-      const runs = fullSweep
-        ? !change
-        : id === "journeys-list"
-          ? eventName === "push"
-          : id === WIDE || !["reached-tests", "browser-tests", PARTS].includes(id) || change;
-      expect(eligible.evaluate().coerceString(), id).toBe(String(runs));
+      // The branch scheduling contract below owns conditions that consume
+      // journeys-list and code-checks outputs.
+      if (![WIDE, LATER, "browser-tests"].includes(id)) {
+        expect(job.needs, id).toBeUndefined();
+        const eligible = workflowValue(job.if ?? "true", {
+          github,
+          inputs: { sweep: _name === "requested full sweep", branch_check: false },
+        });
+        const fullSweep = id === "unit-tests" || id === "integration-tests" || id === "probe-tests";
+        const runs = fullSweep
+          ? !change
+          : id === "journeys-list"
+            ? eventName === "push"
+            : !["reached-tests", PARTS].includes(id) || change;
+        expect(eligible, id).toBe(runs);
+      }
       // A no-op success would not solve the problem: keep the real gate and
       // fail on any gate step's failure, without step-level skips beyond the
       // gate's pull request and changed-path steps, the critical path's
@@ -431,9 +454,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       ).toBe("shell-pc-linux");
       expect(job["continue-on-error"], id).toBeFalsy();
       expect(
-        job.steps.every(
-          (step) =>
-            !step["continue-on-error"] && (gated.includes(step) || step === evidence || !step.if),
+        firstTry(job.steps).every(
+          (step) => failsJob(step) && (gated.includes(step) || step === evidence || !step.if),
         ),
         id,
       ).toBe(true);
@@ -463,6 +485,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // sweeps are the next case's.
     const install = "pnpm install --frozen-lockfile";
     const machines = ciJobs(eventName);
+    const earlyParts = eventName === "push" ? [2, 3, 4] : AT_ONCE;
     // The base step is the shared action, which reads the ref the change left.
     const from = eventName === "pull_request" ? "HEAD^1" : "origin/main";
     for (const step of bases)
@@ -511,7 +534,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
                 : []),
               // Each part that starts at once counts the parts, and a change
               // of one part runs nothing more there.
-              ...AT_ONCE.map((part) => partCount?.run?.replace('"$PART"', String(part))),
+              ...earlyParts.map((part) => partCount?.run?.replace('"$PART"', String(part))),
               // Only reached-tests runs here; the parts' hides wait on the part count.
               hides[0]?.run,
               reach?.run,
@@ -558,13 +581,13 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
             ["build", "Manual request · Build (Linux)"],
           ],
     );
-    // INF-8593 and INF-10719: parts 2 to 8 start beside the others on every change, each
-    // finding the change's base, installing and counting the parts; a change
+    // Each part that starts beside the others finds its base, installs and counts,
+    // without waiting on the journeys list; a change
     // of one part ends each there. A request starts none.
     const counting = (part: number) => partCount?.run?.replace('"$PART"', String(part));
     expect(machines.filter(({ id }) => id === PARTS).map(({ name, runs }) => [name, runs])).toEqual(
       trigger
-        ? AT_ONCE.map((part) => [
+        ? earlyParts.map((part) => [
             `${trigger} · Tests a change reaches (Linux; part ${part})`,
             [...fetched, install, counting(part)],
           ])
@@ -578,7 +601,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     );
     expect(wide.filter(({ id }) => id === PARTS).map(({ runs }) => runs)).toEqual(
       trigger
-        ? AT_ONCE.map((part) =>
+        ? earlyParts.map((part) =>
             part <= 3
               ? [
                   ...fetched,
@@ -597,12 +620,16 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const most = REACH_PARTS_AT_ONCE + 2;
     const widest = ciJobs(eventName, undefined, undefined, undefined, most);
     expect(widest.filter(({ id }) => id === PARTS).map(({ runs }) => runs.at(-1))).toEqual(
-      trigger ? AT_ONCE.map((part) => later?.run?.replace('"$PART"', String(part))) : [],
+      trigger ? earlyParts.map((part) => later?.run?.replace('"$PART"', String(part))) : [],
     );
-    expect(widest.filter(({ id }) => id === WIDE).map(({ name, runs }) => [name, runs])).toEqual(
+    expect(
+      widest
+        .filter(({ id }) => id === (eventName === "push" ? LATER : WIDE))
+        .map(({ name, runs }) => [name, runs]),
+    ).toEqual(
       trigger
-        ? [most - 1, most].map((part) => [
-            `${trigger} · Tests a change reaches (Linux; part ${part}/${most})`,
+        ? (eventName === "push" ? [5, 6, 7, 8, 9, 10] : [9, 10]).map((part) => [
+            `${trigger} · Tests a change reaches (Linux; part ${part > REACH_PARTS_AT_ONCE ? `${part}/${most}` : part})`,
             [
               ...fetched,
               install,
@@ -613,6 +640,66 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         : [],
     );
     expect(wide.map(({ id }) => id)).not.toContain(WIDE);
+  });
+
+  // INF-21240's approved runner schedule: an unreadable list is not an empty list.
+  it("runs exactly the selected late parts and browser shards, retrying selection when either output is missing", () => {
+    const ci = loadCi();
+    for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const parts = Array.from({ length: count }, (_, index) => [`part ${index + 1}`]);
+      for (const event of ["push", "workflow_dispatch", "pull_request"]) {
+        for (const browser of [true, false]) {
+          for (const list of [undefined, "reader-parts", "browser", "both"] as const) {
+            for (const code of [false, true]) {
+              if (event === "pull_request" && (list || code)) continue;
+              const jobs = ciJobs(
+                event,
+                false,
+                { build: true, browser },
+                "",
+                count,
+                event === "workflow_dispatch",
+                { list, code },
+                ci,
+              );
+              const context = `${event}, ${count} parts, browser=${browser}, unread=${list}/${code}`;
+              const beforeList = jobs.filter(({ id }) => id === PARTS);
+              expect(beforeList.length, context).toBe(event === "pull_request" ? 7 : 3);
+              const later = jobs.filter(({ id }) => id === LATER || id === WIDE);
+              const selected = later.flatMap(({ runs }) => {
+                const spec = runs.at(-1)?.match(/--part (\S+) --end-history/)?.[1];
+                if (!spec) throw new Error(`No reader part: ${context}`);
+                return reachPart(parts, spec);
+              });
+              expect(selected, context).toEqual(
+                parts.slice(event === "pull_request" ? 8 : 4).flat(),
+              );
+              if (event !== "pull_request" && !list)
+                expect(later.length, context).toBe(Math.max(0, count - 4));
+              const browsers = jobs.filter(({ id }) => id === "browser-tests");
+              expect(browsers.length, context).toBe(
+                browser || list || event === "pull_request" ? 3 : 0,
+              );
+              expect(
+                browsers.flatMap(({ runs }) =>
+                  runs.filter((run) => run.includes("--project browser")),
+                ),
+                context,
+              ).toEqual(
+                browser
+                  ? [1, 2, 3].map((group) => `pnpm test --project browser --shard=${group}/3`)
+                  : [],
+              );
+            }
+          }
+        }
+      }
+    }
+    const { jobs } = ci;
+    expect(jobs["reached-tests"]?.needs).toBeUndefined();
+    expect(jobs[PARTS]?.needs).toBeUndefined();
+    expect(jobs[LATER]?.needs).toBe("journeys-list");
+    expect(jobs["browser-tests"]?.needs).toBe("journeys-list");
   });
 
   // The captain's branch-check pick in INF-12505: only a change to the helper,
@@ -691,8 +778,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
   it("runs only the base step and the code checks' job order step, release notes check and pnpm check on a batch's version", () => {
     const held = "c".repeat(40);
     const checked = ["pnpm install --frozen-lockfile", "pnpm check"];
-    const setup = ["pnpm", "setup-node", "Release notes", "node-headers", "electron-download"];
-    for (const id of [...BRANCH_CHECK, PARTS, WIDE, "journeys-list"]) {
+    const setup = [
+      "pnpm",
+      "setup-node",
+      "Find job order changes",
+      "Release notes",
+      "node-headers",
+      "electron-download",
+    ];
+    for (const id of GATE_JOBS) {
       const steps = loadCi().jobs[id]?.steps ?? [];
       const ran = steps.filter(
         (step) =>
@@ -714,7 +808,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         id,
       ).toEqual(
         id === "code-checks"
-          ? [...base, "Find job order changes", ...setup, ...checked]
+          ? [...base, ...setup, ...checked]
           : // A batch's run builds no Linux package and starts none of the
             // path-listed checks, so a held batch's fix still asks for both.
             id === "journeys-list"
@@ -731,30 +825,23 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // and no machine counts parts there, so however wide the change, no
     // later part runs and none past the ones that start at once starts
     // (INF-5493, INF-8593); each runs only the branch checkout's script.
-    const checkout = loadCi().jobs["code-checks"]?.steps[1];
+    const checkout = firstTry(loadCi().jobs["code-checks"]?.steps ?? [])[1];
     expect(checkout?.name).toBe(BRANCH_CHECKOUT);
     const fetched = interpolated(checkout ?? {}, { github: { event_name: "push" } });
-    const jobOrderStep = loadCi().jobs["code-checks"]?.steps.find(
-      (step) => step.id === "job-order",
-    );
-    const jobOrder = interpolated(jobOrderStep ?? {}, { github: { event_name: "push" } });
-    expect(jobOrder).toContain('git diff --name-only --no-renames "$CHANGE_BASE" HEAD');
     expect(
       ciJobs("push", false, undefined, held, REACH_PARTS_AT_ONCE + 2).map(({ id, runs }) => [
         id,
         runs,
       ]),
     ).toEqual(
-      [...STARTED, "journeys-list"]
-        .flatMap((id) =>
-          id === PARTS ? AT_ONCE.map(() => id) : id === "browser-tests" ? [id, id, id] : [id],
-        )
+      [...STARTED.filter((id) => id !== "browser-tests"), "journeys-list"]
+        .flatMap((id) => (id === PARTS ? [id, id, id] : [id]))
         .map((id) => [
           id,
           id === "code-checks"
             ? [
                 fetched,
-                jobOrder,
+                'node scripts/job-order-status.ts --base "$CHANGE_BASE"',
                 'bash scripts/release-notes-change.sh origin/main "$CHANGE_BASE"',
                 ...checked,
               ]
@@ -772,7 +859,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const notes = loadYamlFile(".github/workflows/batch-checks.yml") as {
       jobs: Record<string, { steps?: Step[] }>;
     };
-    expect(notes.jobs.notes?.steps?.flatMap((step) => (step.run ? [step.run] : []))).toEqual([
+    expect(firstTry(notes.jobs.notes?.steps ?? []).flatMap((step) => step.run ?? [])).toEqual([
       'node scripts/release-notes.ts batch --base "$BASE"',
       'node scripts/phone-contract-flag.ts --base "$BASE"',
     ]);
@@ -792,7 +879,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     (paths, parts) => {
       const requested = ciJobs("workflow_dispatch", false, paths, "", parts, true);
       const pushed = ciJobs("push", false, paths, "", parts);
-      expect(requested.map(({ id, runs }) => [id, runs])).toEqual(
+      expect(requested.map(({ id, runs }) => [id, runs.filter((run) => run !== ":")])).toEqual(
         pushed.map(({ id, runs }) => [id, runs]),
       );
       expect(requested.map(({ name }) => name)).toEqual(
@@ -1265,6 +1352,29 @@ process.exit(spawnSync(process.execPath, args, { stdio: "inherit" }).status ?? 1
     );
   });
 
+  it("fails, rather than reading the branch alone, when git cannot write the merge", () => {
+    const { git, commit, step } = scratch();
+    commit({ "lines.txt": "1\n2\n3\n4\n5\n" });
+    // Both sides change lines.txt, so the merge must read its version at the fork.
+    const forked = git("rev-parse", "HEAD:lines.txt");
+    git("checkout", "-q", "-b", "inf/unreadable");
+    commit({ "lines.txt": "branch\n2\n3\n4\n5\n", "release-notes/changes/branch.json": "pages\n" });
+    git("checkout", "-q", "main");
+    commit({ "scripts/release-notes.ts": MAIN_RULES, "lines.txt": "1\n2\n3\n4\nmain\n" });
+    git("checkout", "-q", "inf/unreadable");
+    git("push", "-q", "--all", "origin");
+    // A file the merge could not read, as a refused download of an older file is.
+    rmSync(
+      join(git("rev-parse", "--absolute-git-dir"), "objects", forked.slice(0, 2), forked.slice(2)),
+    );
+    const run = step();
+    expect(run.status).toBe(128);
+    expect(run.stdout).toBe("");
+    expect(run.stderr).toContain(
+      "::error title=Release notes::git merge-tree failed with status 128, so the branch could not be read merged onto main; run the check again.",
+    );
+  });
+
   const exclusion = (id: string, reason: string) =>
     JSON.stringify({ entries: [], exclusions: [{ id, reason }] });
   const FIX_NOTE = "release-notes/changes/batch-2744-test-repairs.json";
@@ -1649,6 +1759,7 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
       "journeys-list",
       "reached-tests",
       "reached-tests-parts",
+      LATER,
       "reached-tests-wide-parts",
       "browser-tests",
       "build",
@@ -1681,6 +1792,7 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
       );
     expect(holds("3")).toBe(true);
     expect(holds("3", { "reached-tests-wide-parts": "success" })).toBe(true);
+    expect(holds("3", { [LATER]: "failure" })).toBe(false);
     // No journey without a proof: the step posted success or nothing.
     expect(holds("")).toBe(false);
     // A failed or cancelled job already holds the change; its repair is a new version.
