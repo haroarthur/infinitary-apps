@@ -36,6 +36,7 @@ export const GITHUB_COMMENT_EVENTS: readonly IntegrationEventSpec[] = [
     name: COMMENT_RECEIVED,
     // i18n-exempt: the agents' name for the event; Settings shows the catalog's words
     label: "A comment arrives",
+    // i18n-exempt: the agents' description of the event; Settings shows the catalog's words
     description:
       "A comment arrives on an issue or pull request the signed-in person takes part in: told once per comment. Leave repository empty for every such thread, or name one as owner/name. include_own is false by default, which leaves out comments by that sign-in and comments the app itself sent; true tells those too. A pull request is read at its conversation, its review summaries and its line comments, so a later bot comment cannot hide an earlier one. An empty COMMENTED review is left out. The summary carries the repository, whether it is an issue or a pull request, its number, title, author, time, page and a short excerpt. Only a comment after the rule starts listening is told.",
     every: 1,
@@ -167,11 +168,13 @@ function itemOf(
   now: number,
 ): IntegrationEventItem | undefined {
   if (typeof row.id !== "number") return undefined;
+  // i18n-exempt: the event's summary, read by the first mate in English
   const where = thread.kind === "pull" ? "pull request" : "issue";
   const page =
     row.html_url ??
     `https://github.com/${repository}/${thread.kind === "pull" ? "pull" : "issues"}/${thread.number}`;
   const who = row.user?.login || "someone";
+  // i18n-exempt: the event's summary, read by the first mate in English
   return {
     id: `${kind}:${row.id}`,
     summary: [
@@ -231,6 +234,7 @@ export async function lookForComments(
 ): Promise<IntegrationLook> {
   const named = filter?.repository?.trim() ?? "";
   if (named && !REPOSITORY.test(named)) {
+    // i18n-exempt: a refusal served to the agent saving the rule, which reads English
     throw new Error(
       "Name the repository as owner/name, or leave it empty to listen to every thread you take part in.",
     );

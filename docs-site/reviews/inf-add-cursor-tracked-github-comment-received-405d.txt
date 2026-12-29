@@ -1,0 +1,11 @@
+reviewed ar/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed de/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed es/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed fr/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed ja/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed ko/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed pt-br/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed ru/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed vi/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed zh-hans/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
+reviewed zh-hant/integrations.md #what-an-integration-can-tell read=72f30738478f54df lines=70d4aa7b
