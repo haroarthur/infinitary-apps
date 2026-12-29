@@ -9,6 +9,53 @@ import { useSettingSave } from "./useSettingSave";
 
 const keyOf = (skill: PersonalSkillView) => personalSkillKey(skill.name, skill.plugin);
 
+/** What a screen reader says for a row: the name alone does not say whether the skill is offered. */
+export function personalSkillSpoken(skill: PersonalSkillView): string {
+  return skill.offered
+    ? m.settingsPersonalSkillOffered({ name: skill.name })
+    : m.settingsPersonalSkillNotOffered({ name: skill.name });
+}
+
+export function PersonalSkillRow({
+  skill,
+  current,
+  saving,
+  onFocus,
+  onKey,
+  onToggle,
+}: {
+  skill: PersonalSkillView;
+  current: string | null;
+  saving: boolean;
+  onFocus: (key: string) => void;
+  onKey: (event: React.KeyboardEvent<HTMLLIElement>, skill: PersonalSkillView) => void;
+  onToggle: (skill: PersonalSkillView, offered: boolean) => void;
+}) {
+  const key = keyOf(skill);
+  const spoken = personalSkillSpoken(skill);
+  return (
+    <li
+      data-personal-skill={key}
+      data-offered={skill.offered}
+      tabIndex={key === current ? 0 : -1}
+      aria-label={spoken}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) onFocus(key);
+      }}
+      onKeyDown={(event) => onKey(event, skill)}
+    >
+      <span title={skill.name}>{skill.name}</span>
+      <Switch
+        tabIndex={-1}
+        aria-label={spoken}
+        checked={skill.offered}
+        disabled={saving}
+        onChange={(offered) => onToggle(skill, offered)}
+      />
+    </li>
+  );
+}
+
 const QUIET = { fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT } as const;
 
 /** The skill folders' skills first, then each Claude Code plugin's under the plugin's name. */
@@ -91,31 +138,17 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
         <section key={group.id} aria-label={group.heading} data-personal-skill-group="">
           <SectionLabel>{group.heading}</SectionLabel>
           <ul aria-label={group.heading}>
-            {group.rows.map((skill) => {
-              const key = keyOf(skill);
-              return (
-                <li
-                  key={key}
-                  data-personal-skill={key}
-                  data-offered={skill.offered}
-                  tabIndex={key === current ? 0 : -1}
-                  aria-label={skill.name}
-                  onFocus={(event) => {
-                    if (event.target === event.currentTarget) setFocused(key);
-                  }}
-                  onKeyDown={(event) => onKey(event, skill)}
-                >
-                  <span title={skill.name}>{skill.name}</span>
-                  <Switch
-                    tabIndex={-1}
-                    aria-label={skill.name}
-                    checked={skill.offered}
-                    disabled={saved.saving}
-                    onChange={(offered) => toggle(skill, offered)}
-                  />
-                </li>
-              );
-            })}
+            {group.rows.map((skill) => (
+              <PersonalSkillRow
+                key={keyOf(skill)}
+                skill={skill}
+                current={current}
+                saving={saved.saving}
+                onFocus={setFocused}
+                onKey={onKey}
+                onToggle={toggle}
+              />
+            ))}
           </ul>
         </section>
       ))}
