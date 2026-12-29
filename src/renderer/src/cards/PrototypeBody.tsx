@@ -706,7 +706,8 @@ function cardFrameSpec(
         : Promise.reject(new Error("This card is not the one on screen.")),
     onInteraction: interaction,
     onLiveChange: interaction,
-    onSelecting: (on) => followSelectionDrag(on ? frameRef.current : null, controller),
+    onSelecting: (on, point) =>
+      followSelectionDrag(on ? frameRef.current : null, controller, point),
     addresses: true,
     privateSites,
     onResize: takeHeight,

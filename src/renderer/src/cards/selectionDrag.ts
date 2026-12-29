@@ -1,28 +1,34 @@
 import type { FrameController } from "../plugins/frames/frameController";
 
-let current: { frame: HTMLIFrameElement; forget: () => void; stop: () => void } | null = null;
+type Point = { x: number; y: number };
+
+let current: {
+  frame: HTMLIFrameElement;
+  update: (point?: Point) => void;
+  stop: () => void;
+} | null = null;
 
 /**
- * The card's body is a frame as tall as its document inside the card's own scroller, and the
- * frame hears no pointer past the part that scroller shows. While a drag-selection is held there,
- * the window still hears it: scroll the card toward the pointer and tell the frame where the
- * pointer now is in its document, so the selection grows into the hidden text.
- *
- * The window does not always hear a move while the pointer is over the frame, so a position
- * counts only until the frame says the drag is back over it (it repeats the drag's start then).
+ * The card's body is a frame as tall as its document inside the card's own scroller. While a
+ * mouse drag-selection is held past the part that scroller shows, Chromium keeps sending
+ * `pointermove` to the frame where the drag began (and other drivers may send it to the window).
+ * Accept either source, scroll the card toward the pointer while it stays past the scroller's
+ * edge, and tell the frame where the pointer now is in its document so the selection grows into
+ * the hidden text.
  */
 export function followSelectionDrag(
   frame: HTMLIFrameElement | null,
   controller?: () => FrameController | null,
+  point?: Point,
 ): void {
   if (current && current.frame === frame) {
-    current.forget();
+    current.update(point);
     return;
   }
   current?.stop();
   const scroller = frame?.closest<HTMLElement>("[data-card-body]");
   if (!frame || !scroller) return;
-  let at: { x: number; y: number } | null = null;
+  let at: Point | null = null;
   let raf = 0;
   const stop = () => {
     cancelAnimationFrame(raf);
@@ -33,6 +39,17 @@ export function followSelectionDrag(
   const move = (event: PointerEvent) => {
     if (event.buttons !== 1) return stop();
     at = { x: event.clientX, y: event.clientY };
+  };
+  const update = (framePoint?: Point) => {
+    if (!framePoint) {
+      at = null;
+      return;
+    }
+    const box = frame.getBoundingClientRect();
+    const scale = frame.offsetWidth ? box.width / frame.offsetWidth : 1;
+    const next = { x: box.left + framePoint.x * scale, y: box.top + framePoint.y * scale };
+    const edge = scroller.getBoundingClientRect();
+    at = next.y > edge.bottom || next.y < edge.top ? next : null;
   };
   const step = () => {
     if (at) {
@@ -49,12 +66,7 @@ export function followSelectionDrag(
   };
   window.addEventListener("pointermove", move, true);
   window.addEventListener("pointerup", stop, true);
-  current = {
-    frame,
-    forget: () => {
-      at = null;
-    },
-    stop,
-  };
+  current = { frame, update, stop };
+  update(point);
   raf = requestAnimationFrame(step);
 }

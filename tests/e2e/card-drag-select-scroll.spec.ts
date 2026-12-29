@@ -1,12 +1,53 @@
 // Intent: selecting a long card's text by a mouse drag scrolls the card as needed, so the whole
 // body can be selected and copied, not only the part in view.
-import { expect, test } from "@playwright/test";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { expect, type Page, test } from "@playwright/test";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { launchApp } from "./launch";
 import { cardScroller, showCard, stageAtRest } from "./stack";
+import { DISPOSABLE_DESKTOP } from "./windowMenu";
+
+const PARK_POINTER = fileURLToPath(new URL("../../scripts/park-pointer.ts", import.meta.url));
+
+type Point = { x: number; y: number };
+type PointerAction =
+  | ({ name: "pointerMove" | "pointerDown" | "pointerUp"; button?: 0 } & Point)
+  | { name: "pause"; duration: number };
+
+async function playPointer(page: Page, actions: PointerAction[]): Promise<void> {
+  await page.evaluate(
+    (sequence) =>
+      new Promise<void>((resolve, reject) => {
+        const bench = (
+          window as unknown as {
+            chrome?: {
+              gpuBenchmarking?: {
+                pointerActionSequence: (actions: unknown, done: () => void) => boolean;
+              };
+            };
+          }
+        ).chrome?.gpuBenchmarking;
+        if (!bench) return reject(new Error("Launch with gpuBenchmarking to move the pointer"));
+        bench.pointerActionSequence([{ source: "mouse", actions: sequence }], resolve);
+      }),
+    actions,
+  );
+}
+
+function slideSteps(from: Point, to: Point, steps: number): PointerAction[] {
+  return Array.from({ length: steps }, (_, i) => {
+    const t = (i + 1) / steps;
+    return {
+      name: "pointerMove" as const,
+      x: Math.round(from.x + (to.x - from.x) * t),
+      y: Math.round(from.y + (to.y - from.y) * t),
+    };
+  });
+}
 
 const lines = Array.from(
   { length: 12 },
@@ -37,8 +78,13 @@ async function openLongCard(content = long) {
     createdAt: Date.now(),
   });
   db.close();
-  const launched = await launchApp({ userDataDir, withMockProvider: true });
-  const { page } = launched;
+  const launched = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    gpuBenchmarking: true,
+    ownScreen: true,
+  });
+  const { app, page } = launched;
   await showCard(page, TITLE);
   const scroller = cardScroller(page);
   await expect.poll(() => scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
@@ -46,6 +92,26 @@ async function openLongCard(content = long) {
   const edge = await scroller.boundingBox();
   const first = await cardBody(page, TITLE).locator("h2").first().boundingBox();
   if (!edge || !first) throw new Error("the card is not laid out");
+  if (DISPOSABLE_DESKTOP) {
+    // On a disposable Linux desktop, park the virtual screen's real X pointer over the card
+    // before Chromium's synthetic mouse plays, never moving a developer's pointer elsewhere.
+    const info = await app.evaluate(({ BrowserWindow }) => ({
+      display: process.env.DISPLAY,
+      bounds: BrowserWindow.getAllWindows()[0]?.getContentBounds(),
+    }));
+    if (info.display && info.bounds) {
+      const x = Math.round(info.bounds.x + edge.x + edge.width / 2);
+      const y = Math.round(info.bounds.y + edge.y + edge.height / 2);
+      const park = spawnSync(process.execPath, [PARK_POINTER, String(x), String(y)], {
+        env: { ...process.env, DISPLAY: info.display },
+        encoding: "utf8",
+      });
+      if (park.status !== 0)
+        throw new Error(
+          `The pointer did not park on ${info.display}: ${park.stderr || park.error}`,
+        );
+    }
+  }
   return { ...launched, scroller, edge, first, body: cardBody(page, TITLE).locator("body") };
 }
 
@@ -56,15 +122,17 @@ test("dragging a selection past the edge of a long card scrolls it and selects t
   const { page, close, scroller, edge, first, body } = await openLongCard();
   try {
     const full = text(await body.evaluate((b) => (b as HTMLElement).innerText));
-    await page.mouse.move(first.x + 2, first.y + first.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(first.x + 40, edge.y + edge.height / 2, { steps: 8 });
-    // Held below the card, nudged as a hand does; Chromium sends no move while a hand holds still.
-    for (let i = 0; i < 40; i++) {
-      await page.mouse.move(first.x + 80 + (i % 2), edge.y + edge.height + 20);
-      await page.waitForTimeout(50);
-    }
-    await page.mouse.up();
+    const start = { x: Math.round(first.x + 2), y: Math.round(first.y + first.height / 2) };
+    const mid = { x: Math.round(first.x + 40), y: Math.round(edge.y + edge.height / 2) };
+    const below = { x: Math.round(first.x + 80), y: Math.round(edge.y + edge.height + 20) };
+    await playPointer(page, [
+      { name: "pointerMove", ...start },
+      { name: "pointerDown", ...start, button: 0 },
+      ...slideSteps(start, mid, 8),
+      ...slideSteps(mid, below, 4),
+      { name: "pause", duration: 2500 },
+      { name: "pointerUp", ...below, button: 0 },
+    ]);
 
     await expect
       .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
@@ -85,26 +153,40 @@ test("a press inside a scrolled card, a drag that returns inside it, and a slide
       el.scrollTop = el.scrollHeight / 2;
       return el.scrollTop;
     });
-    const middle = { x: edge.x + 120, y: edge.y + edge.height / 2 };
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down();
-    await page.waitForTimeout(400);
-    await page.mouse.up();
+    const middle = { x: Math.round(edge.x + 120), y: Math.round(edge.y + edge.height / 2) };
+    await playPointer(page, [
+      { name: "pointerMove", ...middle },
+      { name: "pointerDown", ...middle, button: 0 },
+      { name: "pause", duration: 400 },
+      { name: "pointerUp", ...middle, button: 0 },
+    ]);
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(rest);
 
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down();
-    await page.mouse.move(middle.x + 40, edge.y + edge.height + 20, { steps: 4 });
-    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(rest);
-    await page.mouse.move(middle.x + 40, edge.y + edge.height / 2, { steps: 8 });
-    await page.waitForTimeout(300);
-    const back = await scroller.evaluate((el) => el.scrollTop);
-    const selection = await body.evaluate(() => String(getSelection()).length);
-    await page.waitForTimeout(600);
-    await page.mouse.move(middle.x + 41, edge.y + edge.height / 2);
-    await page.mouse.up();
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(back);
-    expect(await body.evaluate(() => String(getSelection()).length)).toBeLessThan(selection + 100);
+    const below = { x: middle.x + 40, y: Math.round(edge.y + edge.height + 20) };
+    const backInside = { x: middle.x + 40, y: Math.round(edge.y + edge.height / 2) };
+    await scroller.evaluate((el) => {
+      const store = el as HTMLElement & { __lastScrollAt?: number };
+      store.__lastScrollAt = 0;
+      el.addEventListener("scroll", () => {
+        store.__lastScrollAt = performance.now();
+      });
+    });
+    await playPointer(page, [
+      { name: "pointerMove", ...middle },
+      { name: "pointerDown", ...middle, button: 0 },
+      ...slideSteps(middle, below, 4),
+      { name: "pause", duration: 400 },
+      ...slideSteps(below, backInside, 8),
+      { name: "pause", duration: 600 },
+      { name: "pointerUp", ...backInside, button: 0 },
+    ]);
+    const settled = await scroller.evaluate((el) => ({
+      scrollTop: el.scrollTop,
+      quietMs:
+        performance.now() - ((el as HTMLElement & { __lastScrollAt?: number }).__lastScrollAt ?? 0),
+    }));
+    expect(settled.scrollTop).toBeGreaterThan(rest);
+    expect(settled.quietMs).toBeGreaterThan(350);
 
     // Dragging a Before/After compare slider past the card's edge must neither scroll nor extend selection.
     await scroller.evaluate((el) => {
@@ -116,13 +198,18 @@ test("a press inside a scrolled card, a drag that returns inside it, and a slide
     if (!box) throw new Error("compare slider is not laid out");
     const keptSelection = await body.evaluate(() => String(getSelection()));
     expect(keptSelection.length).toBeGreaterThan(0);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    for (let i = 0; i < 8; i++) {
-      await page.mouse.move(box.x + box.width / 2 + (i % 2), edge.y + edge.height + 20);
-      await page.waitForTimeout(50);
-    }
-    await page.mouse.up();
+    const sliderCenter = {
+      x: Math.round(box.x + box.width / 2),
+      y: Math.round(box.y + box.height / 2),
+    };
+    const sliderBelow = { x: sliderCenter.x, y: Math.round(edge.y + edge.height + 20) };
+    await playPointer(page, [
+      { name: "pointerMove", ...sliderCenter },
+      { name: "pointerDown", ...sliderCenter, button: 0 },
+      ...slideSteps(sliderCenter, sliderBelow, 4),
+      { name: "pause", duration: 500 },
+      { name: "pointerUp", ...sliderBelow, button: 0 },
+    ]);
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
     expect(await body.evaluate(() => String(getSelection()))).toBe(keptSelection);
   } finally {

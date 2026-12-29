@@ -132,10 +132,10 @@ export type FrameMountSpec = DocumentSpec & {
   /** The captain pressed inside the frame's annotated document. */
   onPointerDown?: () => void;
   /**
-   * A mouse drag-selection began (`true`) or ended in the frame's document. `true` repeats on each move of the held press
-   * over the frame, saying the drag is back over it.
+   * A mouse drag-selection began (`true`), moved while held (`true` with `point` in the frame's viewport), or ended
+   * (`false`) in the frame's document.
    */
-  onSelecting?: (on: boolean) => void;
+  onSelecting?: (on: boolean, point?: { x: number; y: number }) => void;
   revision?: { offerId: string; starts: readonly number[] };
   /** Read-catalog names the plugin declared (its manifest's capabilities.reads). */
   reads: readonly string[];
@@ -842,7 +842,12 @@ export class FrameController {
         this.spec.onPointerDown?.();
         return;
       case "selecting":
-        this.spec.onSelecting?.(message.on);
+        this.spec.onSelecting?.(
+          message.on,
+          message.x !== undefined && message.y !== undefined
+            ? { x: message.x, y: message.y }
+            : undefined,
+        );
         return;
       case "revealed": {
         const pending = this.revealing;
