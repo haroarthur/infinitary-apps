@@ -75,6 +75,7 @@ afterEach(async () => {
 async function setup() {
   const github = {
     moved: false,
+    limitedPull: undefined as number | undefined,
     notifications: [] as unknown[],
     comments: [] as Row[],
     lines: [] as Row[],
@@ -102,6 +103,13 @@ async function setup() {
     }
     if (url.pathname === "/notifications" || url.pathname === `/repos/${REPO}/notifications`) {
       json(github.notifications);
+      return;
+    }
+    if (
+      github.limitedPull !== undefined &&
+      url.pathname.startsWith(`/repos/${REPO}/issues/${github.limitedPull}/`)
+    ) {
+      json({ message: "You have exceeded a secondary rate limit." }, 429);
       return;
     }
     if (url.pathname === `/repos/${REPO}/issues/${PULL}/comments`) {
@@ -203,13 +211,13 @@ async function setup() {
   return { github, sent, tick, served, rule, scheduler };
 }
 
-function thread(updated = WHEN) {
+function thread(updated = WHEN, pull = PULL) {
   return {
     updated_at: updated,
     repository: { full_name: REPO },
     subject: {
       title: "Please fix these four things",
-      url: `https://api.github.com/repos/${REPO}/pulls/${PULL}`,
+      url: `https://api.github.com/repos/${REPO}/pulls/${pull}`,
       latest_comment_url: `https://api.github.com/repos/${REPO}/issues/comments/${BOT}`,
       type: "PullRequest",
     },
@@ -317,5 +325,75 @@ describe("GitHub's comment event", () => {
     expect(served()[0]).toContain(`on pull request ${REPO}#${PULL}`);
     expect(served()[0]).not.toContain(OLD_REPO);
     expect(scheduler.lookingFails(scheduler.rule(record.id))).toBeUndefined();
+  });
+
+  it("tells the other threads when one cannot be read, and does not move the cursor past it", async () => {
+    const { github, tick, served, rule, scheduler } = await setup();
+    const record = rule();
+    await tick();
+    const placed = "2026-12-29T14:31:00Z";
+    github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread("2026-12-29T14:45:00Z")];
+    github.comments = [
+      comment(MAINTAINER, "reviewer", "Please fix these four things", "2026-12-29T14:45:00Z"),
+    ];
+    await tick();
+    expect(served()).toHaveLength(1);
+    expect(served()[0]).toContain(`id comment:${MAINTAINER}`);
+    const held = JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}") as {
+      since: string;
+      seen: string[];
+    };
+    expect(held.since).toBe(placed);
+    expect(held.seen).toContain(`comment:${MAINTAINER}`);
+
+    github.comments.push(comment(LATE, "reviewer", "Still going", "2026-12-29T14:46:00Z"));
+    github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread("2026-12-29T14:46:00Z")];
+    await tick();
+    expect(served()).toHaveLength(1);
+    expect(served()[0]).toContain(`id comment:${LATE}`);
+    expect(served()[0]).toContain(`id comment:${MAINTAINER}`);
+    const still = JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}") as { since: string };
+    expect(still.since).toBe(placed);
+  });
+
+  it("does not tell an edited comment, or move the cursor for it", async () => {
+    const { github, tick, served, rule, scheduler } = await setup();
+    const record = rule();
+    await tick();
+    github.notifications = [thread()];
+    github.comments = [
+      {
+        ...comment(OLD, "reviewer", "Edited after the rule started", "2026-12-29T14:00:00Z"),
+        updated_at: WHEN,
+      },
+    ];
+    github.reviews = [
+      {
+        ...comment(REVIEW, "reviewer", "Dismissed"),
+        state: "DISMISSED",
+        submitted_at: "2026-12-29T14:00:00Z",
+        updated_at: WHEN,
+        html_url: page(REVIEW, "pullrequestreview"),
+      },
+    ];
+    await tick();
+    expect(served()).toEqual([]);
+    expect(JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}").since).toBe(
+      "2026-12-29T14:31:00Z",
+    );
+  });
+
+  it("keeps its place when GitHub asks the look to wait", async () => {
+    const { github, tick, served, rule, scheduler } = await setup();
+    const record = rule();
+    await tick();
+    github.limitedPull = 8;
+    github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread()];
+    github.comments = [comment(MAINTAINER, "reviewer", "Please fix these four things")];
+    await tick();
+    expect(served()).toEqual([]);
+    expect(JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}").since).toBe(
+      "2026-12-29T14:31:00Z",
+    );
   });
 });

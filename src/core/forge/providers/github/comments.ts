@@ -166,7 +166,8 @@ export async function readPullComments(
     author: row.user?.login ?? "",
     relation: relationOf(row.user, row.author_association, viewer, roles),
   });
-  const story = (row: CommentJson) => (isOwnMarker(row.body) ? { story: true as const } : {});
+  const story = (row: CommentJson) =>
+    (row.body ?? "").includes(STORY_MARKER) ? { story: true as const } : {};
   return [
     ...comments.map((row) => ({ ...author(row), kind: "comment" as const, ...story(row) })),
     ...lines.map((row) => {

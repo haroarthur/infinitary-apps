@@ -184,7 +184,7 @@
   "settingsAutomationEventWorkflowRunFinished": "워크플로 실행이 끝남",
   "settingsAutomationEventWorkflowRunSucceeded": "워크플로 실행이 성공함",
   "settingsAutomationEventsPreview": "- (도착한 각 이벤트의 요약)",
-  "settingsAutomationFilterCommentRepository": "저장소(소유자/이름, 참여 중인 모든 스레드는 비움)",
+  "settingsAutomationFilterCommentRepository": "저장소(소유자/이름, 비워 두면 참여 중인 모든 스레드)",
   "settingsAutomationFilterDiscordChannel": "채널, 스레드 또는 포럼(ID 또는 해당 링크)",
   "settingsAutomationFilterDiscordFrom": "보낸 사람(멤버 ID 또는 멘션, 비우면 누구나)",
   "settingsAutomationFilterDiscordServer": "서버(ID 또는 서버 안의 링크, 비워 두면 모든 서버)",

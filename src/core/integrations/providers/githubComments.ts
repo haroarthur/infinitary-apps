@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { fenced } from "@shared/outsideData";
-import { ForgeMovedError, isEmptyCommentedShell, isOwnMarker } from "../../forge";
+import {
+  ForgeAllowanceSpent,
+  ForgeMovedError,
+  isEmptyCommentedShell,
+  isOwnMarker,
+} from "../../forge";
 import type { IntegrationEventItem, IntegrationEventSpec, IntegrationLook } from "../binding";
 import {
   every,
@@ -118,16 +123,9 @@ function atOf(value: string | undefined): string | undefined {
   return instant(Date.parse(value));
 }
 
-function later(left: string | undefined, right: string | undefined): string | undefined {
-  const a = atOf(left);
-  const b = atOf(right);
-  if (!a) return b;
-  if (!b) return a;
-  return a > b ? a : b;
-}
-
 function fresh(at: string, id: string, place: Place): boolean {
-  return at > place.since || (at === place.since && !place.seen.includes(id));
+  if (place.seen.includes(id)) return false;
+  return at > place.since || at === place.since;
 }
 
 function threadOf(
@@ -244,6 +242,8 @@ export async function lookForComments(
   if ("cursor" in placed) return placed;
   const threads = await notifications(read, named || undefined, askedSince(placed.since), moved);
   const found: Found[] = [];
+  const observed: { id: string; at: string }[] = [];
+  let blocked = false;
   for (const notice of threads) {
     const updated = atOf(notice.updated_at);
     const repository = notice.repository?.full_name;
@@ -257,58 +257,77 @@ export async function lookForComments(
     )
       continue;
     const since = encodeURIComponent(askedSince(placed.since));
-    const comments = await listed(
-      read,
-      `/repos/${repository}/issues/${thread.number}/comments?since=${since}&per_page=100`,
-    );
-    const lines =
-      thread.kind === "pull"
-        ? await listed(
-            read,
-            `/repos/${repository}/pulls/${thread.number}/comments?since=${since}&per_page=100`,
-          )
-        : [];
-    const reviews =
-      thread.kind === "pull"
-        ? (
-            await listed(read, `/repos/${repository}/pulls/${thread.number}/reviews?per_page=100`)
-          ).filter((row) => row.state !== "PENDING" && !isEmptyCommentedShell(row))
-        : [];
+    let comments: CommentRow[];
+    let lines: CommentRow[];
+    let reviews: CommentRow[];
+    try {
+      comments = await listed(
+        read,
+        `/repos/${repository}/issues/${thread.number}/comments?since=${since}&per_page=100`,
+      );
+      lines =
+        thread.kind === "pull"
+          ? await listed(
+              read,
+              `/repos/${repository}/pulls/${thread.number}/comments?since=${since}&per_page=100`,
+            )
+          : [];
+      reviews =
+        thread.kind === "pull"
+          ? (
+              await listed(read, `/repos/${repository}/pulls/${thread.number}/reviews?per_page=100`)
+            ).filter((row) => row.state !== "PENDING" && !isEmptyCommentedShell(row))
+          : [];
+    } catch (error) {
+      // A rate-limit wait holds every look. Any other miss stays on this thread:
+      // the others are still told, and the cursor does not move past it.
+      if (error instanceof ForgeAllowanceSpent) throw error;
+      blocked = true;
+      continue;
+    }
     const rows = [
       ...comments.map((row) => ({
         kind: "comment" as const,
         row,
-        at: later(row.updated_at, row.created_at),
+        at: atOf(row.created_at),
       })),
       ...lines.map((row) => ({
         kind: "line" as const,
         row,
-        at: later(row.updated_at, row.created_at),
+        at: atOf(row.created_at),
       })),
       ...reviews.map((row) => ({
         kind: "review" as const,
         row,
-        at: later(row.submitted_at, row.updated_at),
+        at: atOf(row.submitted_at),
       })),
     ];
     for (const row of rows) {
       const id = typeof row.row.id === "number" ? `${row.kind}:${row.row.id}` : undefined;
-      if (!row.at || !id || !fresh(row.at, id, placed)) continue;
+      if (!row.at || !id) continue;
+      observed.push({ id, at: row.at });
+      if (!fresh(row.at, id, placed)) continue;
       const item = ownComment(row.row, viewer, includeOwn)
         ? undefined
         : itemOf(row.kind, row.row, repository, thread, notice.subject?.title ?? "", row.at, now);
       found.push({ id, at: row.at, ...(item ? { item } : {}) });
     }
   }
-  const newest = found
+  const items = found.flatMap((row) => (row.item ? [row.item] : []));
+  if (blocked) {
+    // Ids told while the cursor stays include ones later than `since`, so the
+    // next look does not tell them again and still retries the missed thread.
+    const seen = [...new Set([...placed.seen, ...found.map((row) => row.id)])];
+    return { cursor: cursorOf(placed.since, seen), items };
+  }
+  const newest = observed
     .map((row) => row.at)
     .sort()
     .at(-1);
-  if (!newest) return { cursor: cursorOf(placed.since, placed.seen), items: [] };
-  const atNewest = found.filter((row) => row.at === newest).map((row) => row.id);
-  const seen = newest === placed.since ? [...placed.seen, ...atNewest] : atNewest;
-  return {
-    cursor: cursorOf(newest, seen),
-    items: found.flatMap((row) => (row.item ? [row.item] : [])),
-  };
+  if (!newest || newest < placed.since)
+    return { cursor: cursorOf(placed.since, placed.seen), items };
+  const atNewest = observed.filter((row) => row.at === newest).map((row) => row.id);
+  const unread = placed.seen.filter((id) => !observed.some((row) => row.id === id));
+  const seen = newest === placed.since ? [...placed.seen, ...atNewest] : [...atNewest, ...unread];
+  return { cursor: cursorOf(newest, seen), items };
 }

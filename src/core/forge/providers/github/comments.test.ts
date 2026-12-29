@@ -29,6 +29,22 @@ const ISSUE_COMMENTS = [
     created_at: "2026-11-15T16:30:00Z",
     updated_at: "2026-11-15T16:30:00Z",
   },
+  {
+    id: 13,
+    user: user("infinitary", "Bot"),
+    author_association: "NONE",
+    body: "<!-- infinitary-batch-stories -->\n## Stories",
+    created_at: "2026-11-15T16:40:00Z",
+    updated_at: "2026-11-15T16:40:00Z",
+  },
+  {
+    id: 14,
+    user: user("infinitary", "Bot"),
+    author_association: "NONE",
+    body: "<!-- infinitary-feedback:1 -->\nA note",
+    created_at: "2026-11-15T16:41:00Z",
+    updated_at: "2026-11-15T16:41:00Z",
+  },
 ];
 const REVIEW_COMMENTS = [
   {
@@ -135,6 +151,8 @@ describe("GitHub's comments on a pull request", () => {
     expect(read).toEqual([
       { id: 11, author: "octo-owner", relation: "you", kind: "comment", story: true },
       { id: 12, author: "drive-by", relation: "cannot-write", kind: "comment" },
+      { id: 13, author: "infinitary", relation: "bot", kind: "comment" },
+      { id: 14, author: "infinitary", relation: "bot", kind: "comment" },
       {
         id: 21,
         author: "maria-dev",

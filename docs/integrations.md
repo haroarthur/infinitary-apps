@@ -575,9 +575,16 @@ A rule looks every minute.
 An empty repository lists `/notifications?participating=true&all=true&since=...`; a named one lists that repository's participating notifications the same way.
 Each updated issue or pull request is then read at `/issues/{n}/comments`,
 and a pull request also at `/pulls/{n}/reviews` and `/pulls/{n}/comments`,
-reusing the story-marker and empty-review reading in `providers/github/comments.ts`.
+reusing the empty-review reading in `providers/github/comments.ts`.
+The comment event leaves out the app's story, batch-story and feedback marks; a pull-comment wake still marks only the story comment.
 An empty review submitted as COMMENTED is left out; a review with words, and an approval with none, is told.
-The cursor is the newest comment time already told and the ids told at that exact second.
+A comment's time is when it was created, and a review's is when it was submitted, so an edit or a dismissal of an earlier one is not told and does not move the cursor.
+The cursor is the newest comment time already told and the ids told at that exact second,
+except while a thread could not be read:
+the others are still told,
+the cursor stays where it was,
+and the ids already told stay remembered so they are not told again.
+A rate-limit wait still keeps the rule's place.
 GitHub's `since` is exclusive and two comments can share a second,
 so a later bot comment cannot move the cursor past a maintainer comment that arrived first,
 and a comment in that same second that was not yet listed is still read.
