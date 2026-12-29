@@ -420,6 +420,7 @@ Some connections tell when something happens, and an automation can wait for it.
 An open row lists these marked **tells**.
 
 - GitHub: **A workflow run fails**, **A workflow run finishes** and **A workflow run succeeds**, in a repository you name, and **A release is published** there, from a version you name or any new one.
+- GitHub: **A comment arrives** on an issue or pull request you take part in. Leave the repository empty for every such thread, or name one. Your own comments, and comments the app sent, stay out unless you include them. A later bot comment cannot hide an earlier one.
 - Gmail: **A message arrives**.
 - Calendar: **A calendar event changes**.
 - An MCP server that offers it: **A resource changed**.

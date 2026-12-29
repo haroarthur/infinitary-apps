@@ -420,6 +420,7 @@ Manche Verbindungen melden, wenn etwas passiert, und eine Automatisierung kann d
 Eine geöffnete Zeile listet diese mit der Markierung **meldet**.
 
 - GitHub: **Ein Workflow-Lauf schlägt fehl**, **Ein Workflow-Lauf endet** und **Ein Workflow-Lauf ist erfolgreich**, in einem Repository, das du nennst, und dort **Ein Release wird veröffentlicht**, ab einer Version, die du nennst, oder jedes neue.
+- GitHub: **Ein Kommentar trifft ein** zu einem Issue oder Pull Request, an dem du teilnimmst. Lass das Repository leer für jeden solchen Thread, oder nenne eines. Deine eigenen Kommentare und Kommentare, die die App gesendet hat, bleiben draußen, außer du schließt sie ein. Ein späterer Bot-Kommentar kann einen früheren nicht verdecken.
 - Gmail: **Eine Nachricht kommt an**.
 - Kalender: **Ein Kalendertermin ändert sich**.
 - Ein MCP-Server, der es anbietet: **Eine Ressource hat sich geändert**.

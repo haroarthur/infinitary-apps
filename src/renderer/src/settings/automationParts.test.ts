@@ -76,6 +76,37 @@ describe("the When choice's workflow run events", () => {
   });
 });
 
+// The comment event as the core lists it (src/core/integrations/providers/githubComments.ts).
+const COMMENT_EVENT = {
+  name: "comment_received",
+  label: "A comment arrives",
+  every: 1,
+  filters: [
+    {
+      name: "repository",
+      label: "Repository (owner/name, empty for every thread you take part in)",
+    },
+    { name: "include_own", label: "Include your own comments", defaultValue: "false" },
+  ],
+};
+
+// AGENTS.md, "Every change", item 2: the comment event and its filters are words a person reads.
+describe("the When choice's comment event", () => {
+  it.each(GITHUB_ROWS)("speaks the person's language on a $kind row", (row) => {
+    const [event] = inLanguage("de", () => listenableOf([{ ...row, events: [COMMENT_EVENT] }]));
+    expect(event?.value).toBe(`${row.id}/comment_received`);
+    expect(event?.label).toBe(`Ein Kommentar trifft ein in ${row.name}`);
+    expect(event?.filters?.map((field) => field.label)).toEqual([
+      "Repository (Besitzer/Name, leer für jeden Thread, an dem du teilnimmst)",
+      "Eigene Kommentare einschließen",
+    ]);
+    expect(event?.filters?.find((field) => field.name === "include_own")?.choices).toEqual([
+      { value: "false", label: "Nein" },
+      { value: "true", label: "Ja" },
+    ]);
+  });
+});
+
 // Slack's events as the core lists them on a Slack row, which has the id of the MCP server it
 // is (src/core/integrations/providers/mcp/slackEvents.ts; INF-8274 part slack-events).
 const SLACK_EVENTS = [

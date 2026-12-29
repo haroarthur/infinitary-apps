@@ -420,6 +420,7 @@ Algunas conexiones avisan cuando pasa algo, y una automatización puede esperarl
 Una fila abierta los enumera marcados como **avisa**.
 
 - GitHub: **Falla una ejecución de un flujo de trabajo**, **Termina una ejecución de un flujo de trabajo** y **Una ejecución de un flujo de trabajo tiene éxito**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
+- GitHub: **Llega un comentario** en un issue o una pull request en la que participas. Deja el repositorio vacío para cada hilo así, o nombra uno. Tus propios comentarios, y los que envió la app, quedan fuera salvo que los incluyas. Un comentario posterior de un bot no puede ocultar uno anterior.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.

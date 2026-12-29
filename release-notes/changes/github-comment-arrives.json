@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "github-comment-arrives",
+      "kind": "feature",
+      "area": "settings",
+      "title": "Start an automation when a GitHub comment arrives",
+      "body": "An automation can now listen for a comment on an issue or pull request you take part in. Choose When something happens, then A comment arrives. Leave the repository empty to hear every such thread, or name one. Each comment is told once, including a review's own words and a comment on a line of a pull request, so a later bot comment cannot hide an earlier one. Comments you wrote, and comments the app itself sent, are left out unless you ask to include them.",
+      "picture": {
+        "dark": "github-comment-arrives-dark.webp",
+        "light": "github-comment-arrives-light.webp",
+        "alt": "Settings, Automation, a new automation set to When something happens and A comment arrives in GitHub, with the repository left empty and Include your own comments set to No."
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

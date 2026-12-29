@@ -101,7 +101,7 @@ export async function get(read: GithubLookRead, path: string) {
   return answer as { status: number; body: unknown; nextPath?: string | null };
 }
 
-async function every<T>(
+export async function every<T>(
   read: GithubLookRead,
   path: string,
   items: (body: unknown) => T[] | undefined,

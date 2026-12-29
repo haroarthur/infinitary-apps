@@ -536,7 +536,7 @@ Pull requests, checks and merges stay the forge's and the project's.
 
 GitHub's row tells three events about GitHub Actions runs (`providers/githubRuns.ts`), "A workflow run fails" (`workflow_run_failed`), "A workflow run finishes" (`workflow_run_finished`) and "A workflow run succeeds" (`workflow_run_succeeded`), and one about releases (`providers/githubReleases.ts`), "A release is published" (`release_published`).
 Each run event takes three filters: the repository as owner/name, which is required; the workflow, by its name, its file or its file without `.yml`, empty for every one; and the branch, empty for every one.
-A GitHub Enterprise row tells the same four events; GitLab's tells none of them.
+A GitHub Enterprise row tells the same five events; GitLab's tells none of them.
 Every forge row also tells a watch ("A watch").
 A rule on a run event looks every two minutes through the app's GitHub sign-in (`GithubGatewayService.readForLook`),
 the host's own read on its tick as the run watch's is,
@@ -563,6 +563,38 @@ A rule looks every five minutes and lists the repository's newest 30 releases, l
 Its cursor is the newest published release it has seen, so each release is told once, when it is published; a release at or above the lowest version is told, comparing versions with a leading v left off.
 Its first look places the cursor: with no lowest version, at that moment, so only a later release is told; with one, before every release, so a release already out is told on the next look, which is how a plan's part waiting for another project's release still starts when that release came before its rule did.
 Each item's summary carries the release's tag, name, repository, whether it is a pre-release, when it was published and its page; it never carries the release notes.
+
+The comment event (`providers/githubComments.ts`),
+"A comment arrives" (`comment_received`),
+takes two filters:
+the repository as owner/name,
+empty for every thread the signed-in person takes part in,
+and include_own,
+false unless the rule asks for comments by that sign-in and comments the app itself sent.
+A rule looks every minute.
+An empty repository lists `/notifications?participating=true&all=true&since=...`; a named one lists that repository's participating notifications the same way.
+Each updated issue or pull request is then read at `/issues/{n}/comments`,
+and a pull request also at `/pulls/{n}/reviews` and `/pulls/{n}/comments`,
+reusing the story-marker and empty-review reading in `providers/github/comments.ts`.
+An empty review submitted as COMMENTED is left out; a review with words, and an approval with none, is told.
+The cursor is the newest comment time already told and the ids told at that exact second.
+GitHub's `since` is exclusive and two comments can share a second,
+so a later bot comment cannot move the cursor past a maintainer comment that arrived first,
+and a comment in that same second that was not yet listed is still read.
+A comment by the signed-in login, or one carrying the app's story, batch-story or feedback mark, is left out before any wake unless include_own is true; the cursor still moves past it.
+A repository that moved is read at its new address the same way a run event's is, and the item names that new address.
+Each item is one comment,
+`comment:<id>`,
+`review:<id>` or `line:<id>`,
+and its summary carries the repository,
+whether it is an issue or a pull request,
+its number,
+title,
+author,
+time,
+page and a short excerpt.
+The title and excerpt are words anyone can write, so they sit between marks as data from outside.
+Only a comment after the rule's first look is told.
 
 ## MCP servers
 
