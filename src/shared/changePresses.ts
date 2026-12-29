@@ -117,7 +117,7 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
   },
   "inf:settings:personal-skills:set": {
     shows: "working",
-    why: "The answer is the skill list read again, and the switches already stay off while that save runs",
+    why: "The answer is the skill list read again, and the switches already stay disabled while that save runs",
   },
 };
 
