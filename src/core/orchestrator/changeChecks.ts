@@ -924,15 +924,18 @@ export class ChangeChecks {
   /** Keep the latest maintainer reading; only a known change wakes the author. */
   private observeContribution(record: TaskRecord, forge: Forge, pull: ForgePull): void {
     if (!contributesUpstream(record.delivery?.contribution)) return;
+    const draft = !pull.merged && pull.state === "open" && pull.readiness === "draft";
     const next: ContributionState = {
       number: pull.number,
       state: pull.merged ? "merged" : pull.state,
+      ...(draft ? { draft: true } : {}),
       ...(pull.updatedAt ? { updatedAt: pull.updatedAt } : {}),
     };
     const before = this.options.tasks.get(record.id)?.delivery?.contributionState;
     if (
       before?.number === next.number &&
       before.state === next.state &&
+      before.draft === next.draft &&
       before.updatedAt === next.updatedAt
     )
       return;

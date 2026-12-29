@@ -115986,6 +115986,9 @@
                     "maintainers": {
                       "type": "boolean"
                     },
+                    "contributionDraft": {
+                      "type": "boolean"
+                    },
                     "putOff": {
                       "type": "string",
                       "enum": [
@@ -118851,6 +118854,9 @@
               "maintainers": {
                 "type": "boolean"
               },
+              "contributionDraft": {
+                "type": "boolean"
+              },
               "putOff": {
                 "type": "string",
                 "enum": [
@@ -121623,6 +121629,9 @@
                     "maintainers": {
                       "type": "boolean"
                     },
+                    "contributionDraft": {
+                      "type": "boolean"
+                    },
                     "putOff": {
                       "type": "string",
                       "enum": [
@@ -124366,6 +124375,9 @@
                       ]
                     },
                     "maintainers": {
+                      "type": "boolean"
+                    },
+                    "contributionDraft": {
                       "type": "boolean"
                     },
                     "putOff": {
@@ -138303,6 +138315,9 @@
                 "maintainers": {
                   "type": "boolean"
                 },
+                "contributionDraft": {
+                  "type": "boolean"
+                },
                 "putOff": {
                   "type": "string",
                   "enum": [
@@ -141095,6 +141110,9 @@
                   ]
                 },
                 "maintainers": {
+                  "type": "boolean"
+                },
+                "contributionDraft": {
                   "type": "boolean"
                 },
                 "putOff": {
@@ -143891,6 +143909,9 @@
                       ]
                     },
                     "maintainers": {
+                      "type": "boolean"
+                    },
+                    "contributionDraft": {
                       "type": "boolean"
                     },
                     "putOff": {
@@ -215829,6 +215850,9 @@
                                     "maintainers": {
                                       "type": "boolean"
                                     },
+                                    "contributionDraft": {
+                                      "type": "boolean"
+                                    },
                                     "putOff": {
                                       "type": "string",
                                       "enum": [
@@ -223814,6 +223838,9 @@
                   "maintainers": {
                     "type": "boolean"
                   },
+                  "contributionDraft": {
+                    "type": "boolean"
+                  },
                   "putOff": {
                     "type": "string",
                     "enum": [
@@ -229629,6 +229656,9 @@
                     "maintainers": {
                       "type": "boolean"
                     },
+                    "contributionDraft": {
+                      "type": "boolean"
+                    },
                     "putOff": {
                       "type": "string",
                       "enum": [
@@ -232443,6 +232473,9 @@
                       ]
                     },
                     "maintainers": {
+                      "type": "boolean"
+                    },
+                    "contributionDraft": {
                       "type": "boolean"
                     },
                     "putOff": {
