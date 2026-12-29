@@ -517,6 +517,38 @@ describe("automation run outcome delivery", () => {
     ).toBeUndefined();
   });
 
+  // The watch cursor moved at fire, so a cleared recovery wake must still end in the
+  // notice rather than a silent unresolved run.
+  it("raises the missed-run notice when the first mate conversation is cleared while the recovery wake waits", async () => {
+    const { agent, session, store, scheduler, supervisor } = setupWithScheduler();
+    const watch = scheduler.create(
+      { kind: "every", minutes: 30 },
+      "Show each maintainer comment on a card.",
+      true,
+      "Maintainer comments",
+    );
+    vi.setSystemTime(watch.nextFire + 1);
+    scheduler.tick(Date.now());
+    await tick();
+    const runId = scheduler.history(watch.id)[0]?.id;
+    if (!runId) throw new Error("expected watch run");
+
+    session.emitTurnEnd("Looked at the comment.");
+    session.resolveNextPrompt();
+    await tick();
+    expect(store.getRun(runId)?.delivery).toBe("retrying");
+
+    await agent.reset();
+
+    expect(store.getRun(runId)).toMatchObject({
+      delivery: "unresolved",
+      cards: [missedRunCardId(runId)],
+    });
+    expect(
+      supervisor.cards.snapshot().filter((card) => card.id === missedRunCardId(runId)),
+    ).toHaveLength(1);
+  });
+
   it("recovers a one-time run when the app stops after acknowledging its wake but before settling delivery", async () => {
     const first = setupWithScheduler();
     const at = Date.now() + 60_000;

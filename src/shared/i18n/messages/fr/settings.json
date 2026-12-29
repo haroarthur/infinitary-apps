@@ -276,7 +276,7 @@
   "settingsAutomationNoteCancelled": "Retirée avant que votre second ne la lise.",
   "settingsAutomationNoteHandledAt": "Votre second l’a traitée à {time}.",
   "settingsAutomationNoteHandledOn": "Votre second l’a traitée le {date}.",
-  "settingsAutomationNoteRetrying": "Votre second n’a pas encore pu la prendre. Un nouvel essai est en cours.",
+  "settingsAutomationNoteRetrying": "Votre second est de nouveau sollicité à ce sujet.",
   "settingsAutomationNoteUnresolved": "Votre second n’a affiché aucune carte et n’a pas marqué cette exécution comme calme, l’app a donc affiché un avis.",
   "settingsAutomationNoteWaiting": "Votre second ne l’a pas encore traitée.",
   "settingsAutomationNoteWorking": "Le travail d’un équipier pour cette exécution est toujours en cours.",

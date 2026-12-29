@@ -270,7 +270,7 @@
   "settingsAutomationNoteCancelled": "Taken back before your first mate read it.",
   "settingsAutomationNoteHandledAt": "Your first mate handled it at {time}.",
   "settingsAutomationNoteHandledOn": "Your first mate handled it on {date}.",
-  "settingsAutomationNoteRetrying": "Your first mate could not take it yet. It is being tried again.",
+  "settingsAutomationNoteRetrying": "Your first mate is being asked about it again.",
   "settingsAutomationNoteUnresolved": "Your first mate showed no card and did not mark this run quiet, so the app raised a notice.",
   "settingsAutomationNoteWaiting": "Your first mate has not handled it yet.",
   "settingsAutomationNoteWorking": "Crewmate work for this run is still under way.",

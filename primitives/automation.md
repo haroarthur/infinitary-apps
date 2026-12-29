@@ -61,7 +61,8 @@ The first mate's `schedule_prompt` and `cancel_schedule` and Settings → Automa
   while a linked rule's run is handled at once with no inbox row,
   naming the card it raised or the task whose hold it ended.
 - Pause: pause, pause all, a new revision and delete take back undelivered prompts (`InboxStore.withdraw`); a delivery a turn already holds goes on.
-- A completed one-time rule is deleted with its history once its delivery settles; the tasks, cards and conversation it led to stay.
+- A completed one-time rule is deleted with its history once its delivery is handled or taken back; an unresolved run keeps the rule and its history for its notice card.
+  The tasks, cards and conversation it led to stay.
 - Settled runs are kept 30 days and at most 1,000 per rule.
 - Notes: a rule keeps one page of notes, at most 8,000 characters, that its runs' crewmates write for its later runs, every version kept (`schedule_notes`, `Scheduler.saveNotes`).
   A crewmate an automation's run led to is handed them as a file in its hand-over folder and saves its edit by naming the file in its report (`RuleNotes`, `../src/core/orchestrator/ruleNotes.ts`); an unsafe data reader, which can read no hand-over file, reads them in its brief between fence marks as data and writes none; the captain edits or clears them in Settings → Automation.

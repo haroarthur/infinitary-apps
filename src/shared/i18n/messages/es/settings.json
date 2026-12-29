@@ -276,7 +276,7 @@
   "settingsAutomationNoteCancelled": "Se retiró antes de que tu primer oficial la leyera.",
   "settingsAutomationNoteHandledAt": "Tu primer oficial la atendió a las {time}.",
   "settingsAutomationNoteHandledOn": "Tu primer oficial la atendió el {date}.",
-  "settingsAutomationNoteRetrying": "Tu primer oficial todavía no pudo recibirla. Se está volviendo a intentar.",
+  "settingsAutomationNoteRetrying": "Se le está volviendo a preguntar a tu primer oficial.",
   "settingsAutomationNoteUnresolved": "Tu primer oficial no mostró ninguna tarjeta ni marcó esta ejecución como sin novedades, así que la app mostró un aviso.",
   "settingsAutomationNoteWaiting": "Tu primer oficial todavía no la ha atendido.",
   "settingsAutomationNoteWorking": "El trabajo de un tripulante para esta ejecución sigue en marcha.",

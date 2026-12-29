@@ -294,7 +294,7 @@
   "settingsAutomationNoteCancelled": "سُحبت قبل أن يقرأها نائب القبطان.",
   "settingsAutomationNoteHandledAt": "عالجها نائب القبطان في {time}.",
   "settingsAutomationNoteHandledOn": "عالجها نائب القبطان في {date}.",
-  "settingsAutomationNoteRetrying": "لم يتمكن نائب القبطان من استلامها بعد. تجري إعادة المحاولة.",
+  "settingsAutomationNoteRetrying": "يُسأل نائب القبطان عنها مرة أخرى.",
   "settingsAutomationNoteUnresolved": "لم يعرض نائب القبطان أي بطاقة ولم يحدد هذا التشغيل كهادئ، فرفع التطبيق تنبيهًا.",
   "settingsAutomationNoteWaiting": "لم يعالجها نائب القبطان بعد.",
   "settingsAutomationNoteWorking": "عمل الطاقم لهذا التشغيل لا يزال جاريًا.",

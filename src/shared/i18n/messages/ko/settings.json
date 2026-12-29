@@ -264,7 +264,7 @@
   "settingsAutomationNoteCancelled": "일등항해사가 읽기 전에 거둬들였어요.",
   "settingsAutomationNoteHandledAt": "일등항해사가 {time}에 처리했어요.",
   "settingsAutomationNoteHandledOn": "일등항해사가 {date}에 처리했어요.",
-  "settingsAutomationNoteRetrying": "일등항해사가 아직 받을 수 없었어요. 다시 시도하고 있어요.",
+  "settingsAutomationNoteRetrying": "일등항해사에게 다시 묻고 있어요.",
   "settingsAutomationNoteUnresolved": "일등항해사가 카드를 보여주지 않았고 조용한 실행으로도 표시하지 않아 앱이 알림을 띄웠어요.",
   "settingsAutomationNoteWaiting": "일등항해사가 아직 처리하지 않았어요.",
   "settingsAutomationNoteWorking": "이 실행에 대한 선원 작업이 아직 진행 중이에요.",

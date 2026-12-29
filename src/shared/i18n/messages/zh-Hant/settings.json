@@ -264,7 +264,7 @@
   "settingsAutomationNoteCancelled": "在你的大副讀到之前已收回。",
   "settingsAutomationNoteHandledAt": "你的大副已在 {time} 處理。",
   "settingsAutomationNoteHandledOn": "你的大副已在 {date} 處理。",
-  "settingsAutomationNoteRetrying": "你的大副暫時無法接收，正在再試一次。",
+  "settingsAutomationNoteRetrying": "正在再次詢問你的大副。",
   "settingsAutomationNoteUnresolved": "你的大副沒有顯示卡片，也沒有將這次執行標記為無需打擾，因此程式發出了提醒。",
   "settingsAutomationNoteWaiting": "你的大副還沒處理它。",
   "settingsAutomationNoteWorking": "這次執行交由船員處理的工作仍在進行中。",

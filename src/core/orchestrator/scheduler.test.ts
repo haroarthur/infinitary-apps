@@ -667,7 +667,7 @@ describe("Scheduler (R3)", () => {
   // INA-120: regular runs never copy closing prose into `found` or settle
   // `handled` without a card or `pass_schedule_run`, while Heartbeat keeps its
   // own row-answer turn settlement.
-  it("moves an uncarded run through retrying to unresolved without copying closing prose, settles quiet runs via passRun, and preserves Heartbeat settlement", () => {
+  it("keeps an uncarded run retrying until a host can raise its notice, without copying closing prose, settles quiet runs via passRun, and preserves Heartbeat settlement", () => {
     const db = openInMemoryDatabase();
     const store = new ScheduleStore(db);
     const inbox = new InboxStore(db);
@@ -731,9 +731,11 @@ describe("Scheduler (R3)", () => {
     if (!retryRow) throw new Error("expected one run-answer-missing wake");
 
     clock += 1_000;
+    // No outcome host is bound to raise the missed-run notice, so the run waits for one
+    // instead of ending unresolved with nothing shown.
     scheduler.noteDecision(handledTurn(clock, [retryRow.id], []), "Still no card.");
     expect(scheduler.history(watch.id).map((run) => [run.state, run.found])).toEqual([
-      ["unresolved", undefined],
+      ["retrying", undefined],
     ]);
 
     // Next fire settles cleanly when passRun records why nothing needed a card.

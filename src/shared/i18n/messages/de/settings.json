@@ -270,7 +270,7 @@
   "settingsAutomationNoteCancelled": "Zurückgenommen, bevor dein erster Offizier es gelesen hat.",
   "settingsAutomationNoteHandledAt": "Dein erster Offizier hat es um {time} bearbeitet.",
   "settingsAutomationNoteHandledOn": "Dein erster Offizier hat es am {date} bearbeitet.",
-  "settingsAutomationNoteRetrying": "Dein erster Offizier konnte es noch nicht annehmen. Es wird erneut versucht.",
+  "settingsAutomationNoteRetrying": "Dein erster Offizier wird erneut danach gefragt.",
   "settingsAutomationNoteUnresolved": "Dein erster Offizier hat keine Karte gezeigt und diesen Lauf nicht als ruhig markiert, daher hat die App einen Hinweis gezeigt.",
   "settingsAutomationNoteWaiting": "Dein erster Offizier hat es noch nicht bearbeitet.",
   "settingsAutomationNoteWorking": "Die Arbeit eines Crewmitglieds für diesen Lauf ist noch im Gange.",

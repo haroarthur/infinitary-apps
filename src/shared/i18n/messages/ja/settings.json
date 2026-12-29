@@ -264,7 +264,7 @@
   "settingsAutomationNoteCancelled": "一等航海士が読む前に取り消されました。",
   "settingsAutomationNoteHandledAt": "一等航海士が {time} に対応しました。",
   "settingsAutomationNoteHandledOn": "一等航海士が {date} に対応しました。",
-  "settingsAutomationNoteRetrying": "一等航海士がまだ受け取れませんでした。もう一度試しています。",
+  "settingsAutomationNoteRetrying": "一等航海士にもう一度確認しています。",
   "settingsAutomationNoteUnresolved": "一等航海士がカードを出さず、この実行を対応不要とも記録しなかったため、アプリが通知を表示しました。",
   "settingsAutomationNoteWaiting": "一等航海士はまだ対応していません。",
   "settingsAutomationNoteWorking": "この実行に対する乗組員の作業がまだ進行中です。",

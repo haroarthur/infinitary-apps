@@ -445,21 +445,15 @@ export class RunOutcomeDelivery {
     this.sweep(now);
   }
 
-  /** Firstmate conversation purge: retries on the lane were wiped without notice. */
+  /**
+   * Firstmate conversation purge: the recovery wakes on the lane are gone, and
+   * the watch cursor moved at fire, so a retrying run ends as its spent retry
+   * would, with the notice.
+   */
   lanePurged(now = this.deps.now()): void {
     for (const run of this.deps.store.openRuns()) {
       if (run.delivery !== "retrying") continue;
-      const linked = this.linkedTasksOf(run);
-      if ([...linked].some((taskId) => this.isTaskWorking(taskId, now))) {
-        this.deps.store.markWorking(run.id, [...linked]);
-        continue;
-      }
-      this.deps.store.settle(run.id, {
-        delivery: "unresolved",
-        at: now,
-        tasks: [...linked],
-        cards: run.cards,
-      });
+      this.evaluateRun(run, this.deps.store.get(run.scheduleId), now, { turnJustEnded: false });
     }
   }
 
@@ -482,15 +476,8 @@ export class RunOutcomeDelivery {
         this.deps.store.markWorking(run.id, [...linked]);
         return;
       }
-      if (run.delivery === "retrying") {
-        this.deps.store.settle(run.id, {
-          delivery: "unresolved",
-          at: now,
-          tasks: [],
-          cards: run.cards,
-        });
-        return;
-      }
+      // Only a bound host can raise the notice; a later sweep settles the run then.
+      if (run.delivery === "retrying") return;
       const queued = this.deps.notify(runAnswerMissingWake(run, rule), "scheduled");
       const inboxId = typeof queued === "number" ? queued : null;
       this.deps.store.markRetrying(run.id, inboxId, []);

@@ -264,7 +264,7 @@
   "settingsAutomationNoteCancelled": "Đã thu hồi trước khi thuyền phó đọc.",
   "settingsAutomationNoteHandledAt": "Thuyền phó của bạn đã xử lý lúc {time}.",
   "settingsAutomationNoteHandledOn": "Thuyền phó của bạn đã xử lý vào {date}.",
-  "settingsAutomationNoteRetrying": "Thuyền phó của bạn chưa nhận được. Hệ thống đang thử gửi lại.",
+  "settingsAutomationNoteRetrying": "Thuyền phó của bạn đang được hỏi lại về việc này.",
   "settingsAutomationNoteUnresolved": "Thuyền phó của bạn không hiển thị thẻ nào và cũng không đánh dấu lần chạy này là không có gì mới, nên ứng dụng đã đưa ra thông báo.",
   "settingsAutomationNoteWaiting": "Thuyền phó của bạn chưa xử lý.",
   "settingsAutomationNoteWorking": "Công việc của thủy thủ cho lần chạy này vẫn đang diễn ra.",
