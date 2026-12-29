@@ -5,9 +5,8 @@ import { describe, expect, it } from "vitest";
 import { PersonalSkillRow } from "./PersonalSkillsList";
 
 /**
- * Each skill row says whether it is on or off (the maintainer's optional
- * ask, which the captain chose to include). A screen reader that hears only
- * the skill name cannot tell.
+ * Each skill row says whether it is on or off. A screen reader that hears
+ * only the skill name cannot tell.
  */
 const OFFERED: PersonalSkillView = { name: "meeting-notes", offered: true };
 const HELD: PersonalSkillView = { name: "trip-planner", offered: false };
