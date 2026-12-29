@@ -2304,7 +2304,7 @@ The proved list is the proved version's own chooser's, read in a worktree of tha
 A success a covering request posts before the last job stays: the step and the last job each read the status again before holding the change.
 A branch the base step leaves to the batch's run, a held batch's fix or a told rebuild, skips the step and posts nothing, as a held batch's fix requests none; a new change built on another change's version above a batch's or practice version runs it ("A pushed branch").
 Only the three jobs that post it may write statuses (`statuses: write`),
-and `tests/release-workflows-pr-checks.test.ts` holds the step,
+and `tests/release-workflows-journey-hold.test.ts` holds the step,
 the last job,
 their conditions and those permissions,
 and `tests/journey-hold-proof.test.ts` holds when the last job skips.

@@ -75,6 +75,15 @@ a list short enough not to scroll leaves the body's bar in sight.
 The pictures `capture_panel` takes carry the root's mark, its direction and the panel's rail, so they show the same bars (`src/main/host/panelCaptureDocument.ts`).
 `tests/e2e/scroll-bars.spec.ts` reads every bar in the window and its pages, drags each from 9 px inside its edge, and on a Mac switches the bars while the app runs.
 
+## Styles that follow a state
+
+A part of the window that looks different while something else is on the page wears its own mark, an attribute its component sets from the store, and the style reads that mark:
+the message box's dock wears `data-gate-up` while the first launch's gate shows (`useGateUp`, `src/renderer/src/app/FirstRunGate.tsx`).
+A selector that hangs `:has()` on `html` or `:root` instead makes the browser search the whole page and work out styles again at every change to it, even while what it looks for is not there.
+Every typed letter and every word a crewmate streams is such a change.
+`scripts/root-has.ts` refuses one in the stylesheets of the window, the app's own panels and the built-in runbooks' panels;
+its list keeps the three rules that reserve room for open side panels and the one that tints the translucent window behind Settings, and only shrinks.
+
 ## Task record and content-panel sizing
 
 `tests/e2e/frame-scrollbar-threshold.spec.ts` independently probes the other auto-height `FrameMount` surfaces with width-consuming 15px scrollbars in isolated Electron windows.
@@ -426,6 +435,7 @@ Each changes only on an event, so the loop's `step` runs one frame that draws no
 A state that ends on its own time, an emote or a submit's grace, steps again when it ends (`FirstmateMachine.nextChangeAt`).
 Shown again, a loop draws at once; the stage clock has run on meanwhile, and on that first frame the crew model first runs the last 2.5 s it missed in 50 ms steps (`crew/catchUp.ts`), so its springs stand where a loop that never stopped would have them and the first frame shown does not jump.
 A reduced-motion still draws once more when shown, so it shows the state reached meanwhile.
+The first two facts are `windowSeen` (`ambient/windowSeen.ts`), which the computers' readings a window asks for rest by too (`docs/helper/readings-rest-unseen.md`).
 `figuresSeen` and `onFiguresSeenChange` read and follow the same three facts for anything else that runs only while the crew can be seen: the crew's state-word clock (`docs/first-launch.md`, "The crewmate's state words") stops with the loop, after one read that cuts a word being shown.
 `tests/browser/figures-pause.test.tsx` holds the three facts, the label behind the stack and the given-back pixels drawn again in the first frame seen, and `tests/browser/crew-state-word-unseen.test.ts` the state-word clock.
 
@@ -570,7 +580,7 @@ A table, code, a picture group, a lone picture or a drawing whose parent is the 
 One inside a folded section, a panel, a grid, a row, a list item, a table cell, a control or any other box keeps to its box at the column's width, as on the stage.
 A table with a fixed layout, such as a change story's Before and After, takes the whole room so its columns stay even, and a picture stands up to 720px tall instead of 360px, in a table cell too.
 A picture offered as an option breaks out as its whole box, which is never narrower than the column, and its heading wraps inside that box.
-A body with change bars is wider by their gutter so its text stays centered, and a bar beside a part that breaks out moves left with that part.
+A body with change bars is wider by their gutter so its text stays centered, and a bar beside a part that breaks out, or whose figure holds a drawing or picture that does, moves left with it.
 A preview keeps the layout its author wrote for a Full card: the whole body is centered at 1,040px.
 Cards on the stage never carry the mark, so they lay out as before; a panel's card and a task's browser have no card body and keep their whole width.
 The iPhone and iPad app's maximized card (an iPad on its side, an open Duo) sends no mark, so its body lays out as before.

@@ -1048,7 +1048,11 @@ A task's cards leave with it, so a close can take down a question nobody answere
   Its `data.lostQuestion` holds the card's id, title and choices, and compaction keeps it.
   Activity words it from the catalog (`recordNoteQuestionLost`).
 - **What stays in front of the captain.**
-  A question they had seen stays on the stack, marked ended with what ended it, until they close it (`docs/card-authoring.md`, "A question its task's close took down").
+  A question they had seen stays on the stack,
+  marked ended with what ended it,
+  until they close it,
+  and so does any crew card holding something they entered and never sent (`docs/card-authoring.md`,
+  "A question its task's close took down").
 - **What the first mate is told.**
   The answers of `settle_task`,
   `interrupt_crewmate` cancel and `update_task drop`,
@@ -1180,6 +1184,7 @@ saved as English text,
 keeps the same figures in English (`englishUse` in `src/core/placed/resourcePressure.ts`).
 The row stays live while the record is open, including when a background job continues after the model turn ends, and changes no task status or idle clock.
 The cell reads as a Use cell (`resourcesForUse`), so while it is all that asks and no crew work goes on its figure refreshes every four seconds, and every two while crew work runs or anything else reads (`docs/helper.md`, "Shared live readings").
+It asks for nothing while its window cannot be seen, and at once when it can again.
 The sampler and pressure notices are owned by `docs/helper.md`, "Running tasks’ resource use".
 A separate Run cell beside Use shows each caller-declared heavy run's computer, waiting or admitted state, and declared processor and memory amounts (`docs/heavy-runs.md`).
 A waiting run says what it awaits or how many runs are ahead; unavailable remote facts keep the last-known run explicitly unavailable, never completed.
