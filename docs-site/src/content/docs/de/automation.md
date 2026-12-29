@@ -112,8 +112,10 @@ Auf der Seite einer Automatisierung listet der Tab **Verlauf** ihre Läufe auf, 
 Jeder Lauf zeigt, wo er steht:
 
 - **Wartet**: Dein erster Offizier hat ihn noch nicht bearbeitet.
+- **In Arbeit**: Die Arbeit eines Crewmitglieds für diesen Lauf ist noch im Gange.
 - **Neuer Versuch**: Dein erster Offizier konnte ihn noch nicht annehmen, und es wird erneut versucht.
 - **Erledigt**: Dein erster Offizier hat ihn bearbeitet.
+- **Offen**: Dein erster Offizier hat keine Karte gezeigt und diesen Lauf nicht als ruhig markiert, daher hat die App einen Hinweis gezeigt.
 - **Zurückgenommen**: Er wurde zurückgenommen, bevor dein erster Offizier ihn gelesen hat, zum Beispiel weil du die Automatisierung pausiert hast.
 
 Ein erledigter Lauf zeigt nach **Gefunden:**, was dein erster Offizier gefunden hat, und die Aufgaben und Karten, zu denen er **Führte zu**.

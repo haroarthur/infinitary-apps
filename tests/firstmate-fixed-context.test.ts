@@ -17,7 +17,7 @@ import { Runbooks } from "../src/core/runbooks/runbooks";
 import { openInMemoryDatabase } from "../src/core/storage/db";
 import { SettingsStore } from "../src/core/storage/settingsStore";
 import { type Home, type LedgerEntry, REFUSALS, WAKES } from "./helpers/firstmateLedger";
-import { firstmateTools } from "./helpers/firstmateTools";
+import { firstmateSeat } from "./helpers/firstmateTools";
 import {
   FIRSTMATE_BUDGET,
   FIRSTMATE_PROMISED_CONVERSATION,
@@ -59,7 +59,7 @@ const books = new Runbooks(
 const sequencesGuide = () => books.firstmateGuide("sequences").text;
 
 async function fixedContext(includeRunbooks = true) {
-  const tools = piToolsOf(await firstmateTools());
+  const tools = piToolsOf((await firstmateSeat()).tools);
   return {
     systemPrompt: includeRunbooks
       ? `${buildFirstmateSystemPrompt()}\n\n${books.firstmate().text}`

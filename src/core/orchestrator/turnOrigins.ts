@@ -38,6 +38,15 @@ export function turnOriginOf(
       };
       return { origin, refs: runRefs(origin) };
     }
+    case "run-answer-missing": {
+      const origin: AutomationOrigin = {
+        kind: "automation",
+        ruleId: facts.rule.id,
+        ...(facts.rule.name ? { name: facts.rule.name } : {}),
+        run: facts.run,
+      };
+      return { origin, refs: runRefs(origin) };
+    }
     case "card-choice": {
       if (facts.to !== "firstmate" || facts.source === "frame") return undefined;
       const written = anythingElseOf(facts.choice.answers);

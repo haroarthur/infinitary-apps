@@ -916,6 +916,10 @@
     "other": "{count} úkolů z běhů této automatizace potřebuje vaši odpověď."
   },
   "cardRunMeta": "Automatizace",
+  "cardRunNoticeBody": "Aplikace pro tento běh automatizace nezaznamenala žádnou kartu ani po jednom opakování a váš první důstojník ho neoznačil jako klidný. Odpovězte zde a zeptejte se na něj svého prvního důstojníka, nebo otevřete Automatizace a přečtěte si jeho historii.",
+  "cardRunNoticeOpenAutomation": "Otevřít Automatizace",
+  "cardRunNoticeQuoteLabel": "{rule}, {time}",
+  "cardRunNoticeTitle": "Váš první důstojník možná přehlédl běh automatizace",
   "cardRunRowChoice": "Vaše odpověď pro úkol {task}",
   "cardRunRowLeft": "zodpovězeno nebo uzavřeno jinde",
   "cardRunRowUnsafe": "Tento úkol čte nedůvěryhodná data zvenčí, proto jeho text berte s opatrností.",

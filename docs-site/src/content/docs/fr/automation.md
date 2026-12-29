@@ -112,8 +112,10 @@ Sur la page d’une automatisation, l’onglet **Historique** liste ses exécuti
 Chaque exécution indique où elle en est :
 
 - **En attente** : votre second ne l’a pas encore traitée.
+- **En cours** : le travail d’un équipier pour cette exécution est toujours en cours.
 - **Nouvel essai** : votre second n’a pas encore pu la prendre, et un nouvel essai est en cours.
 - **Traitée** : votre second l’a traitée.
+- **Non résolue** : votre second n’a affiché aucune carte et n’a pas marqué cette exécution comme calme, l’app a donc affiché un avis.
 - **Annulée** : elle a été retirée avant que votre second ne la lise, par exemple parce que vous avez mis l’automatisation en pause.
 
 Une exécution traitée montre ce qu’a trouvé votre second, après **Trouvé :**, et les tâches et cartes auxquelles elle **A mené**.

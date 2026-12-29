@@ -112,8 +112,10 @@ Na página de uma automação, a aba **Histórico** lista as execuções dela, d
 Cada execução mostra em que pé está:
 
 - **Aguardando**: seu imediato ainda não a tratou.
+- **Em andamento**: o trabalho de um tripulante para esta execução ainda está em andamento.
 - **Tentando de novo**: seu imediato ainda não conseguiu recebê-la, e ela está sendo tentada de novo.
 - **Tratada**: seu imediato a tratou.
+- **Sem desfecho**: seu imediato não mostrou nenhum cartão nem marcou esta execução como sem novidades, então o app exibiu um aviso.
 - **Cancelada**: ela foi retirada antes que o seu imediato a lesse, por exemplo porque você pausou a automação.
 
 Uma execução tratada mostra o que o seu imediato encontrou, depois de **Encontrado:**, e, em **Resultou em**, as tarefas e os cartões que ela gerou.

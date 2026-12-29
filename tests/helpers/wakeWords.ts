@@ -119,6 +119,7 @@ export type FirstmateWakeKind =
   | "project-change"
   | "setting-change"
   | "scheduled"
+  | "run-answer-missing"
   | "welcome"
   | "captain-turn"
   | "answer-missing"

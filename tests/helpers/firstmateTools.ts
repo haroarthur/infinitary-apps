@@ -7,6 +7,7 @@ import { CrewSupervisor } from "../../src/core/orchestrator/crewSupervisor";
 import { FirstmateAgent } from "../../src/core/orchestrator/firstmateAgent";
 import type { Scheduler } from "../../src/core/orchestrator/scheduler";
 import { appPathsFor } from "../../src/core/paths";
+import { createPassScheduleRunTool } from "../../src/core/pi/passScheduleRunTool";
 import type { ModelRuntime } from "../../src/core/pi/types";
 import { ShellPreferencesService } from "../../src/core/preferences/shellPreferences";
 import { READ_MORE_TOOL_NAME } from "../../src/core/session/answerPages";
@@ -29,10 +30,15 @@ import { scratchDir } from "./scratchDirs";
  * tool that runs them and the one that reads a long answer on. The self-source
  * pin, the Claude-side check and the Claude census read it, so none of them
  * keeps a second copy of the set.
- * A census reads what the tools say; nothing here runs one.
+ * Include the automation-only command for the template inventory without serving it on ordinary turns.
  */
 export async function firstmateTools(): Promise<BoundTool[]> {
-  return (await firstmateSeat()).tools;
+  return [
+    ...(await firstmateSeat()).tools,
+    createPassScheduleRunTool(() => {
+      throw new Error("A tool census never settles a run");
+    }),
+  ];
 }
 
 /**

@@ -790,6 +790,10 @@
     "other": "이 자동화의 실행에서 나온 작업 {count}개가 답을 기다립니다."
   },
   "cardRunMeta": "자동화",
+  "cardRunNoticeBody": "다시 시도한 뒤에도 이 자동화 실행에 대한 카드가 보이지 않았고, 일등항해사가 조용히 넘어간 실행으로도 표시하지 않았어요. 여기에 답장해 일등항해사에게 물어보거나 자동화를 열어 기록을 확인하세요.",
+  "cardRunNoticeOpenAutomation": "자동화 열기",
+  "cardRunNoticeQuoteLabel": "{rule}, {time}",
+  "cardRunNoticeTitle": "일등항해사가 자동화 실행을 놓쳤을 수 있어요",
   "cardRunRowChoice": "{task}에 대한 답",
   "cardRunRowLeft": "다른 곳에서 답했거나 닫힘",
   "cardRunRowUnsafe": "이 작업은 신뢰할 수 없는 외부 데이터를 읽으니 그 내용을 조심해서 읽으세요.",

@@ -916,6 +916,10 @@
     "other": "{count} zadania z uruchomień tej automatyzacji wymaga twojej odpowiedzi."
   },
   "cardRunMeta": "Automatyzacja",
+  "cardRunNoticeBody": "Aplikacja nie zauważyła żadnej karty dla tego uruchomienia automatyzacji po ponowieniu próby, a twój pierwszy oficer nie oznaczył go jako niewymagającego działania. Odpowiedz tutaj, aby zapytać o to swojego pierwszego oficera, albo otwórz Automatyzacje, by przeczytać historię.",
+  "cardRunNoticeOpenAutomation": "Otwórz Automatyzacje",
+  "cardRunNoticeQuoteLabel": "{rule}, {time}",
+  "cardRunNoticeTitle": "Twój pierwszy oficer mógł przeoczyć uruchomienie automatyzacji",
   "cardRunRowChoice": "Twoja odpowiedź dla zadania {task}",
   "cardRunRowLeft": "odpowiedziano lub zamknięto gdzie indziej",
   "cardRunRowUnsafe": "To zadanie czyta niezaufane dane z zewnątrz, więc traktuj jego słowa ostrożnie.",

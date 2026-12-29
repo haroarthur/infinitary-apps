@@ -112,8 +112,10 @@ Trên trang của một tự động hóa, thẻ mục **Lịch sử** liệt k�
 Mỗi lần chạy cho biết tình trạng của nó:
 
 - **Đang chờ**: thuyền phó chưa xử lý nó.
+- **Đang làm**: công việc của thủy thủ cho lần chạy này vẫn đang diễn ra.
 - **Đang thử lại**: thuyền phó chưa thể nhận nó, và nó đang được thử lại.
 - **Đã xử lý**: thuyền phó đã xử lý nó.
+- **Chưa giải quyết**: thuyền phó chưa hiển thị thẻ nào và cũng không đánh dấu lần chạy này là không có gì mới, nên ứng dụng đã đưa ra thông báo.
 - **Đã hủy**: nó đã được rút lại trước khi thuyền phó đọc, chẳng hạn vì bạn đã tạm dừng tự động hóa.
 
 Một lần chạy đã xử lý hiện những gì thuyền phó tìm thấy, sau **Tìm thấy:**, và các tác vụ và thẻ nó **Dẫn đến**.

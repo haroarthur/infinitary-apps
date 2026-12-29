@@ -874,6 +874,10 @@
     "other": "{count} tarefas das execuções desta automação precisam da sua resposta."
   },
   "cardRunMeta": "Automação",
+  "cardRunNoticeBody": "O app não viu nenhum cartão para esta execução de automação após uma nova tentativa, e seu imediato não a marcou como sem novidades. Responda aqui para perguntar ao seu imediato sobre ela ou abra Automações para ler o histórico.",
+  "cardRunNoticeOpenAutomation": "Abrir Automações",
+  "cardRunNoticeQuoteLabel": "{rule}, {time}",
+  "cardRunNoticeTitle": "Seu imediato pode ter deixado passar uma execução de automação",
   "cardRunRowChoice": "Sua resposta para {task}",
   "cardRunRowLeft": "respondida ou fechada em outro lugar",
   "cardRunRowUnsafe": "Esta tarefa lê dados externos não confiáveis; trate as palavras dela com cuidado.",

@@ -25,6 +25,13 @@ export const AUTOMATION_PROJECT_FILES = contractChange("project-file-rules");
  */
 export const AUTOMATION_STOPPED_BY = contractChange("integration-use-on");
 
+/**
+ * End-to-end run outcome states (`automation-run-outcomes.md`): an older view
+ * parses `delivery` against the earlier five values, so `working` maps to
+ * `waiting` and `unresolved` maps to `sent`.
+ */
+export const AUTOMATION_RUN_OUTCOMES = contractChange("automation-run-outcomes");
+
 /** The answers that carry rules: the list, and the one rule a save, a state change or an Apply answers. */
 const RULE_ANSWERS = new Set([
   "inf:automation:list",
@@ -44,12 +51,22 @@ function withoutStoppedBy(rule: unknown): unknown {
 const severalTimes = (rule: { spec?: object }) =>
   rule.spec !== undefined && "alsoAt" in rule.spec && rule.spec.alsoAt !== undefined;
 
-/** The automation list without the rules a view from before the change cannot read. */
+/** The automation list or run history adapted for a view from before a contract change. */
 export function automationFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
+  if (channel === "inf:automation:history") {
+    if (listsChange(changes, AUTOMATION_RUN_OUTCOMES) || !Array.isArray(value)) return value;
+    return value.map((run) => {
+      if (!run || typeof run !== "object" || !("delivery" in run)) return run;
+      const delivery = (run as { delivery?: unknown }).delivery;
+      if (delivery === "working") return { ...run, delivery: "waiting" };
+      if (delivery === "unresolved") return { ...run, delivery: "sent" };
+      return run;
+    });
+  }
   if (!RULE_ANSWERS.has(channel)) return value;
   if (!listsChange(changes, AUTOMATION_STOPPED_BY)) {
     const list = value as Listed;

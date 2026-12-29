@@ -101,6 +101,7 @@ export class AnswerDeliveryCheck {
   /** The adopted messages whose words the batch carries: parked captain turns. */
   private spoken = new Set<string>();
   private retryAsk: string | undefined;
+  private retryRun: number | undefined;
   /** The running turn reads an answer a captain's message waits on. */
   private answerTurn = false;
   private readonly waiting: WaitingThreads;
@@ -120,7 +121,7 @@ export class AnswerDeliveryCheck {
    * for a turn of its own instead of riding in as a steer.
    */
   get servedAlone(): boolean {
-    return this.outputOnly || this.answerTurn;
+    return this.outputOnly || this.answerTurn || this.retryRun !== undefined;
   }
 
   /**
@@ -141,6 +142,8 @@ export class AnswerDeliveryCheck {
         if (this.host.tasks.capture.getAsk(facts.askId)?.delivery !== "retrying") {
           this.host.tasks.capture.setAskDelivery(facts.askId, "retrying");
         }
+      } else if (facts?.kind === "run-answer-missing") {
+        this.retryRun = facts.run;
       } else if (facts?.kind === "requested-response" || facts?.kind === "command-answered") {
         // The answer to a request or command for a captain's message: the turn
         // that reads it reads that message too, so its follow-up stays the
@@ -312,6 +315,7 @@ export class AnswerDeliveryCheck {
     this.adopted.clear();
     this.spoken.clear();
     this.retryAsk = undefined;
+    this.retryRun = undefined;
     this.answerTurn = false;
   }
 

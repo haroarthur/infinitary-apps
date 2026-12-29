@@ -340,6 +340,7 @@ const RECORDED_ANSWER_TOOLS = new Set([
   "give_secret",
   "say_on_call",
   "let_wait",
+  "pass_schedule_run",
 ]);
 
 /** The first mate's emote tool, retired when its emote became a mark in its words. */
@@ -357,6 +358,7 @@ const ACTION_TOOLS = new Set([
   "recall_decision",
   "close_card",
   "app_change",
+  "pass_schedule_run",
 ]);
 
 /**

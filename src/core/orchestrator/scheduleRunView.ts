@@ -3,7 +3,15 @@ import type { RecordedRun } from "../storage/scheduleStore";
 
 /** A run as the history shows it: where its delivery stands now. */
 export type RunView = RecordedRun & {
-  state: "waiting" | "retrying" | "handled" | "cancelled" | "screened" | "sent";
+  state:
+    | "waiting"
+    | "working"
+    | "retrying"
+    | "handled"
+    | "unresolved"
+    | "cancelled"
+    | "screened"
+    | "sent";
 };
 
 export function runView(

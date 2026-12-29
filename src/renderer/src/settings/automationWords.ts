@@ -282,11 +282,17 @@ export const DELIVERY_WORDS: Record<AutomationDelivery, string> = {
   get waiting() {
     return m.settingsAutomationDeliveryWaiting();
   },
+  get working() {
+    return m.settingsAutomationDeliveryWorking();
+  },
   get retrying() {
     return m.settingsAutomationDeliveryRetrying();
   },
   get handled() {
     return m.settingsAutomationDeliveryHandled();
+  },
+  get unresolved() {
+    return m.settingsAutomationDeliveryUnresolved();
   },
   get cancelled() {
     return m.settingsAutomationDeliveryCancelled();
@@ -299,8 +305,10 @@ export const DELIVERY_WORDS: Record<AutomationDelivery, string> = {
 export const DELIVERY_TONES: Record<AutomationDelivery, "ok" | "busy" | "warn" | "idle" | "ring"> =
   {
     waiting: "busy",
+    working: "busy",
     retrying: "warn",
     handled: "ok",
+    unresolved: "warn",
     cancelled: "idle",
     sent: "ring",
   };
@@ -324,10 +332,14 @@ export function deliveryNote(run: AutomationRun): string | null {
   switch (run.delivery) {
     case "waiting":
       return m.settingsAutomationNoteWaiting();
+    case "working":
+      return m.settingsAutomationNoteWorking();
     case "retrying":
       return m.settingsAutomationNoteRetrying();
     case "handled":
       return run.settledAt === null ? null : handledNote(run);
+    case "unresolved":
+      return m.settingsAutomationNoteUnresolved();
     case "cancelled":
       if (run.cancelReason) return CANCEL_WORDS[run.cancelReason];
       return run.screened ? m.automationScreenedNote() : m.settingsAutomationNoteCancelled();

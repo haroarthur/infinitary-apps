@@ -326,7 +326,7 @@ export const readCatalog = {
     description:
       "Each project on batched pull requests: the approved changes in line, the open batch with its checks, the changes left out and the batches that ended in the last day.",
   }),
-  // A delivery is handled when a Firstmate turn ends, which no feed line says.
+  // A run can settle between first mate turns, so the poll covers changes with no feed line.
   "automation.history": entry({
     channel: "inf:automation:history",
     args: z.strictObject({ id: z.string().min(1) }),

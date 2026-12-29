@@ -475,6 +475,25 @@ export class CardEvidenceStore {
     return row?.offer_id ?? undefined;
   }
 
+  /** First availability of an offer, not the time someone later sees, revises or closes it. */
+  cardsOfferedSince(scope: { cardId: string } | { taskId: string }, since: number): string[] {
+    const direct = "cardId" in scope;
+    // i18n-exempt: SQL, never shown to a person
+    const rows = prepared(
+      this.db,
+      `SELECT DISTINCT stage.card_id FROM card_observations AS stage
+       WHERE ${direct ? "stage.card_id" : "stage.task_id"} = ? AND stage.recorded_at >= ?
+         AND stage.kind = 'availability' AND json_extract(stage.payload_json, '$.state') = 'available'
+         AND NOT EXISTS (
+           SELECT 1 FROM card_observations AS earlier
+           WHERE earlier.card_id = stage.card_id AND earlier.offer_id = stage.offer_id
+             AND earlier.seq < stage.seq AND earlier.kind = 'availability'
+             AND json_extract(earlier.payload_json, '$.state') = 'available'
+         )`,
+    ).all(direct ? scope.cardId : scope.taskId, since) as { card_id: string }[];
+    return rows.map((row) => row.card_id);
+  }
+
   /**
    * The offer the captain last saw on a lifecycle (`seen`), passing over
    * `except` - the version on the stage, which is compared with the one

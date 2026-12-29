@@ -19,6 +19,7 @@ import {
   type RowStanding,
   turnRows,
 } from "./routineWakes";
+import { turnScheduleCommandContext } from "./runOutcomeDelivery";
 import {
   FIRSTMATE_CAPTAIN_THINKING_LEVEL,
   FIRSTMATE_OPERATIONAL_THINKING_LEVEL,
@@ -90,6 +91,8 @@ export type FirstmateLaneHost = {
    * live captain message takes; otherwise a walk under the current stamp.
    */
   sourceFacts(forCaptain: boolean): Promise<SelfSourceFacts | undefined>;
+  /** Whether a turn serving `rows` should offer `pass_schedule_run`. */
+  wantsScheduleTools(rows: readonly InboxRow[]): boolean;
 };
 
 /**
@@ -142,6 +145,7 @@ export class FirstmateLane {
     if (
       row.origin === "captain" ||
       row.facts?.kind === "answer-missing" ||
+      row.facts?.kind === "run-answer-missing" ||
       this.host.delivery.waitingOn(row).length > 0 ||
       row.facts?.kind === "project-setup" ||
       row.facts?.kind === "device-add" ||
@@ -257,9 +261,13 @@ export class FirstmateLane {
     const choice = pending.find(
       (row) => row.origin === "captain" && row.facts?.kind === "card-choice",
     );
-    // The answer-delivery retry is served alone: a typed wake of its own,
-    // never batched with anything and never carried on a captain's turn.
-    const retry = choice ? undefined : pending.find((row) => row.facts?.kind === "answer-missing");
+    // The answer-delivery or run-outcome retry is served alone: a typed wake
+    // of its own, never batched with anything and never carried on a captain's turn.
+    const retry = choice
+      ? undefined
+      : pending.find(
+          (row) => row.facts?.kind === "answer-missing" || row.facts?.kind === "run-answer-missing",
+        );
     // So is an answer a captain's message waits on: the turn that reads it
     // reads that message alone, so nothing else in it counts toward it
     // (docs/task-capture.md "Waiting for an answer"). Parked captain words
@@ -326,13 +334,16 @@ export class FirstmateLane {
       )
       .find((place): place is CaptainInputPlace => place !== undefined);
     const input = servedTurn(
-      this.host.context.forTurn(
-        undefined,
-        undefined,
-        typedUnder ?? (aboutCardId ? { cardId: aboutCardId } : undefined),
-        undefined,
-        sourceFacts,
-        captainPlace,
+      turnScheduleCommandContext(
+        this.host.context.forTurn(
+          undefined,
+          undefined,
+          typedUnder ?? (aboutCardId ? { cardId: aboutCardId } : undefined),
+          undefined,
+          sourceFacts,
+          captainPlace,
+        ),
+        this.host.wantsScheduleTools(batch),
       ),
       batch,
     );

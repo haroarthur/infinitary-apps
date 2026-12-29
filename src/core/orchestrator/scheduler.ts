@@ -23,6 +23,7 @@ import type {
   ScheduleSpec,
   ScheduleStore,
 } from "../storage/scheduleStore";
+import type { AutomationOrigin } from "../tasks/taskOrigin";
 import { eventsFact, newItems } from "./automationEventItems";
 import { localTimeZone } from "./calendar";
 import { fileRuleRefusal } from "./fileRules";
@@ -37,6 +38,7 @@ import {
   stopUnderUseOn,
 } from "./ruleUseOn";
 import { broughtRuleRefusal, RunbookRuleKeeper, type RunbookRuleSet } from "./runbookRuleKeeper";
+import { RunOutcomeDelivery, type RunOutcomeHost } from "./runOutcomeDelivery";
 import { type RunView, runView } from "./scheduleRunView";
 import type {
   EventFinder,
@@ -288,11 +290,21 @@ export class Scheduler {
   private readonly holds = new LookHolds(() => this.now());
   /** Every watch's host limits, by sign-in (`WatchGate`). */
   private readonly watchGate: WatchGate;
+  private readonly outcomes: RunOutcomeDelivery;
 
   constructor(private readonly options: SchedulerOptions) {
     const now = options.now;
     this.now = now ? () => now() : () => Date.now();
     this.watchGate = options.watchGate ?? new WatchGate();
+    this.outcomes = new RunOutcomeDelivery({
+      store: options.store,
+      now: this.now,
+      ...(options.inbox ? { inbox: options.inbox } : {}),
+      notify: options.notify,
+      ...(options.startedBy ? { startedBy: options.startedBy } : {}),
+      ...(options.handled ? { handled: options.handled } : {}),
+      retire: () => this.retire(),
+    });
     this.runbookKeeper = new RunbookRuleKeeper({
       store: options.store,
       now: this.now,
@@ -328,7 +340,7 @@ export class Scheduler {
    * while one does folds the occurrence into it instead.
    */
   tick(now: number, options: { catchUp?: boolean } = {}): void {
-    this.reconcile(now);
+    this.reconcile(now, options.catchUp !== true);
     // A personal copy's edit tells no switch's listeners, so each tick keeps the rules too.
     this.keepRunbookRules({ trim: false });
     this.retire();
@@ -892,73 +904,71 @@ export class Scheduler {
     );
   }
 
-  /**
-   * A turn's decision record (docs/automation.md, "Deliveries"): each
-   * delivery it served and acknowledged is handled, linked to the tasks and
-   * cards the turn touched - less the tasks the turn's other messages were
-   * about - and the turn's closing words as what the run found. A turn that
-   * handled several runs links each only to the tasks its own run filed or
-   * started in that turn, so two runs never list the same work. A delivery
-   * released for a retry keeps waiting.
-   */
-  noteDecision(record: DecisionRecord, said?: string): void {
-    const found = said?.trim();
-    if (record.disposition.inbox !== "acked" || !record.served) return;
-    const segments = [
-      ...record.served.prompt.segments,
-      ...record.served.steers.flatMap((steer) => steer.segments),
-    ];
-    const about = new Set(segments.flatMap((segment) => (segment.ref ? [segment.ref] : [])));
-    const inboxIds = new Set(segments.flatMap((segment) => segment.inboxId ?? []));
-    const runs = [...inboxIds].flatMap((inboxId) => {
-      const run = this.options.store.runByInbox(inboxId);
-      return run?.delivery === "waiting" ? [run] : [];
-    });
-    const touched = record.disposition.tasks.filter((task) => !about.has(task));
-    const tasksOf = (run: RecordedRun): string[] =>
-      touched.filter((task) => {
-        const started = this.options.startedBy?.(task);
-        // A task that keeps its run belongs to that run alone, even in a
-        // turn that served one run; one saved before runs were kept with
-        // their origin names its rule alone, and is matched by when it began.
-        if (started?.run !== undefined)
-          return started.ruleId === run.scheduleId && started.run === run.id;
-        if (runs.length < 2) return true;
-        return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
-      });
-    for (const run of runs) {
-      this.options.store.settle(run.id, {
-        delivery: "handled",
-        at: record.endedAt,
-        tasks: tasksOf(run),
-        cards: record.disposition.cards,
-        ...(found ? { found } : {}),
-      });
-      const spec = this.options.store.get(run.scheduleId)?.spec;
-      const carried = (run.events ?? []).filter((event) => !event.screened);
-      if (spec?.kind === "event" && carried.length)
-        this.options.handled?.(
-          spec.integration,
-          carried.map((event) => event.id),
-          record.endedAt,
-        );
-    }
-    this.retire();
+  bindOutcomes(host: RunOutcomeHost): void {
+    this.outcomes.bind(host);
+  }
+
+  noteRunTask(run: AutomationOrigin, taskId: string): void {
+    this.outcomes.noteRunTask(run, taskId);
+  }
+
+  noteRunCard(run: AutomationOrigin, cardId: string): void {
+    this.outcomes.noteRunCard(run, cardId);
+  }
+
+  passRun(run: AutomationOrigin, reason: string): string {
+    return this.outcomes.passRun(run, reason);
+  }
+
+  crewmateRunStep(taskId: string): boolean {
+    return this.outcomes.crewmateRunStep(taskId);
+  }
+
+  noteRunInboxRead(ids: readonly number[]): void {
+    this.outcomes.noteInboxRead(ids);
+  }
+
+  sweepOutcomes(now = this.now()): void {
+    this.outcomes.sweep(now);
+  }
+
+  reconcileOutcomes(now = this.now()): void {
+    this.outcomes.reconcile(now);
+  }
+
+  recordRunCardsOffered(): void {
+    this.outcomes.recordOfferedCards();
+  }
+
+  purgeOutcomes(now = this.now()): void {
+    this.outcomes.lanePurged(now);
+  }
+
+  noteDecision(
+    record: DecisionRecord,
+    said?: string,
+    options: { attributed?: boolean } = {},
+  ): void {
+    this.outcomes.noteDecision(record, said, options);
   }
 
   /**
    * A one-time rule that ran leaves Automation once its delivery settled
    * (docs/automation.md, "A rule"): deleted with its history, with a feed
-   * line. One whose delivery still waits stays until a turn handles it or
-   * it is taken back, so finishing never withdraws its own prompt.
+   * line. Outstanding work and unresolved delivery keep their history.
    */
   private retire(): void {
     for (const record of this.options.store.list()) {
-      if (record.state !== "completed" || this.options.store.waiting(record.id).length > 0) {
+      if (
+        record.state !== "completed" ||
+        this.options.store.waiting(record.id).length > 0 ||
+        this.options.store.openRuns(record.id).length > 0
+      ) {
         continue;
       }
       // A once rule a runbook brings stays completed while it serves, or the next keep would bring it again.
       if (record.runbook?.key) continue;
+      if (this.options.store.runs(record.id, 1)[0]?.delivery === "unresolved") continue;
       this.options.store.delete(record.id);
       this.options.broadcastEvent({
         type: "firstmate_note",
@@ -1039,13 +1049,15 @@ export class Scheduler {
    * Firstmate's conversation was cleared - is cancelled, so it never reads
    * as waiting forever.
    */
-  private reconcile(now: number): void {
+  private reconcile(now: number, sweepOutcomes = true): void {
     const inbox = this.options.inbox;
-    if (!inbox) return;
-    for (const run of this.options.store.waiting()) {
-      if (run.inboxId !== null && inbox.get(run.inboxId)) continue;
-      this.options.store.settle(run.id, { delivery: "cancelled", at: now, reason: "cleared" });
+    if (inbox) {
+      for (const run of this.options.store.waiting()) {
+        if (run.inboxId !== null && inbox.get(run.inboxId)) continue;
+        this.options.store.settle(run.id, { delivery: "cancelled", at: now, reason: "cleared" });
+      }
     }
+    if (sweepOutcomes) this.outcomes.sweep(now);
   }
 
   /**

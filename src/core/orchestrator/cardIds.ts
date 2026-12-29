@@ -17,6 +17,9 @@ export const FIRSTMATE_CARD_PREFIX = "card-fm-";
  */
 export const RUN_CARD_PREFIX = "card-run-";
 
+/** Host fallback notice raised when an automation run and its recovery wake both end with no card or typed pass. */
+export const MISSED_RUN_CARD_PREFIX = "card-run-missed-";
+
 /**
  * Who put a task's card on the stack, read off its id: the Firstmate mints
  * `card-fm-…`, a crewmate `card-<taskId>-…`; anything else (the auth cards)

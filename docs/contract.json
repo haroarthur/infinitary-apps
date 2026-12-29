@@ -173870,8 +173870,10 @@
               "type": "string",
               "enum": [
                 "waiting",
+                "working",
                 "retrying",
                 "handled",
+                "unresolved",
                 "cancelled",
                 "sent"
               ]

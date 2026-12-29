@@ -200,6 +200,11 @@ export const SEAT_COMMANDS = [
     },
     "open-work": { tool: "open_work", showsWhenNeeded: ["index"] },
     "let-wait": "let_wait",
+    "pass-schedule-run": {
+      tool: "pass_schedule_run",
+      shows: ["reason"],
+      showsWhenNeeded: ["origin"],
+    },
     sql: { tool: "sql", showsWhenNeeded: ["param"] },
   }),
   seatCommand(KNOWLEDGE_AXI_COMMAND, {

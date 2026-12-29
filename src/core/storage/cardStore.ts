@@ -1379,6 +1379,10 @@ export class CardStore {
     return this.evidence.lastSeenOffer(cardId, lifecycleId, except);
   }
 
+  cardsOfferedSince(scope: { cardId: string } | { taskId: string }, since: number): string[] {
+    return this.evidence.cardsOfferedSince(scope, since);
+  }
+
   seenCards(taskId: string): { cardId: string; at: number }[] {
     return this.evidence.seenCards(taskId);
   }

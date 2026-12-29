@@ -387,10 +387,23 @@ async function runLine(
 
 /**
  * The command tool over the first mate's typed `tools`; `heard` hears each one
- * a line runs. It reaches only the tools a command names.
+ * a line runs. `extraTools` supplies turn-scoped commands (such as
+ * `pass_schedule_run`) without shifting the session's fixed
+ * stamp across ordinary and scheduled turns.
  */
-export function seatCommandTool(tools: readonly BoundTool[], heard?: SeatToolHeard): BoundTool {
-  const held = new Map(tools.map((tool) => [tool.name, tool]));
+export function seatCommandTool(
+  tools: readonly BoundTool[],
+  heard?: SeatToolHeard,
+  extraTools?: () => readonly BoundTool[],
+): BoundTool {
+  const base = new Map(tools.map((tool) => [tool.name, tool]));
+  const heldNow = () => {
+    const extra = extraTools?.() ?? [];
+    if (extra.length === 0) return base;
+    const merged = new Map(base);
+    for (const tool of extra) merged.set(tool.name, tool);
+    return merged;
+  };
   return boundTool({
     name: SEAT_COMMAND_TOOL_NAME,
     // i18n-exempt: Pi's label for its own transcript, never shown in the app
@@ -399,7 +412,7 @@ export function seatCommandTool(tools: readonly BoundTool[], heard?: SeatToolHea
     description:
       "Run the app commands your instructions list: one, or several joined by ; or &&. It is no shell: it runs no other program and has no files, pipes or variables. Put text in single quotes, and text that holds them in \"$(cat <<'EOF' ... EOF)\".",
     parameters: Type.Object({ command: Type.String() }),
-    run: ({ command }, signal) => runLine(held, command, signal, heard),
+    run: ({ command }, signal) => runLine(heldNow(), command, signal, heard),
   }) as unknown as BoundTool;
 }
 
@@ -418,10 +431,11 @@ export function seatServing(
   tools: readonly BoundTool[],
   answerWhole: number | undefined,
   heard?: SeatToolHeard,
+  extraTools?: () => readonly BoundTool[],
 ): SeatServing {
   const commands = tools.filter((tool) => seatCommandWords(tool.name) !== undefined);
   const paged: readonly BoundTool[] = pageToolAnswers(
-    [seatCommandTool(commands, heard)],
+    [seatCommandTool(commands, heard, extraTools)],
     answerWhole,
   );
   return { tools: paged, commands };
@@ -456,9 +470,9 @@ export function seatCommandsNote(tools: readonly BoundTool[], dropped?: Template
  */
 const notes = new WeakMap<readonly BoundTool[], string>();
 
-function writeCommandsNote(tools: readonly BoundTool[], dropped?: TemplateDrop[]): string {
+export function seatCommandLines(tools: readonly BoundTool[], dropped?: TemplateDrop[]): string[] {
   const held = new Map(tools.map((tool) => [tool.name, tool]));
-  const lines = SEAT_COMMAND_TABLE.commands.flatMap((def) =>
+  return SEAT_COMMAND_TABLE.commands.flatMap((def) =>
     def.verbs.flatMap((entry: AppToolVerbDef) => {
       const tool = held.get(entry.tool);
       if (!tool) return [];
@@ -488,10 +502,13 @@ function writeCommandsNote(tools: readonly BoundTool[], dropped?: TemplateDrop[]
       ];
     }),
   );
+}
+
+function writeCommandsNote(tools: readonly BoundTool[], dropped?: TemplateDrop[]): string {
   // i18n-exempt: served to the first mate in English
   return [
     `Your tools are commands, run through ${SEAT_COMMAND_TOOL_NAME}. Each line gives a tool's name, which older words may still use, the call template of the command that runs it, and the tool's own description; a line under it gives a flag's rule a first call needs:`,
-    ...lines,
+    ...seatCommandLines(tools, dropped),
     `An answer or message that gives a next call as a tool and its args means that tool's command with --input '<args>'.`,
     APP_COMMANDS_HELP_LINE,
     "Join reads, or calls that need nothing from each other's answers, with `;` in one line.",

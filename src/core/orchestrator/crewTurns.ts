@@ -1589,6 +1589,7 @@ export class CrewTurns {
         .catch(() => undefined);
     // Every idle boundary runs the one reconciler the tick runs.
     this.core.ladder.reconcileIdleTask(task.id, this.core.now());
+    this.core.hooks().asksMoved?.();
     // The captain's kept merge approval runs once the crewmate's turn is
     // over; a no-op when none stands (FI3-304).
     void this.core.settling.kept.runMergeAuthorization(task.id).catch((caught: unknown) => {

@@ -91,8 +91,8 @@ const READ_TOOLS = [
   "read_more",
   "say_on_call",
 ];
-/** Card hygiene and a word that a row waits: neutral inside any turn, and self-management alone. */
-const BOOKKEEPING_TOOLS = ["close_card", "let_wait"];
+/** Card hygiene and a word that a row or quiet run waits: neutral inside any turn, and self-management alone. */
+const BOOKKEEPING_TOOLS = ["close_card", "let_wait", "pass_schedule_run"];
 /**
  * Auxiliary: the character side channel. A recorded `emote` call (the tool
  * the first mate used before its emote became a mark in its words,

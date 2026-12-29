@@ -286,15 +286,19 @@ export const AUTOMATION_UNREADABLE = "Your automations cannot be read right now.
 
 /**
  * Where one delivery stands (docs/automation.md, "Deliveries"): `waiting`
- * until Firstmate's turn handles it, `retrying` while its delivery is being
- * tried again, `handled` once a turn handled it, `cancelled` when it was
- * recalled before Firstmate read it. `sent` is a run recorded before
- * deliveries were followed.
+ * until Firstmate's turn handles it, `working` while linked crewmate work
+ * runs for it, `retrying` while its delivery or missing outcome is being
+ * tried again, `handled` once a card or explicit pass settled it,
+ * `unresolved` when its retry also ended with no card or pass and raised a
+ * host notice, `cancelled` when it was recalled before Firstmate read it.
+ * `sent` is a run recorded before deliveries were followed.
  */
 export const automationDeliverySchema = z.enum([
   "waiting",
+  "working",
   "retrying",
   "handled",
+  "unresolved",
   "cancelled",
   "sent",
 ]);
