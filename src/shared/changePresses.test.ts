@@ -20,6 +20,15 @@ describe("the change table", () => {
     ).toEqual([]);
   });
 
+  // The review asked for this class: the saved list is read again, so the request alone does not say the result, and the switches already stay off while the save runs.
+  it("classes the personal skill switch as working, not as not yet moved", () => {
+    expect(CHANGE_PRESSES["inf:settings:personal-skills:set"]).toEqual({
+      shows: "working",
+      why: "The answer is the skill list read again, and the switches already stay off while that save runs",
+    });
+    expect(NOT_YET_MOVED.has("inf:settings:personal-skills:set")).toBe(false);
+  });
+
   it("names a change with no class, one classed twice, and a line for a change that is gone", () => {
     expect(
       unclassedChanges(

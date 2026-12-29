@@ -115,6 +115,10 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
     shows: "nothing",
     why: "An open: the task's browser says whether it takes the page",
   },
+  "inf:settings:personal-skills:set": {
+    shows: "working",
+    why: "The answer is the skill list read again, and the switches already stay off while that save runs",
+  },
 };
 
 /**
