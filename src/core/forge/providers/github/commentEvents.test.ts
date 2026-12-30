@@ -211,10 +211,13 @@ async function setup() {
       },
     });
   let scheduler = startScheduler();
-  const tick = async () => {
-    now += 60_000;
+  const tick = async (step = 60_000) => {
+    now += step;
     scheduler.tick(now);
     await scheduler.settled();
+  };
+  const skip = (ms: number) => {
+    now += ms;
   };
   const served = () => inbox.allFor(FIRSTMATE_RECIPIENT).map((row) => renderWake(row));
   const rule = (filter: Record<string, string> = {}) =>
@@ -227,7 +230,7 @@ async function setup() {
   const restart = () => {
     scheduler = startScheduler();
   };
-  return { github, sent, tick, served, rule, scheduler, restart };
+  return { github, sent, tick, skip, served, rule, scheduler, restart };
 }
 
 function thread(updated = WHEN, pull = PULL, kind = "PullRequest") {
@@ -360,6 +363,18 @@ describe("GitHub's comment event", () => {
     expect(notifications()).toHaveLength(2);
   });
 
+  it("lets a look start a moment before GitHub's 60-second poll interval", async () => {
+    const { github, sent, tick, rule } = await setup();
+    github.pollSeconds = 60;
+    rule();
+    await tick();
+    await tick();
+    const notifications = () => sent.filter((path) => path.startsWith("GET /notifications?"));
+    expect(notifications()).toHaveLength(1);
+    await tick(59_500);
+    expect(notifications()).toHaveLength(2);
+  });
+
   it("follows a repository that moved and names the comment at its new address", async () => {
     const { github, tick, served, rule, scheduler } = await setup();
     github.moved = true;
@@ -394,6 +409,23 @@ describe("GitHub's comment event", () => {
     await tick();
     await tick();
     expect(attempts()).toBe(10);
+  });
+
+  it("keeps trying a missed thread after an hour with no look", async () => {
+    const { github, tick, skip, served, rule } = await setup();
+    rule();
+    await tick();
+    github.notifications = [thread(WHEN, 8, "Issue")];
+    await tick();
+    expect(served()).toEqual([]);
+    skip(60 * 60_000);
+    github.notifications = [];
+    github.other = [comment(LATE, "reviewer", "Still waiting after an hour", WHEN)];
+    await tick();
+    expect(served()).toHaveLength(1);
+    expect((served()[0] ?? "").match(new RegExp(`id comment:${LATE}`, "g")) ?? []).toHaveLength(1);
+    await tick();
+    expect(served()).toHaveLength(1);
   });
 
   it("does not tell an edited comment, or move the cursor for it", async () => {

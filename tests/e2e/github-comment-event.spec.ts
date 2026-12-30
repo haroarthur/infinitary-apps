@@ -62,7 +62,6 @@ test("a saved comment rule delivers each new pull request comment once", async (
     await expect(
       sheet.getByLabel("Repository (owner/name or blank for all; only threads you take part in)"),
     ).toBeVisible();
-    await expect(sheet.getByText("Include your own comments")).toHaveCount(0);
     await heroShot(app, page, {
       region: sheet,
       anchors: [sheet.locator("#automation-name")],

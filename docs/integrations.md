@@ -569,7 +569,7 @@ The comment event (`providers/githubComments.ts`),
 "A comment arrives" (`comment_received`),
 takes an optional repository as owner/name.
 Both a named repository and an empty field listen only to threads the signed-in person takes part in.
-A rule looks every minute unless GitHub's `X-Poll-Interval` asks it to wait longer.
+A rule looks every minute unless GitHub's `X-Poll-Interval` asks it to wait longer, starting up to one second early so a slightly early tick does not skip a minute.
 An empty repository lists `/notifications?participating=true&all=true&since=...`; a named one lists that repository's participating notifications the same way.
 Each updated issue or pull request is read at `/issues/{n}/comments`, and a pull request also at `/pulls/{n}/reviews` and `/pulls/{n}/comments`.
 An empty review submitted as COMMENTED is left out; a review with words, and an approval with none, is told.
@@ -579,7 +579,7 @@ An edit or a dismissal does not make an earlier comment new.
 The rule reads up to ten minutes before the newest comment it has seen, never before its first look.
 It remembers the ids in that window, so late notifications do not repeat comments already delivered.
 The issue-comments endpoint includes the second named in `since`.
-An unreadable thread keeps its own place for up to ten minutes while other threads move on.
+An unreadable thread keeps its own place for up to ten failed tries while other threads move on.
 A later notification update lets the rule try that thread again.
 A rate-limit refusal still keeps the whole rule's place.
 Comments by the signed-in login are left out.

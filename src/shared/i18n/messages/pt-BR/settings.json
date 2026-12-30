@@ -196,7 +196,7 @@
   "settingsAutomationEventWorkflowRunFinished": "Uma execução de workflow termina",
   "settingsAutomationEventWorkflowRunSucceeded": "Uma execução de workflow é bem-sucedida",
   "settingsAutomationEventsPreview": "- (um resumo de cada evento que chegou)",
-  "settingsAutomationFilterCommentRepository": "Repositório (proprietário/nome ou em branco para todos; só tópicos dos quais você participa)",
+  "settingsAutomationFilterCommentRepository": "Repositório (dono/nome ou em branco para todos; só tópicos dos quais você participa)",
   "settingsAutomationFilterDiscordChannel": "Canal, tópico ou fórum (o ID dele ou um link para ele)",
   "settingsAutomationFilterDiscordFrom": "De (o ID de um membro ou uma menção, vazio para qualquer pessoa)",
   "settingsAutomationFilterDiscordServer": "Servidor (o ID dele ou um link para algo nele, vazio para todos)",

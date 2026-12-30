@@ -184,7 +184,7 @@
   "settingsAutomationEventWorkflowRunFinished": "工作流程執行完成",
   "settingsAutomationEventWorkflowRunSucceeded": "工作流程執行成功",
   "settingsAutomationEventsPreview": "- （每個到達事件的摘要）",
-  "settingsAutomationFilterCommentRepository": "儲存庫（擁有者/名稱，留空表示所有儲存庫；僅限你參與的討論）",
+  "settingsAutomationFilterCommentRepository": "存放庫（擁有者/名稱，留空表示所有存放庫；僅限你參與的討論）",
   "settingsAutomationFilterDiscordChannel": "頻道、討論串或論壇（其 ID 或指向它的連結）",
   "settingsAutomationFilterDiscordFrom": "來自（成員 ID 或提及，留空表示任何人）",
   "settingsAutomationFilterDiscordServer": "伺服器（其 ID 或指向其中內容的連結，留空則為所有伺服器）",

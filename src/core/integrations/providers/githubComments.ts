@@ -81,7 +81,7 @@ const placeSchema = z.object({
     z.string(),
     z.object({
       since: timestamp,
-      until: timestamp,
+      tries: z.number().int().positive(),
       notice: z.object({
         repository: z.string().regex(REPOSITORY),
         thread: z.object({ kind: z.enum(["issue", "pull"]), number: timestamp }),
@@ -96,8 +96,11 @@ type Place = z.infer<typeof placeSchema>;
 type Thread = { kind: "issue" | "pull"; number: number };
 type Notice = { repository: string; thread: Thread; updated: number; title: string };
 
-// Reuse the late-notification window Slack uses; the same horizon bounds per-thread retries.
+// Reuse the late-notification window Slack uses.
 const LOOK_BACK = 10 * 60_000;
+const MAX_MISSED_TRIES = 10;
+// Match watchGate's margin so a 1-minute tick arriving slightly before X-Poll-Interval does not skip a minute.
+const POLL_EARLY_MS = 1000;
 const EXCERPT = 180;
 const FENCE = "github-comment";
 
@@ -109,16 +112,6 @@ function placeOf(cursor: string | null, now: number): IntegrationLook | Place {
     const raw: unknown = JSON.parse(cursor);
     const parsed = placeSchema.safeParse(raw);
     if (parsed.success) return parsed.data;
-    const legacy = z.object({ since: z.iso.datetime(), seen: z.array(z.string()) }).safeParse(raw);
-    if (legacy.success) {
-      const since = Date.parse(legacy.data.since);
-      return {
-        started: since,
-        newest: since,
-        seen: Object.fromEntries(legacy.data.seen.map((id) => [id, since])),
-        missed: {},
-      };
-    }
   } catch {
     // A lost cursor must not replay comments from before the rule was armed.
   }
@@ -296,7 +289,8 @@ export async function lookForComments(
   }
   const place = placeOf(cursor, now);
   if ("cursor" in place) return place;
-  if ((place.pollAfter ?? 0) > now) return { cursor: JSON.stringify(place), items: [] };
+  if ((place.pollAfter ?? 0) - POLL_EARLY_MS > now)
+    return { cursor: JSON.stringify(place), items: [] };
   const floor = floorOf(place);
   let interval = 0;
   const rows = await notifications(read, named || undefined, instant(floor), moved, (seconds) => {
@@ -310,13 +304,13 @@ export async function lookForComments(
     pollAfter: interval ? now + Math.ceil(interval * 1000) : undefined,
   };
   for (const [key, miss] of Object.entries(place.missed)) {
-    if (miss.until <= now || notices.has(key)) continue;
+    if (miss.tries >= MAX_MISSED_TRIES || notices.has(key)) continue;
     notices.set(key, miss.notice);
   }
   for (const [key, notice] of notices) {
     const miss = place.missed[key];
-    if (miss && now >= miss.until && notice.updated <= miss.notice.updated) continue;
-    const pending = miss && now < miss.until ? miss : undefined;
+    if (miss && miss.tries >= MAX_MISSED_TRIES && notice.updated <= miss.notice.updated) continue;
+    const pending = miss && miss.tries < MAX_MISSED_TRIES ? miss : undefined;
     const since = pending?.since ?? floor;
     let readRows: Awaited<ReturnType<typeof readThread>>;
     try {
@@ -325,7 +319,7 @@ export async function lookForComments(
       if (error instanceof ForgeAllowanceSpent) throw error;
       next.missed[key] = {
         since,
-        until: pending?.until ?? now + LOOK_BACK,
+        tries: (pending?.tries ?? 0) + 1,
         notice,
       };
       continue;
@@ -354,7 +348,7 @@ export async function lookForComments(
   const nextFloor = floorOf(next);
   let keepSeenFrom = nextFloor;
   for (const [key, miss] of Object.entries(next.missed)) {
-    if (miss.until > now) keepSeenFrom = Math.min(keepSeenFrom, miss.since);
+    if (miss.tries < MAX_MISSED_TRIES) keepSeenFrom = Math.min(keepSeenFrom, miss.since);
     else if (miss.notice.updated < nextFloor) delete next.missed[key];
   }
   next.seen = Object.fromEntries(Object.entries(next.seen).filter(([, at]) => at >= keepSeenFrom));
