@@ -49,10 +49,8 @@ export const KEPT_KEYS = {
     "leftoversComputerId",
     // The task that Start again filed in place of this one (`TaskStarts.startAgain`).
     "startAgain",
-    // The automation run that started the task (`TaskCapture.saveStartedRun`),
-    // and the once-only crewmate report guard for an uncarded run (`TaskCapture.noteRunAnswerAsked`).
+    // The automation run that started the task (`TaskCapture.saveStartedRun`).
     "startedRun",
-    "runAnswerAsked",
     // A wait for a model, and the move that ends it: the newest of the two
     // says whether the wait was told (`ModelReroutes.waitForModel`).
     "modelWait",

@@ -175,18 +175,7 @@ export function askEndingOf(
 }
 
 export class AskEnding {
-  private runStep: ((taskId: string) => boolean) | undefined;
-
   constructor(private readonly host: AskEndingHost) {}
-
-  /** Binds the automation run outcome check for a finished report on a run's last linked task. */
-  bindRunStep(step: (taskId: string) => boolean): void {
-    this.runStep = step;
-  }
-
-  crewmateRunStep(taskId: string): boolean {
-    return this.runStep?.(taskId) ?? false;
-  }
 
   thread(askId: string): AskThread | undefined {
     const ask = this.host.tasks.capture.getAsk(askId);

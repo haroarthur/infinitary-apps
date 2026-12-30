@@ -832,10 +832,6 @@
     "other": "{count} Aufgaben aus den Läufen dieser Automatisierung brauchen deine Antwort."
   },
   "cardRunMeta": "Automatisierung",
-  "cardRunNoticeBody": "Die App hat für diesen Automatisierungslauf auch nach einem neuen Versuch keine Karte gesehen, und dein erster Offizier hat ihn nicht als ruhig markiert. Antworte hier, um deinen ersten Offizier danach zu fragen, oder öffne Automatisierungen, um den Verlauf zu lesen.",
-  "cardRunNoticeOpenAutomation": "Automatisierungen öffnen",
-  "cardRunNoticeQuoteLabel": "{rule}, {time}",
-  "cardRunNoticeTitle": "Dein erster Offizier hat vielleicht einen Automatisierungslauf übersehen",
   "cardRunRowChoice": "Deine Antwort für {task}",
   "cardRunRowLeft": "anderswo beantwortet oder geschlossen",
   "cardRunRowUnsafe": "Diese Aufgabe liest nicht vertrauenswürdige Daten von außen; lies ihre Worte mit Vorsicht.",

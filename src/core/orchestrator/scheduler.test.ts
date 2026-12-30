@@ -1,5 +1,4 @@
 import type { FmEvent } from "@shared/events";
-import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import type { DecisionRecord } from "@shared/provenance";
 import { describe, expect, it } from "vitest";
 import { openInMemoryDatabase } from "../storage/db";
@@ -20,7 +19,12 @@ function served(wake: TypedWake): string {
   return renderWake(row);
 }
 
-function handledTurn(startedAt: number, inboxIds: number[], tasks: string[]): DecisionRecord {
+function handledTurn(
+  startedAt: number,
+  inboxIds: number[],
+  tasks: string[],
+  extra: { cards?: string[]; message?: boolean } = {},
+): DecisionRecord {
   return {
     schema: 1,
     decision: "d-handled",
@@ -34,7 +38,7 @@ function handledTurn(startedAt: number, inboxIds: number[], tasks: string[]): De
       thinkingLevel: null,
     },
     contract: { version: "1", promptSha: null, toolsSha: null },
-    trigger: "wake",
+    trigger: extra.message ? "mixed" : "wake",
     served: {
       sessionFile: null,
       prompt: {
@@ -42,12 +46,17 @@ function handledTurn(startedAt: number, inboxIds: number[], tasks: string[]): De
         entryId: null,
         parentEntryId: null,
         frame: null,
-        segments: inboxIds.map((inboxId) => ({
-          kind: "wake",
-          origin: "scheduled",
-          length: 1,
-          inboxId,
-        })),
+        segments: [
+          ...inboxIds.map((inboxId) => ({
+            kind: "wake" as const,
+            origin: "scheduled" as const,
+            length: 1,
+            inboxId,
+          })),
+          ...(extra.message
+            ? [{ kind: "user" as const, origin: "captain" as const, length: 1 }]
+            : []),
+        ],
         prefix: null,
       },
       steers: [],
@@ -58,7 +67,7 @@ function handledTurn(startedAt: number, inboxIds: number[], tasks: string[]): De
       inbox: "acked",
       asks: [],
       toolCalls: [],
-      cards: [],
+      cards: extra.cards ?? [],
       tasks,
       verdict: null,
       outcomeId: null,
@@ -366,7 +375,6 @@ describe("Scheduler (R3)", () => {
     const [row] = inbox.allFor(FIRSTMATE_RECIPIENT);
     if (!row) throw new Error("the fire was not delivered");
 
-    // An uncarded turn without linked work or pass_schedule_run queues one retry and keeps the rule.
     scheduler.noteDecision({
       schema: 1,
       decision: "d1",
@@ -406,17 +414,7 @@ describe("Scheduler (R3)", () => {
         handoffInboxId: null,
       },
     });
-    expect(scheduler.rules().map((rule) => [rule.id, rule.state])).toEqual([
-      [once.id, "completed"],
-    ]);
-    expect(scheduler.history(once.id).map((run) => run.state)).toEqual(["retrying"]);
-    const retryRow = inbox.allFor(FIRSTMATE_RECIPIENT).at(-1);
-    if (!retryRow || retryRow.id === row.id) throw new Error("the retry wake was not queued");
-
-    // Once the retry turn offers a card, the run settles handled and the one-time rule retires.
-    const cardTurn = handledTurn(at + 4, [retryRow.id], []);
-    cardTurn.disposition.cards = ["card-cert-reminder"];
-    scheduler.noteDecision(cardTurn);
+    // Handled: the rule and its history leave Automation, and the feed says so.
     expect(scheduler.rules()).toEqual([]);
     expect(scheduler.history(once.id)).toEqual([]);
     expect(events.at(-1)).toEqual({
@@ -494,10 +492,185 @@ describe("Scheduler (R3)", () => {
     );
 
     expect(scheduler.history(audit.id).map((run) => [run.state, run.tasks])).toEqual([
-      ["working", ["audit-task", "fix-task"]],
+      ["handled", ["audit-task", "fix-task"]],
     ]);
     expect(scheduler.history(velocity.id).map((run) => [run.state, run.tasks])).toEqual([
-      ["working", ["velocity-task"]],
+      ["handled", ["velocity-task"]],
+    ]);
+  });
+
+  // Issue #2424: one turn must not copy its closing words, or every card, onto each run.
+  it("keeps each run's own found line and cards when the turn also answers a message", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const tasks = new TaskService({ db, strict: true });
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      startedBy: (taskId) => tasks.capture.automationStart(taskId),
+      workWords: (kind, id) => {
+        if (kind === "task" && id === "audit-task") return "INA-1 Audit last day's sessions";
+        if (kind === "task" && id === "velocity-task") return "INA-2 Audit development velocity";
+        if (kind === "card" && id === "card-audit") return "Start the session audit";
+        if (kind === "card" && id === "card-velocity") return "Check the velocity";
+        return undefined;
+      },
+      cardTask: (cardId) => (cardId === "card-audit" ? "audit-task" : undefined),
+    });
+    const at3 = { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" } as const;
+    const audit = scheduler.create(at3, "Audit my sessions.", true, "Nightly session audit");
+    const velocity = scheduler.create(at3, "Audit development velocity.", true, "Nightly velocity");
+    scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    const runFor = (ruleId: string) =>
+      rows.map((row) => store.runByInbox(row.id)).find((run) => run?.scheduleId === ruleId);
+    const auditRun = runFor(audit.id);
+    const velocityRun = runFor(velocity.id);
+    expect(auditRun?.scheduleId).toBe(audit.id);
+    expect(velocityRun?.scheduleId).toBe(velocity.id);
+    const startedAt = Date.now();
+    seedTask(tasks, { id: "audit-task", title: "Audit last day's sessions", status: "running" });
+    tasks.capture.saveOrigin("audit-task", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: auditRun?.id,
+    });
+    seedTask(tasks, {
+      id: "velocity-task",
+      title: "Audit development velocity",
+      status: "running",
+    });
+    tasks.capture.saveOrigin("velocity-task", {
+      kind: "automation",
+      ruleId: velocity.id,
+      run: velocityRun?.id,
+    });
+    if (velocityRun) scheduler.noteRunCard(velocityRun.id, "card-velocity");
+    scheduler.noteDecision(
+      handledTurn(
+        startedAt,
+        rows.map((row) => row.id),
+        ["audit-task", "velocity-task"],
+        { cards: ["card-audit", "card-velocity", "card-message"], message: true },
+      ),
+      "Both updates are already in work.",
+    );
+    expect(scheduler.history(audit.id).map((run) => [run.found, run.cards])).toEqual([
+      ["INA-1 Audit last day's sessions\nStart the session audit", ["card-audit"]],
+    ]);
+    expect(scheduler.history(velocity.id).map((run) => [run.found, run.cards])).toEqual([
+      ["INA-2 Audit development velocity\nCheck the velocity", ["card-velocity"]],
+    ]);
+  });
+
+  // Issue #2424: closing words stay the found line only for one run and no message.
+  it("keeps the closing words and the card when one run is handled with no message", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+    });
+    const rule = scheduler.create(
+      { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
+      "Audit my sessions.",
+      true,
+      "Nightly session audit",
+    );
+    scheduler.tick(rule.nextFire + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    scheduler.noteDecision(
+      handledTurn(
+        Date.now(),
+        rows.map((row) => row.id),
+        [],
+        { cards: ["card-audit"] },
+      ),
+      "Nothing new in the sessions.",
+    );
+    expect(scheduler.history(rule.id).map((run) => [run.found, run.cards])).toEqual([
+      ["Nothing new in the sessions.", ["card-audit"]],
+    ]);
+  });
+
+  it("does not keep a message's closing words on the one run that turn also served", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const tasks = new TaskService({ db, strict: true });
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      startedBy: (taskId) => tasks.capture.automationStart(taskId),
+      workWords: (kind, id) =>
+        kind === "task" && id === "audit-task" ? "INA-1 Audit last day's sessions" : undefined,
+    });
+    const rule = scheduler.create(
+      { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
+      "Audit my sessions.",
+      true,
+      "Nightly session audit",
+    );
+    scheduler.tick(rule.nextFire + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    const run = store.runByInbox(rows[0]?.id ?? 0);
+    seedTask(tasks, { id: "audit-task", title: "Audit last day's sessions", status: "running" });
+    tasks.capture.saveOrigin("audit-task", { kind: "automation", ruleId: rule.id, run: run?.id });
+    scheduler.noteDecision(
+      handledTurn(
+        Date.now(),
+        rows.map((row) => row.id),
+        ["audit-task"],
+        {
+          cards: ["card-message"],
+          message: true,
+        },
+      ),
+      "The review is already in work.",
+    );
+    expect(scheduler.history(rule.id).map((entry) => [entry.found, entry.cards])).toEqual([
+      ["INA-1 Audit last day's sessions", []],
+    ]);
+  });
+
+  it("builds a found line from the card when one run ends with no closing words", () => {
+    const db = openInMemoryDatabase();
+    const store = new ScheduleStore(db);
+    const inbox = new InboxStore(db);
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      workWords: (kind, id) =>
+        kind === "card" && id === "card-audit" ? "Start the session audit" : undefined,
+    });
+    const rule = scheduler.create(
+      { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
+      "Audit my sessions.",
+      true,
+      "Nightly session audit",
+    );
+    scheduler.tick(rule.nextFire + 1);
+    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
+    scheduler.noteDecision(
+      handledTurn(
+        Date.now(),
+        rows.map((row) => row.id),
+        [],
+        { cards: ["card-audit"] },
+      ),
+    );
+    expect(scheduler.history(rule.id).map((entry) => [entry.found, entry.cards])).toEqual([
+      ["Start the session audit", ["card-audit"]],
     ]);
   });
 
@@ -662,97 +835,5 @@ describe("Scheduler (R3)", () => {
     ticker.tick();
     expect(fired).toHaveLength(2);
     expect(() => ticker.register("schedules", TICK_PERIOD_MS, () => {})).not.toThrow();
-  });
-
-  // INA-120: regular runs never copy closing prose into `found` or settle
-  // `handled` without a card or `pass_schedule_run`, while Heartbeat keeps its
-  // own row-answer turn settlement.
-  it("keeps an uncarded run retrying until a host can raise its notice, without copying closing prose, settles quiet runs via passRun, and preserves Heartbeat settlement", () => {
-    const db = openInMemoryDatabase();
-    const store = new ScheduleStore(db);
-    const inbox = new InboxStore(db);
-    let clock = Date.UTC(2026, 11, 29, 15, 0);
-    const scheduler = new Scheduler({
-      store,
-      inbox,
-      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
-      broadcastEvent: () => {},
-      now: () => clock,
-      heartbeat: () => ({ prompt: "Standing work beat.", seen: () => {} }),
-    });
-    const watch = scheduler.create(
-      { kind: "every", minutes: 30 },
-      "Check new maintainer comments.",
-      true,
-      "Maintainer watch",
-    );
-    store.insert({
-      id: HEARTBEAT_RULE_ID,
-      name: "Heartbeat",
-      state: "enabled",
-      revision: 1,
-      spec: { kind: "every", minutes: 55 },
-      prompt: "Check standing work.",
-      nextFire: clock + 10,
-      createdAt: clock,
-      captainRequested: true,
-      runbook: { id: "heartbeat", key: "heartbeat" },
-    });
-
-    clock = watch.nextFire + 1;
-    scheduler.tick(clock);
-    const rows = inbox.allFor(FIRSTMATE_RECIPIENT);
-    expect(rows).toHaveLength(2);
-    const watchRow = rows.find(
-      (row) => row.facts?.kind === "scheduled" && row.facts.rule?.id === watch.id,
-    );
-    const beatRow = rows.find(
-      (row) => row.facts?.kind === "scheduled" && row.facts.rule?.id === HEARTBEAT_RULE_ID,
-    );
-    if (!watchRow || !beatRow) throw new Error("expected both scheduled wakes");
-
-    clock += 1_000;
-    scheduler.noteDecision(
-      handledTurn(clock, [watchRow.id, beatRow.id], []),
-      "All standing rows answered.",
-    );
-
-    // Heartbeat settled handled with its closing prose; the regular watch run entered retrying with no `found`.
-    expect(scheduler.history(HEARTBEAT_RULE_ID).map((run) => [run.state, run.found])).toEqual([
-      ["handled", "All standing rows answered."],
-    ]);
-    expect(scheduler.history(watch.id).map((run) => [run.state, run.found])).toEqual([
-      ["retrying", undefined],
-    ]);
-
-    const retryRow = inbox
-      .allFor(FIRSTMATE_RECIPIENT)
-      .find((row) => row.facts?.kind === "run-answer-missing");
-    if (!retryRow) throw new Error("expected one run-answer-missing wake");
-
-    clock += 1_000;
-    // No outcome host is bound to raise the missed-run notice, so the run waits for one
-    // instead of ending unresolved with nothing shown.
-    scheduler.noteDecision(handledTurn(clock, [retryRow.id], []), "Still no card.");
-    expect(scheduler.history(watch.id).map((run) => [run.state, run.found])).toEqual([
-      ["retrying", undefined],
-    ]);
-
-    // Next fire settles cleanly when passRun records why nothing needed a card.
-    clock = (store.get(watch.id)?.nextFire ?? clock) + 1;
-    scheduler.tick(clock);
-    const secondRow = inbox.allFor(FIRSTMATE_RECIPIENT).at(-1);
-    const secondRun = store.runByInbox(secondRow?.id ?? 0);
-    if (!secondRun) throw new Error("expected second watch run");
-    scheduler.passRun(
-      { kind: "automation", ruleId: watch.id, run: secondRun.id },
-      "Only our own CI bot comment arrived.",
-    );
-    expect(scheduler.history(watch.id)[0]).toMatchObject({
-      id: secondRun.id,
-      state: "handled",
-      found: "Only our own CI bot comment arrived.",
-      cards: [],
-    });
   });
 });

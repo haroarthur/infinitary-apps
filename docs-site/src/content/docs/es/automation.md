@@ -112,10 +112,8 @@ En la página de una automatización, la pestaña **Historial** enumera sus ejec
 Cada ejecución muestra su situación:
 
 - **En espera**: tu primer oficial todavía no la ha atendido.
-- **En curso**: el trabajo de un tripulante para esta ejecución sigue en marcha.
 - **Reintentando**: tu primer oficial todavía no pudo recibirla, y se está intentando de nuevo.
 - **Atendida**: tu primer oficial la atendió.
-- **Sin resolver**: tu primer oficial no mostró ninguna tarjeta ni marcó esta ejecución como sin novedades, así que la app mostró un aviso.
 - **Cancelada**: se retiró antes de que tu primer oficial la leyera, por ejemplo porque pausaste la automatización.
 
 Una ejecución atendida muestra lo que encontró tu primer oficial, después de **Encontrado:**, y las tareas y tarjetas a las que **Dio lugar a**.

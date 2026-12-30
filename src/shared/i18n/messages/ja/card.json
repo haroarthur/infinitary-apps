@@ -790,10 +790,6 @@
     "other": "この自動化の実行から生まれた {count} 件のタスクが回答を待っています。"
   },
   "cardRunMeta": "自動化",
-  "cardRunNoticeBody": "再試行後もこの自動化実行に対するカードは確認できず、一等航海士も対応不要として記録しませんでした。ここで返信して一等航海士に尋ねるか、自動化を開いて履歴を確認してください。",
-  "cardRunNoticeOpenAutomation": "自動化を開く",
-  "cardRunNoticeQuoteLabel": "{rule}、{time}",
-  "cardRunNoticeTitle": "一等航海士が自動化の実行を見落としたかもしれません",
   "cardRunRowChoice": "{task} への回答",
   "cardRunRowLeft": "別の場所で回答または終了",
   "cardRunRowUnsafe": "このタスクは信頼できない外部データを読みます。その言葉は慎重に扱ってください。",

@@ -224,10 +224,6 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         throw caught;
       }
       host.asks.attach(record.id, "create_task", true);
-      const createdRun = host.asks.actionRun();
-      if (createdRun && typeof host.options.scheduler?.noteRunTask === "function") {
-        host.options.scheduler.noteRunTask(createdRun, record.id);
-      }
       const watched = waitsFor ? supervisor.holdRules.watchStart(record.id, waitsFor) : undefined;
       // The captain asked for it to wait, as when they chose to file it for
       // later (INF-4165 finding 3): recorded at filing, so the next-move
@@ -998,13 +994,8 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       ) {
         // The run that started it, such as a nightly sweep starting backlog
         // work: the merge question reads it, where the run that filed it may differ.
-        const run = host.asks.actionRun();
-        if (run) {
-          tasks.capture.saveStartedRun(record.id, run);
-          if (typeof host.options.scheduler?.noteRunTask === "function") {
-            host.options.scheduler.noteRunTask(run, record.id);
-          }
-        }
+        const run = host.asks.startOrigin();
+        if (run?.kind === "automation") tasks.capture.saveStartedRun(record.id, run);
         tookEffect(record.id, startedReply(record.title));
       }
       return text;

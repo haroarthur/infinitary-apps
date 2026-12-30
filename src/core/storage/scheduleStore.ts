@@ -127,22 +127,11 @@ export type CarriedNotes = {
 };
 
 /**
- * Where a delivery stands, as recorded: `waiting` until a turn reads it,
- * `working` while linked crewmate work runs before any card is offered,
- * `retrying` while its one missing-outcome recovery wake waits or runs,
- * `handled` once a card or explicit pass settled it, `unresolved` once the
- * recovery wake also ended with no card or pass and raised a host notice,
- * or `cancelled` when recalled before a turn read it. Null on a run
- * recorded before deliveries were followed (migration 80).
+ * Where a delivery stands, as recorded: `waiting` until a turn handles it
+ * or it is recalled. Null on a run recorded before deliveries were
+ * followed (migration 80).
  */
-export type RunDelivery =
-  | "waiting"
-  | "working"
-  | "retrying"
-  | "handled"
-  | "unresolved"
-  | "cancelled"
-  | "screened";
+export type RunDelivery = "waiting" | "handled" | "cancelled" | "screened";
 
 export type RunCancelReason = "edited" | "paused" | "cleared";
 
@@ -676,160 +665,25 @@ export class ScheduleStore {
           at: number;
           tasks: readonly string[];
           cards: readonly string[];
-          /** Why a quiet run needed no card (`pass_schedule_run`), or a heartbeat's closing summary. */
+          /** The closing words of the turn that handled it. */
           found?: string;
-        }
-      | {
-          delivery: "unresolved";
-          at: number;
-          tasks: readonly string[];
-          cards: readonly string[];
         }
       | { delivery: "cancelled"; at: number; reason: RunCancelReason },
   ): void {
-    if (outcome.delivery === "cancelled") {
-      this.db
-        .prepare(
-          // i18n-exempt: SQL, never shown to a person
-          `UPDATE schedule_runs SET delivery = 'cancelled', settled_at = ?, cancel_reason = ?, tasks = NULL, cards = NULL, found = NULL
-           WHERE id = ? AND delivery = 'waiting'`,
-        )
-        .run(outcome.at, outcome.reason, runId);
-      return;
-    }
-    this.db.transaction(() => {
-      const current = this.getRun(runId);
-      if (!current) return;
-      const allowed =
-        outcome.delivery === "handled"
-          ? current.delivery === "waiting" ||
-            current.delivery === "working" ||
-            current.delivery === "retrying" ||
-            current.delivery === "unresolved"
-          : current.delivery === "waiting" ||
-            current.delivery === "working" ||
-            current.delivery === "retrying";
-      if (!allowed) return;
-      const tasks = [...new Set([...current.tasks, ...outcome.tasks])];
-      const mergedCards = [...new Set([...current.cards, ...outcome.cards])];
-      const missedId = `card-run-missed-${runId}`;
-      const cards =
-        outcome.delivery === "handled"
-          ? [...new Set(outcome.cards)].filter((id) => id !== missedId)
-          : mergedCards;
-      const found =
-        outcome.delivery === "handled"
-          ? (outcome.found ?? current.found ?? null)
-          : (current.found ?? null);
-      this.db
-        .prepare(
-          // i18n-exempt: SQL, never shown to a person
-          `UPDATE schedule_runs SET delivery = ?, settled_at = ?, cancel_reason = NULL, tasks = ?, cards = ?, found = ?
-           WHERE id = ?`,
-        )
-        .run(
-          outcome.delivery,
-          outcome.at,
-          JSON.stringify(tasks),
-          JSON.stringify(cards),
-          found || null,
-          runId,
-        );
-    })();
-  }
-
-  getRun(id: number): RecordedRun | undefined {
-    // i18n-exempt: SQL, never shown to a person
-    const row = prepared(this.db, "SELECT * FROM schedule_runs WHERE id = ?").get(id) as
-      | RunRow
-      | undefined;
-    return row ? runOf(row) : undefined;
-  }
-
-  /** Runs whose outcome still waits on linked work (`working`) or the one recovery wake (`retrying`). */
-  openRuns(scheduleId?: string): RecordedRun[] {
-    const open = indexedBy(this.db, "schedule_runs_open");
-    // i18n-exempt: SQL, never shown to a person
-    const rows = (
-      scheduleId === undefined
-        ? prepared(
-            this.db,
-            `SELECT * FROM schedule_runs ${open} WHERE delivery IN ('working', 'retrying') ORDER BY id`,
-          ).all()
-        : prepared(
-            this.db,
-            `SELECT * FROM schedule_runs ${open} WHERE delivery IN ('working', 'retrying') AND schedule_id = ? ORDER BY id`,
-          ).all(scheduleId)
-    ) as RunRow[];
-    return rows.map(runOf);
-  }
-
-  addRunTask(runId: number, taskId: string): void {
-    this.db.transaction(() => {
-      const current = this.getRun(runId);
-      if (
-        !current ||
-        (current.delivery !== "waiting" &&
-          current.delivery !== "working" &&
-          current.delivery !== "retrying")
+    this.db
+      .prepare(
+        `UPDATE schedule_runs SET delivery = ?, settled_at = ?, cancel_reason = ?, tasks = ?, cards = ?, found = ?
+         WHERE id = ? AND delivery = 'waiting'`,
       )
-        return;
-      if (current.tasks.includes(taskId)) return;
-      this.db
-        // i18n-exempt: SQL, never shown to a person
-        .prepare("UPDATE schedule_runs SET tasks = ? WHERE id = ?")
-        .run(JSON.stringify([...current.tasks, taskId]), runId);
-    })();
-  }
-
-  addRunCard(runId: number, cardId: string): void {
-    this.db.transaction(() => {
-      const current = this.getRun(runId);
-      if (
-        !current ||
-        (current.delivery !== "waiting" &&
-          current.delivery !== "working" &&
-          current.delivery !== "retrying")
-      )
-        return;
-      if (current.cards.includes(cardId)) return;
-      this.db
-        // i18n-exempt: SQL, never shown to a person
-        .prepare("UPDATE schedule_runs SET cards = ? WHERE id = ?")
-        .run(JSON.stringify([...current.cards, cardId]), runId);
-    })();
-  }
-
-  markWorking(runId: number, tasks: readonly string[]): void {
-    this.db.transaction(() => {
-      const current = this.getRun(runId);
-      if (
-        !current ||
-        (current.delivery !== "waiting" &&
-          current.delivery !== "working" &&
-          current.delivery !== "retrying")
-      )
-        return;
-      const merged = [...new Set([...current.tasks, ...tasks])];
-      this.db
-        // i18n-exempt: SQL, never shown to a person
-        .prepare("UPDATE schedule_runs SET delivery = 'working', tasks = ? WHERE id = ?")
-        .run(JSON.stringify(merged), runId);
-    })();
-  }
-
-  markRetrying(runId: number, inboxId: number | null, tasks: readonly string[] = []): void {
-    this.db.transaction(() => {
-      const current = this.getRun(runId);
-      if (!current || (current.delivery !== "waiting" && current.delivery !== "working")) return;
-      const merged = [...new Set([...current.tasks, ...tasks])];
-      this.db
-        // i18n-exempt: SQL, never shown to a person
-        .prepare(
-          "UPDATE schedule_runs SET delivery = 'retrying', inbox_id = ?, tasks = ? WHERE id = ?",
-        )
-        .run(inboxId, JSON.stringify(merged), runId);
-    })();
+      .run(
+        outcome.delivery,
+        outcome.at,
+        outcome.delivery === "cancelled" ? outcome.reason : null,
+        outcome.delivery === "handled" ? JSON.stringify(outcome.tasks) : null,
+        outcome.delivery === "handled" ? JSON.stringify(outcome.cards) : null,
+        outcome.delivery === "handled" ? outcome.found || null : null,
+        runId,
+      );
   }
 
   waiting(scheduleId?: string): RecordedRun[] {
@@ -946,15 +800,15 @@ export class ScheduleStore {
     prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      "DELETE FROM schedule_runs WHERE COALESCE(delivery, '') NOT IN ('waiting', 'working', 'retrying') AND fired_at < ? AND schedule_id NOT IN (SELECT id FROM schedules)",
+      "DELETE FROM schedule_runs WHERE COALESCE(delivery, '') != 'waiting' AND fired_at < ? AND schedule_id NOT IN (SELECT id FROM schedules)",
     ).run(now - RUN_RETENTION_MS);
   }
 
   private trim(scheduleId: string, now: number): void {
     this.db
       .prepare(
-        `DELETE FROM schedule_runs WHERE schedule_id = ? AND COALESCE(delivery, '') NOT IN ('waiting', 'working', 'retrying') AND (fired_at < ? OR id NOT IN (
-           SELECT id FROM schedule_runs WHERE schedule_id = ? AND COALESCE(delivery, '') NOT IN ('waiting', 'working', 'retrying') ORDER BY id DESC LIMIT ?))`,
+        `DELETE FROM schedule_runs WHERE schedule_id = ? AND COALESCE(delivery, '') != 'waiting' AND (fired_at < ? OR id NOT IN (
+           SELECT id FROM schedule_runs WHERE schedule_id = ? AND COALESCE(delivery, '') != 'waiting' ORDER BY id DESC LIMIT ?))`,
       )
       .run(scheduleId, now - RUN_RETENTION_MS, scheduleId, RUN_RETENTION_CAP);
   }

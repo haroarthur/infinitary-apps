@@ -349,32 +349,6 @@ export class TaskCapture {
     })();
   }
 
-  /** Whether `taskId` has already spent its one finished-report refusal for automation run `runId`. */
-  hasCrewmateRunAsked(taskId: string, runId: number): boolean {
-    for (const event of this.writer.events.newestWithObject(taskId, "note", "runAnswerAsked")) {
-      if (event.data?.runAnswerAsked === runId) return true;
-    }
-    return false;
-  }
-
-  /** Records that `taskId`'s finished report was refused once for automation run `runId`. */
-  markCrewmateRunAsked(taskId: string, runId: number): void {
-    if (this.hasCrewmateRunAsked(taskId, runId)) return;
-    this.writer.write(() => {
-      this.writer.mustGet(taskId);
-      this.writer.addEvent({
-        taskId,
-        at: this.writer.now(),
-        actor: "host",
-        kind: "note",
-        // i18n-exempt: internal durability marker, feed is false and never shown to a person
-        text: `Asked once for a card answering automation run ${runId}.`,
-        data: { runAnswerAsked: runId },
-        feed: false,
-      });
-    })();
-  }
-
   /**
    * The one lookup rule notes, a run's history and the lead share. A
    * program's part, which the program files with no note, comes from its

@@ -26,9 +26,7 @@ The first mate's `schedule_prompt` and `cancel_schedule` and Settings → Automa
 
 - Owner: `Scheduler` in [`../src/core/orchestrator/scheduler.ts`](../src/core/orchestrator/scheduler.ts), the only writer, over `ScheduleStore` in [`../src/core/storage/scheduleStore.ts`](../src/core/storage/scheduleStore.ts).
 - Rule operations: `Scheduler.create`, `pause`, `resume`, `pauseAll`, `cancel`, `preview`, `history` and `list`; the once-a-minute ticker calls `Scheduler.tick` (period from `tickPeriodFor`, `../src/core/orchestrator/ticker.ts`).
-- Agent tools:
-  `schedule_prompt` and `cancel_schedule` in [`../src/core/pi/scheduleTools.ts`](../src/core/pi/scheduleTools.ts),
-  and `pass_schedule_run` in [`../src/core/pi/passScheduleRunTool.ts`](../src/core/pi/passScheduleRunTool.ts) (served only on first-mate turns holding an automation run).
+- Agent tools: `schedule_prompt` and `cancel_schedule` in [`../src/core/pi/scheduleTools.ts`](../src/core/pi/scheduleTools.ts).
 - Catalog lines (`../src/shared/actions.ts`): `automation-edit`, `automation-state`, `automation-pause-all`, `automation-delete` and `automation-notes` (the captain's only), run by the dispatcher for Settings and the first mate's `app_change` alike.
 - Channels and reads: `inf:automation:*` (`../src/shared/channels/activity.ts`, reach `views`), and `automation.list`, `automation.history`, `automation.preview` and `automation.notes`.
 - Shared shapes and placeholders: `SCHEDULE_DETAILS` and `fillScheduleDetails` in [`../src/shared/automation.ts`](../src/shared/automation.ts); calendar rules in `../src/core/orchestrator/calendar.ts`.
@@ -44,25 +42,10 @@ The first mate's `schedule_prompt` and `cancel_schedule` and Settings → Automa
 - Event cursors: an event rule keeps its own cursor at the integration (`schedules.event_cursor`); its first look only finds its place, turning on or resuming clears the cursor so paused time is never replayed, and an event already carried is never sent again.
   An event rule is armed only once a look answered and its cursor is saved; a started look is not yet a place.
   A linked rule starts that look as soon as it is saved, whatever its integration's cadence, and `Scheduler.placed` resolves once it answered: a hold is written and confirmed only then, keeping the task's earlier hold until it is, a put-off whose rule could not take its place brings its card back, and Settings answers a save or resume of a linked rule only then (`Scheduler.armed`).
-- Delivery history:
-  each run is waiting,
-  working,
-  retrying,
-  handled,
-  unresolved,
-  screened,
-  cancelled (`paused`,
-  `edited`,
-  `cleared`) or,
-  for old rows,
-  sent (`RunOutcomeDelivery` in [`../src/core/orchestrator/runOutcomeDelivery.ts`](../src/core/orchestrator/runOutcomeDelivery.ts)).
-  A regular rule's run stays waiting or working across delegated crewmate tasks and settles handled only when a card for the run or its linked tasks (`>= firedAt`) is offered or `pass_schedule_run` records why nothing needed a card (Heartbeat settles on its turn's end);
-  otherwise one `run-answer-missing` retry wake runs before the host raises `card-run-missed-<runId>` (`unresolved`),
-  while a linked rule's run is handled at once with no inbox row,
-  naming the card it raised or the task whose hold it ended.
+- Delivery history: each run is waiting, retrying, handled, cancelled (`paused`, `edited`, `cleared`) or, for old rows, sent; `Scheduler.noteDecision` marks a run handled from the turn's decision record and keeps the tasks and cards it touched.
+  A regular rule's run waits in the inbox until a first mate turn handles it; a linked rule's run is handled at once with no inbox row, naming the card it raised or the task whose hold it ended.
 - Pause: pause, pause all, a new revision and delete take back undelivered prompts (`InboxStore.withdraw`); a delivery a turn already holds goes on.
-- A completed one-time rule is deleted with its history once its delivery is handled or taken back; an unresolved run keeps the rule and its history for its notice card.
-  The tasks, cards and conversation it led to stay.
+- A completed one-time rule is deleted with its history once its delivery settles; the tasks, cards and conversation it led to stay.
 - Settled runs are kept 30 days and at most 1,000 per rule.
 - Notes: a rule keeps one page of notes, at most 8,000 characters, that its runs' crewmates write for its later runs, every version kept (`schedule_notes`, `Scheduler.saveNotes`).
   A crewmate an automation's run led to is handed them as a file in its hand-over folder and saves its edit by naming the file in its report (`RuleNotes`, `../src/core/orchestrator/ruleNotes.ts`); an unsafe data reader, which can read no hand-over file, reads them in its brief between fence marks as data and writes none; the captain edits or clears them in Settings → Automation.

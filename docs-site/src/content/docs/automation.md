@@ -112,10 +112,8 @@ On an automation's page, the **History** tab lists its runs, newest first.
 Each run shows where it stands:
 
 - **Waiting**: your first mate has not handled it yet.
-- **Working**: crewmate work for this run is still under way.
 - **Retrying**: your first mate could not take it yet, and it is being tried again.
 - **Handled**: your first mate handled it.
-- **Unresolved**: your first mate showed no card and did not mark this run quiet, so the app raised a notice.
 - **Cancelled**: it was taken back before your first mate read it, for example because you paused the automation.
 
 A handled run shows what your first mate found, after **Found:**, and the tasks and cards it **Led to**.

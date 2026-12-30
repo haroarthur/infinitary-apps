@@ -529,7 +529,6 @@ export class FirstmateSeat {
       (event) => {
         if (writer !== undefined && writer === this.session) this.toolHeard(event);
       },
-      () => this.host.scheduleTools?.(() => calls.over) ?? [],
     );
     const stamp = firstmateContractStamp(tools, commands, binding.backend);
     this.toolsSha = stamp.toolsSha;

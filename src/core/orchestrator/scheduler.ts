@@ -23,7 +23,6 @@ import type {
   ScheduleSpec,
   ScheduleStore,
 } from "../storage/scheduleStore";
-import type { AutomationOrigin } from "../tasks/taskOrigin";
 import { eventsFact, newItems } from "./automationEventItems";
 import { localTimeZone } from "./calendar";
 import { fileRuleRefusal } from "./fileRules";
@@ -38,7 +37,6 @@ import {
   stopUnderUseOn,
 } from "./ruleUseOn";
 import { broughtRuleRefusal, RunbookRuleKeeper, type RunbookRuleSet } from "./runbookRuleKeeper";
-import { RunOutcomeDelivery, type RunOutcomeHost } from "./runOutcomeDelivery";
 import { type RunView, runView } from "./scheduleRunView";
 import type {
   EventFinder,
@@ -155,6 +153,14 @@ export type SchedulerOptions = {
    * (docs/automation.md, "Deliveries"). Absent, no task has one.
    */
   startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined;
+  /**
+   * The words History shows for a task or card a run led to, when a turn
+   * cannot keep its closing words as what the run found
+   * (docs/automation.md, "Deliveries"). Absent, the id is shown.
+   */
+  workWords?: (kind: "task" | "card", id: string) => string | undefined;
+  /** The task a shown card was filed on, so that card stays with the run that led to the task. Absent, only a card noted for the run is linked. */
+  cardTask?: (cardId: string) => string | undefined;
   /**
    * The beat due now for the rule the Heartbeat runbook brings
    * (docs/automation.md, "The heartbeat"), opening with `line`, the rule's
@@ -274,6 +280,20 @@ export const automationWords = {
  */
 export type SaysChange = { say?: (text: string) => void };
 
+/** A line History can show when closing words are not this run's, built from its own tasks and cards. */
+function foundFromWork(
+  tasks: readonly string[],
+  cards: readonly string[],
+  words?: (kind: "task" | "card", id: string) => string | undefined,
+): string | undefined {
+  const label = (kind: "task" | "card", id: string) => (words?.(kind, id) ?? id).trim();
+  const lines = [
+    ...tasks.map((id) => label("task", id)),
+    ...cards.map((id) => label("card", id)),
+  ].filter((line) => line.length > 0);
+  return lines.length > 0 ? lines.join("\n") : undefined;
+}
+
 export class Scheduler {
   private unregister: (() => void) | undefined;
   private readonly now: () => number;
@@ -282,6 +302,8 @@ export class Scheduler {
   private readonly runbookKeeper: RunbookRuleKeeper;
   /** The tick each event rule last looked at. */
   private readonly looked = new Map<string, number>();
+  /** Cards shown while answering one run, kept until that turn settles (docs/automation.md, "Deliveries"). */
+  private readonly runCards = new Map<number, string[]>();
   private readonly looking = new Map<string, PendingLook>();
   /** Rules asked to look at once while a look was running: they look again after it. */
   private readonly again = new Set<string>();
@@ -290,21 +312,11 @@ export class Scheduler {
   private readonly holds = new LookHolds(() => this.now());
   /** Every watch's host limits, by sign-in (`WatchGate`). */
   private readonly watchGate: WatchGate;
-  private readonly outcomes: RunOutcomeDelivery;
 
   constructor(private readonly options: SchedulerOptions) {
     const now = options.now;
     this.now = now ? () => now() : () => Date.now();
     this.watchGate = options.watchGate ?? new WatchGate();
-    this.outcomes = new RunOutcomeDelivery({
-      store: options.store,
-      now: this.now,
-      ...(options.inbox ? { inbox: options.inbox } : {}),
-      notify: options.notify,
-      ...(options.startedBy ? { startedBy: options.startedBy } : {}),
-      ...(options.handled ? { handled: options.handled } : {}),
-      retire: () => this.retire(),
-    });
     this.runbookKeeper = new RunbookRuleKeeper({
       store: options.store,
       now: this.now,
@@ -340,7 +352,7 @@ export class Scheduler {
    * while one does folds the occurrence into it instead.
    */
   tick(now: number, options: { catchUp?: boolean } = {}): void {
-    this.reconcile(now, options.catchUp !== true);
+    this.reconcile(now);
     // A personal copy's edit tells no switch's listeners, so each tick keeps the rules too.
     this.keepRunbookRules({ trim: false });
     this.retire();
@@ -904,71 +916,107 @@ export class Scheduler {
     );
   }
 
-  bindOutcomes(host: RunOutcomeHost): void {
-    this.outcomes.bind(host);
+  /**
+   * A card shown while answering one run (docs/automation.md, "Deliveries").
+   * Kept until the turn settles, so two runs never list the same card.
+   */
+  noteRunCard(runId: number, cardId: string): void {
+    const cards = this.runCards.get(runId) ?? [];
+    if (!cards.includes(cardId)) this.runCards.set(runId, [...cards, cardId]);
   }
 
-  noteRunTask(run: AutomationOrigin, taskId: string): void {
-    this.outcomes.noteRunTask(run, taskId);
+  /**
+   * A turn's decision record (docs/automation.md, "Deliveries"): each
+   * delivery it served and acknowledged is handled, linked to the tasks its
+   * own run filed or started and the cards that work raised. Closing words
+   * are what the run found only when the turn served one run and no message;
+   * otherwise each run keeps a line built from its own tasks and cards, so
+   * an answer to a message is not copied onto every run. A delivery released
+   * for a retry keeps waiting.
+   */
+  noteDecision(record: DecisionRecord, said?: string): void {
+    const found = said?.trim();
+    if (record.disposition.inbox !== "acked" || !record.served) {
+      this.runCards.clear();
+      return;
+    }
+    const segments = [
+      ...record.served.prompt.segments,
+      ...record.served.steers.flatMap((steer) => steer.segments),
+    ];
+    const about = new Set(segments.flatMap((segment) => (segment.ref ? [segment.ref] : [])));
+    const inboxIds = new Set(segments.flatMap((segment) => segment.inboxId ?? []));
+    const runs = [...inboxIds].flatMap((inboxId) => {
+      const run = this.options.store.runByInbox(inboxId);
+      return run?.delivery === "waiting" ? [run] : [];
+    });
+    const touched = record.disposition.tasks.filter((task) => !about.has(task));
+    const tasksOf = (run: RecordedRun): string[] =>
+      touched.filter((task) => {
+        const started = this.options.startedBy?.(task);
+        // A task that keeps its run belongs to that run alone, even in a
+        // turn that served one run; one saved before runs were kept with
+        // their origin names its rule alone, and is matched by when it began.
+        if (started?.run !== undefined)
+          return started.ruleId === run.scheduleId && started.run === run.id;
+        if (runs.length < 2) return true;
+        return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
+      });
+    const heardMessage =
+      record.trigger !== "wake" ||
+      record.served.steers.length > 0 ||
+      segments.some((segment) => segment.kind === "user");
+    const sole = runs.length === 1 && !heardMessage;
+    for (const run of runs) {
+      const tasks = tasksOf(run);
+      const cards = sole
+        ? record.disposition.cards
+        : this.cardsOf(run, tasks, record.disposition.cards);
+      const built = foundFromWork(tasks, cards, this.options.workWords);
+      const line = sole ? found || built : built;
+      this.options.store.settle(run.id, {
+        delivery: "handled",
+        at: record.endedAt,
+        tasks,
+        cards,
+        ...(line ? { found: line } : {}),
+      });
+      const spec = this.options.store.get(run.scheduleId)?.spec;
+      const carried = (run.events ?? []).filter((event) => !event.screened);
+      if (spec?.kind === "event" && carried.length)
+        this.options.handled?.(
+          spec.integration,
+          carried.map((event) => event.id),
+          record.endedAt,
+        );
+    }
+    this.runCards.clear();
+    this.retire();
   }
 
-  noteRunCard(run: AutomationOrigin, cardId: string): void {
-    this.outcomes.noteRunCard(run, cardId);
-  }
-
-  passRun(run: AutomationOrigin, reason: string): string {
-    return this.outcomes.passRun(run, reason);
-  }
-
-  crewmateRunStep(taskId: string): boolean {
-    return this.outcomes.crewmateRunStep(taskId);
-  }
-
-  noteRunInboxRead(ids: readonly number[]): void {
-    this.outcomes.noteInboxRead(ids);
-  }
-
-  sweepOutcomes(now = this.now()): void {
-    this.outcomes.sweep(now);
-  }
-
-  reconcileOutcomes(now = this.now()): void {
-    this.outcomes.reconcile(now);
-  }
-
-  recordRunCardsOffered(): void {
-    this.outcomes.recordOfferedCards();
-  }
-
-  purgeOutcomes(now = this.now()): void {
-    this.outcomes.lanePurged(now);
-  }
-
-  noteDecision(
-    record: DecisionRecord,
-    said?: string,
-    options: { attributed?: boolean } = {},
-  ): void {
-    this.outcomes.noteDecision(record, said, options);
+  /** Cards this run's own work raised: one noted while answering it, or one filed on a task it led to. */
+  private cardsOf(run: RecordedRun, tasks: readonly string[], shown: readonly string[]): string[] {
+    const noted = this.runCards.get(run.id) ?? [];
+    const onTasks = shown.filter((cardId) => {
+      const taskId = this.options.cardTask?.(cardId);
+      return taskId !== undefined && tasks.includes(taskId);
+    });
+    return [...new Set([...noted, ...onTasks])];
   }
 
   /**
    * A one-time rule that ran leaves Automation once its delivery settled
    * (docs/automation.md, "A rule"): deleted with its history, with a feed
-   * line. Outstanding work and unresolved delivery keep their history.
+   * line. One whose delivery still waits stays until a turn handles it or
+   * it is taken back, so finishing never withdraws its own prompt.
    */
   private retire(): void {
     for (const record of this.options.store.list()) {
-      if (
-        record.state !== "completed" ||
-        this.options.store.waiting(record.id).length > 0 ||
-        this.options.store.openRuns(record.id).length > 0
-      ) {
+      if (record.state !== "completed" || this.options.store.waiting(record.id).length > 0) {
         continue;
       }
       // A once rule a runbook brings stays completed while it serves, or the next keep would bring it again.
       if (record.runbook?.key) continue;
-      if (this.options.store.runs(record.id, 1)[0]?.delivery === "unresolved") continue;
       this.options.store.delete(record.id);
       this.options.broadcastEvent({
         type: "firstmate_note",
@@ -1049,15 +1097,13 @@ export class Scheduler {
    * Firstmate's conversation was cleared - is cancelled, so it never reads
    * as waiting forever.
    */
-  private reconcile(now: number, sweepOutcomes = true): void {
+  private reconcile(now: number): void {
     const inbox = this.options.inbox;
-    if (inbox) {
-      for (const run of this.options.store.waiting()) {
-        if (run.inboxId !== null && inbox.get(run.inboxId)) continue;
-        this.options.store.settle(run.id, { delivery: "cancelled", at: now, reason: "cleared" });
-      }
+    if (!inbox) return;
+    for (const run of this.options.store.waiting()) {
+      if (run.inboxId !== null && inbox.get(run.inboxId)) continue;
+      this.options.store.settle(run.id, { delivery: "cancelled", at: now, reason: "cleared" });
     }
-    if (sweepOutcomes) this.outcomes.sweep(now);
   }
 
   /**

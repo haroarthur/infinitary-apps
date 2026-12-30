@@ -20,13 +20,8 @@ export function automationEvents(seen: AutomationEventsSeen): Scenario {
     ({ body, isFirstmate, wantsStream }) => {
       if (!wantsStream || !isFirstmate) return undefined;
       const { user, results } = sinceLastUser(body);
-      if (!EVENT_RUN.test(user)) return undefined;
-      if (results.length === 0) {
-        seen.turns.push(user);
-        return {
-          calls: [{ name: "pass_schedule_run", args: { reason: AUTOMATION_EVENTS_ANSWER } }],
-        };
-      }
+      if (!EVENT_RUN.test(user) || results.length > 0) return undefined;
+      seen.turns.push(user);
       return { text: AUTOMATION_EVENTS_ANSWER };
     };
 }

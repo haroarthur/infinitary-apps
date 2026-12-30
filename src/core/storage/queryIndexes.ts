@@ -334,11 +334,6 @@ export const QUERY_INDEXES: readonly QueryIndexDefinition[] = [
     sql: "CREATE INDEX schedule_runs_waiting ON schedule_runs (schedule_id, id) WHERE delivery = 'waiting'",
   },
   {
-    name: "schedule_runs_open",
-    table: "schedule_runs",
-    sql: "CREATE INDEX schedule_runs_open ON schedule_runs (id) WHERE delivery IN ('working', 'retrying')",
-  },
-  {
     name: "schedule_runs_inbox",
     table: "schedule_runs",
     sql: "CREATE INDEX schedule_runs_inbox ON schedule_runs (inbox_id) WHERE inbox_id IS NOT NULL",

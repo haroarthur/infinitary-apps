@@ -18,7 +18,7 @@ import { waitRecordedTime } from "@shared/taskPresentation";
 import type { TaskRecord } from "../storage/taskRecordTypes";
 import type { AutomationOrigin } from "../tasks/taskOrigin";
 import { TaskService } from "../tasks/taskService";
-import { MISSED_RUN_CARD_PREFIX, RUN_CARD_PREFIX } from "./cardIds";
+import { RUN_CARD_PREFIX } from "./cardIds";
 import { escapeCardText } from "./cardText";
 import { type RowField, rowAlias, rowForm } from "./runRowForm";
 
@@ -30,7 +30,7 @@ export function runCardIdOf(ruleId: string): string {
 }
 
 export function isRunCard(cardId: string): boolean {
-  return cardId.startsWith(RUN_CARD_PREFIX) && !cardId.startsWith(MISSED_RUN_CARD_PREFIX);
+  return cardId.startsWith(RUN_CARD_PREFIX);
 }
 
 /**

@@ -1,6 +1,5 @@
 import type { ServedSequences } from "../personal/sequencesSkill";
 import type { SessionEvent, WritingModel } from "../session/session";
-import type { BoundTool } from "../session/tools";
 import type { buildFirstmateTools } from "./firstmateTools";
 
 /** What the first mate's seat borrows from the agent, which runs its turns. */
@@ -16,8 +15,6 @@ export type FirstmateSeatHost = {
     /** The captain stopped the turn of the session these tools go to: it runs nothing more. */
     over: () => boolean,
   ): ReturnType<typeof buildFirstmateTools>;
-  /** Turn-scoped schedule tools (`pass_schedule_run`), served only when a turn holds an automation run. */
-  scheduleTools?(over: () => boolean): readonly BoundTool[];
   sequences(): ServedSequences;
   /** The app command the running turn waits on, for the line its time limit cuts it with. */
   waitingOn(): string | undefined;

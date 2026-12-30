@@ -69,9 +69,6 @@ const UNREAD = "ask_id must name a message this turn has read.";
 // These file or start work, which keeps the wake it answers as its origin (INF-2326).
 const FILING_TOOLS = new Set(["spawn_crewmate", "create_task"]);
 
-// Actions that attribute work or a card to one automation run when several sources or runs are held.
-const RUN_TOOLS = new Set([...FILING_TOOLS, "emit_card", "steer_crewmate"]);
-
 // The tools whose ask_id may list every message the work answers.
 const WORK_TOOLS = new Set([...FILING_TOOLS, "steer_crewmate"]);
 
@@ -287,7 +284,6 @@ export function withAskAttribution<Tool extends BoundTool>(
       if (!ATTRIBUTING_TOOLS.has(tool.name)) return tool.run(params, signal);
       const { ask_id: given, ...rest } = params as Record<string, unknown>;
       const filing = FILING_TOOLS.has(tool.name);
-      const tracksRun = RUN_TOOLS.has(tool.name);
       const { origin: named, ...input } = rest;
       const list =
         Array.isArray(given) && (tool.name === ANSWERING_TOOL || WORK_TOOLS.has(tool.name));
@@ -314,9 +310,9 @@ export function withAskAttribution<Tool extends BoundTool>(
         const steers = filing && given === undefined ? unreadSteers() : [];
         if (steers.length > 0 && capture.hasReadOrigins())
           throw new Error(steerBesideSourceRefusal(steers, capture.readSourceNames()));
-        const runs = tracksRun && !askId ? capture.severalRuns() : [];
+        const runs = filing && !askId ? capture.severalRuns() : [];
         if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
-        const sources = tracksRun && !askId ? capture.unnamedRunSources() : [];
+        const sources = filing && !askId ? capture.unnamedRunSources() : [];
         if (sources.length > 0) throw new Error(unnamedRunRefusal(sources));
         const besideRun = filing && askId && given === undefined ? capture.runNames() : [];
         if (askId && besideRun.length > 0)
@@ -332,10 +328,10 @@ export function withAskAttribution<Tool extends BoundTool>(
           omitted,
         );
       }
-      const runs = answered || !tracksRun ? [] : capture.severalRuns();
+      const runs = answered || !filing ? [] : capture.severalRuns();
       if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
       if (!answered)
-        throw new Error(unknownOriginRefusal(named, held(), capture, tracksRun, declaredIds));
+        throw new Error(unknownOriginRefusal(named, held(), capture, filing, declaredIds));
       return capture.withAsk(askId, () => tool.run(input, signal), answered, declares, also);
     },
   } as unknown as AttributedTool<Tool>;

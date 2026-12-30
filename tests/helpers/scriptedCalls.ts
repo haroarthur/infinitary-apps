@@ -3,10 +3,7 @@ import { APP_COMMAND_TOOL_NAME } from "@core/axi/names";
 import { SEAT_COMMAND_TOOL_NAME } from "@core/axi/seatCommands";
 import { seatCommandWords } from "@core/axi/seatRegistry";
 import type { ClaudeCodingBuiltinCall } from "@core/claude/claudeTaskTools";
-import type {
-  buildFirstmateTools,
-  buildPassScheduleRunTool,
-} from "@core/orchestrator/firstmateTools";
+import type { buildFirstmateTools } from "@core/orchestrator/firstmateTools";
 import type { CREWMATE_TOOLS } from "@core/pi/crewmateTaskTools";
 import type { PiCodingBuiltinCall } from "@core/pi/session";
 import type { ToolCallOf } from "@core/session/tools";
@@ -29,9 +26,7 @@ export type ScriptedCall =
   | PiCodingBuiltinCall
   | ClaudeCodingBuiltinCall;
 
-type FirstmateTool =
-  | ReturnType<typeof buildFirstmateTools>[number]
-  | NonNullable<ReturnType<typeof buildPassScheduleRunTool>>;
+type FirstmateTool = ReturnType<typeof buildFirstmateTools>[number];
 type CrewmateBoundTool = NonNullable<ReturnType<(typeof CREWMATE_TOOLS)[number]["bind"]>>;
 
 /** app_change's value is an open object on the wire; the catalog line types it per action. */

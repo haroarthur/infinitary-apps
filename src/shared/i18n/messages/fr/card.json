@@ -874,10 +874,6 @@
     "other": "{count} tâches issues des exécutions de cette automatisation attendent ta réponse."
   },
   "cardRunMeta": "Automatisation",
-  "cardRunNoticeBody": "L’app n’a vu aucune carte pour cette exécution d’automatisation après un nouvel essai, et votre second ne l’a pas marquée comme calme. Répondez ici pour interroger votre second, ou ouvrez Automatisations pour lire son historique.",
-  "cardRunNoticeOpenAutomation": "Ouvrir Automatisations",
-  "cardRunNoticeQuoteLabel": "{rule}, {time}",
-  "cardRunNoticeTitle": "Votre second a peut-être manqué une exécution d’automatisation",
   "cardRunRowChoice": "Ta réponse pour {task}",
   "cardRunRowLeft": "répondue ou fermée ailleurs",
   "cardRunRowUnsafe": "Cette tâche lit des données extérieures non fiables ; lis ses mots avec prudence.",

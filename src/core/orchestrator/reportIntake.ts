@@ -64,7 +64,6 @@ import { implausibleReport } from "./reportPlausibility";
 import type { ReportSortResult } from "./reportSort";
 import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 import { isCaptainWord } from "./reviewHistory";
-import { CREWMATE_ANSWER_RUN } from "./runOutcomeDelivery";
 import { planOpen, savedPlanText } from "./savedPlan";
 import { carryTakenOverReview } from "./takeoverCarry";
 import { retireCheckQuestions } from "./validationQuestionRetire";
@@ -587,9 +586,6 @@ export class ReportIntake {
     // is asked once for that card; a second finished report is its reason.
     if (declaration?.finished && this.host.askEnding.crewmateStep(task.id).length > 0) {
       throw new Error(CREWMATE_ANSWER_ASK);
-    }
-    if (declaration?.finished && this.host.askEnding.crewmateRunStep(task.id)) {
-      throw new Error(CREWMATE_ANSWER_RUN);
     }
     const heldSummary = summary?.replace(/\s+/g, " ").trim();
     const { linked, responseReceipts } = this.options.tasks.atomic(

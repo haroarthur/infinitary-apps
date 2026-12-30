@@ -1030,7 +1030,6 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "cancel_schedule", module: "src/core/pi/scheduleTools.ts" },
   { name: "open_work", module: "src/core/pi/openWorkTool.ts" },
   { name: "let_wait", module: "src/core/pi/letWaitTool.ts" },
-  { name: "pass_schedule_run", module: "src/core/pi/passScheduleRunTool.ts" },
   { name: "supervision_log", module: "src/core/pi/supervisionTools.ts" },
   { name: "flag_missed_escalation", module: "src/core/pi/supervisionTools.ts" },
   { name: "flag_duplicate", module: "src/core/pi/supervisionTools.ts" },

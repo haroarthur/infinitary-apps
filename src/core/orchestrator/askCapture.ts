@@ -425,59 +425,14 @@ export class AskCapture {
   }
 
   /**
-   * The automation run the running action answers: none while a message of the
-   * captain's is the action's; otherwise the run `actionOrigin` stands for, a
-   * word-less report's run included.
+   * The automation run the running action answers, when it answers one
+   * (docs/automation.md, "Deliveries"): the run it named, or the one run
+   * the turn read. Several runs and none named leave none, so a card is
+   * not guessed onto every run.
    */
   actionRun(): AutomationOrigin | undefined {
-    if (this.current()) return undefined;
     const origin = this.actionOrigin();
     return origin ? this.runOf(origin) : undefined;
-  }
-
-  /**
-   * Resolves which automation run `pass_schedule_run` settles in the running
-   * turn, refusing when no run was read, when several runs or sources require
-   * `origin`, or when `origin` names none of the turn's runs.
-   */
-  resolvePassRun(named?: string): AutomationOrigin {
-    const runs = this.runNames();
-    const list = runs.map(({ id, run }) => (run.name ? `${id} ("${run.name}")` : id)).join(", ");
-    if (runs.length === 0) {
-      // i18n-exempt: a refusal served to the first mate, never shown to a person
-      throw new Error("This turn holds no automation run to pass.");
-    }
-    const given = named?.trim();
-    if (given) {
-      const entry = this.readOrigin(given);
-      const matched = entry ? this.runOf(entry.origin) : undefined;
-      if (!matched) {
-        // i18n-exempt: a refusal served to the first mate, never shown to a person
-        throw new Error(
-          `origin "${given}" names no automation run this turn has read. Call again with origin set to ${runs.length > 1 ? "one of " : ""}${list}.`,
-        );
-      }
-      return matched;
-    }
-    if (this.severalRuns().length > 0) {
-      // i18n-exempt: a refusal served to the first mate, never shown to a person
-      throw new Error(
-        `This turn read several automation runs: name the one to pass with origin, one of ${list}.`,
-      );
-    }
-    const unnamed = this.unnamedRunSources();
-    if (unnamed.length > 0 || (this.current() && runs.length > 0)) {
-      // i18n-exempt: a refusal served to the first mate, never shown to a person
-      throw new Error(
-        `This turn holds another source beside an automation run: name the run to pass with origin, ${runs.length > 1 ? "one of " : ""}${list}.`,
-      );
-    }
-    const only = runs[0]?.run;
-    if (!only) {
-      // i18n-exempt: a refusal served to the first mate, never shown to a person
-      throw new Error("This turn holds no automation run to pass.");
-    }
-    return only;
   }
 
   current(): AskRecord | undefined {

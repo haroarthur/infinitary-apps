@@ -17,7 +17,6 @@ import {
   tick,
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { nativeCall } from "../../../tests/helpers/scriptedCalls";
 import { sourceInstall } from "../../../tests/helpers/sourceInstall";
 import { appPathsFor } from "../paths";
 import type { ModelRuntime } from "../pi/types";
@@ -789,8 +788,9 @@ describe("FirstmateAgent", () => {
     expect(readFileSync(join(paths.firstmateHomeDir, "keep.txt"), "utf8")).toBe("stay\n");
   });
 
-  // Approved run-outcome delivery keeps an explicit pass reason in the history that INF-3948 introduced.
-  it("reads what a quiet scheduled run found even when the turn closes with different words", async () => {
+  // INF-3948: a rule's history shows what each run found, so a promise to
+  // tell the captain can be checked run by run (INF-3926's finding 1).
+  it("keeps the closing words of the turn that handled a scheduled run in its history", async () => {
     const db = openInMemoryDatabase();
     const inbox = new InboxStore(db);
     const store = new ScheduleStore(db);
@@ -800,7 +800,7 @@ describe("FirstmateAgent", () => {
       inbox,
       broadcastEvent: () => {},
     });
-    const { agent, session, specs } = setup({ db, scheduler });
+    const { agent, session } = setup({ db, scheduler });
     const rule = scheduler.create(
       { kind: "every", minutes: 60 },
       "Check whether the focus fix is in a published alpha.",
@@ -814,14 +814,7 @@ describe("FirstmateAgent", () => {
       "Check whether the focus fix is in a published alpha.",
     );
     expect(scheduler.history(rule.id)[0]?.state).toBe("waiting");
-    const call = nativeCall("pass-alpha-watch", {
-      name: "pass_schedule_run",
-      args: { reason: "Not in a published alpha yet; the newest is alpha.552." },
-    }).function;
-    const command = heldTools(specs[0]).find((tool) => tool.name === call.name);
-    if (!command) throw new Error("Missing first mate command tool");
-    await command.run(call.arguments);
-    session.emitTurnEnd("Checked the alpha releases.");
+    session.emitTurnEnd("Not in a published alpha yet; the newest is alpha.552.");
     session.resolveNextPrompt();
     await tick();
     const [run] = scheduler.history(rule.id);

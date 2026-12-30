@@ -1,9 +1,7 @@
 import {
   AUTOMATION_UNREADABLE,
   type AutomationRule,
-  type AutomationRun,
   automationListSchema,
-  automationRunSchema,
   automationSpecSchema,
 } from "@shared/automation";
 import { expect, it } from "vitest";
@@ -211,66 +209,6 @@ it("leaves a rule's stoppedBy out for a view without Use on, and keeps it for on
     rules: [limited],
   });
   expect(await current.invoke("inf:automation:save", [save])).toEqual(limited);
-  await older.close();
-  await current.close();
-});
-
-// End-to-end run outcome tracking (`automation-run-outcomes`): an older view
-// parses `delivery` against the five pre-tracking states, so `working` maps to
-// `waiting` and `unresolved` maps to `sent`, while a current view reads all seven.
-it("maps working and unresolved run outcomes for an older view and keeps them for a current one", async () => {
-  const baseRun = {
-    plannedAt: 1_796_000_000_000,
-    firedAt: 1_796_000_000_100,
-    missed: 0,
-    catchUp: false,
-    revision: 1,
-    prompt: "Check maintainer comments.",
-    settledAt: null,
-    tasks: [],
-    cards: [],
-  };
-  const runs: AutomationRun[] = [
-    {
-      ...baseRun,
-      id: 1,
-      delivery: "working",
-      tasks: [{ id: "t-1", key: "INA-58", title: "Fix card selection copy" }],
-    },
-    { ...baseRun, id: 2, delivery: "unresolved", settledAt: 1_796_000_005_000 },
-    { ...baseRun, id: 3, delivery: "retrying" },
-    { ...baseRun, id: 4, delivery: "handled", settledAt: 1_796_000_002_000, found: "Quiet check." },
-  ];
-  const olderRunSchema = z.looseObject({
-    delivery: z.enum(["waiting", "retrying", "handled", "cancelled", "sent", "screened"]),
-  });
-  const grant = await (
-    await home({
-      dispatch: (async (channel) => {
-        if (channel === "inf:automation:history") return runs;
-        throw new Error("Unexpected request");
-      }) as CoreDispatch,
-    })
-  ).join();
-  const older = await connectClient(grant, { changes: [] });
-  const current = await connectClient(grant, { changes: ["automation-run-outcomes"] });
-  const toOlder = (await older.invoke("inf:automation:history", ["watch-1"])) as AutomationRun[];
-  expect(z.array(olderRunSchema).safeParse(toOlder).success).toBe(true);
-  expect(toOlder.map((entry) => [entry.id, entry.delivery])).toEqual([
-    [1, "waiting"],
-    [2, "sent"],
-    [3, "retrying"],
-    [4, "handled"],
-  ]);
-  const toCurrent = z
-    .array(automationRunSchema)
-    .parse(await current.invoke("inf:automation:history", ["watch-1"]));
-  expect(toCurrent.map((entry) => [entry.id, entry.delivery])).toEqual([
-    [1, "working"],
-    [2, "unresolved"],
-    [3, "retrying"],
-    [4, "handled"],
-  ]);
   await older.close();
   await current.close();
 });

@@ -832,10 +832,6 @@
     "other": "{count} tasks from this automation's runs need your answer."
   },
   "cardRunMeta": "Automation",
-  "cardRunNoticeBody": "The app saw no card for this automation run after one retry, and your first mate did not mark it quiet. Reply here to ask your first mate about it, or open Automation to read its history.",
-  "cardRunNoticeOpenAutomation": "Open Automation",
-  "cardRunNoticeQuoteLabel": "{rule}, {time}",
-  "cardRunNoticeTitle": "Your first mate may have missed an automation run",
   "cardRunRowChoice": "Your answer for {task}",
   "cardRunRowLeft": "answered or closed elsewhere",
   "cardRunRowUnsafe": "This task reads untrusted outside data, so treat its words with care.",

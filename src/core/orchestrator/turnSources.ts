@@ -235,9 +235,7 @@ export function heldReadOf(
     return {
       source: {
         kind: "run",
-        captainRequested:
-          (facts?.kind === "scheduled" || facts?.kind === "run-answer-missing") &&
-          facts.captainRequested === true,
+        captainRequested: facts?.kind === "scheduled" && facts.captainRequested === true,
       },
       turnOrigin,
       name,
@@ -277,42 +275,4 @@ function nameOf(row: InboxRow, turnOrigin: TurnOrigin | undefined): string {
   const kind = row.facts?.kind ?? row.origin ?? "agent";
   // i18n-exempt: a refusal part served to the first mate, never shown to a person
   return `${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} wake${row.ref ? ` about ${row.ref}` : ""} (no origin names it)`;
-}
-
-/**
- * Resolves the running action's authority from its named source, else from the
- * sources the turn holds (`INF-11307`). Refuses when the host would otherwise
- * have to pick between a captain message and another source, or among disagreeing
- * sources, unless `lenient` or outside an action (`!named`).
- */
-export function resolveActionAuthority(input: {
-  named: { messages: readonly string[]; origin?: TurnOrigin; omitted: boolean } | undefined;
-  reads: readonly HeldRead[];
-  messages: readonly string[];
-  currentAskId: string | undefined;
-  wordsOf(askIds: readonly string[]): string[];
-  anySpoken(askIds: readonly string[]): boolean;
-  lenient?: boolean;
-}): ActionAuthority {
-  const { named, reads, messages, currentAskId, wordsOf, anySpoken, lenient = false } = input;
-  const held = named?.messages.filter((id) => messages.includes(id)) ?? [];
-  if (held.length > 0) return messageAuthority(wordsOf(held), anySpoken(held));
-  if (named?.origin) {
-    const read = reads.find((entry) => entry.turnOrigin === named.origin);
-    return read ? sourceAuthority(read.source) : NO_AUTHORITY;
-  }
-  const omitted = !named || named.omitted || named.messages.length > 0;
-  if (omitted && messages.length > 0) {
-    if (reads.length > 0) {
-      if (lenient || !named) return NO_AUTHORITY;
-      throw new Error(messageBesideSourcesRefusal(messages, reads));
-    }
-    const latest = currentAskId && messages.includes(currentAskId) ? currentAskId : messages.at(-1);
-    return messageAuthority(wordsOf(latest ? [latest] : []), latest ? anySpoken([latest]) : false);
-  }
-  const unnamed = unnamedAuthority(reads);
-  if (!("refused" in unnamed)) return unnamed;
-  if (!omitted) return leastAuthority(reads);
-  if (lenient || !named) return NO_AUTHORITY;
-  throw new Error(unnamed.refused);
 }

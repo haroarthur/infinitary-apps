@@ -219,9 +219,7 @@ describe("the inbox", () => {
 
     const [row] = wakes.allFor(FIRSTMATE_RECIPIENT);
     if (!row) throw new Error("the drop woke nobody");
-    const offeredTurn = handledTurn(row.id, Date.UTC(2026, 9, 24, 17, 0));
-    offeredTurn.disposition.cards = ["card-inbox-deploy"];
-    scheduler.noteDecision(offeredTurn);
+    scheduler.noteDecision(handledTurn(row.id, Date.UTC(2026, 9, 24, 17, 0)));
     const after = run(["receipts", "--after", String(recorded.cursor)]);
     expect(after.data).toMatchObject({
       receipts: [{ event: receipt.event, state: "handled", at: "2026-10-24T17:00:00.000Z" }],
@@ -329,9 +327,7 @@ describe("the inbox", () => {
     // A turn handles that delivery, so the next one is its own run.
     const [row] = wakes.allFor(FIRSTMATE_RECIPIENT);
     if (!row) throw new Error("the drop woke nobody");
-    const [rule] = scheduler.rules();
-    if (!rule) throw new Error("the rule was not saved");
-    scheduler.passRun({ kind: "automation", ruleId: rule.id }, "Quiet check before pausing.");
+    scheduler.noteDecision(handledTurn(row.id, Date.UTC(2026, 9, 24, 17, 0)));
     const key = readFileSync(join(dir, "key"), "utf8");
 
     integrations.configure(INBOX_ID, { paused: true });

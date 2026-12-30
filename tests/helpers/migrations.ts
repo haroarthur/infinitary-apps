@@ -139,7 +139,7 @@ export const REVERSE_RUNNING_WORK =
  * index's condition included.
  */
 export const REVERSE_MIGRATION_80 =
-  "DROP INDEX IF EXISTS schedule_runs_open; DROP INDEX IF EXISTS schedule_runs_inbox; DROP INDEX IF EXISTS schedule_runs_waiting; ALTER TABLE schedule_runs DROP COLUMN inbox_id; ALTER TABLE schedule_runs DROP COLUMN delivery; ALTER TABLE schedule_runs DROP COLUMN settled_at; ALTER TABLE schedule_runs DROP COLUMN cancel_reason; ALTER TABLE schedule_runs DROP COLUMN tasks; ALTER TABLE schedule_runs DROP COLUMN cards;\n";
+  "DROP INDEX IF EXISTS schedule_runs_inbox; DROP INDEX IF EXISTS schedule_runs_waiting; ALTER TABLE schedule_runs DROP COLUMN inbox_id; ALTER TABLE schedule_runs DROP COLUMN delivery; ALTER TABLE schedule_runs DROP COLUMN settled_at; ALTER TABLE schedule_runs DROP COLUMN cancel_reason; ALTER TABLE schedule_runs DROP COLUMN tasks; ALTER TABLE schedule_runs DROP COLUMN cards;\n";
 /** Migration 79's calendar and project columns, undone. */
 export const REVERSE_MIGRATION_79 =
   "ALTER TABLE schedules DROP COLUMN days; ALTER TABLE schedules DROP COLUMN time_zone; ALTER TABLE schedules DROP COLUMN project_id;\n";

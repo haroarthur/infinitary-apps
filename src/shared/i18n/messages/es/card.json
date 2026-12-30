@@ -874,10 +874,6 @@
     "other": "{count} tareas de las ejecuciones de esta automatización necesitan tu respuesta."
   },
   "cardRunMeta": "Automatización",
-  "cardRunNoticeBody": "La app no vio ninguna tarjeta para esta ejecución de automatización tras un reintento, y tu primer oficial no la marcó como sin novedades. Responde aquí para preguntarle a tu primer oficial o abre Automatizaciones para leer su historial.",
-  "cardRunNoticeOpenAutomation": "Abrir Automatizaciones",
-  "cardRunNoticeQuoteLabel": "{rule}, {time}",
-  "cardRunNoticeTitle": "Puede que tu primer oficial haya pasado por alto una automatización",
   "cardRunRowChoice": "Tu respuesta para {task}",
   "cardRunRowLeft": "respondida o cerrada en otro lugar",
   "cardRunRowUnsafe": "Esta tarea lee datos externos no confiables; trata sus palabras con cuidado.",

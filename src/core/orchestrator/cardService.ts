@@ -477,10 +477,6 @@ export class CardService {
     );
   }
 
-  cardsOfferedSince(scope: { cardId: string } | { taskId: string }, since: number): string[] {
-    return this.host.cardStore.cardsOfferedSince(scope, since);
-  }
-
   /** A task's cards the captain saw, passing over lifecycles their author withdrew. */
   seenCards(taskId: string): { cardId: string; at: number }[] {
     return this.host.cardStore.seenCards(taskId);

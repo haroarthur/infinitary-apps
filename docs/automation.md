@@ -46,8 +46,7 @@ A rule `schedule_prompt` makes, and a one-time rule leaving once it ran, say the
   Only an enabled rule fires.
   A draft is saved but never runs until the captain turns it on ("Drafts").
   A one-time rule becomes `completed` after it fires and stays listed, as Done, while its delivery waits.
-  Once that delivery is handled or taken back, the rule is deleted with its history, and the feed says so (`Scheduler.retire`).
-  An unresolved run keeps the rule and its history available from the notice card.
+  Once that delivery settles - handled by the first mate's turn, or taken back - the rule is deleted with its history, and the feed says so (`Scheduler.retire`, on each tick and after each handled turn).
   The tasks, cards and conversation it led to stay.
 - `revision` counts saved edits to the schedule, the prompt or the project.
   Each run records the revision it was planned under.
@@ -366,40 +365,20 @@ History keeps the prompt as it was sent.
 
 Each run is one delivery of the prompt to the first mate, followed through its inbox row (`schedule_runs.inbox_id`, migration 80).
 
-- **Waiting** from the fire until a first mate turn reads it.
+- **Waiting** from the fire until a first mate turn handles it.
   The scheduled wake carries the run's id (`run`), so two deliveries of the same prompt are never one.
-- **Working** (`working`,
-  stored in `schedule_runs.delivery`) while spawned,
-  started or steered crewmate tasks linked to the run are still active and no card for the run or those tasks has been offered since `fired_at`.
-  Steering an existing task for a run links that task to the run in `schedule_runs.tasks` without overwriting the task's original creation origin (`AskCapture.actionRun`).
-  When the last active linked task reports `finished` with no card offered since `fired_at`,
-  `ReportIntake` refuses the report once (`CREWMATE_ANSWER_RUN`,
-  `RunOutcomeDelivery.crewmateRunStep`),
-  keeping the task open so its crewmate can offer the card or explain why none is needed.
-- **Retrying** while a waiting row is being tried again after a provider error or cut turn,
-  or (`retrying`,
-  stored in `schedule_runs.delivery`) after a turn or the last linked task ended with neither an offered card (`>= fired_at`),
-  active linked work nor `pass_schedule_run`,
-  which queues one `run-answer-missing` recovery wake to the first mate (`run-answer-repair:<runId>`).
-- **Handled** once a card attributed to the run or its linked tasks (`>= fired_at`) is offered,
-  or the first mate calls `pass_schedule_run` (`infinitary-task-axi pass-schedule-run`) with a `reason` saved in `schedule_runs.found` (`RunOutcomeDelivery`,
-  `src/core/orchestrator/runOutcomeDelivery.ts`);
-  the built-in Heartbeat rule (`HEARTBEAT_RULE_ID`),
-  whose rows have their own `let_wait` contract,
-  still settles on its turn's end with its closing words in `found`.
-  `pass_schedule_run` is served only on first-mate turns holding an automation run, so ordinary turns pay zero tokens for it and trigger no extra session renewal.
-  In a turn that read more than one run,
-  or a run beside another source,
-  `emit_card`,
-  `steer_crewmate` and `pass_schedule_run` require `origin` (or `ask_id` on `emit_card` and `steer_crewmate` for a captain message),
-  so neither cards nor `found` reasons bleed across runs (#2424).
-- **Unresolved** (`unresolved`,
-  stored in `schedule_runs.delivery`) when the `run-answer-missing` recovery wake also ends with neither a card,
-  active linked work nor `pass_schedule_run`:
-  the host raises one notice card `card-run-missed-<runId>` naming the rule and event summary,
-  and withdraws it if a card for the run or its linked work is offered later or `pass_schedule_run` settles the run.
-  An older controlling view whose hello omits `automation-run-outcomes` reads `working` as `waiting` and `unresolved` as `sent` (`AUTOMATION_RUN_OUTCOMES`,
-  `src/core/connection/automationCompatibility.ts`).
+- **Retrying** while it waits and its row is being tried again: the first mate's provider failed it, a turn on it threw, or a quit cut the turn reading it ("The honest retry" and "A turn a quit or crash cut", `docs/inbox.md`).
+  This is read off the row, never stored.
+- **Handled** once a turn that served it ended clean.
+  `Scheduler.noteDecision` reads that turn's decision record (`docs/provenance-capture.md`): each served segment's inbox row names its run, and the run keeps the tasks the turn touched, less the tasks its other messages were about.
+  A turn that handled several runs, such as two rules due at the same time, links each run only to the tasks its own run filed or started in that turn, read from the run each task's work came from (`TaskCapture.automationStart`, INF-2326; an origin saved before runs were kept with it names its rule alone), so two runs never list the same work; a task with no saved origin then belongs to none of them, since the host never guesses which run it answered; the filing tools refuse a start that names no run in such a turn, so only work started for a captain message in it has none.
+  A task that keeps its run belongs to that run alone, in a turn that served one run too, so a notice about older work in it lists that work under its own run.
+  It keeps what the run found (`found`, `schedule_runs.found`).
+  When the turn served one run and no message from the captain, that is the turn's closing words; a turn that ended without words builds the line from that run's own tasks and cards, and leaves none when it touched neither.
+  When the turn served several runs, or a message beside a run, each run keeps a line built from its own tasks and cards, never the turn's closing words, so an answer to a message is not what every run found.
+  The same turn links each run only to the cards its own work raised: a card shown while answering that run, or a card filed on a task that run led to. A card for a message in the turn is on no run.
+  The first mate's `schedules` guide, read before `schedule_prompt`, says closing words are the found line only when the turn served one run and no message.
+  Handled means the first mate's turn handled the prompt, not that the work it led to finished.
 - **Cancelled** when it was taken back before a turn read it, with why: the automation was paused (`paused`), changed into a new revision (`edited`), or the first mate's conversation was cleared (`cleared`), which the minute tick finds by a waiting run whose row is gone.
 - A run recorded before migration 80 has no delivery and reads as **sent**.
 
@@ -640,25 +619,16 @@ Only offers to start work have standing answers: the reader's writes and integra
 
 ## History and retention
 
-`schedule_runs` keeps each rule's settled runs - handled,
-unresolved,
-screened,
-cancelled or sent - for 30 days and at most 1,000 per rule;
-a delivery still waiting,
-working or retrying stays until it settles.
-The minute tick,
-startup reconciliation and each crewmate or first mate turn's end read waiting and open runs through their own indexes (`schedule_runs_waiting`,
-`schedule_runs_open`,
-`schedule_runs_inbox`),
-never by reading every kept run and its prompt.
+`schedule_runs` keeps each rule's settled runs - handled, cancelled or sent - for 30 days and at most 1,000 per rule; a delivery still waiting stays until it settles.
+The minute tick and each rule's due check read the deliveries still waiting, and each first mate turn's end the runs its served inbox rows carry, through their own indexes (`schedule_runs_waiting`, `schedule_runs_inbox`), never by reading every kept run and its prompt.
 The rule's own next-fire time is stored on the rule, so trimming history never lets an old occurrence run again.
 A runbook's rule removed when its runbook stops serving keeps its runs, and each tick trims those past 30 days (`trimRemovedRuns`).
 Deleting a rule, or a one-time rule leaving once it ran, deletes its runs, not the tasks, cards or conversation its deliveries led to.
 
 Settings' History tab lists a rule's runs newest first, each leading with when it was sent and where its delivery stands, then what a handled one found, or why it stands so, and what it led to; its Details fold its planned and sent times, what it caught up, its version and the prompt as sent.
-What it found is the explicit reason `pass_schedule_run` saved (or Heartbeat's closing words), after "Found:"; a run settled by an offered card or handled before runs kept `found` shows none.
+What it found is shown after "Found:": the turn's closing words when that turn served one run and no message, otherwise a line built from that run's own tasks and cards. A run handled before runs kept them, or one that touched neither, shows none.
 A task it led to shows by its key, linked as anywhere the window draws one; a card by its title, opened forward while it is up and as it closed otherwise.
-The history refreshes when a first mate turn ends and polls for changes between turns.
+The history reads again when a first mate turn ends, since nothing else says a delivery was handled.
 
 ## The Automation panel
 

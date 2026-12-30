@@ -37,7 +37,6 @@ import { createIntegrationTools } from "../pi/integrationTools";
 import { createLetWaitTool } from "../pi/letWaitTool";
 import { createLocateProjectTool } from "../pi/locateTool";
 import { createOpenWorkTool } from "../pi/openWorkTool";
-import { createPassScheduleRunTool } from "../pi/passScheduleRunTool";
 import { createPersonalizeTool } from "../pi/personalizeTool";
 import { createInstallPluginTool } from "../pi/pluginTools";
 import { createProjectReadTools, projectFolders } from "../pi/projectReadTools";
@@ -123,19 +122,6 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   /** Holds each tool to the time one command may keep its turn (`commandWaits.ts`). */
   bounded<Tool extends BoundTool>(tool: Tool): Tool;
 };
-
-export function buildPassScheduleRunTool(host: FirstmateToolHost) {
-  const scheduler = host.options.scheduler;
-  if (!scheduler || typeof scheduler.passRun !== "function") return undefined;
-  return host.bounded(
-    createPassScheduleRunTool(({ reason, origin }) => {
-      const target = host.asks.resolvePassRun(origin);
-      const text = scheduler.passRun(target, reason);
-      host.turn.delivered = true;
-      return text;
-    }),
-  );
-}
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
 // scripted calls from this list (`tests/helpers/scriptedCalls.ts`).
@@ -268,10 +254,6 @@ export function buildFirstmateTools(
     asks: host.asks.actionAsks().map((ask) => ask.id),
   });
   const steered = (taskId: string) => {
-    const run = host.asks.actionRun();
-    if (run && typeof host.options.scheduler?.noteRunTask === "function") {
-      host.options.scheduler.noteRunTask(run, taskId);
-    }
     host.turn.delivered = true;
     // A steer the app saved because the crewmate's account is held counts
     // too (the captain's call; paused accounts are FI3-592's).
@@ -332,10 +314,6 @@ export function buildFirstmateTools(
       });
       // Attach first (P1): the ask that caused the spawn is about the new task.
       host.asks.attach(handle.taskId, "spawn_crewmate", true);
-      const spawnedRun = host.asks.actionRun();
-      if (spawnedRun && typeof host.options.scheduler?.noteRunTask === "function") {
-        host.options.scheduler.noteRunTask(spawnedRun, handle.taskId);
-      }
       const record = host.options.tasks.get(handle.taskId);
       if (record?.title) host.turn.replyFacts.app = startedReply(record.title);
       host.noteDelivery({
@@ -669,16 +647,6 @@ export function buildFirstmateTools(
       if (refusal) throw new Error(refusal);
       const contribution = supervisor.contributeAsFirstmate(card);
       if (contribution) {
-        if (
-          contribution.effect !== "refused" &&
-          contribution.effect !== "unchanged" &&
-          !(contribution.effect === "reply-only" && !contribution.clarification)
-        ) {
-          const run = host.asks.actionRun();
-          if (run && typeof scheduler?.noteRunCard === "function") {
-            scheduler.noteRunCard(run, contribution.cardId);
-          }
-        }
         noteTyped(contribution, true);
         const noted = answeringNoted(contribution, card.answering);
         return others && contribution.effect !== "refused"
@@ -699,12 +667,9 @@ export function buildFirstmateTools(
       // mate's words in the card's thread, never a card shown again, so it is
       // a reply on that card, named or not (INF-5202).
       const inThread = written.line !== undefined && written.changed === false;
-      if (!inThread) {
-        const run = host.asks.actionRun();
-        if (run && typeof scheduler?.noteRunCard === "function") {
-          scheduler.noteRunCard(run, cardId);
-        }
-      }
+      // A card shown while answering one run stays on that run, not on every run the turn served.
+      const run = inThread ? undefined : host.asks.actionRun();
+      if (run?.run !== undefined) scheduler?.noteRunCard(run.run, cardId);
       host.noteDelivery(
         {
           outcome: "action",

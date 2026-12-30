@@ -790,10 +790,6 @@
     "other": "这项自动化的运行带来的 {count} 个任务需要你回答。"
   },
   "cardRunMeta": "自动化",
-  "cardRunNoticeBody": "重试一次后，应用仍未看到这次自动化运行的卡片，你的大副也没有将它标记为无需打扰。可在此回复向大副询问，或打开“自动化”查看历史。",
-  "cardRunNoticeOpenAutomation": "打开自动化",
-  "cardRunNoticeQuoteLabel": "{rule}，{time}",
-  "cardRunNoticeTitle": "你的大副可能漏掉了一次自动化运行",
   "cardRunRowChoice": "你对 {task} 的回答",
   "cardRunRowLeft": "已在别处回答或关闭",
   "cardRunRowUnsafe": "这个任务会读取不可信的外部数据，请谨慎对待它的话。",

@@ -790,10 +790,6 @@
     "other": "{count} tác vụ từ các lần chạy của tự động hóa này đang cần bạn trả lời."
   },
   "cardRunMeta": "Tự động hóa",
-  "cardRunNoticeBody": "Ứng dụng không thấy thẻ nào cho lần chạy tự động hóa này sau một lần thử lại, và thuyền phó của bạn cũng không đánh dấu là không có gì mới. Trả lời tại đây để hỏi thuyền phó của bạn hoặc mở Tự động hóa để xem lịch sử.",
-  "cardRunNoticeOpenAutomation": "Mở Tự động hóa",
-  "cardRunNoticeQuoteLabel": "{rule}, {time}",
-  "cardRunNoticeTitle": "Thuyền phó của bạn có thể đã bỏ lỡ một lần chạy tự động hóa",
   "cardRunRowChoice": "Câu trả lời của bạn cho {task}",
   "cardRunRowLeft": "đã trả lời hoặc đã đóng ở nơi khác",
   "cardRunRowUnsafe": "Tác vụ này đọc dữ liệu bên ngoài không tin cậy, nên hãy xem xét kỹ nội dung của nó.",
