@@ -246,6 +246,12 @@
   gap: var(--space-3);
   border-block-start: 1px solid var(--line-1);
 }
+[data-personal-skill]:has(> [role="alert"]) {
+  flex-wrap: wrap;
+}
+[data-personal-skill] > [role="alert"] {
+  flex: 0 0 100%;
+}
 [data-personal-skill] > span[title] {
   flex: 1;
   min-width: 0;

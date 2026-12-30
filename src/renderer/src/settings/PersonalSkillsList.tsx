@@ -20,6 +20,8 @@ export function PersonalSkillRow({
   skill,
   current,
   saving,
+  pending,
+  error,
   onFocus,
   onKey,
   onToggle,
@@ -27,6 +29,8 @@ export function PersonalSkillRow({
   skill: PersonalSkillView;
   current: string | null;
   saving: boolean;
+  pending?: boolean;
+  error?: string | undefined;
   onFocus: (key: string) => void;
   onKey: (event: React.KeyboardEvent<HTMLLIElement>, skill: PersonalSkillView) => void;
   onToggle: (skill: PersonalSkillView, offered: boolean) => void;
@@ -49,9 +53,11 @@ export function PersonalSkillRow({
         tabIndex={-1}
         aria-label={spoken}
         checked={skill.offered}
-        disabled={saving}
+        disabled={saving && !pending}
+        pending={pending}
         onChange={(offered) => onToggle(skill, offered)}
       />
+      <SettingError error={error} surface="personal-skills" />
     </li>
   );
 }
@@ -107,14 +113,19 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   const skills = pluginsOff ? value.filter((skill) => skill.plugin === undefined) : value;
   const order = skills.map(keyOf);
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
-  const toggle = (skill: PersonalSkillView, offered: boolean) =>
-    void saved.save(() =>
-      window.infinitary.settings.setPersonalSkill({
-        name: skill.name,
-        ...(skill.plugin === undefined ? {} : { plugin: skill.plugin }),
-        offered,
-      }),
+  const toggle = (skill: PersonalSkillView, offered: boolean) => {
+    if (saving) return;
+    void saved.save(
+      () =>
+        window.infinitary.settings.setPersonalSkill({
+          name: skill.name,
+          ...(skill.plugin === undefined ? {} : { plugin: skill.plugin }),
+          offered,
+        }),
+      undefined,
+      keyOf(skill),
     );
+  };
   const onKey = (event: React.KeyboardEvent<HTMLLIElement>, skill: PersonalSkillView) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target !== event.currentTarget)
       return;
@@ -143,7 +154,9 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
                 key={keyOf(skill)}
                 skill={skill}
                 current={current}
-                saving={saved.saving}
+                saving={saving}
+                pending={saved.working?.includes(keyOf(skill)) === true}
+                error={saved.errors?.[keyOf(skill)]}
                 onFocus={setFocused}
                 onKey={onKey}
                 onToggle={toggle}
