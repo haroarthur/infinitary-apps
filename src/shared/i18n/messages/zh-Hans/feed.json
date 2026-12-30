@@ -44,6 +44,11 @@
     "plural": "count",
     "other": "{project}：{count} 项检查没有通过，{label} 已暂缓。期间批准的改动会等它。"
   },
+  "feedBatchHeldNotStarted": "{project}：{check} 没有在使用新名字的分支上运行，{label} 已暂缓。",
+  "feedBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "{project}：{count} 项检查没有在使用新名字的分支上运行，{label} 已暂缓。"
+  },
   "feedBatchHeldRefused": "{project}：合并在项目托管处被拒绝，{label} 已暂缓：{detail}",
   "feedBatchHeldRemoved": "{project}：合并在项目托管处被拒绝，{label} 已暂缓：{place} 未合并就把拉取请求移出了合并队列；原因见那里的页面。",
   "feedBatchHeldRemovedHost": "{project}：合并在项目托管处被拒绝，{label} 已暂缓：项目的托管平台未合并就把拉取请求移出了合并队列；原因见那里的页面。",
@@ -227,6 +232,7 @@
   "feedProblem": "问题：{problem}",
   "feedProblemClientStartShortage": "电脑暂时没有余量启动船员的程序——请稍后重试",
   "feedProblemCrewConversationStopped": "对话对模型来说太长了，所以它停了下来——发一条消息或点“催促”即可开始新对话",
+  "feedProblemCrewWindowTooSmall": "模型的上下文窗口太小，装不下船员的指令——需要换一个窗口更大的模型",
   "feedProblemFirstMateTold": "出了点问题——已告知你的大副",
   "feedProblemNamedFirstMateTold": "{problem}——已告知你的大副",
   "feedProblemRetriedOnItsOwn": "{problem}——应用会自动重试",

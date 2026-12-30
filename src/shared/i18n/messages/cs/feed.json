@@ -56,6 +56,14 @@
     "many": "{project}: dávka {label} je zadržena, protože neprošlo {count} kontroly. Změny schválené mezitím na ni čekají.",
     "other": "{project}: dávka {label} je zadržena, protože neprošlo {count} kontrol. Změny schválené mezitím na ni čekají."
   },
+  "feedBatchHeldNotStarted": "{project}: dávka {label} je zadržena, protože na její nově pojmenované větvi neproběhlo: {check}.",
+  "feedBatchHeldNotStartedMany": {
+    "plural": "count",
+    "one": "{project}: dávka {label} je zadržena, protože na její nově pojmenované větvi neproběhla {count} kontrola.",
+    "few": "{project}: dávka {label} je zadržena, protože na její nově pojmenované větvi neproběhly {count} kontroly.",
+    "many": "{project}: dávka {label} je zadržena, protože na její nově pojmenované větvi neproběhlo {count} kontroly.",
+    "other": "{project}: dávka {label} je zadržena, protože na její nově pojmenované větvi neproběhlo {count} kontrol."
+  },
   "feedBatchHeldRefused": "{project}: dávka {label} je zadržena, protože hostitel projektu sloučení odmítl: {detail}",
   "feedBatchHeldRemoved": "{project}: dávka {label} je zadržena, protože sloučení bylo odmítnuto: služba {place} odebrala pull request ze své fronty sloučení, aniž by ho sloučila; důvod uvádí jeho stránka tamtéž.",
   "feedBatchHeldRemovedHost": "{project}: dávka {label} je zadržena, protože sloučení bylo odmítnuto: hostitel projektu odebral pull request ze své fronty sloučení, aniž by ho sloučil; důvod uvádí jeho stránka tamtéž.",
@@ -251,6 +259,7 @@
   "feedProblem": "Problém: {problem}",
   "feedProblemClientStartShortage": "počítač neměl místo ke spuštění programu člena posádky – zkuste to za chvíli znovu",
   "feedProblemCrewConversationStopped": "konverzace se pro model příliš prodloužila, a tak se zastavil – zpráva nebo „Nudge“ začne novou",
+  "feedProblemCrewWindowTooSmall": "kontextové okno modelu je pro pokyny člena posádky příliš malé – potřebuje model s větším oknem",
   "feedProblemFirstMateTold": "něco se pokazilo – váš první důstojník o tom ví",
   "feedProblemNamedFirstMateTold": "{problem} – váš první důstojník o tom ví",
   "feedProblemRetriedOnItsOwn": "{problem} – aplikace to sama zkouší znovu",

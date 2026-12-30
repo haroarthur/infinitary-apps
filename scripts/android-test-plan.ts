@@ -60,6 +60,7 @@ export type AndroidPartRow = {
 const TASK_LIST_JOURNEY = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/TaskListJourney.kt";
 const KEYBOARD_PROBE = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/KeyboardJourney.kt";
 const CARD_BODY = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/CardBodyJourney.kt";
+const CARD_PAGES = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/CardPagesJourney.kt";
 const TALK_JOURNEY = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/TalkJourney.kt";
 const SETTINGS_JOURNEY = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/SettingsJourney.kt";
 /**
@@ -82,6 +83,9 @@ export const ANDROID_PARTS = [
   // Each web view the app draws, outside a frosted surface and with no layer of its own: an Android-only device check, as
   // Android's OpenGL renderer is what ends the app there.
   { name: "web-view-frost", test: "com.getinfinitary.app.WebViewUnderFrostTest" },
+  // The store capture's search for a card's words past a real crash dialog of the emulator's launcher: an Android-only
+  // device check, as what Android leaves out of accessibility under such a dialog is what it proves.
+  { name: "store-dialog", test: "com.getinfinitary.app.store.AppInFrontTest", owns: ["android/app/src/androidTest/kotlin/com/getinfinitary/app/store/AppInFront.kt"] },
   // The iPhone's join parts (docs/android.md, "The parity ledger"): each joins its own disposable test home through the
   // shared harness `Journey` (android/app/src/androidTest/.../journeys/Journey.kt), so a change to the harness reaches
   // every part and a change to the app reaches them all.
@@ -114,13 +118,16 @@ export const ANDROID_PARTS = [
   { name: "cards-form", test: "com.getinfinitary.app.journeys.CardsFormJourney", iphone: "cards-form" },
   { name: "talk-tasks", test: "com.getinfinitary.app.journeys.TalkTasksJourney", iphone: "talk-tasks", owns: [TALK_JOURNEY], devices: ["tablet"], why: "a tablet's natural pose is the wide layout, where Home counts a new card beside its pager, and on its side the strip comes back with the notice" },
   { name: "cards-media", test: "com.getinfinitary.app.journeys.CardsMediaJourney", iphone: "cards-media" },
+  { name: "cards-capture", test: "com.getinfinitary.app.journeys.CardsCaptureJourney", iphone: "cards-capture", call: true, owns: [CARD_BODY, SETTINGS_SCRIPT] },
   { name: "cards-top-bar", test: "com.getinfinitary.app.journeys.CardsTopBarJourney", iphone: "cards-top-bar" },
   { name: "cards-revised-scroll", test: "com.getinfinitary.app.journeys.CardsRevisedScrollJourney", iphone: "cards-revised-scroll" },
   { name: "cards-end", test: "com.getinfinitary.app.journeys.CardsEndJourney", iphone: "cards-end" },
-  { name: "cards-merge", test: "com.getinfinitary.app.journeys.CardsMergeJourney", iphone: "cards-merge" },
-  { name: "cards-swipe", test: "com.getinfinitary.app.journeys.CardsSwipeJourney", iphone: "cards-swipe", owns: [CARD_BODY, SETTINGS_SCRIPT], devices: ["tablet"], why: "Swipe to decide runs on the tablet too, where the deck sits in the wide layout's narrower card column and its 160 dp decide cap and menu lay out beside the sidebar" },
+  // They go from card to card through `CardPagesJourney`, which only they read.
+  { name: "cards-merge", test: "com.getinfinitary.app.journeys.CardsMergeJourney", iphone: "cards-merge", owns: [CARD_PAGES] },
+  { name: "cards-stack", test: "com.getinfinitary.app.journeys.CardsStackJourney", iphone: "cards-stack", owns: [CARD_PAGES] },
+  { name: "cards-swipe", test: "com.getinfinitary.app.journeys.CardsSwipeJourney", iphone: "cards-swipe", owns: [CARD_BODY, SETTINGS_SCRIPT], devices: ["tablet"], why: "Swipe to decide runs on the tablet too, where the deck sits in the wide layout's narrower card column and its 120 dp decide cap and menu lay out beside the sidebar" },
   { name: "cards-revise", test: "com.getinfinitary.app.journeys.CardsReviseJourney", iphone: "cards-revise" },
-  { name: "cards-drafts", test: "com.getinfinitary.app.journeys.CardsDraftsJourney", iphone: "cards-drafts" },
+  { name: "cards-drafts", test: "com.getinfinitary.app.journeys.CardsDraftsJourney", iphone: "cards-drafts", devices: ["tablet"], why: "an ended card's foot holds its count of picks not sent, Send my answers and Close in the wide layout's card column" },
   { name: "cards-reader", test: "com.getinfinitary.app.journeys.CardsReaderJourney", iphone: "cards-reader" },
   { name: "cards-edges", test: "com.getinfinitary.app.journeys.CardsEdgesJourney", iphone: "cards-edges" },
   { name: "cards-new", test: "com.getinfinitary.app.journeys.CardsNewJourney", iphone: "cards-new" },
@@ -180,6 +187,8 @@ export const ANDROID_PARTS = [
   { name: "settings-pages", test: "com.getinfinitary.app.journeys.SettingsPagesJourney", iphone: "settings-pages", settings: true, owns: [TALK_JOURNEY, SETTINGS_JOURNEY, SETTINGS_SCRIPT], devices: ["tablet"], why: "the pages and their choices lay out at the tablet's width beside the wide layout's sidebar, and its keyboard reaches every row" },
   // Settings' Community (docs/android/community.md): Find, Added and Mine on the same home's public list and made runbooks.
   { name: "settings-community", test: "com.getinfinitary.app.journeys.SettingsCommunityJourney", iphone: "settings-community", settings: true, owns: [TALK_JOURNEY, SETTINGS_JOURNEY, SETTINGS_SCRIPT], devices: ["tablet"], why: "the switch and each row's buttons lay out at the tablet's width beside the wide layout's sidebar" },
+  // Community's item pages (docs/android/community.md): Find's orders and a shared item's own page, on that same list.
+  { name: "settings-items", test: "com.getinfinitary.app.journeys.SettingsItemsJourney", iphone: "settings-items", settings: true, owns: [TALK_JOURNEY, SETTINGS_JOURNEY, SETTINGS_SCRIPT], devices: ["tablet"], why: "an item's page and its picture lay out at the tablet's width beside the wide layout's sidebar" },
   // The iPhone's Secrets and take over parts (docs/android.md, "Secrets approvals"): the emulator's screen lock PIN
   // answers the system's question where the simulator's Face ID does. The iPhone checks approvals in its rest part;
   // here they have a part of their own.
@@ -242,6 +251,7 @@ export const ANDROID_LANE_FILES = [
   "scripts/affected-android.ts",
   "scripts/phone-files.ts",
   // Imported on the way to writing the app's generated files.
+  "scripts/command-scratch.ts",
   "scripts/clone-or-copy.ts",
   "scripts/bench/lock.ts",
   "scripts/github-errors.ts",

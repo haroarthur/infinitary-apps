@@ -44,6 +44,11 @@
     "plural": "count",
     "other": "{project}: {label} đang tạm giữ vì {count} kiểm tra không đạt. Các thay đổi được duyệt trong lúc này sẽ chờ lô này."
   },
+  "feedBatchHeldNotStarted": "{project}: {label} đang tạm giữ vì {check} không chạy trên nhánh mang tên mới.",
+  "feedBatchHeldNotStartedMany": {
+    "plural": "count",
+    "other": "{project}: {label} đang tạm giữ vì {count} kiểm tra không chạy trên nhánh mang tên mới."
+  },
   "feedBatchHeldRefused": "{project}: {label} đang tạm giữ vì lệnh gộp bị từ chối tại nơi lưu trữ dự án: {detail}",
   "feedBatchHeldRemoved": "{project}: {label} đang tạm giữ vì lệnh gộp bị từ chối tại nơi lưu trữ dự án: {place} đã gỡ pull request khỏi hàng chờ gộp mà không gộp; trang của nó ở đó có nêu lý do.",
   "feedBatchHeldRemovedHost": "{project}: {label} đang tạm giữ vì lệnh gộp bị từ chối tại nơi lưu trữ dự án: máy chủ dự án đã gỡ pull request khỏi hàng chờ gộp mà không gộp; trang của nó ở đó có nêu lý do.",
@@ -227,6 +232,7 @@
   "feedProblem": "Sự cố: {problem}",
   "feedProblemClientStartShortage": "máy tính không còn chỗ để khởi động chương trình của thủy thủ - hãy thử lại sau ít phút",
   "feedProblemCrewConversationStopped": "cuộc trò chuyện đã quá dài với mô hình nên đã dừng - một tin nhắn hoặc Nhắc sẽ bắt đầu cuộc trò chuyện mới",
+  "feedProblemCrewWindowTooSmall": "cửa sổ ngữ cảnh của mô hình quá nhỏ so với chỉ dẫn của thủy thủ - cần một mô hình có cửa sổ lớn hơn",
   "feedProblemFirstMateTold": "đã có lỗi xảy ra - thuyền phó của bạn đã được báo",
   "feedProblemNamedFirstMateTold": "{problem} - thuyền phó của bạn đã được báo",
   "feedProblemRetriedOnItsOwn": "{problem} - ứng dụng sẽ tự thử lại",
