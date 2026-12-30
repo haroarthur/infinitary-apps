@@ -70,7 +70,7 @@ test("a saved comment rule delivers each new pull request comment once", async (
     });
     await regionShot(sheet, test.info().outputPath("after-roomy.png"));
     await resizeWindow(app, page, await minimumWindowSize(app));
-    await regionShot(sheet, test.info().outputPath("after-narrow.png"));
+    await regionShot(event, test.info().outputPath("after-narrow.png"));
     await resizeWindow(app, page, { width: 1440, height: 900 });
     const prompt = sheet.locator("#automation-prompt");
     await focusOn(prompt);
