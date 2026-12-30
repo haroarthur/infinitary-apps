@@ -85,6 +85,9 @@ const isolatedUnit = [
   // Reads as Windows by mocking ../platform, which a shared worker may
   // already hold through another file's import.
   "src/core/claude/claudeCli.windowsHome.test.ts",
+  // Reads as a Mac by mocking @core/platform, which a shared worker may
+  // already hold through another file's import.
+  "src/main/reset/atStart.test.ts",
   // Runs as Windows with its saved Path stood in for by mocking ./platform and
   // ./windowsSavedPath, which a shared worker may already hold through hostEnv.
   "src/core/hostEnv.windowsSavedPath.test.ts",
@@ -157,6 +160,8 @@ const isolatedUnit = [
   "src/core/claude/claudeFirstmateSession.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeClientTools.test.ts",
+  // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeInsideCalls.bounded.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeDisconnect.test.ts",
   "src/core/claude/claudeFolderMove.test.ts",
@@ -355,8 +360,6 @@ const isolatedUnit = [
   "src/core/session/answerFiles.test.ts",
   // It loads the Claude SDK through the eval runner's Claude session factory.
   "tests/before-after-pictures-eval.test.ts",
-  // It loads the Claude SDK through the eval runner's Claude session factory.
-  "tests/served-commands-eval.test.ts",
   // It loads the Claude SDK through the eval runner's Claude session factory.
   "tests/own-build-eval.test.ts",
   // It loads the Claude SDK through claudeAuth.ts, which reads the account folder record it seeds.

@@ -46,6 +46,7 @@ import type {
   TaskMoveFrom,
   TurnImage,
 } from "./cards";
+import type { ChangeEvent } from "./changePresses";
 import type {
   Idle,
   OpenExternalResult,
@@ -246,6 +247,11 @@ import type { WorkHours } from "./workHours";
 
 /** The one frozen API surface the preload exposes as `window.infinitary`. */
 export type FirstmateApi = SignInsApi & {
+  /**
+   * Every change request this page makes, told as it leaves and as it settles
+   * (primitives/predicted-changes.md), so the window draws a press at once.
+   */
+  changes: { follow: (listener: (event: ChangeEvent) => void) => () => void };
   secrets: {
     /**
      * Whether this build keeps protected storage; without it Settings offers no Secrets tab.
@@ -616,8 +622,11 @@ export type FirstmateApi = SignInsApi & {
     adminStep: (source: AdminSource) => Promise<AdminOffer | null>;
     runAdminStep: (offer: AdminOffer, password: Uint8Array<ArrayBuffer>) => Promise<AdminResult>;
     macPrompt: (taskId?: string) => Promise<MacPrompt | null>;
-    /** How the container apps of the first mate's computer (null) or one that runs work are now; null where it cannot say. */
-    containerApps: (deviceId: string | null) => Promise<import("./runsIn").RuntimeFact[] | null>;
+    /** How the container apps of the first mate's computer (null) or one that runs work are now, with its virtual machine apps where asked; null where it cannot say. */
+    containerApps: (
+      deviceId: string | null,
+      guests?: { guests: true },
+    ) => Promise<import("./runsIn").RuntimeFact[] | null>;
     /** Each Mac whose macOS question still stands. */
     macQuestions: () => Promise<MacQuestion[]>;
     stopCommand: (taskId: string, token: string) => Promise<boolean>;

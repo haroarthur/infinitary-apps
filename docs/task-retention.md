@@ -317,7 +317,15 @@ While the choice is longer than a week and its time has not ended, the two momen
 
 Three things are never kept:
 - the app's own parts of the task folder (`APP_KEPT_PARTS`), which never move;
-- what the app derives there: the completions journal and its SQLite sidecars, the task browser's `browser.json`, `stops.json`, and the captain's words the merge question last read, `captain-words.json` with its `captain-words.json.next` (`NEVER_KEPT_PARTS`), which go at that moment as today;
+- what the app derives there:
+  the completions journal and its SQLite sidecars,
+  the task browser's `browser.json`,
+  `stops.json`,
+  the stops set aside for a home taken over from,
+  `stops-left-with.json`,
+  and the captain's words the merge question last read,
+  `captain-words.json` with its `captain-words.json.next` (`NEVER_KEPT_PARTS`),
+  which go at that moment as today;
 - words from outside:
   each hand-over file the outside-data ledger names is deleted and leaves the ledger,
   and `temp/answers/` goes,
@@ -419,6 +427,31 @@ which held these files alone,
 does not come back under Old copies from a move.
 No pass over words from outside read them while they were aside,
 so each of their tasks is read again on the next one ("Words from outside" below).
+
+### Kept files on a computer a first mate leaves
+
+The computer a first mate moves away from, or steps down on after a takeover, keeps the first mate's own `kept-files/` in its main data folder, which a move never carries.
+Its work run brings that folder,
+and any an earlier version's hand-over set aside in `moved-away/<move>/work/kept-files/` while that work ran for the same home,
+into its work folder's `kept-files/` in the background as it starts,
+beside the sign-ins it takes there (`takeKeptFilesLeftHere`,
+`src/core/homeMove/leavingKeptFiles.ts`;
+`docs/devices.md`,
+"The computer it leaves").
+From there the home lists them as files kept on that computer,
+and its chosen time,
+Remove and Purge task data end them as they end any kept on a computer that runs work ("Keeping working files longer" above).
+It brings them with `bringKeptFiles`, under the same names and entries as a hand-over the other way,
+only while no first mate lives in the main data folder, arrives or joins there and no move of that record can still be taken back,
+and only for the home the work runs for:
+the main folder's from a record set aside whose home certificate is that home's,
+and a set-aside work folder's when its own `home.json` names that home.
+Every step is noted first in the work folder's `taking-kept-files.json`:
+a failure takes all of it back,
+and a run that ended part way takes it back at its next start before it tries again.
+The used indexes and the folders left empty are then deleted, so nothing lists them twice.
+No pass over words from outside reads these files for a task whose record names no computer that runs work,
+since that pass looks for them on the home itself.
 
 ## The session footprint (measured, not pruned)
 
