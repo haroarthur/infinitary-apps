@@ -433,6 +433,48 @@ describe("CostLimits", () => {
     }
   });
 
+  it("checks the standing cost hold on Start now (start-anyway) for a room-waiting child part", async () => {
+    const partCrewmate = fakeCrewmate({ sessionId: "part-anyway-session" });
+    const h = await heldTask([], [partCrewmate]);
+    try {
+      const part = seedTask(h.tasks, {
+        id: "room-wait-part",
+        title: "Importer tests",
+        status: "queued",
+        parentId: h.taskId,
+        intent: intentOf("test the importer"),
+        startPolicy: "when-ready",
+        shape: { placement_wait: { words: "Waiting for room", start_now: { short: "critical" } } },
+      });
+      const costId = costCardId(h.taskId);
+      h.crewmate.stops[0]?.();
+      await tick();
+      h.supervisor.cardActions.act(costId, "stop-here");
+      await tick();
+      expect(h.cards().filter((card) => card.id === costId)).toHaveLength(0);
+
+      // Still past the limit: Start now reopens the cost card, starts no turn, and leaves the part queued.
+      expect(h.supervisor.hostOps.runTaskOp(part.id, "start-anyway")).toBeUndefined();
+      await tick();
+      expect(h.cards().filter((card) => card.id === costId)).toHaveLength(1);
+      expect(partCrewmate.promptCalls).toHaveLength(0);
+      expect(h.tasks.get(part.id)?.status).toBe("queued");
+
+      // Stop here again, raise Settings limit past spend, then Start now: releases hold and starts the part.
+      h.supervisor.cardActions.act(costId, "stop-here");
+      await tick();
+      h.setAppLimit({ usd: 100 });
+      expect(h.supervisor.hostOps.runTaskOp(part.id, "start-anyway")).toBeUndefined();
+      await tick();
+      expect(h.store().hold(h.taskId)).toBeUndefined();
+      expect(h.cards().filter((card) => card.id === costId)).toHaveLength(0);
+      expect(h.tasks.get(part.id)?.status).toBe("active");
+      expect(partCrewmate.promptCalls).toHaveLength(1);
+    } finally {
+      await h.supervisor.disposeAll();
+    }
+  });
+
   it("sends a directly started part's brief once, only after Allow more", async () => {
     const reviewer = fakeCrewmate({ sessionId: "review-session" });
     const h = await heldTask([], [reviewer]);

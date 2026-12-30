@@ -203,6 +203,7 @@ export class RequestedStarts {
     record: TaskRecord,
     from: { from?: typeof TASK_CARD_VIA; panel?: string },
   ): Promise<string> {
+    if (this.core.costLimits.reask(record.id)) return "";
     if (!this.core.options.tasks.starts.startAttemptOf(record.id))
       this.core.options.tasks.starts.beginStartAttempt(record.id);
     await this.starts.dispatchQueuedTask(record.id, {
