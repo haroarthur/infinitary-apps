@@ -23,7 +23,7 @@ import { heartbeatBeat } from "./heartbeat";
 import { type LetWait, letRowsWait } from "./heartbeatHandoffs";
 import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
-import { filedCardTask, notedRun, runWorkWords } from "./runFound";
+import { filedCardTask, runWorkWords } from "./runFound";
 import { Scheduler, type SchedulerOptions } from "./scheduler";
 import { integrationEvents, withTaskEvents } from "./taskEvents";
 import type { WatchGate } from "./watchGate";
@@ -128,7 +128,7 @@ export function startHomeAutomation({
     runbookRules: () => runbooks.rules(),
     enabled: (record) => void eventScreenOffer.offer(record),
     // A turn that handled several runs links each to its own rule's tasks (docs/automation.md, "Deliveries").
-    startedBy: (taskId) => notedRun(taskId) ?? tasks.capture.automationStart(taskId),
+    startedBy: (taskId) => tasks.capture.automationStart(taskId),
     workWords: (kind, id) =>
       runWorkWords(kind, id, supervisor.cards, (taskId) => tasks.get(taskId)),
     cardTask: (cardId) =>

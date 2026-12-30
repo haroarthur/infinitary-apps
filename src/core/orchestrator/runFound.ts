@@ -88,6 +88,54 @@ export function cardsOfRun(
   return [...new Set([...noted, ...onTasks])];
 }
 
+/** Cards and older tasks worked while answering one run, kept per Scheduler until the turn settles. */
+export class RunTurnNotes {
+  private readonly cards = new Map<number, string[]>();
+  private readonly tasks = new Map<number, string[]>();
+
+  noteCard(runId: number, cardId: string): void {
+    const list = this.cards.get(runId) ?? [];
+    if (!list.includes(cardId)) this.cards.set(runId, [...list, cardId]);
+  }
+
+  noteTask(runId: number, taskId: string): void {
+    const list = this.tasks.get(runId) ?? [];
+    if (!list.includes(taskId)) this.tasks.set(runId, [...list, taskId]);
+  }
+
+  cardsOf(runId: number): readonly string[] {
+    return this.cards.get(runId) ?? [];
+  }
+
+  tasksOf(runId: number): readonly string[] {
+    return this.tasks.get(runId) ?? [];
+  }
+
+  clear(): void {
+    this.cards.clear();
+    this.tasks.clear();
+  }
+}
+
+/** Tasks belonging to one settled run: noted for it, started by it, or touched in a sole run. */
+export function tasksOfRun(
+  run: { id: number; scheduleId: string },
+  touched: readonly string[],
+  noted: readonly string[],
+  sole: boolean,
+  startedAt: number,
+  startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined,
+): string[] {
+  return touched.filter((task) => {
+    if (noted.includes(task)) return true;
+    const started = startedBy?.(task);
+    if (started?.run !== undefined)
+      return started.ruleId === run.scheduleId && started.run === run.id;
+    if (sole) return true;
+    return started?.ruleId === run.scheduleId && started.at >= startedAt;
+  });
+}
+
 /** The found line this run keeps: closing words only for one run and no message, else the built line. */
 export function foundLine(
   sole: boolean,
@@ -99,23 +147,4 @@ export function foundLine(
 ): string | undefined {
   const built = foundFromWork(tasks, cards, words, cardTask);
   return sole ? said || built : built;
-}
-
-/** A task this turn worked for a run whose origin was already saved, so the first origin stands. */
-const notedTasks = new Map<string, { ruleId: string; run: number; at: number }>();
-
-export function noteRunTask(
-  taskId: string,
-  run: { ruleId: string; run: number },
-  at = Date.now(),
-): void {
-  notedTasks.set(taskId, { ruleId: run.ruleId, run: run.run, at });
-}
-
-export function notedRun(taskId: string): { ruleId: string; run: number; at: number } | undefined {
-  return notedTasks.get(taskId);
-}
-
-export function clearNotedRuns(): void {
-  notedTasks.clear();
 }

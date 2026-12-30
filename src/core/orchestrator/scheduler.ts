@@ -37,7 +37,7 @@ import {
   stopUnderUseOn,
 } from "./ruleUseOn";
 import { broughtRuleRefusal, RunbookRuleKeeper, type RunbookRuleSet } from "./runbookRuleKeeper";
-import { cardsOfRun, clearNotedRuns, foundLine } from "./runFound";
+import { cardsOfRun, foundLine, RunTurnNotes, tasksOfRun } from "./runFound";
 import { type RunView, runView } from "./scheduleRunView";
 import type {
   EventFinder,
@@ -285,8 +285,8 @@ export class Scheduler {
   private readonly runbookKeeper: RunbookRuleKeeper;
   /** The tick each event rule last looked at. */
   private readonly looked = new Map<string, number>();
-  /** Cards shown while answering one run, kept until that turn settles (docs/automation.md, "Deliveries"). */
-  private readonly runCards = new Map<number, string[]>();
+  /** Cards and older tasks worked while answering one run, kept until that turn settles (docs/automation.md, "Deliveries"). */
+  private readonly runNotes = new RunTurnNotes();
   private readonly looking = new Map<string, PendingLook>();
   /** Rules asked to look at once while a look was running: they look again after it. */
   private readonly again = new Set<string>();
@@ -899,29 +899,26 @@ export class Scheduler {
     );
   }
 
-  /**
-   * A card shown while answering one run (docs/automation.md, "Deliveries").
-   * Kept until the turn settles, so two runs never list the same card.
-   */
   noteRunCard(runId: number, cardId: string): void {
-    const cards = this.runCards.get(runId) ?? [];
-    if (!cards.includes(cardId)) this.runCards.set(runId, [...cards, cardId]);
+    this.runNotes.noteCard(runId, cardId);
+  }
+
+  noteRunTask(runId: number, taskId: string): void {
+    this.runNotes.noteTask(runId, taskId);
   }
 
   /**
    * A turn's decision record (docs/automation.md, "Deliveries"): each
    * delivery it served and acknowledged is handled, linked to the tasks its
-   * own run filed or started and the cards that work raised. Closing words
-   * are what the run found only when the turn served one run and no message;
-   * otherwise each run keeps a line built from its own tasks and cards, so
-   * an answer to a message is not copied onto every run. A delivery released
-   * for a retry keeps waiting.
+   * own run filed, started or worked in that turn and the cards that work
+   * raised. Closing words are what the run found only when the turn served
+   * one run and no message; otherwise each run keeps a line built from its
+   * own tasks and cards. A delivery released for a retry keeps waiting.
    */
   noteDecision(record: DecisionRecord, said?: string): void {
     const found = said?.trim();
     if (record.disposition.inbox !== "acked" || !record.served) {
-      this.runCards.clear();
-      clearNotedRuns();
+      this.runNotes.clear();
       return;
     }
     const segments = [
@@ -940,25 +937,19 @@ export class Scheduler {
       record.served.steers.length > 0 ||
       segments.some((segment) => segment.kind === "user");
     const sole = runs.length === 1 && !heardMessage;
-    const tasksOf = (run: RecordedRun): string[] =>
-      touched.filter((task) => {
-        const started = this.options.startedBy?.(task);
-        // A task that keeps its run belongs to that run alone, even in a
-        // turn that served one run; one saved before runs were kept with
-        // their origin names its rule alone, and is matched by when it began.
-        // A task with no run belongs to the one run only when the turn heard
-        // no message, so a message's work is not copied onto the run.
-        if (started?.run !== undefined)
-          return started.ruleId === run.scheduleId && started.run === run.id;
-        if (sole) return true;
-        return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
-      });
     for (const run of runs) {
-      const tasks = tasksOf(run);
+      const tasks = tasksOfRun(
+        run,
+        touched,
+        this.runNotes.tasksOf(run.id),
+        sole,
+        record.startedAt,
+        this.options.startedBy,
+      );
       const cards = sole
         ? record.disposition.cards
         : cardsOfRun(
-            this.runCards.get(run.id) ?? [],
+            this.runNotes.cardsOf(run.id),
             tasks,
             record.disposition.cards,
             this.options.cardTask,
@@ -981,8 +972,7 @@ export class Scheduler {
           record.endedAt,
         );
     }
-    this.runCards.clear();
-    clearNotedRuns();
+    this.runNotes.clear();
     this.retire();
   }
 

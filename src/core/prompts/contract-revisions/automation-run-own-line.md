@@ -4,6 +4,7 @@ From issue #2424, kept in this change after the rest of the run-outcome work was
 
 The `schedules` guide, read before `schedule_prompt`, no longer says closing words are always the found line.
 It says they are the found line only when the turn served one run and no message, and that otherwise each run keeps a line from its own tasks and cards.
+In `withAskAttribution`, `emit_card` now also shares the existing multi-run and mixed-source origin refusals (`severalRunsRefusal`, `unnamedRunRefusal`, and `unknownOriginRefusal` omitting non-passing calls), reusing the existing refusal wording with zero new prompt tokens.
 
 Home: the `schedules` guide, the one place the first mate reads how a run's history keeps what it found.
 The longer sentence adds about 25 tokens, and only when that guide is read, not in the fixed context.

@@ -254,6 +254,10 @@ export function buildFirstmateTools(
     asks: host.asks.actionAsks().map((ask) => ask.id),
   });
   const steered = (taskId: string) => {
+    if (host.decisions.current()) {
+      const run = host.asks.actionRun();
+      if (run?.run !== undefined) scheduler?.noteRunTask(run.run, taskId);
+    }
     host.turn.delivered = true;
     // A steer the app saved because the crewmate's account is held counts
     // too (the captain's call; paused accounts are FI3-592's).
@@ -1031,6 +1035,7 @@ export function buildFirstmateTools(
           }
           const row = host.options.tasks.capture.openCardTaskFor(fact.card);
           if (row) host.asks.attach(row.id, "use_integration");
+          noteTurnCard(host, scheduler, fact.card, true);
           host.noteDelivery({
             outcome: "action",
             kind: "card",
@@ -1139,6 +1144,7 @@ export function buildFirstmateTools(
               if (proposed.cardId) {
                 const row = host.options.tasks.capture.openCardTaskFor(proposed.cardId);
                 if (row) host.asks.attach(row.id, "app_change");
+                noteTurnCard(host, scheduler, proposed.cardId, true);
                 host.noteDelivery({
                   outcome: "action",
                   kind: "card",
@@ -1156,6 +1162,7 @@ export function buildFirstmateTools(
         if (result.cardId) {
           const row = host.options.tasks.capture.openCardTaskFor(result.cardId);
           if (row) host.asks.attach(row.id, "app_change");
+          noteTurnCard(host, scheduler, result.cardId, true);
           host.noteDelivery({
             outcome: "action",
             kind: "card",
@@ -1283,6 +1290,7 @@ function noteTurnCard(
   cardId: string,
   shown: boolean,
 ): void {
+  if (!host.decisions.current()) return;
   host.decisions.noteCard(cardId);
   if (!shown) return;
   const run = host.asks.actionRun();

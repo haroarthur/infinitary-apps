@@ -13,7 +13,7 @@ import { ScheduleStore } from "../storage/scheduleStore";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
 import { CAPTAIN_TURN_REF } from "./firstmateAgent";
-import { filedCardTask, notedRun, runWorkWords } from "./runFound";
+import { filedCardTask, runWorkWords } from "./runFound";
 import { Scheduler } from "./scheduler";
 import { captainTurn } from "./wakes";
 
@@ -25,15 +25,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
 
 fakeClockEachTest();
 
-/**
- * Issue #2424's review of the per-run Found line: a closed card keeps its
- * title, a card filed on its task is named once, a card that names no run
- * is refused, an app change's card stays on the named run, and a later
- * update of an older task keeps that run. Driven through the real tools
- * and a real scheduler, not by noting a card by hand.
- */
 describe("a run's found line through the real tools", () => {
-  const wired = (linkCards = true) => {
+  const wired = () => {
     const db = openInMemoryDatabase();
     const inbox = new InboxStore(db);
     const store = new ScheduleStore(db);
@@ -49,11 +42,11 @@ describe("a run's found line through the real tools", () => {
       notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
       inbox,
       broadcastEvent: () => {},
-      startedBy: (id) => notedRun(id) ?? tasks?.capture.automationStart(id),
+      startedBy: (id) => tasks?.capture.automationStart(id),
       workWords: (kind, id) =>
         cards && tasks ? runWorkWords(kind, id, cards, (taskId) => tasks?.get(taskId)) : undefined,
       cardTask: (id) =>
-        linkCards && cards && tasks
+        cards && tasks
           ? filedCardTask(id, cards, (cardId) => tasks?.capture.taskForCard(cardId)?.id)
           : undefined,
     });
@@ -133,8 +126,7 @@ describe("a run's found line through the real tools", () => {
   });
 
   it("keeps the card an app change shows on the run it named", async () => {
-    // The filed task is not used to find the card, so only the run the tool noted keeps it.
-    const { agent, session, specs, scheduler, supervisor } = wired(false);
+    const { agent, session, specs, scheduler, supervisor } = wired();
     const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
     const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
     scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
@@ -183,7 +175,7 @@ describe("a run's found line through the real tools", () => {
       notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
       inbox,
       broadcastEvent: () => {},
-      startedBy: (id) => notedRun(id) ?? tasks?.capture.automationStart(id),
+      startedBy: (id) => tasks?.capture.automationStart(id),
       workWords: (kind, id) =>
         cards && tasks ? runWorkWords(kind, id, cards, (taskId) => tasks?.get(taskId)) : undefined,
       cardTask: (id) =>
@@ -233,5 +225,43 @@ describe("a run's found line through the real tools", () => {
     expect(settled?.tasks).toContain("older");
     expect(settled?.found).toContain("Audit the sessions again");
     expect(settled?.found).not.toContain("The review is already in work.");
+  });
+
+  it("keeps both runs on a task a second run updates and skips no-op updates", async () => {
+    const { agent, session, specs, scheduler, tasks } = wired();
+    const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
+    const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
+    scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
+    const auditRun = scheduler.history(audit.id)[0];
+    const velocityRun = scheduler.history(velocity.id)[0];
+    seedTask(tasks, { id: "shared", title: "Audit last day's sessions", status: "idle" });
+    tasks.capture.saveOrigin("shared", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: auditRun?.id,
+    });
+    seedTask(tasks, { id: "untouched", title: "Leave me alone", status: "idle" });
+    agent.pokeInbox();
+    await tick();
+    await toolsOf(specs)
+      .get("update_task")
+      ?.execute("retitle", {
+        task: "shared",
+        title: "Audit sessions and velocity",
+        origin: `${velocity.id}#${velocityRun?.id}`,
+      });
+    await toolsOf(specs)
+      .get("update_task")
+      ?.execute("noop", {
+        task: "untouched",
+        title: "Leave me alone",
+        origin: `${velocity.id}#${velocityRun?.id}`,
+      });
+    session.emitTurnEnd("Updated.");
+    session.resolveNextPrompt();
+    await tick();
+    expect(scheduler.history(audit.id)[0]?.tasks).toEqual(["shared"]);
+    expect(scheduler.history(velocity.id)[0]?.tasks).toEqual(["shared"]);
+    expect(scheduler.history(velocity.id)[0]?.tasks).not.toContain("untouched");
   });
 });
