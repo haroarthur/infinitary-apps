@@ -1303,10 +1303,9 @@ export class CrewStarts {
     // The quit starts nothing; the next launch's sweep starts it.
     if (this.core.disposed()) return;
     // A Start waiting for the Firstmate's directions begins only through it.
-    if (this.core.hostOps.pendingStarts.has(taskId)) return;
+    if (this.core.hostOps.pendingStarts.has(taskId) || this.core.costLimits.heldBy(taskId)) return;
     let record = this.core.options.tasks.get(taskId);
     if (record?.status !== "open" || record.kind !== "work") return;
-    if (this.core.costLimits.heldBy(taskId)) return;
     // Tag-moment work, a program's included, starts only once a matching tag
     // holds its merged work; it is checked again just before the crewmate
     // starts, since a start can wait while the record changes.

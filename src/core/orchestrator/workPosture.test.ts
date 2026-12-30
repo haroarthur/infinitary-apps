@@ -395,8 +395,7 @@ describe("the wait facts of background work", () => {
     } as unknown as CrewSupervisorOptions;
     return new WorkPostures(options, {
       now: () => Date.parse("2026-11-28T01:13:00Z"),
-      witnesses: () => ({}),
-      heldBy: () => undefined,
+      ladder: { witnesses: () => ({}), heldBy: () => undefined, declaredOutside: () => undefined },
       runtime: () =>
         ({
           turn: { busy: false },
@@ -505,8 +504,11 @@ describe("a held model group's wait words", () => {
     } as unknown as CrewSupervisorOptions;
     return new WorkPostures(options, {
       now: () => now,
-      witnesses: () => ({}),
-      heldBy: () => ({ account: "acct_agy", cutOff }),
+      ladder: {
+        witnesses: () => ({}),
+        heldBy: () => ({ account: "acct_agy", cutOff }),
+        declaredOutside: () => undefined,
+      },
       runtime: () => undefined,
     } as never);
   }

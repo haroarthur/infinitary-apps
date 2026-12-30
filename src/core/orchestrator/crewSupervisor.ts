@@ -993,15 +993,10 @@ export class CrewSupervisor {
     });
     this.postures = new WorkPostures(options, {
       now: this.now,
-      witnesses: (taskId, at) => this.ladder.witnesses(taskId, at),
-      heldBy: (record) => this.ladder.heldBy(record),
-      costWait: (taskId) => {
-        const hold = this.costLimits.heldBy(taskId);
-        if (hold) return this.costLimits.cardOpen(hold.taskId) ? "answer" : "start";
-      },
+      ladder: this.ladder,
+      costWait: (taskId) => this.costLimits.costWait(taskId),
       runtime: (taskId) => this.tasks.get(taskId),
       putOffWait: (taskId) => this.cards.putOffs.postureOf(taskId),
-      outsideOwner: (record) => this.ladder.declaredOutside(record),
     });
     this.holdReadable = true;
     this.starts.spent.withdrawLeftovers();

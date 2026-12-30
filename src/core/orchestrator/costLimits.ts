@@ -153,6 +153,11 @@ export class CostLimits {
     return false;
   }
 
+  costWait(taskId: string): "answer" | "start" | undefined {
+    const hold = this.heldBy(taskId);
+    if (hold) return this.cardOpen(hold.taskId) ? "answer" : "start";
+  }
+
   reask(taskId: string): boolean {
     const hold = this.heldBy(taskId);
     const record = hold && this.options.tasks.get(hold.taskId);
