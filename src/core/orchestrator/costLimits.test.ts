@@ -444,7 +444,14 @@ describe("CostLimits", () => {
         parentId: h.taskId,
         intent: intentOf("test the importer"),
         startPolicy: "when-ready",
-        shape: { placement_wait: { words: "Waiting for room", start_now: { short: "critical" } } },
+        shape: {
+          kind: "implement",
+          placement_wait: {
+            kind: "room",
+            words: "Waiting for room",
+            start_now: { computer: "this Mac", short: "critical" },
+          },
+        },
       });
       const costId = costCardId(h.taskId);
       h.crewmate.stops[0]?.();
@@ -874,7 +881,7 @@ describe("CostLimits", () => {
     let store: CostLimitStore | undefined;
     const advisor = fakeCrewmate({ sessionId: "advice-session" });
     const h = await reviewedFinding({
-      advisors: [advisor],
+      advisers: [advisor],
       extras: {
         costLimits: (db) => {
           usage = new UsageStore(db);
