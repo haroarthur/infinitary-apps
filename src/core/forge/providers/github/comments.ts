@@ -7,14 +7,6 @@ const PAGE = 100;
 /** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
 const STORY_MARKER = "<!-- infinitary-story:";
 
-/**
- * A review submitted as COMMENTED with no words. GitHub still lists that
- * shell; it is not a comment someone wrote.
- */
-export function isEmptyCommentedShell(row: { state?: string; body?: string | null }): boolean {
-  return row.state === "COMMENTED" && !(row.body ?? "").trim();
-}
-
 /** The associations GitHub gives a person the project may let write to it. */
 const WRITERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 
@@ -118,6 +110,14 @@ async function pages(
     rows.push(...list);
     if (list.length < PAGE) return rows;
   }
+}
+
+/**
+ * A review submitted as COMMENTED with no words. GitHub still lists that
+ * shell; it is not a comment someone wrote.
+ */
+export function isEmptyCommentedShell(row: { state?: string; body?: string | null }): boolean {
+  return row.state === "COMMENTED" && !(row.body ?? "").trim();
 }
 
 /**

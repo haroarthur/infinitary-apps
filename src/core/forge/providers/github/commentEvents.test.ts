@@ -147,7 +147,9 @@ async function setup() {
   });
   const root = scratchDir("fm-github-comments-");
   const db = openInMemoryDatabase();
-  cleanup.push(() => db.close());
+  cleanup.push(() => {
+    db.close();
+  });
   let now = Date.parse("2026-12-29T14:30:00Z");
   const tasks = new TaskService({ db, strict: true, now: () => now });
   const hostCalls = new HostCalls({ now: () => now, log: () => {} });
