@@ -187,13 +187,16 @@ export function reviewWaitOf(record: TaskRecord, place: string): ReviewWait | un
 /** What a posture reads of the supervisor beyond its options. */
 export type WorkPostureHost = {
   now(): number;
-  /** The idle-ladder witnesses, account hold, and declared outside owner for a task. */
-  ladder: Pick<IdleLadder, "witnesses" | "heldBy" | "declaredOutside">;
+  witnesses: IdleLadder["witnesses"];
+  /** The account and cut-off a task's lane is held on (`IdleLadder.heldBy`). */
+  heldBy: IdleLadder["heldBy"];
   costWait?(taskId: string): WorkPosture["costWait"];
   /** A task's crewmate running here, when one runs. */
   runtime(taskId: string): TaskRuntime | undefined;
   /** What the task's put-off cards wait for (`PutOffs.postureOf`); absent = none is kept. */
   putOffWait?(taskId: string): PutOffWait | undefined;
+  /** The owner outside the fleet its crewmate's standing report declared (`IdleRungs.declaredOutside`). */
+  outsideOwner?(record: TaskRecord): string | undefined;
 };
 
 /**
@@ -250,10 +253,10 @@ export class WorkPostures {
           ? ("retrying" as const)
           : undefined;
       const putOffWait = this.host.putOffWait?.(record.id);
-      const outsideOwner = this.host.ladder.declaredOutside(record);
+      const outsideOwner = this.host.outsideOwner?.(record);
       const reviewWait = reviewWaitOf(record, placeOf(this.options.repos, record));
       return {
-        ...this.host.ladder.witnesses(record.id, this.host.now()),
+        ...this.host.witnesses(record.id, this.host.now()),
         turnRunning: runtime !== undefined && runtime.turn.busy,
         liveJobs: this.options.hasRunningJobs?.(record.id) === true,
         clientJobs: runtime?.session ? runtime.clientJobs : undefined,
@@ -277,7 +280,7 @@ export class WorkPostures {
    * hold for usage credits stands on.
    */
   private holdOf(record: TaskRecord): AccountHold | undefined {
-    const held = this.host.ladder.heldBy(record);
+    const held = this.host.heldBy(record);
     if (!held) return undefined;
     const { account, cutOff } = held;
     // A task on another computer waits on that computer's own sign-in, and

@@ -348,8 +348,30 @@
   "recordDeliveryPullRequest": "プルリクエスト",
   "recordDropCancel": "キャンセル",
   "recordDropOpenCard": "カード「{title}」はまだあなたの回答を待っており、タスクと一緒になくなります。",
+  "recordDropOpenCards": {
+    "plural": "count",
+    "other": "カード{count}枚（{titles}）はまだあなたの回答を待っており、タスクと一緒になくなります。"
+  },
+  "recordDropPartsPlanned": {
+    "plural": "count",
+    "other": "{count}件のパート（{keys}）は計画されたまま残ります。"
+  },
+  "recordDropPartsStarted": {
+    "plural": "count",
+    "other": "開始済みの{count}件のパート（{keys}）は作業を続けます。"
+  },
   "recordDropReviewStale": "このタスクは変更されました。取りやめる前にもう一度確認してください。",
+  "recordDropStarted": "{key} を取りやめますか？タスクは終了し、未完了の作業のコピーは保存されます。",
   "recordDropTask": "タスクを取りやめ",
+  "recordDropUnderway": {
+    "plural": "count",
+    "other": "{count}件のタスク（{keys}）はすでに作業中で、停止されません。"
+  },
+  "recordDropUnstarted": "{key} を取りやめますか？開始されず、保存する未完了の作業もありません。記録は残ります。",
+  "recordDropWaiting": {
+    "plural": "count",
+    "other": "{count}件のタスク（{keys}）がまだこの作業を待っています。このタスクを取りやめても、それらは開始されません。"
+  },
   "recordEffortKeep": "{running} のままにする",
   "recordEffortKeepCurrent": "今の推論のままにする",
   "recordEffortNow": "今すぐ変える",
@@ -380,6 +402,7 @@
     "plural": "count",
     "other": "ほか{count}件"
   },
+  "recordFolderHoldsMount": "{folder} はそのまま残します。ディスクまたはフォルダがまだマウントされている可能性があるためです。",
   "recordFromCommand": "{words}（{command} から）",
   "recordFromCommandStop": "{words}（{command} から）",
   "recordFromPanel": "{words}（{panel} パネルから）",
@@ -458,6 +481,8 @@
     "other": "ナレッジ{count}件"
   },
   "recordMoreValidation": "実地検証",
+  "recordMountsStill": "ディスクまたはフォルダがまだそこにマウントされています",
+  "recordMountsUnread": "そこにディスクまたはフォルダがマウントされているかどうかをアプリが確認できませんでした",
   "recordMoveCancel": "移動をキャンセル",
   "recordMoveCancelling": "移動を取り消しています。{computer} が確認すると {computer} に残ります。それまでメッセージは待機します。",
   "recordMoveCancellingHere": "移動を取り消しています。このコンピューターが確認すると、このコンピューターに残ります。それまでメッセージは待機します。",
@@ -500,6 +525,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} が戻りました：このタスクの実行は止まり、そこに残した作業コピーはそのまま残ります。まだマージされていなかった内容は{here} {ref} に保存されています",
   "recordNoteAwayCopyRemovedNothing": "このタスクが {computer} に残した作業コピーはそこで削除されました。まだマージされていない内容はありませんでした",
   "recordNoteAwayCopyRemovedSaved": "このタスクが {computer} に残した作業コピーはそこで削除されました。まだマージされていなかった内容は{here} {ref} に保存されたままです",
+  "recordNoteCopyKeptMounts": "作業コピーを残しました：{why}",
   "recordNoteCrewAnotherComputer": "別のコンピューター",
   "recordNoteCrewAnsweredAskAgain": "乗組員に代わって {tool} に「もう一度尋ねてください」と応答しました：{waited} の間、応答がありませんでした",
   "recordNoteCrewAnsweringAgain": {
@@ -790,6 +816,7 @@
   "recordNoteTaskBacklogFirstmateWhy": "一等航海士が、開始済みのこのタスクをバックログに戻しました。作業は保存されており、あなたの指示を待ちます。{why}",
   "recordNoteTaskBacklogYou": "あなたが、開始済みのこのタスクをバックログに戻しました。作業は保存されており、あなたの指示を待ちます。",
   "recordNoteTaskBacklogYouWhy": "あなたが、開始済みのこのタスクをバックログに戻しました。作業は保存されており、あなたの指示を待ちます。{why}",
+  "recordNoteTaskCachesMounts": "ビルドキャッシュを残しました：{why}",
   "recordNoteTaskCaptainStop": "このタスクを待たせるようあなたが頼んだことを、一等航海士が記録しました。再び開始するまで停止したままです。",
   "recordNoteTaskConfirmationCorrected": "あなたが以前の確認を訂正しました。すでに進んだ作業は元に戻りません。",
   "recordNoteTaskConversationFolded": "会話を要約にまとめました",
@@ -841,6 +868,7 @@
   "recordNoteTaskLeftoverUnnamedProgramSurvived": "プログラム（{pid}）はまだ実行中です",
   "recordNoteTaskLeftoversAtClose": "終了時の残りもの：{part}。",
   "recordNoteTaskLeftoversAtCloseKept": "終了時：{part}。",
+  "recordNoteTaskLeftoversMounts": "残りのファイルを残しました：{why}",
   "recordNoteTaskLeftoversRemoved": {
     "plural": "count",
     "other": "残りのファイルを削除しました：乗組員が残した{count}件、{size}"
@@ -956,6 +984,8 @@
   "recordReviewPassedNewer": "新しいバージョンで合格",
   "recordReviewSameFilesCovers": "提示中のバージョン {head} にも適用されます。ファイルが同じです。",
   "recordReviewSameFilesHere": "このバージョンと同じファイル",
+  "recordRunsOnAutomatic": "自動",
+  "recordRunsOnAutomaticReason": "このタスクが始まるときに一等航海士がコンピューターを選びます。タスクはそこにとどまります。",
   "recordRunsOnThisComputer": "このコンピューター",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {
