@@ -7,6 +7,7 @@ import {
   tick,
   toolsOf,
 } from "../../../tests/helpers/firstmateHarness";
+import type { CoreDispatch } from "../dispatcher";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { ScheduleStore } from "../storage/scheduleStore";
@@ -15,6 +16,7 @@ import type { TaskService } from "../tasks/taskService";
 import { CAPTAIN_TURN_REF } from "./firstmateAgent";
 import { filedCardTask, runWorkWords } from "./runFound";
 import { Scheduler } from "./scheduler";
+import { SettingPressCards } from "./settingPressCards";
 import { captainTurn } from "./wakes";
 
 // This file is not about the utility-QoS clamp, so what the product spawns
@@ -26,7 +28,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
 fakeClockEachTest();
 
 describe("a run's found line through the real tools", () => {
-  const wired = () => {
+  const wired = (extra?: Parameters<typeof setup>[0]) => {
     const db = openInMemoryDatabase();
     const inbox = new InboxStore(db);
     const store = new ScheduleStore(db);
@@ -50,7 +52,7 @@ describe("a run's found line through the real tools", () => {
           ? filedCardTask(id, cards, (cardId) => tasks?.capture.taskForCard(cardId)?.id)
           : undefined,
     });
-    const harness = setup({ db, scheduler });
+    const harness = setup({ ...extra, db, scheduler });
     tasks = harness.tasks;
     cards = harness.supervisor.cards;
     return { ...harness, scheduler, inbox };
@@ -126,33 +128,57 @@ describe("a run's found line through the real tools", () => {
   });
 
   it("keeps the card an app change shows on the run it named", async () => {
-    const { agent, session, specs, scheduler, supervisor } = wired();
+    const devices = [
+      {
+        id: "studio-1",
+        kind: "mac" as const,
+        name: "Studio",
+        pairedAt: 1,
+        abilities: { control: { on: true }, work: { on: true } },
+      },
+    ];
+    const dispatch = (async (channel: string) => {
+      if (channel === "inf:policy:get") return UNMANAGED as never;
+      return (channel === "inf:devices:list" ? devices : { ok: true }) as never;
+    }) as unknown as CoreDispatch;
+    const { agent, session, specs, scheduler, supervisor } = wired({
+      settingPress: (crew) => {
+        const press = new SettingPressCards({
+          facts: {
+            devices: () => devices,
+            homeName: () => "Mac mini",
+            abilitiesUnreadable: () => false,
+            keepsCopy: () => false,
+            scheduler: { isOn: () => true, canTurn: () => true, waiting: () => 0 },
+            keptJobs: () => [],
+          },
+          raise: (card, options) => crew.cards.hostCards.raiseHostCard(card, options),
+        });
+        press.bindDispatch(dispatch, () => true);
+        crew.hostOps.setSettingPress(press);
+        return press;
+      },
+    });
     const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
     const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
     scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
     const auditRun = scheduler.history(audit.id)[0];
-    agent.bindAppDispatch(async (channel) => {
-      if (channel === "inf:policy:get") return UNMANAGED as never;
-      return (channel === "inf:devices:list" ? [] : true) as never;
-    });
+    agent.bindAppDispatch(dispatch);
     agent.pokeInbox();
     await tick();
-    const offered = await toolsOf(specs)
+    await toolsOf(specs)
       .get("app_change")
-      ?.execute("invite", {
-        action: "device-invite",
-        value: { name: "MacBook Air" },
+      ?.execute("ability", {
+        action: "device-ability",
+        value: { deviceId: "studio-1", ability: "control", on: false },
         evidence: "the captain asked",
         origin: `${audit.id}#${auditRun?.id}`,
       });
     const cardId = supervisor.cards
       .snapshot()
-      .find((card) => card.title === "Connect your MacBook Air")?.id;
+      .find((card) => card.title === "Stop Studio controlling your first mate?")?.id;
     expect(cardId).toBeTruthy();
-    expect(offered?.content.map((part) => part.text ?? "").join("")).toContain(
-      `offered on ${cardId}`,
-    );
-    session.emitTurnEnd("Offered the link.");
+    session.emitTurnEnd("Offered the setting card.");
     session.resolveNextPrompt();
     await tick();
     expect(scheduler.history(audit.id)[0]?.cards).toContain(cardId);
