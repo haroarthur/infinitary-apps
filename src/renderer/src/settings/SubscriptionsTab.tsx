@@ -1019,6 +1019,7 @@ export function SubscriptionsTab() {
                 detail={<PolicyLockedLine policy={policy} policyKey="disablePersonalResources" />}
                 below={
                   !personalOff &&
+                  !personalSave.saving &&
                   personalSave.saved === true &&
                   personalSave.value === true && (
                     <PersonalSkillsList

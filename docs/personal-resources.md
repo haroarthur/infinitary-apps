@@ -18,7 +18,7 @@ on means crewmates are offered it,
 off holds back that skill alone,
 and every skill starts on.
 The setting's description and the list's heading each point to the other: the switch offers the whole set, and each row holds back one skill of it.
-The list opens after the main switch is saved on.
+The list opens after the main switch finishes saving and is on.
 The list is one Tab stop: the arrows, Home and End move between rows and Space switches the one with focus.
 While a skill saves, its switch shows Working and the others cannot be changed; arrow keys still move between rows.
 SettingsStore keeps the turned-off skills under `personal-skills-hidden`,

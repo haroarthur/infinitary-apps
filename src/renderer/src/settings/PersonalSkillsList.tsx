@@ -5,6 +5,7 @@ import { followPolicyChanges } from "../app/followPolicy";
 import { focusWithRing, Switch } from "../design";
 import { rowStep } from "./panelsWords";
 import { SETTINGS_QUIET_TEXT, SectionLabel, SettingError } from "./settingRows";
+import { allSaid } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 const keyOf = (skill: PersonalSkillView) => personalSkillKey(skill.name, skill.plugin);
@@ -112,6 +113,11 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   // A policy push can arrive before a pending read or save returns.
   const skills = pluginsOff ? value.filter((skill) => skill.plugin === undefined) : value;
   const order = skills.map(keyOf);
+  const errors = new Map(Object.entries(saved.errors ?? {}));
+  const listError = allSaid(
+    saved.error,
+    ...[...errors].filter(([key]) => !order.includes(key)).map(([, error]) => error),
+  );
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
   const toggle = (skill: PersonalSkillView, offered: boolean) => {
     if (saving) return;
@@ -156,7 +162,7 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
                 current={current}
                 saving={saving}
                 pending={saved.working?.includes(keyOf(skill)) === true}
-                error={saved.errors?.[keyOf(skill)]}
+                error={errors.get(keyOf(skill))}
                 onFocus={setFocused}
                 onKey={onKey}
                 onToggle={toggle}
@@ -165,7 +171,7 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
           </ul>
         </section>
       ))}
-      <SettingError error={saved.error} surface="personal-skills" />
+      <SettingError error={listError} surface="personal-skills" />
     </div>
   );
 }

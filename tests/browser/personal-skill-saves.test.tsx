@@ -1,3 +1,4 @@
+import { NO_POLICY, PolicyLocked } from "@shared/managedPolicy";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { fakeBridge } from "./bridge";
@@ -63,4 +64,45 @@ test("personal skills wait for saved opt-in and show which row is working", asyn
   expect(bridge.requests("inf:settings:personal-skills:set")).toEqual([
     [{ name: "meeting-notes", offered: false }],
   ]);
+
+  // Dependent reads also wait when the previous saved opt-in is still on.
+  const off = held<boolean>();
+  const on = held<boolean>();
+  bridge.answer("inf:settings:personal-resources:set", (enabled) =>
+    enabled ? on.promise : off.promise,
+  );
+  await userEvent.click(main);
+  await expect.element(main).toHaveAttribute("aria-checked", "false");
+  await expect.element(pluginSwitch).not.toBeInTheDocument();
+  await userEvent.click(main);
+  await expect.element(main).toHaveAttribute("aria-checked", "true");
+  await afterNextFrame();
+  expect.soft(pluginSwitch.query()).toBeNull();
+  off.resolve(false);
+  await expect
+    .poll(() => bridge.requests("inf:settings:personal-resources:set"))
+    .toEqual([[true], [false], [true]]);
+  expect.soft(pluginSwitch.query()).toBeNull();
+  on.resolve(true);
+  await expect.element(pluginSwitch).toBeVisible();
+
+  // A refused setting press still has to say why when policy takes its row away.
+  const refused = held<(typeof folder | typeof plugin)[]>();
+  bridge.answer("inf:settings:personal-skills:set", () => refused.promise);
+  await userEvent.click(pluginSwitch);
+  await expect.element(pluginSwitch).toHaveAttribute("aria-busy", "true");
+  const policy = { sources: [], effective: { ...NO_POLICY, disableClaudePluginSkills: true } };
+  bridge.answer("inf:policy:get", policy);
+  bridge.answer("inf:settings:personal-skills:get", [changed]);
+  bridge.push("inf:policy", policy);
+  await expect.element(pluginSwitch).not.toBeInTheDocument();
+  refused.reject(new PolicyLocked("disableClaudePluginSkills"));
+  await expect
+    .element(
+      page.getByText(
+        "Set by your organization on this computer: Claude Code plugin skills. It cannot be changed here.",
+        { exact: true },
+      ),
+    )
+    .toBeVisible();
 });
