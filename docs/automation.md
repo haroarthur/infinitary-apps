@@ -388,7 +388,8 @@ Each run is one delivery of the prompt to the first mate, followed through its i
   the filing tools refuse a start that names no run in a multi-run or mixed-source turn,
   and `emit_card` refuses a card the same way,
   so only work for a captain message in it has none.
-  A task that keeps its run belongs to that run alone, in a turn that served one run too, so a notice about older work in it lists that work under its own run.
+  A task with a saved run can also appear on a later run that works on it, without changing its saved origin.
+  A later run that only touches that task does not list it, even in a turn that serves just that run.
   It keeps what the run found (`found`, `schedule_runs.found`).
   When the turn served one run and no message from the captain,
   that is the turn's closing words;

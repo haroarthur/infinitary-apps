@@ -349,13 +349,10 @@ export class FirstmateAgent {
     this.quiet = new FirstmateQuiet(options.supervisor.cards.hostCards, options.broadcastEvent);
     this.asks = new AskCapture(
       options.tasks,
-      (taskId, tool, detail) => {
+      (taskId, tool, workedRunId) => {
         if (this.commandWaits.lateTurn()) return;
         this.decisions.noteTask(taskId);
-        if (!detail?.starts && !detail?.tie && !detail?.refused && options.tasks.get(taskId)) {
-          const run = this.asks.actionRun();
-          if (run?.run !== undefined) options.scheduler?.noteRunTask(run.run, taskId);
-        }
+        if (workedRunId !== undefined) options.scheduler?.noteRunTask(workedRunId, taskId);
         // Most tools attribute after writing. Crew control attributes BEFORE
         // attempting the action, so those callbacks confirm completion below.
         if (!["steer_crewmate", "interrupt_crewmate", "settle_task"].includes(tool)) {

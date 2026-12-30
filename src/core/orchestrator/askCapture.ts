@@ -123,11 +123,7 @@ export class AskCapture {
    */
   constructor(
     private readonly tasks: TaskService,
-    private readonly onAttach?: (
-      taskId: string,
-      tool: string,
-      detail?: { starts?: boolean; tie?: boolean; refused?: boolean },
-    ) => void,
+    private readonly onAttach?: (taskId: string, tool: string, workedRunId?: number) => void,
     /** The automation runs, card clicks and reports the running turn has read. */
     private readonly readOrigins: () => readonly TurnOrigin[] = () => [],
     /**
@@ -519,13 +515,14 @@ export class AskCapture {
    * effect (attached again without `tie` once it does).
    */
   attach(taskId: string, tool: string, starts?: boolean, tie?: "tie", refused?: true): boolean {
-    this.onAttach?.(taskId, tool, {
-      ...(starts ? { starts } : {}),
-      ...(tie === "tie" ? { tie: true } : {}),
-      ...(refused ? { refused } : {}),
-    });
+    const task = this.tasks.get(taskId);
+    this.onAttach?.(
+      taskId,
+      tool,
+      task && !starts && !tie && !refused ? this.actionRun()?.run : undefined,
+    );
+    if (!task) return false;
     const ask = this.current();
-    if (!this.tasks.get(taskId)) return false;
     if (!ask) {
       // Work filed or started with no message of the captain's keeps the
       // automation run, click or report it answered (INF-2326).
