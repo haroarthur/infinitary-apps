@@ -66,7 +66,11 @@ the files it writes to the evidence folder (`evidenceFiles.ts`),
 a site's asks (`siteAsks.ts`),
 whether anything answers at a page's loopback address (`pageOutages.ts`),
 what its crewmate asked and its stop ends (`crewmateTurns.ts`),
-who holds a browser and its crewmate's request for help (`browserControl.ts`) and what each of its pages does,
+who holds a browser and its crewmate's request for help (`browserControl.ts`),
+a browser as the captain reads it (`browserFacts.ts`),
+who watches it and the room a view gives its page (`pageWatchers.ts`),
+a page from the project and Open again (`captainOpens.ts`),
+what stays of a stopped browser (`endedBrowsers.ts`) and what each of its pages does,
 a second page included (`pageEvents.ts`).
 Callers drive every browser through `TaskBrowsers`, and import the shapes and words they share from the part that owns them.
 
@@ -151,6 +155,16 @@ once the server finishes, what the page still sends is not carried.
 WebRTC reaches its peers only through the guard (`disable_non_proxied_udp`), so it never goes around it.
 
 The guard listens on loopback alone, starts when its browser opens and stops when it does, and answers only its own browser: the session signs in with a secret made for that guard, and any other caller is refused before anything is resolved.
+It offers two ways to sign in, Digest (RFC 7616, SHA-256) and Basic (`src/core/browser/guardSignIn.ts`),
+since an organization's Chrome or Edge policy may forbid Basic over plain http,
+which is how a browser reaches its guard (`BasicAuthOverHttpEnabled` off,
+or `AuthSchemes` without it;
+outside issue #2235);
+a browser that may use both picks Digest.
+Each refused caller gets a nonce of its own,
+and a Digest answer is taken only for the method and address of the request it comes with,
+and once:
+a repeated one is asked again with `stale=true`, which a browser answers by itself.
 The one exception is the open of an installed browser under the organization's policy key ("Under the organization's policy"): its Chrome's extension installer never answers the guard's sign-in challenge, so the core opens the guard to callers without the sign-in until that open settles, for at most 30 seconds (`admitUnsigned`, `UNSIGNED_INSTALL_MS`), every address check still holding and its sign-in host still asking for the sign-in.
 The browser never answers a sign-in challenge for a page's cross-origin picture, so the host signs the session in once before the page loads, by asking the guard for `GUARD_SIGN_IN_HOST`, which it answers at once and never resolves; every connection after carries the sign-in.
 An unpackaged run may stand in its own resolver with `INFINITARY_TASK_BROWSER_HOSTS`, a JSON map of names to addresses (`hostsLookup`); the guard still checks every answer, so the map can only narrow what a page reaches, and the end-to-end launcher gives every run an empty one, so no page reaches a real network.
@@ -1133,7 +1147,12 @@ a tab or an item named there is lost to Open again (`keptAddress`,
 the one rule the quit and every other stop call).
 The captain's own page from the project keeps its whole address while it is still at the address it is served at, so Open again gives the captain that page at its place ("A page from the project").
 Each stop with a reason writes it; the app's quit writes each open browser's page as stopped by the quit (`quit: true`, with `stopped` read as `gone` by a reader without the field); a browser that opens removes it; the task's close removes it, so a closed task's build is never brought back.
-After a restart the first read of the task's browser reads the file as its stopped browser (`TaskBrowsers.endedOf`), with the session and generation it had, so a card from before the restart still names it and Open again, or a card's press, starts it there.
+After a restart the first read of the task's browser reads the file as its stopped browser (`EndedBrowsers.of`,
+`src/core/browser/endedBrowsers.ts`),
+with the session and generation it had,
+so a card from before the restart still names it and Open again,
+or a card's press,
+starts it there.
 The task channel's watch of the board reads a task's browser only at its close (`openTaskChannel`), so the first pass over every live task after a start opens no file.
 A computer that runs work answers the home's facts for each task it holds, not only the browsers that spoke since its start (`heldTasks`, `src/core/helper/browsers.ts`), so its restart keeps the page too.
 The view then reads `This browser stopped when Infinitary quit.` or its earlier reason, with Open again, instead of `This task has no browser on this computer.`
@@ -1535,7 +1554,13 @@ A browser that was allowed nothing never opens the kept profile.
 
 **What a task keeps.**
 What a task was allowed - by a grant, by a use under the rule, or by the captain's own sign-in on its browser - belongs to the task, not to one browser.
-Its browser's stop by the crewmate, the stop after half an hour unused, a page that stopped working and the app's quit keep it, in memory and in the task's owner-only `browser.json` beside its kept page (`KeptPages`, `saved`: site to entry id), and the task's next browser starts with it (`TaskBrowsers.allowanceOf`).
+Its browser's stop by the crewmate,
+the stop after half an hour unused,
+a page that stopped working and the app's quit keep it,
+in memory and in the task's owner-only `browser.json` beside its kept page (`KeptPages`,
+`saved`:
+site to entry id),
+and the task's next browser starts with it (`EndedBrowsers.allowanceOf`).
 Each entry must still be on the list by its id when that browser starts, so Remove or Remove all ends it.
 The captain's Stop browser and the task's close drop it.
 A browser the captain's own click on a page from the project started is the captain's and starts with none of it, so closing that page, Return control included, leaves the task's as it was.
@@ -1764,7 +1789,22 @@ These windows are not the app's.
 
 When a task opens a browser, the computer running the task tries its own Google Chrome first, then Microsoft Edge, then the built-in engine.
 Neither browser is downloaded by Infinitary, and no app setting chooses one.
-An installed browser is skipped if it is missing, too old, or cannot start or answer, including when a company policy prevents it.
+An installed browser is skipped if it is missing, too old, or cannot start, answer or sign in to its connection guard, including when a company policy prevents it.
+As it opens,
+the browser asks its guard once for a name made for that one check,
+from a blank page of the engine's own (`askGuard`,
+`src/main/host/chrome/guardSignInCheck.ts`;
+`checkSignIn`,
+`src/core/browser/connectionGuard.ts`),
+and the guard says whether the name was asked for signed in.
+Asked for only without the sign-in, the browser is declined as `sign-in-off`, as under an `AuthSchemes` of `ntlm,negotiate`;
+never asked for, as `guard-bypassed`, since its connections go around the guard:
+in a profile of its own, the kept one included, a policy that sets the proxy (`ProxySettings`, `ProxyMode`) wins over the guard Chrome is started with.
+The guard's own sign-in answers the guard's challenge alone, so that proxy never gets it (`challengeAnswer`, `src/main/host/chrome/chromePage.ts`).
+What the browser does decides, never its policy file, so a policy managed from the cloud counts too.
+No browser opens a page through the guard without the sign-in.
+The check also signs Chrome in before its first page,
+so a first page answered by a site's service worker in the kept profile, which answers no sign-in challenge, loads (outside issue #2334).
 Too old is older than 135, the first version that draws the in-page dropdown, and on a Mac older than 156, the first version that draws a window created minimized, as every task browser's window is: an older one there runs the page but answers no picture and streams no frame.
 The app logs each refusal and the built-in page records the last reason as a typed fact (`HostBrowserEngine`, `src/core/host.ts`).
 `findInstalledBrowser` checks the browsers’ standard stable installation paths on macOS, Windows and Linux.
@@ -1789,7 +1829,12 @@ It uses its installed browser identity and does not suppress its automation indi
   It keeps its disk cache, the pages and scripts sites sent it, inside the profile folder (`--disk-cache-dir`), as it does on Windows: left to itself on a Mac, or on Linux under `~/.config`, it keeps a profile's cache at the same path under `~/Library/Caches` or `~/.cache` (`chromeCacheFolder`), outside the profile the files command refuses, Remove all deletes and a fresh profile's stop removes.
   Chrome still makes an empty folder there for each profile: the app removes a fresh profile's once its Chrome exits ("Under the organization's policy"), and every profile's when it starts, the cache an older version left there included (`removeCachesOutside`).
   It stops once no browser is open, an open that failed included, and when the app quits; the quit waits until Chrome has exited, so nothing writes in the app's data after it.
-  The kept profile's Chrome is the exception: once a browser opened in it, it runs until the app quits or Remove all, as the built-in engine's kept partition does, so a sign-in a site keeps only in a cookie for the browser's session lasts for a later task allowed it.
+  The kept profile's Chrome is the exception:
+  once a browser opened in it,
+  which is one that signed in to its guard,
+  it runs until the app quits or Remove all,
+  as the built-in engine's kept partition does,
+  so a sign-in a site keeps only in a cookie for the browser's session lasts for a later task allowed it.
 - Each browser outside the kept profile is a separate empty context of its engine,
   in memory only,
   whose one proxy is the browser's connection guard,
@@ -1902,7 +1947,11 @@ The built-in engine never poses as Google Chrome: Google's rule is against embed
 So a Google sign-in in a task browser needs Google Chrome on the computer the browser runs on.
 
 While a page rests on that refusal and the browser's first page runs the built-in engine (`onGoogleRefusal`, `src/core/browser/googleRefusal.ts`), its fact carries `googleRefused` (`browser-google-refused` in `src/shared/contract-changes/`), and the view's line under the row says Google refuses browsers built into apps and that task browsers use Google Chrome once it is on the browser's computer; while the captain holds the page, it says to install Chrome there and return control.
-The crewmate's first look after the return says the same in its words: asking the captain again in this browser cannot help, its report names installing or updating Chrome, and once Chrome is there a stopped and reopened browser uses it.
+The crewmate's first look after the return says that asking the captain again in this browser cannot help.
+Its report is to name installing or updating Chrome, unless the organization's own policy keeps Chrome out.
+Once Chrome can be used there, a stopped and reopened browser uses it.
+Where the last installed browser tried was declined for a policy, its words also name that policy (`policyInTheWay`, `src/core/browser/engineRefusal.ts`).
+They never call it Chrome's, since the engine keeps the reason but not which browser gave it.
 An installed engine on that page shows no line, since nothing has shown Google refusing one.
 
 ### The person's own browser on a Mac
@@ -1948,6 +1997,7 @@ Windows and Linux send a link to the copy of the person's own profile, never to 
 ### Under the organization's policy
 
 When the policy key `disableBuiltInBrowserEngine` is on in the task's effective policy, its home's or the computer the browser runs on (`docs/managed-policy.md`), the built-in engine never opens a task browser: `openInEngine` (`src/main/host/engineChoice.ts`) tries the installed Chrome and Edge in their order and, when neither opens, throws `HostEngineRefused` with the last one's reason instead of falling back.
+A browser that is not installed gives the reason only when no other gave one, so a Chrome its own policy stops is named on a computer with no Edge.
 The core reads the key before each open, and a read that fails counts as on (`installedOnly`, `src/core/browser/taskBrowserOptions.ts`).
 A computer that runs work reads its own policy and asks its home for the home's key (`inf:work:browser-policy`) before each open, true winning; a home without the `managed-browser-engine` change has no such key.
 The same answer carries the home's browser rules, which that computer joins with its own (`docs/managed-policy.md`, "The crew's browser").
@@ -1965,6 +2015,12 @@ An older computer that runs work never asks, so its browsers keep the built-in e
   Each extension it force-installs (`ExtensionInstallForcelist`, or `ExtensionSettings` with `force_installed`) must be running or installed in the profile within 30 seconds before the browser's first page; past that the open is refused naming the extension, its Chrome and folder go, and no other installed browser is tried, so a page never opens without the organization's extension (the captain's answer to INF-10824's review).
   Its installer reaches the update and download servers through the guard's unsigned window ("Where a page may go"), so an update server the guard refuses, such as one on a private network not on the captain's list, leaves the extension missing.
   An extension's own pages and workers are let run and never driven or policed.
+- A browser whose policy leaves it no sign-in the guard offers is refused as it opens (`sign-in-off`),
+  naming `BasicAuthOverHttpEnabled` and `AuthSchemes`;
+  its administrator needs only to allow `digest` in `AuthSchemes`.
+- A browser whose connections go around the guard is refused as it opens (`guard-bypassed`),
+  naming `ProxySettings` and `ProxyMode`:
+  no page opens where the guard cannot check its address.
 - A download goes through the browser's own download handling (`Browser.setDownloadBehavior` `default`, with events), so the organization's download rules apply, and lands where the core says once it completes.
 - The refusal names the organization and the reason: the crewmate's tool answer says it in English (`src/core/browser/engineRefusal.ts`), and the browser view says it in the captain's language when they open the page again or open a project page.
 - A journey or test sets the browser's policy through `installed-browsers/<chrome|edge>/*.json` in its stand-in policy folder; a packaged app never reads it.
@@ -2176,6 +2232,13 @@ and a size the core asked for meanwhile is kept;
 `pngCrop.test.ts` holds the cut against a real Chrome frame and a picture whose rows use every PNG filter.
 `chromeEngine.integration.test.ts` also holds the requests of a frame inside a frame from another site, and of its worker, refused by the core, and websockets reaching only the port on this computer the browser opened, from a page there and from one off it.
 `chromeEngine.profiles.integration.test.ts` also holds the three reasons the built-in engine opens instead, with stand-ins for a Chrome too old and one that does not start, and Chrome stopped after an open that failed.
+It holds the sign-in to the guard too, in an empty context and in the kept profile, with Chrome's own sign-in preferences set in a scratch profile in place of a policy:
+a page opens with Basic over plain http off,
+and with no sign-in the guard offers the browser is declined and the guard carries nothing.
+It also holds a kept profile's first page answered by a site's service worker.
+`guardSignIn.bounded.test.ts` holds which Digest answers the guard takes:
+every pairing of a request, an answer's address, password, name and nonce,
+and every order of up to six answers over four counts.
 `requestMakers.bounded.test.ts` holds who made each call to a program,
 through the real Chrome page and `decidePageRequest`,
 in every order the page's events and Chrome's pauses can come:
@@ -2300,6 +2363,20 @@ and a page nothing answers at:
 one wake name for each outage,
 ended once the address answers,
 and only an address the crewmate opened on this computer checked.
+`taskBrowsers.fact.test.ts` holds the fact where it is more than one page's own words:
+two pages by their own sites and titles,
+a page on a refused address named by its host,
+Open over http's allowance,
+no Hide this page on the captain's own page and at most eight sites.
+`taskBrowsers.watching.test.ts` holds several views on one browser:
+one stream for all of them, each view's own pictures,
+the first view's check of whether anything answers,
+and a maximized view's room, which no other view changes.
+`taskBrowsers.opens.test.ts` holds a page from the project and Open again when a stop,
+the policy, a full computer or a folder that cannot be served comes while they wait:
+each refused in words, with the folder's server closed.
+`taskBrowsers.kept.test.ts` holds what stays of a stopped browser after a restart:
+the folder its page served and the sites its task may use.
 `taskBrowsers.starts.test.ts` holds a page's saved start against a stand-in: the open with `--start` keeping it and running it when nothing answers, only keeping it when something does, its wait for the build outside the task's queue so the captain's press answers meanwhile, its failure's words, its refusal off this computer; the captain's press running it instead of waking the crewmate and loading the page once it answers, once and only while the page is still on that address, a failure waking the crewmate once with how it failed, and the build stopped with the browser, forgotten at the close and stopped at the quit; each turn's begin and end told to the start owner with whether the browser is open again; and `emit_card`'s line said for a page this computer serves until a start is saved for it, and never for another site or on a computer that keeps no starts.
 `cardActions.browser.test.ts` holds that the crew's turn owner tells the task's browsers when a turn begins and ends, and that `emit_card` puts the card up with that one line.
 `pageStarts.integration.test.ts` runs a start through a real shell: the owner-only kept file read again by a new run, a loopback server in the saved folder answering and stopped on request, a start that exits first with its code, and a wait that runs out stopping its group, and a start whose folder is gone failing at once with the reason in its log, the corrected start then running; a build left alone when its browser stops during a turn, kept when the browser opened again by the turn's end and stopped at the end of a turn it is still stopped at, and one stopped at once with no turn running or at a close mid-turn.
