@@ -374,7 +374,18 @@ Each run is one delivery of the prompt to the first mate, followed through its i
   each served segment's inbox row names its run,
   and the run keeps the tasks the turn touched,
   less the tasks its other messages were about.
-  A turn that handled several runs, such as two rules due at the same time, links each run only to the tasks its own run filed or started in that turn, read from the run each task's work came from (`TaskCapture.automationStart`, INF-2326; an origin saved before runs were kept with it names its rule alone), so two runs never list the same work; a task with no saved origin then belongs to none of them, since the host never guesses which run it answered; the filing tools refuse a start that names no run in such a turn, so only work started for a captain message in it has none.
+  A turn that handled several runs,
+  such as two rules due at the same time,
+  links each run only to the tasks its own run filed or started in that turn,
+  read from the run each task's work came from (`TaskCapture.automationStart`,
+  INF-2326;
+  an origin saved before runs were kept with it names its rule alone),
+  so two runs never list the same work;
+  a task with no saved origin then belongs to none of them,
+  since the host never guesses which run it answered;
+  the filing tools refuse a start that names no run in such a turn,
+  and `emit_card` refuses a card the same way,
+  so only work started for a captain message in it has none.
   A task that keeps its run belongs to that run alone, in a turn that served one run too, so a notice about older work in it lists that work under its own run.
   It keeps what the run found (`found`, `schedule_runs.found`).
   When the turn served one run and no message from the captain,
@@ -386,7 +397,11 @@ Each run is one delivery of the prompt to the first mate, followed through its i
   each run keeps a line built from its own tasks and cards,
   never the turn's closing words,
   so an answer to a message is not what every run found.
-  The same turn links each run only to the cards its own work raised: a card shown while answering that run, or a card filed on a task that run led to.
+  A card filed on one of those tasks is named once, and a card or task with no title is left out rather than shown as its id.
+  A run that shared the turn and led to no task or card shows no Found line.
+  The same turn links each run only to the cards its own work raised: a card shown while answering that run, including one `app_change` shows, or a card filed on a task that run led to.
+  A card the person answered before the turn ended is still named by its title.
+  A steer or update of an older task keeps that run for the turn without replacing the origin already saved.
   A card for a message in the turn is on no run.
   A task filed for that message has no run, so it belongs to none.
   The first mate's `schedules` guide, read before `schedule_prompt`, says closing words are the found line only when the turn served one run and no message.

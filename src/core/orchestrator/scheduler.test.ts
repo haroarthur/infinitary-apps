@@ -559,7 +559,7 @@ describe("Scheduler (R3)", () => {
       "Both updates are already in work.",
     );
     expect(scheduler.history(audit.id).map((run) => [run.found, run.cards])).toEqual([
-      ["INA-1 Audit last day's sessions\nStart the session audit", ["card-audit"]],
+      ["INA-1 Audit last day's sessions", ["card-audit"]],
     ]);
     expect(scheduler.history(velocity.id).map((run) => [run.found, run.cards])).toEqual([
       ["INA-2 Audit development velocity\nCheck the velocity", ["card-velocity"]],

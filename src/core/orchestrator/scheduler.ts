@@ -37,7 +37,7 @@ import {
   stopUnderUseOn,
 } from "./ruleUseOn";
 import { broughtRuleRefusal, RunbookRuleKeeper, type RunbookRuleSet } from "./runbookRuleKeeper";
-import { cardsOfRun, foundLine } from "./runFound";
+import { cardsOfRun, clearNotedRuns, foundLine } from "./runFound";
 import { type RunView, runView } from "./scheduleRunView";
 import type {
   EventFinder,
@@ -921,6 +921,7 @@ export class Scheduler {
     const found = said?.trim();
     if (record.disposition.inbox !== "acked" || !record.served) {
       this.runCards.clear();
+      clearNotedRuns();
       return;
     }
     const segments = [
@@ -962,7 +963,8 @@ export class Scheduler {
             record.disposition.cards,
             this.options.cardTask,
           );
-      const line = foundLine(sole, found, tasks, cards, this.options.workWords);
+      const { workWords, cardTask } = this.options;
+      const line = foundLine(sole, found, tasks, cards, workWords, cardTask);
       this.options.store.settle(run.id, {
         delivery: "handled",
         at: record.endedAt,
@@ -980,6 +982,7 @@ export class Scheduler {
         );
     }
     this.runCards.clear();
+    clearNotedRuns();
     this.retire();
   }
 

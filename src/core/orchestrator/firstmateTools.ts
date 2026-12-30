@@ -659,17 +659,14 @@ export function buildFirstmateTools(
         written,
         card.reviewTaskId || card.presentationRevision ? undefined : writingModel(),
       );
-      host.decisions.noteCard(cardId);
-      // Attach first (P1): the card lands on its task, or files one.
-      recordCardFiling(host, card, cardId);
-      supervisor.declareStandaloneRequiredActions(card, cardId);
       // A write that left the card as it was and added a line is the first
       // mate's words in the card's thread, never a card shown again, so it is
       // a reply on that card, named or not (INF-5202).
       const inThread = written.line !== undefined && written.changed === false;
-      // A card shown while answering one run stays on that run, not on every run the turn served.
-      const run = inThread ? undefined : host.asks.actionRun();
-      if (run?.run !== undefined) scheduler?.noteRunCard(run.run, cardId);
+      noteTurnCard(host, scheduler, cardId, !inThread);
+      // Attach first (P1): the card lands on its task, or files one.
+      recordCardFiling(host, card, cardId);
+      supervisor.declareStandaloneRequiredActions(card, cardId);
       host.noteDelivery(
         {
           outcome: "action",
@@ -1124,7 +1121,7 @@ export function buildFirstmateTools(
           ],
         };
         const id = supervisor.addFirstmateCard(card);
-        host.decisions.noteCard(id);
+        noteTurnCard(host, scheduler, id, true);
         recordCardFiling(host, card, id);
         host.noteDelivery({ outcome: "action", kind: "card", tool: "app_change", ref: id });
         return `Settings button offered on ${id}.`;
@@ -1278,6 +1275,18 @@ function recordCardFiling(host: FirstmateToolHost, card: EmittedCard, cardId: st
   ].filter((id) => id !== card.taskId);
   const recordId = fileCard(host, card, cardId, named);
   linkRelated(host.options.tasks, recordId, refs);
+}
+
+function noteTurnCard(
+  host: FirstmateToolHost,
+  scheduler: { noteRunCard(runId: number, cardId: string): void } | undefined,
+  cardId: string,
+  shown: boolean,
+): void {
+  host.decisions.noteCard(cardId);
+  if (!shown) return;
+  const run = host.asks.actionRun();
+  if (run?.run !== undefined) scheduler?.noteRunCard(run.run, cardId);
 }
 
 function fileCard(

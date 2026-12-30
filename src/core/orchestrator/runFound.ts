@@ -4,17 +4,73 @@
  * the line is built here, so an answer to a message is not copied onto every run.
  */
 
-/** A line History can show when closing words are not this run's, built from its own tasks and cards. */
+/** A card row, open or closed. A closed card is gone from `get` and still held by `stored`. */
+export function storedCard<T extends { title?: string; taskId?: string }>(
+  cards: { get(id: string): T | undefined; stored(id: string): T | undefined },
+  id: string,
+): T | undefined {
+  return cards.get(id) ?? cards.stored(id);
+}
+
+/**
+ * The task a card is filed on. A card that files its own task keeps no task id
+ * on the card row, so the filing record is what names it once and keeps it on the run.
+ */
+export function filedCardTask(
+  cardId: string,
+  cards: {
+    get(id: string): { taskId?: string } | undefined;
+    stored(id: string): { taskId?: string } | undefined;
+  },
+  filedFor: (cardId: string) => string | undefined,
+): string | undefined {
+  return storedCard(cards, cardId)?.taskId ?? filedFor(cardId);
+}
+
+export function runWorkWords(
+  kind: "task" | "card",
+  id: string,
+  cards: {
+    get(id: string): { title?: string } | undefined;
+    stored(id: string): { title?: string } | undefined;
+  },
+  taskOf: (id: string) => { key: string; title: string } | undefined,
+): string | undefined {
+  if (kind === "card") {
+    const title = storedCard(cards, id)?.title?.trim();
+    return title || undefined;
+  }
+  const task = taskOf(id);
+  const title = task?.title?.trim();
+  return task && title ? `${task.key} ${title}`.trim() : undefined;
+}
+
+/**
+ * A line History can show when closing words are not this run's, built from its own tasks and cards.
+ * A card filed on a listed task is already named by that task, so the line names it once.
+ * A card or task with no title is left out, never shown as its id.
+ */
 export function foundFromWork(
   tasks: readonly string[],
   cards: readonly string[],
   words?: (kind: "task" | "card", id: string) => string | undefined,
+  cardTask?: (cardId: string) => string | undefined,
 ): string | undefined {
-  const label = (kind: "task" | "card", id: string) => (words?.(kind, id) ?? id).trim();
-  const lines = [
-    ...tasks.map((id) => label("task", id)),
-    ...cards.map((id) => label("card", id)),
-  ].filter((line) => line.length > 0);
+  const label = (kind: "task" | "card", id: string): string | undefined => {
+    const titled = words?.(kind, id)?.trim();
+    if (words) return titled || undefined;
+    const idLine = id.trim();
+    return idLine || undefined;
+  };
+  const taskLines = tasks.map((id) => label("task", id)).filter((line) => line !== undefined);
+  const cardLines = cards
+    .filter((id) => {
+      const taskId = cardTask?.(id);
+      return taskId === undefined || !tasks.includes(taskId);
+    })
+    .map((id) => label("card", id))
+    .filter((line) => line !== undefined);
+  const lines = [...taskLines, ...cardLines];
   return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
@@ -39,7 +95,27 @@ export function foundLine(
   tasks: readonly string[],
   cards: readonly string[],
   words?: (kind: "task" | "card", id: string) => string | undefined,
+  cardTask?: (cardId: string) => string | undefined,
 ): string | undefined {
-  const built = foundFromWork(tasks, cards, words);
+  const built = foundFromWork(tasks, cards, words, cardTask);
   return sole ? said || built : built;
+}
+
+/** A task this turn worked for a run whose origin was already saved, so the first origin stands. */
+const notedTasks = new Map<string, { ruleId: string; run: number; at: number }>();
+
+export function noteRunTask(
+  taskId: string,
+  run: { ruleId: string; run: number },
+  at = Date.now(),
+): void {
+  notedTasks.set(taskId, { ruleId: run.ruleId, run: run.run, at });
+}
+
+export function notedRun(taskId: string): { ruleId: string; run: number; at: number } | undefined {
+  return notedTasks.get(taskId);
+}
+
+export function clearNotedRuns(): void {
+  notedTasks.clear();
 }

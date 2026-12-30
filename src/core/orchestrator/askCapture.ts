@@ -14,6 +14,7 @@ import {
 import type { TaskRecord } from "../storage/taskRecords";
 import { type AutomationOrigin, runSelector, type SavedOrigin, sameRun } from "../tasks/taskOrigin";
 import type { TaskService } from "../tasks/taskService";
+import { noteRunTask } from "./runFound";
 
 /**
  * The capture guarantee (task-system design section 6, captain requirement
@@ -520,9 +521,13 @@ export class AskCapture {
     if (!this.tasks.get(taskId)) return false;
     if (!ask) {
       // Work filed or started with no message of the captain's keeps the
-      // automation run, click or report it answered (INF-2326).
-      const origin = starts ? this.actionOrigin() : undefined;
-      if (origin) this.tasks.capture.saveOrigin(taskId, origin);
+      // automation run, click or report it answered (INF-2326). A steer or
+      // update of an older task names that run too, without replacing the
+      // origin already saved.
+      const origin = this.actionOrigin();
+      if (starts && origin) this.tasks.capture.saveOrigin(taskId, origin);
+      if (!starts && origin?.kind === "automation" && origin.run !== undefined)
+        noteRunTask(taskId, { ruleId: origin.ruleId, run: origin.run });
       return false;
     }
     const attached = this.tasks.capture.attachAsk(
