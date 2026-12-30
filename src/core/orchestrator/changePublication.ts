@@ -7,11 +7,7 @@ import type {
 import { contributesUpstream } from "@shared/contributions";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
 import { overridePasses, softHoldWords } from "@shared/holds";
-import {
-  hostedPresentation,
-  type LocalPresentationDestination,
-  type PresentationDestination,
-} from "@shared/presentationDestination";
+import type { LocalPresentationDestination } from "@shared/presentationDestination";
 import { deliveryForRecord, opensPullRequest, type RepoView, reviewGateOn } from "@shared/repos";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { branchWorkGoesInto } from "@shared/workingBranch";
@@ -55,6 +51,19 @@ import {
   reviewOf,
 } from "./changeContext";
 import type { StartingCommit } from "./changePresentations";
+import {
+  checkOutWords,
+  keepsNoDescription,
+  lowerFirst,
+  sameDescription,
+  storyAudience,
+} from "./changePublicationWords";
+import {
+  DRAFT_OPEN_WORDS,
+  draftOpenAnswer,
+  recordAskedDraft,
+  recordOpenedContributionState,
+} from "./contributionDraft";
 import type { DraftReadiness } from "./draftReadiness";
 import { mergedAheadWords, mergedStory } from "./mergedStory";
 import { asSentence, openLimitWords, refusedOpenWords } from "./openRefusalWords";
@@ -171,19 +180,6 @@ export const LOCAL_BRANCH_WORDS = {
     `No merge card was shown${passed ? ", and the story words you passed were not saved" : ""}. ${LOCAL_BRANCH_WORDS.elsewhere(own, checkedOut)}`,
 } as const;
 
-/** What open_change answers about draft, which opens an upstream contribution's new pull request as a draft. */
-export const DRAFT_OPEN_WORDS = {
-  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
-  contributionOnly:
-    "Nothing was sent: draft applies only to a new pull request that this task's upstream contribution opens from its fork. In the task's own project, the app opens a draft when the project's merges need a review.",
-  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
-  alreadyReady: (label: string) =>
-    `Nothing was sent: ${label} is already open and ready for review, and draft applies only when a pull request opens. Call again without draft to update it.`,
-  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
-  kept: "It is a draft, and the app never marks it ready.",
-  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
-  hostReady: "The host reports it ready for review, not a draft.",
-} as const;
 function reconciledMessage(forge: Forge, change: ForgeChange): string {
   return `Recorded the squash message for ${changeWords(forge, change)} at the current reading. No public text or merge approval changed.`;
 }
@@ -1119,20 +1115,15 @@ export class ChangePublication {
             reviewDraft: { number: opened.number, draft: opened.draft === true },
           });
       };
-      // Save the person's draft request right before opening the task's own
-      // branch so a lost answer keeps prerequisite readiness off it, while a
-      // refused preflight leaves state untouched and a brand-new ready opening
-      // clears any stale flag.
-      const recordAskedDraft = () => {
-        if (!own) return;
-        if (input.draft && !input.recovery?.squash)
-          this.options.tasks.delivery.recordChangeEvidence(taskId, { askedDraft: true });
-        else if (!existing && !input.draft)
-          this.options.tasks.delivery.recordChangeEvidence(taskId, { askedDraft: undefined });
-      };
+      const keepAskedDraft = () =>
+        recordAskedDraft(this.options.tasks, taskId, branch, {
+          draft: input.draft,
+          existing: Boolean(existing),
+          squash: Boolean(input.recovery?.squash),
+        });
       const beforePublish = (head: string) => {
         if (validationHead) beginPublication(head);
-        recordAskedDraft();
+        keepAskedDraft();
       };
       let change: ForgeChange;
       let described = "";
@@ -1185,10 +1176,11 @@ export class ChangePublication {
           .filter(Boolean)
           .join(" ");
       } else if (existing) {
+        keepAskedDraft();
         ({ change, said: described } = await this.redescribe(forge, branch, existing, input));
       } else {
         beginPublication(validationHead ?? "");
-        recordAskedDraft();
+        keepAskedDraft();
         change = await forge.openChange({
           branch,
           title: input.title,
@@ -1255,34 +1247,13 @@ export class ChangePublication {
         });
       else if (!own) await this.selectOpened(record, forge, change, base);
       this.checks.noteChange(record.id, { change, forge });
-      const upstream = contributesUpstream(current.delivery?.contribution);
-      if (upstream && change.number !== undefined) {
-        const before = this.options.tasks.get(record.id)?.delivery?.contributionState;
-        const draft = change.draft === true;
-        if (
-          before?.number !== change.number ||
-          before.state !== "open" ||
-          (before.draft === true) !== draft
-        )
-          this.options.tasks.delivery.recordChangeEvidence(record.id, {
-            contributionState: {
-              number: change.number,
-              state: "open",
-              ...(draft ? { draft: true } : {}),
-              ...(before?.number === change.number && before.updatedAt
-                ? { updatedAt: before.updatedAt }
-                : {}),
-            },
-          });
-      }
+      recordOpenedContributionState(this.options.tasks, record.id, change);
       if (credit)
         this.options.tasks.delivery.recordChangeEvidence(taskId, { contributionCredit: credit });
-      const askedDraft = this.options.tasks.get(taskId)?.delivery?.askedDraft === true;
       const next = [
         credit?.uncredited ? uncreditedCommitWords(credit) : "",
-        input.draft && !change.draft ? DRAFT_OPEN_WORDS.hostReady : "",
-        (input.draft || askedDraft) && change.draft ? DRAFT_OPEN_WORDS.kept : "",
-        upstream
+        ...draftOpenAnswer(this.options.tasks, taskId, branch, change, input.draft),
+        contributesUpstream(current.delivery?.contribution)
           ? CONTRIBUTION_DELIVERY_WORDS
           : `Read its checks with ${appTool("check_change")}. If the rest of your work needs this merged first, list it in the story's afterMerge and end this task with the merge card after the checks pass.`,
         this.readiness.readinessProblem(taskId, change),
@@ -1754,52 +1725,4 @@ export class ChangePublication {
     await this.options.bringBranchHome?.(record.id, true, branch);
     return checkedOutRefFor(record.id);
   }
-}
-
-/**
- * How a crewmate checks out an existing branch to deliver it (INF-3995): by
- * name, or at its commit where another working copy holds the name.
- */
-function checkOutWords(branch: string): string {
-  return `Check out ${branch} (git switch ${branch}; where another working copy holds it, git switch --detach ${branch})`;
-}
-
-function lowerFirst(words: string): string {
-  return words.charAt(0).toLowerCase() + words.slice(1);
-}
-
-/** What open_change says of a body on a host whose pushed branch carries no description. */
-function keepsNoDescription(forge: Forge): string {
-  return `${forge.place ?? "The project's host"} keeps no description for a pushed branch, so body was not published.`;
-}
-
-/** Two descriptions alike as a host keeps them: line endings and trailing space aside. */
-function sameDescription(held: string | undefined, body: string): boolean {
-  const plain = (text: string) => text.replace(/\r\n?/g, "\n").trimEnd();
-  return plain(held ?? "") === plain(body);
-}
-
-// A builder's own instructions leave these to the answer that comes back when a story is prepared.
-// i18n-exempt: served to a model
-const STORY_LEAVES_OUT =
-  "no address, clock time, time zone, other project or record of this app. Name a person who must act by their handle there, such as @name, which notifies them.";
-
-/**
- * Who reads a story, from the visibility the host read when it was prepared
- * (INF-2142's approved plan): the crewmate is told the audience it writes for.
- */
-function storyAudience(destination: PresentationDestination): string {
-  if (hostedPresentation(destination)) {
-    // i18n-exempt: served to a model
-    const readers =
-      destination.visibility === "public"
-        ? "public: anyone can read this story"
-        : `${destination.visibility}: everyone with access can read this story, and the project can turn public`;
-    // i18n-exempt: served to a model
-    return `${destination.fullName} is ${readers}, so it names nothing personal or local: ${STORY_LEAVES_OUT}`;
-  }
-  return destination.kind === "branch"
-    ? // i18n-exempt: served to a model
-      `Everyone who can reach the branch where the project lives can read its commits; write them for a stranger, naming nothing personal or local: ${STORY_LEAVES_OUT}`
-    : "";
 }
