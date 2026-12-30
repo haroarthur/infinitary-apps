@@ -16,7 +16,6 @@ function row(skill: PersonalSkillView): string {
     <PersonalSkillRow
       skill={skill}
       current={null}
-      saving={false}
       onFocus={() => {}}
       onKey={() => {}}
       onToggle={() => {}}

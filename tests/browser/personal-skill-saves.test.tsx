@@ -22,7 +22,7 @@ async function openSkills() {
 
 const control = (name: string) => page.getByRole("switch", { name, exact: true });
 
-test("personal skills wait for saved opt-in and show which row is working", async () => {
+test("personal skills wait for saved opt-in and draw each switch at the press", async () => {
   // Dependent reads follow the saved view, not the projected switch (primitives/predicted-changes.md).
   const bridge = await openSkills();
   const optIn = held<boolean>();
@@ -36,10 +36,14 @@ test("personal skills wait for saved opt-in and show which row is working", asyn
   bridge.answer("inf:settings:personal-resources:get", true);
   optIn.resolve(true);
 
-  // A working-class setting says it is working without accepting a second press.
+  // Each skill switch draws its new value at the press, queues a second press behind it,
+  // and returns to the saved value on refusal (primitives/predicted-changes.md).
   const changed = { ...folder, offered: false };
-  const save = held<(typeof folder | typeof plugin)[]>();
-  bridge.answer("inf:settings:personal-skills:set", () => save.promise);
+  const firstSave = held<(typeof folder | typeof plugin)[]>();
+  const secondSave = held<(typeof folder | typeof plugin)[]>();
+  bridge.answer("inf:settings:personal-skills:set", (input: unknown) =>
+    (input as { name?: string })?.name === "meeting-notes" ? firstSave.promise : secondSave.promise,
+  );
   const folderSwitch = control("meeting-notes offered to crewmates");
   const pluginSwitch = control("review offered to crewmates");
   const folderRow = page.getByRole("listitem", { name: "meeting-notes offered to crewmates" });
@@ -47,23 +51,38 @@ test("personal skills wait for saved opt-in and show which row is working", asyn
   await expect.element(folderSwitch).toBeVisible();
   (folderRow.element() as HTMLElement).focus();
   await userEvent.keyboard(" ");
-  await expect.element(folderSwitch).toHaveAttribute("aria-busy", "true");
-  await expect.element(folderRow.getByText("Working...", { exact: true })).toBeVisible();
-  await expect.element(pluginSwitch).not.toHaveAttribute("aria-busy");
-  await expect.element(folderRow).toHaveFocus();
-  await userEvent.keyboard(" ");
+  const folderOff = control("meeting-notes not offered to crewmates");
+  await expect.element(folderOff).toHaveAttribute("aria-checked", "false");
+  await expect.element(folderOff).not.toHaveAttribute("aria-busy");
+  expect.soft(page.getByText("Working...", { exact: true }).query()).toBeNull();
   await userEvent.keyboard("{ArrowDown}");
   await expect.element(pluginRow).toHaveFocus();
   await userEvent.keyboard(" ");
-  bridge.answer("inf:settings:personal-skills:get", [changed, plugin]);
-  save.resolve([changed, plugin]);
-  await expect
-    .element(control("meeting-notes not offered to crewmates"))
-    .toHaveAttribute("aria-checked", "false");
+  const pluginOff = control("review not offered to crewmates");
+  await expect.element(pluginOff).toHaveAttribute("aria-checked", "false");
   await afterNextFrame();
   expect(bridge.requests("inf:settings:personal-skills:set")).toEqual([
     [{ name: "meeting-notes", offered: false }],
   ]);
+
+  bridge.answer("inf:settings:personal-skills:get", [changed, plugin]);
+  firstSave.resolve([changed, plugin]);
+  await expect
+    .poll(() => bridge.requests("inf:settings:personal-skills:set"))
+    .toEqual([
+      [{ name: "meeting-notes", offered: false }],
+      [{ name: "review", plugin: "review@team-tools", offered: false }],
+    ]);
+  secondSave.reject(new PolicyLocked("disableClaudePluginSkills"));
+  await expect.element(pluginSwitch).toHaveAttribute("aria-checked", "true");
+  await expect
+    .element(
+      page.getByText(
+        "Set by your organization on this computer: Claude Code plugin skills. It cannot be changed here.",
+        { exact: true },
+      ),
+    )
+    .toBeVisible();
 
   // Dependent reads also wait when the previous saved opt-in is still on.
   const off = held<boolean>();
@@ -90,12 +109,12 @@ test("personal skills wait for saved opt-in and show which row is working", asyn
   const refused = held<(typeof folder | typeof plugin)[]>();
   bridge.answer("inf:settings:personal-skills:set", () => refused.promise);
   await userEvent.click(pluginSwitch);
-  await expect.element(pluginSwitch).toHaveAttribute("aria-busy", "true");
+  await expect.element(pluginOff).toHaveAttribute("aria-checked", "false");
   const policy = { sources: [], effective: { ...NO_POLICY, disableClaudePluginSkills: true } };
   bridge.answer("inf:policy:get", policy);
   bridge.answer("inf:settings:personal-skills:get", [changed]);
   bridge.push("inf:policy", policy);
-  await expect.element(pluginSwitch).not.toBeInTheDocument();
+  await expect.element(pluginOff).not.toBeInTheDocument();
   refused.reject(new PolicyLocked("disableClaudePluginSkills"));
   await expect
     .element(

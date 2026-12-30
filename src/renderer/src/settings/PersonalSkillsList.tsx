@@ -20,8 +20,6 @@ export function personalSkillSpoken(skill: PersonalSkillView): string {
 export function PersonalSkillRow({
   skill,
   current,
-  saving,
-  pending,
   error,
   onFocus,
   onKey,
@@ -29,8 +27,6 @@ export function PersonalSkillRow({
 }: {
   skill: PersonalSkillView;
   current: string | null;
-  saving: boolean;
-  pending?: boolean;
   error?: string | undefined;
   onFocus: (key: string) => void;
   onKey: (event: React.KeyboardEvent<HTMLLIElement>, skill: PersonalSkillView) => void;
@@ -54,8 +50,6 @@ export function PersonalSkillRow({
         tabIndex={-1}
         aria-label={spoken}
         checked={skill.offered}
-        disabled={saving && !pending}
-        pending={pending}
         onChange={(offered) => onToggle(skill, offered)}
       />
       <SettingError error={error} surface="personal-skills" />
@@ -103,11 +97,11 @@ function focusRow(key: string): void {
  */
 export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   const saved = useSettingSave(() => window.infinitary.settings.getPersonalSkills());
-  const { refresh, saving, value } = saved;
+  const { refresh, value } = saved;
   const [focused, setFocused] = useState<string | null>(null);
   useEffect(() => {
-    if (!saving) void refresh();
-  }, [refresh, saving]);
+    void refresh();
+  }, [refresh]);
   useEffect(() => followPolicyChanges(() => void refresh()), [refresh]);
   if (value === null) return null;
   // A policy push can arrive before a pending read or save returns.
@@ -120,7 +114,7 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
   );
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
   const toggle = (skill: PersonalSkillView, offered: boolean) => {
-    if (saving) return;
+    const key = keyOf(skill);
     void saved.save(
       () =>
         window.infinitary.settings.setPersonalSkill({
@@ -128,8 +122,8 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
           ...(skill.plugin === undefined ? {} : { plugin: skill.plugin }),
           offered,
         }),
-      undefined,
-      keyOf(skill),
+      (list) => list.map((item) => (keyOf(item) === key ? { ...item, offered } : item)),
+      key,
     );
   };
   const onKey = (event: React.KeyboardEvent<HTMLLIElement>, skill: PersonalSkillView) => {
@@ -160,8 +154,6 @@ export function PersonalSkillsList({ pluginsOff }: { pluginsOff: boolean }) {
                 key={keyOf(skill)}
                 skill={skill}
                 current={current}
-                saving={saving}
-                pending={saved.working?.includes(keyOf(skill)) === true}
                 error={errors.get(keyOf(skill))}
                 onFocus={setFocused}
                 onKey={onKey}
