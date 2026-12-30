@@ -112,14 +112,7 @@ export function listenableOf(
       }),
       every: event.every,
       filters: event.filters?.map((field) => {
-        const choices =
-          (event.name === ANSWER_CHANGED ? WATCH_CHOICES[field.name]?.() : undefined) ??
-          (event.name === "comment_received" && field.name === "include_own"
-            ? [
-                { value: "false", label: m.settingsAutomationFilterIncludeOwnNo() },
-                { value: "true", label: m.settingsAutomationFilterIncludeOwnYes() },
-              ]
-            : undefined);
+        const choices = event.name === ANSWER_CHANGED ? WATCH_CHOICES[field.name]?.() : undefined;
         return {
           ...field,
           label:
@@ -208,7 +201,6 @@ const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
 const FILTER_LABELS: Record<string, (() => string) | undefined> = {
   "google/message_received/search": m.settingsAutomationFilterGmailSearch,
   "github/comment_received/repository": m.settingsAutomationFilterCommentRepository,
-  "github/comment_received/include_own": m.settingsAutomationFilterIncludeOwn,
   "github/release_published/repository": m.settingsAutomationFilterRepository,
   "github/release_published/at_least": m.settingsAutomationFilterReleaseAtLeast,
   "github/workflow_run_failed/repository": m.settingsAutomationFilterRepository,

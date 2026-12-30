@@ -96,10 +96,11 @@ A connection may declare events (`IntegrationEventSpec`): a name, a few plain wo
 An event marked `shared` splits that `every` among all its turned-on rules that look, each looking every `every` times n minutes, for an event whose looks spend one daily allowance at the service (Gmail's `message_received`).
 Events are per connection, since an MCP server's differ from server to server.
 Its binding's `look` answers what arrived since a cursor and the cursor to look from next; with no cursor it answers where now is and nothing else, and a cursor it lost answers `resynced`.
-Each item is its id there and the kind's one-line typed summary, never its body.
+Each item is its id there and the kind's one-line typed summary, not its full body.
+GitHub's comment event includes a short excerpt marked as outside data.
 Automation reads these to fire a rule (`docs/automation.md`, "Events"); `show` lists them, and the integrations view carries them for the When choice.
-GitHub declares three,
-about its workflow runs and its releases ("GitHub's events"),
+GitHub declares five,
+about its workflow runs, releases and comments ("GitHub's events"),
 a Slack row three,
 about its messages ("Slack's events"),
 an X row one,
@@ -566,29 +567,23 @@ Each item's summary carries the release's tag, name, repository, whether it is a
 
 The comment event (`providers/githubComments.ts`),
 "A comment arrives" (`comment_received`),
-takes two filters:
-the repository as owner/name,
-empty for every thread the signed-in person takes part in,
-and include_own,
-false unless the rule asks for comments by that sign-in and comments the app itself sent.
-A rule looks every minute.
+takes an optional repository as owner/name.
+Both a named repository and an empty field listen only to threads the signed-in person takes part in.
+A rule looks every minute unless GitHub's `X-Poll-Interval` asks it to wait longer.
 An empty repository lists `/notifications?participating=true&all=true&since=...`; a named one lists that repository's participating notifications the same way.
-Each updated issue or pull request is then read at `/issues/{n}/comments`,
-and a pull request also at `/pulls/{n}/reviews` and `/pulls/{n}/comments`,
-reusing the empty-review reading in `providers/github/comments.ts`.
-The comment event leaves out the app's story, batch-story and feedback marks; a pull-comment wake still marks only the story comment.
+Each updated issue or pull request is read at `/issues/{n}/comments`, and a pull request also at `/pulls/{n}/reviews` and `/pulls/{n}/comments`.
 An empty review submitted as COMMENTED is left out; a review with words, and an approval with none, is told.
-A comment's time is when it was created, and a review's is when it was submitted, so an edit or a dismissal of an earlier one is not told and does not move the cursor.
-The cursor is the newest comment time already told and the ids told at that exact second,
-except while a thread could not be read:
-the others are still told,
-the cursor stays where it was,
-and the ids already told stay remembered so they are not told again.
-A rate-limit wait still keeps the rule's place.
-GitHub's `since` is exclusive and two comments can share a second,
-so a later bot comment cannot move the cursor past a maintainer comment that arrived first,
-and a comment in that same second that was not yet listed is still read.
-A comment by the signed-in login, or one carrying the app's story, batch-story or feedback mark, is left out before any wake unless include_own is true; the cursor still moves past it.
+A conversation comment uses its creation time; a review and its line comments use the review's submission time.
+A line comment without a review uses its creation time.
+An edit or a dismissal does not make an earlier comment new.
+The rule reads up to ten minutes before the newest comment it has seen, never before its first look.
+It remembers the ids in that window, so late notifications do not repeat comments already delivered.
+The issue-comments endpoint includes the second named in `since`.
+An unreadable thread keeps its own place for up to ten minutes while other threads move on.
+A later notification update lets the rule try that thread again.
+A rate-limit refusal still keeps the whole rule's place.
+Comments by the signed-in login are left out.
+A comment by someone else is still told if it carries an app marker.
 A repository that moved is read at its new address the same way a run event's is, and the item names that new address.
 Each item is one comment,
 `comment:<id>`,

@@ -12,7 +12,7 @@ import { settingsSection } from "./settings";
 import { focusOn, pressKey, runFromSearch, typeInto } from "./windowKeys";
 
 /**
- * INA-119's approved comment event, as a person uses it: Settings offers
+ * Issue #3522, as a person uses it: Settings offers
  * "A comment arrives", and a rule saved there delivers each new comment on a
  * participating pull request once. The stand-in speaks GitHub's REST shapes.
  * A scripted first mate only records the wake; it does not decide what the
@@ -59,7 +59,10 @@ test("a saved comment rule delivers each new pull request comment once", async (
     await pressKey(sheet.locator("#automation-when"), "w");
     const event = sheet.locator("[data-automation-event]");
     await event.selectOption("github/comment_received");
-    await expect(sheet.locator("#automation-filter-include_own")).toHaveValue("false");
+    await expect(
+      sheet.getByLabel("Repository (owner/name or blank for all; only threads you take part in)"),
+    ).toBeVisible();
+    await expect(sheet.getByText("Include your own comments")).toHaveCount(0);
     await heroShot(app, page, {
       region: sheet,
       anchors: [sheet.locator("#automation-name")],
@@ -67,7 +70,7 @@ test("a saved comment rule delivers each new pull request comment once", async (
     });
     await regionShot(sheet, test.info().outputPath("after-roomy.png"));
     await resizeWindow(app, page, await minimumWindowSize(app));
-    await regionShot(event, test.info().outputPath("after-narrow.png"));
+    await regionShot(sheet, test.info().outputPath("after-narrow.png"));
     await resizeWindow(app, page, { width: 1440, height: 900 });
     const prompt = sheet.locator("#automation-prompt");
     await focusOn(prompt);
@@ -105,7 +108,7 @@ test("a saved comment rule delivers each new pull request comment once", async (
     expect(wake).toContain(`id line:${LINE}`);
     expect(wake).toContain(`id comment:${BOT}`);
     expect(wake).not.toContain(`comment:${OWN}`);
-    expect(wake).not.toContain(`comment:${STORY}`);
+    expect(wake).toContain(`id comment:${STORY}`);
     expect(wake).not.toContain(`review:${SHELL}`);
     expect(wake).toContain("Comments:");
   } finally {

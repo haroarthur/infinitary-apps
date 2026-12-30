@@ -420,7 +420,7 @@ Certaines connexions signalent quand quelque chose se produit, et une automatisa
 Une ligne ouverte les liste avec la mention **signale**.
 
 - GitHub : **Une exécution de workflow échoue**, **Une exécution de workflow se termine** et **Une exécution de workflow réussit**, dans un dépôt que vous nommez, et **Une version est publiée** dans ce dépôt, à partir d'une version que vous nommez ou toute nouvelle version.
-- GitHub : **Un commentaire arrive** sur un ticket ou une pull request à laquelle vous participez. Laissez le dépôt vide pour chacun de ces fils, ou nommez-en un. Vos propres commentaires, et ceux que l'app a envoyés, restent dehors sauf si vous les incluez. Un commentaire de bot plus tardif ne peut pas cacher un commentaire antérieur.
+- GitHub : L’événement **Un commentaire arrive** déclenche une règle quand quelqu’un d’autre commente un ticket ou une pull request auxquels vous participez. Indiquez un dépôt pour ne suivre que les fils auxquels vous participez dans ce dépôt, ou laissez le champ vide pour suivre ces fils dans tous les dépôts.
 - Gmail : **Un message arrive**.
 - Agenda : **Un événement d’agenda change**.
 - Un serveur MCP qui le propose : **Une ressource a changé**.

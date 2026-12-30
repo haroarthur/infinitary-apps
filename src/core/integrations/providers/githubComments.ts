@@ -1,11 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { fenced } from "@shared/outsideData";
-import {
-  ForgeAllowanceSpent,
-  ForgeMovedError,
-  isEmptyCommentedShell,
-  isOwnMarker,
-} from "../../forge";
+import { z } from "zod";
+import { ForgeAllowanceSpent, ForgeMovedError, isEmptyCommentedShell } from "../../forge";
 import type { IntegrationEventItem, IntegrationEventSpec, IntegrationLook } from "../binding";
 import {
   every,
@@ -31,9 +27,8 @@ export const COMMENT_RECEIVED = "comment_received";
 const FILTERS = [
   {
     name: "repository",
-    label: "Repository (owner/name, empty for every thread you take part in)",
+    label: "Repository (owner/name or blank for all; only threads you take part in)",
   },
-  { name: "include_own", label: "Include your own comments", defaultValue: "false" },
 ] as const;
 
 export const GITHUB_COMMENT_EVENTS: readonly IntegrationEventSpec[] = [
@@ -43,7 +38,7 @@ export const GITHUB_COMMENT_EVENTS: readonly IntegrationEventSpec[] = [
     label: "A comment arrives",
     // i18n-exempt: the agents' description of the event; Settings shows the catalog's words
     description:
-      "A comment arrives on an issue or pull request the signed-in person takes part in: told once per comment. Leave repository empty for every such thread, or name one as owner/name. include_own is false by default, which leaves out comments by that sign-in and comments the app itself sent; true tells those too. A pull request is read at its conversation, its review summaries and its line comments, so a later bot comment cannot hide an earlier one. An empty COMMENTED review is left out. The summary carries the repository, whether it is an issue or a pull request, its number, title, author, time, page and a short excerpt. Only a comment after the rule starts listening is told.",
+      "A comment arrives on an issue or pull request the signed-in person takes part in: told once per comment. Leave repository empty for every such thread, or name one as owner/name. Comments by that sign-in are left out. A pull request is read at its conversation, its review summaries and its line comments, and waits for the review to be submitted before telling its line comments. An empty COMMENTED review is left out. The summary carries the repository, whether it is an issue or a pull request, its number, title, author, time, page and a short excerpt. Only a comment after the rule starts listening is told.",
     every: 1,
     filters: FILTERS,
     checkFilter: (filter) => {
@@ -51,10 +46,6 @@ export const GITHUB_COMMENT_EVENTS: readonly IntegrationEventSpec[] = [
       if (repository && !REPOSITORY.test(repository))
         // i18n-exempt: a refusal served to the agent saving the rule, which reads English
         return "Name the repository as owner/name, or leave it empty to listen to every thread you take part in.";
-      const own = filter?.include_own?.trim() ?? "";
-      if (own && own !== "true" && own !== "false")
-        // i18n-exempt: a refusal served to the agent saving the rule, which reads English
-        return `include_own is true or false; "${own}" is neither.`;
       return undefined;
     },
   },
@@ -66,7 +57,6 @@ type Notification = {
   subject?: {
     title?: string;
     url?: string | null;
-    latest_comment_url?: string | null;
     type?: string;
   };
 };
@@ -77,60 +67,67 @@ type CommentRow = {
   body?: string | null;
   html_url?: string;
   created_at?: string;
-  updated_at?: string;
   submitted_at?: string;
+  pull_request_review_id?: number | null;
   state?: string;
 };
 
-type Place = { since: string; seen: string[] };
+const timestamp = z.number().int().nonnegative();
+const placeSchema = z.object({
+  started: timestamp,
+  newest: timestamp,
+  seen: z.record(z.string(), timestamp),
+  missed: z.record(
+    z.string(),
+    z.object({
+      since: timestamp,
+      until: timestamp,
+      notice: z.object({
+        repository: z.string().regex(REPOSITORY),
+        thread: z.object({ kind: z.enum(["issue", "pull"]), number: timestamp }),
+        updated: timestamp,
+        title: z.string(),
+      }),
+    }),
+  ),
+  pollAfter: timestamp.optional(),
+});
+type Place = z.infer<typeof placeSchema>;
+type Thread = { kind: "issue" | "pull"; number: number };
+type Notice = { repository: string; thread: Thread; updated: number; title: string };
 
-type Found = { id: string; at: string; item?: IntegrationEventItem };
-
+// Reuse the late-notification window Slack uses; the same horizon bounds per-thread retries.
+const LOOK_BACK = 10 * 60_000;
 const EXCERPT = 180;
 const FENCE = "github-comment";
 
-/**
- * GitHub's `since` is exclusive, and two comments in one second share a
- * timestamp. The cursor keeps that second and the ids already told there,
- * so a later comment in the same second is still read, and a bot comment
- * cannot move the cursor past one that arrived first.
- */
 function placeOf(cursor: string | null, now: number): IntegrationLook | Place {
-  if (cursor === null) return { cursor: cursorOf(instant(now), []), items: [] };
+  const started = Math.ceil(now / 1000) * 1000;
+  const empty: Place = { started, newest: started, seen: {}, missed: {} };
+  if (cursor === null) return { cursor: JSON.stringify(empty), items: [] };
   try {
-    const parsed = JSON.parse(cursor) as { since?: unknown; seen?: unknown };
-    if (typeof parsed.since === "string" && !Number.isNaN(Date.parse(parsed.since))) {
-      const seen = Array.isArray(parsed.seen)
-        ? parsed.seen.filter((id): id is string => typeof id === "string")
-        : [];
-      return { since: instant(Date.parse(parsed.since)), seen };
+    const raw: unknown = JSON.parse(cursor);
+    const parsed = placeSchema.safeParse(raw);
+    if (parsed.success) return parsed.data;
+    const legacy = z.object({ since: z.iso.datetime(), seen: z.array(z.string()) }).safeParse(raw);
+    if (legacy.success) {
+      const since = Date.parse(legacy.data.since);
+      return {
+        started: since,
+        newest: since,
+        seen: Object.fromEntries(legacy.data.seen.map((id) => [id, since])),
+        missed: {},
+      };
     }
   } catch {
-    // A cursor this event did not write starts again from now.
+    // A lost cursor must not replay comments from before the rule was armed.
   }
-  return { cursor: cursorOf(instant(now), []), items: [], resynced: true };
+  return { cursor: JSON.stringify(empty), items: [], resynced: true };
 }
 
-const cursorOf = (since: string, seen: readonly string[]) =>
-  JSON.stringify({ since, seen: [...seen].sort() });
+const floorOf = (place: Place) => Math.max(place.started, place.newest - LOOK_BACK);
 
-function askedSince(since: string): string {
-  return instant(Date.parse(since) - 1000);
-}
-
-function atOf(value: string | undefined): string | undefined {
-  if (!value || Number.isNaN(Date.parse(value))) return undefined;
-  return instant(Date.parse(value));
-}
-
-function fresh(at: string, id: string, place: Place): boolean {
-  if (place.seen.includes(id)) return false;
-  return at > place.since || at === place.since;
-}
-
-function threadOf(
-  subject: Notification["subject"],
-): { kind: "issue" | "pull"; number: number } | undefined {
+function threadOf(subject: Notification["subject"]): Thread | undefined {
   const url = subject?.url?.split("?")[0] ?? "";
   const match = url.match(/\/(?:issues|pulls)\/(\d+)$/);
   if (!match || !subject) return undefined;
@@ -139,12 +136,6 @@ function threadOf(
   const pull = subject.type === "PullRequest" || /\/pulls\/\d+$/.test(url);
   if (subject.type !== "Issue" && subject.type !== "PullRequest" && !pull) return undefined;
   return { kind: pull ? "pull" : "issue", number };
-}
-
-function ownComment(row: CommentRow, viewer: string, includeOwn: boolean): boolean {
-  if (includeOwn) return false;
-  const login = row.user?.login ?? "";
-  return (viewer !== "" && login.toLowerCase() === viewer.toLowerCase()) || isOwnMarker(row.body);
 }
 
 function excerpt(body: string | null | undefined): string {
@@ -160,7 +151,7 @@ function itemOf(
   kind: "comment" | "review" | "line",
   row: CommentRow,
   repository: string,
-  thread: { kind: "issue" | "pull"; number: number },
+  thread: Thread,
   title: string,
   at: string,
   now: number,
@@ -192,6 +183,7 @@ async function notifications(
   repository: string | undefined,
   since: string,
   moved: MovedRepositories,
+  polled: (seconds: number | undefined) => void,
 ): Promise<Notification[]> {
   const query = new URLSearchParams({
     participating: "true",
@@ -202,8 +194,11 @@ async function notifications(
   const pathFor = (name: string | undefined) =>
     `${name ? `/repos/${name}` : ""}/notifications?${query}`;
   const readAt = (name: string | undefined) =>
-    every(read, pathFor(name), (body) =>
-      Array.isArray(body) ? (body as Notification[]) : undefined,
+    every(
+      read,
+      pathFor(name),
+      (body) => (Array.isArray(body) ? (body as Notification[]) : undefined),
+      (page) => polled(page.pollIntervalSeconds),
     );
   if (!repository) return readAt(undefined);
   const current = moved.get(repository.toLowerCase()) ?? repository;
@@ -217,11 +212,69 @@ async function notifications(
   }
 }
 
-/**
- * Look for comments since the cursor. A first look finds its place at now.
- * Each later look lists participating threads updated since then, then reads
- * each thread's new conversation comments, review summaries and line comments.
- */
+function noticesOf(rows: Notification[], floor: number): Map<string, Notice> {
+  const notices = new Map<string, Notice>();
+  for (const row of rows) {
+    const updated = Date.parse(row.updated_at ?? "");
+    const repository = row.repository?.full_name;
+    const thread = threadOf(row.subject);
+    if (
+      !Number.isFinite(updated) ||
+      updated < floor ||
+      !repository ||
+      !REPOSITORY.test(repository) ||
+      !thread
+    )
+      continue;
+    const key = `${repository.toLowerCase()}#${thread.number}`;
+    if ((notices.get(key)?.updated ?? -1) >= updated) continue;
+    notices.set(key, { repository, thread, updated, title: row.subject?.title ?? "" });
+  }
+  return notices;
+}
+
+async function readThread(read: GithubLookRead, notice: Notice, since: number) {
+  const { repository, thread } = notice;
+  const root = `/repos/${repository}`;
+  const comments = await listed(
+    read,
+    `${root}/issues/${thread.number}/comments?since=${encodeURIComponent(instant(since))}&per_page=100`,
+  );
+  const conversation = comments.map((row) => ({
+    kind: "comment" as const,
+    row,
+    time: row.created_at,
+  }));
+  if (thread.kind === "issue") return conversation;
+
+  const pull = `${root}/pulls/${thread.number}`;
+  // The line list filters on the line's update time, not the enclosing review's submission time.
+  // A newly visible line can therefore be older than the earliest time we're listening for.
+  const lines = await listed(read, `${pull}/comments?per_page=100`);
+  const reviews = await listed(read, `${pull}/reviews?per_page=100`);
+  const submitted = new Map(
+    reviews.filter((row) => row.state !== "PENDING").map((row) => [row.id, row.submitted_at]),
+  );
+  return [
+    ...conversation,
+    ...lines.map((row) => ({
+      kind: "line" as const,
+      row,
+      time:
+        row.pull_request_review_id == null
+          ? row.created_at
+          : submitted.get(row.pull_request_review_id),
+    })),
+    ...reviews
+      .filter((row) => row.state !== "PENDING" && !isEmptyCommentedShell(row))
+      .map((row) => ({
+        kind: "review" as const,
+        row,
+        time: row.submitted_at,
+      })),
+  ];
+}
+
 export async function lookForComments(
   read: GithubLookRead,
   cursor: string | null,
@@ -237,97 +290,73 @@ export async function lookForComments(
       "Name the repository as owner/name, or leave it empty to listen to every thread you take part in.",
     );
   }
-  const includeOwn = filter?.include_own?.trim() === "true";
-  const placed = placeOf(cursor, now);
-  if ("cursor" in placed) return placed;
-  const threads = await notifications(read, named || undefined, askedSince(placed.since), moved);
-  const found: Found[] = [];
-  const observed: { id: string; at: string }[] = [];
-  let blocked = false;
-  for (const notice of threads) {
-    const updated = atOf(notice.updated_at);
-    const repository = notice.repository?.full_name;
-    const thread = threadOf(notice.subject);
-    if (
-      !updated ||
-      updated < placed.since ||
-      !repository ||
-      !REPOSITORY.test(repository) ||
-      !thread
-    )
-      continue;
-    const since = encodeURIComponent(askedSince(placed.since));
-    let comments: CommentRow[];
-    let lines: CommentRow[];
-    let reviews: CommentRow[];
+  if (!viewer) {
+    // i18n-exempt: the scheduler reports this as a failed integration read
+    throw new Error("GitHub has not confirmed who is signed in.");
+  }
+  const place = placeOf(cursor, now);
+  if ("cursor" in place) return place;
+  if ((place.pollAfter ?? 0) > now) return { cursor: JSON.stringify(place), items: [] };
+  const floor = floorOf(place);
+  let interval = 0;
+  const rows = await notifications(read, named || undefined, instant(floor), moved, (seconds) => {
+    if (typeof seconds === "number" && Number.isFinite(seconds))
+      interval = Math.max(interval, seconds);
+  });
+  const notices = noticesOf(rows, floor);
+  const items: IntegrationEventItem[] = [];
+  const next: Place = {
+    ...place,
+    pollAfter: interval ? now + Math.ceil(interval * 1000) : undefined,
+  };
+  for (const [key, miss] of Object.entries(place.missed)) {
+    if (miss.until <= now || notices.has(key)) continue;
+    notices.set(key, miss.notice);
+  }
+  for (const [key, notice] of notices) {
+    const miss = place.missed[key];
+    if (miss && now >= miss.until && notice.updated <= miss.notice.updated) continue;
+    const pending = miss && now < miss.until ? miss : undefined;
+    const since = pending?.since ?? floor;
+    let readRows: Awaited<ReturnType<typeof readThread>>;
     try {
-      comments = await listed(
-        read,
-        `/repos/${repository}/issues/${thread.number}/comments?since=${since}&per_page=100`,
-      );
-      lines =
-        thread.kind === "pull"
-          ? await listed(
-              read,
-              `/repos/${repository}/pulls/${thread.number}/comments?since=${since}&per_page=100`,
-            )
-          : [];
-      reviews =
-        thread.kind === "pull"
-          ? (
-              await listed(read, `/repos/${repository}/pulls/${thread.number}/reviews?per_page=100`)
-            ).filter((row) => row.state !== "PENDING" && !isEmptyCommentedShell(row))
-          : [];
+      readRows = await readThread(read, notice, since);
     } catch (error) {
-      // A rate-limit wait holds every look. Any other miss stays on this thread:
-      // the others are still told, and the cursor does not move past it.
       if (error instanceof ForgeAllowanceSpent) throw error;
-      blocked = true;
+      next.missed[key] = {
+        since,
+        until: pending?.until ?? now + LOOK_BACK,
+        notice,
+      };
       continue;
     }
-    const rows = [
-      ...comments.map((row) => ({
-        kind: "comment" as const,
+    delete next.missed[key];
+    for (const { kind, row, time } of readRows) {
+      const at = Date.parse(time ?? "");
+      if (!Number.isFinite(at) || at < since || typeof row.id !== "number") continue;
+      const id = `${kind}:${row.id}`;
+      if (Object.hasOwn(next.seen, id)) continue;
+      next.seen[id] = at;
+      next.newest = Math.max(next.newest, at);
+      if (row.user?.login?.toLowerCase() === viewer.toLowerCase()) continue;
+      const item = itemOf(
+        kind,
         row,
-        at: atOf(row.created_at),
-      })),
-      ...lines.map((row) => ({
-        kind: "line" as const,
-        row,
-        at: atOf(row.created_at),
-      })),
-      ...reviews.map((row) => ({
-        kind: "review" as const,
-        row,
-        at: atOf(row.submitted_at),
-      })),
-    ];
-    for (const row of rows) {
-      const id = typeof row.row.id === "number" ? `${row.kind}:${row.row.id}` : undefined;
-      if (!row.at || !id) continue;
-      observed.push({ id, at: row.at });
-      if (!fresh(row.at, id, placed)) continue;
-      const item = ownComment(row.row, viewer, includeOwn)
-        ? undefined
-        : itemOf(row.kind, row.row, repository, thread, notice.subject?.title ?? "", row.at, now);
-      found.push({ id, at: row.at, ...(item ? { item } : {}) });
+        notice.repository,
+        notice.thread,
+        notice.title,
+        instant(at),
+        now,
+      );
+      if (item) items.push(item);
     }
   }
-  const items = found.flatMap((row) => (row.item ? [row.item] : []));
-  if (blocked) {
-    // Ids told while the cursor stays include ones later than `since`, so the
-    // next look does not tell them again and still retries the missed thread.
-    const seen = [...new Set([...placed.seen, ...found.map((row) => row.id)])];
-    return { cursor: cursorOf(placed.since, seen), items };
+  const nextFloor = floorOf(next);
+  let keepSeenFrom = nextFloor;
+  for (const [key, miss] of Object.entries(next.missed)) {
+    if (miss.until > now) keepSeenFrom = Math.min(keepSeenFrom, miss.since);
+    else if (miss.notice.updated < nextFloor) delete next.missed[key];
   }
-  const newest = observed
-    .map((row) => row.at)
-    .sort()
-    .at(-1);
-  if (!newest || newest < placed.since)
-    return { cursor: cursorOf(placed.since, placed.seen), items };
-  const atNewest = observed.filter((row) => row.at === newest).map((row) => row.id);
-  const unread = placed.seen.filter((id) => !observed.some((row) => row.id === id));
-  const seen = newest === placed.since ? [...placed.seen, ...atNewest] : [...atNewest, ...unread];
-  return { cursor: cursorOf(newest, seen), items };
+  next.seen = Object.fromEntries(Object.entries(next.seen).filter(([, at]) => at >= keepSeenFrom));
+  return { cursor: JSON.stringify(next), items };
 }

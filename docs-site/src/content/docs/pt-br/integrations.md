@@ -420,7 +420,7 @@ Algumas conexões avisam quando algo acontece, e uma automação pode esperar po
 Uma linha aberta lista esses avisos marcados com **avisa**.
 
 - GitHub: **Uma execução de workflow falha**, **Uma execução de workflow termina** e **Uma execução de workflow é bem-sucedida**, em um repositório que você indicar, e **Uma versão é publicada** nele, a partir de uma versão que você indicar ou qualquer nova.
-- GitHub: **Um comentário chega** em um issue ou pull request de que você participa. Deixe o repositório vazio para cada tópico assim, ou indique um. Seus próprios comentários, e os que o app enviou, ficam de fora, a menos que você os inclua. Um comentário posterior de um bot não pode esconder um anterior.
+- GitHub: **Um comentário chega** aciona uma regra quando outra pessoa comenta em um issue ou pull request de que você participa. Informe um repositório para limitar a regra aos tópicos dos quais você participa nele, ou deixe o campo em branco para ouvir comentários em todos os repositórios.
 - Gmail: **Chega uma mensagem**.
 - Agenda: **Um evento da agenda muda**.
 - Um servidor MCP que ofereça isso: **Um recurso mudou**.

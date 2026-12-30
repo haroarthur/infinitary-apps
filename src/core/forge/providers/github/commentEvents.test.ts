@@ -21,7 +21,7 @@ import { HostCalls } from "../../hostCalls";
 import { GitHubForge } from "./githubForge";
 
 /**
- * INA-119's approved comment event: a participating thread is read at its
+ * Issue #3522: a participating thread is read at its
  * conversation, its review and its line comments, and a later comment in the
  * same second cannot hide an earlier one. These drive a rule through the real
  * Scheduler, integrations service, GitHub binding and gateway against a
@@ -52,6 +52,7 @@ type Row = {
   created_at: string;
   updated_at: string;
   submitted_at?: string;
+  pull_request_review_id?: number;
   state?: string;
 };
 
@@ -75,6 +76,8 @@ afterEach(async () => {
 async function setup() {
   const github = {
     moved: false,
+    pollSeconds: 0,
+    other: undefined as Row[] | undefined,
     limitedPull: undefined as number | undefined,
     notifications: [] as unknown[],
     comments: [] as Row[],
@@ -102,7 +105,11 @@ async function setup() {
       return;
     }
     if (url.pathname === "/notifications" || url.pathname === `/repos/${REPO}/notifications`) {
-      json(github.notifications);
+      json(
+        github.notifications,
+        200,
+        github.pollSeconds ? { "X-Poll-Interval": String(github.pollSeconds) } : {},
+      );
       return;
     }
     if (
@@ -112,12 +119,19 @@ async function setup() {
       json({ message: "You have exceeded a secondary rate limit." }, 429);
       return;
     }
+    if (github.other && url.pathname === `/repos/${REPO}/issues/8/comments`) {
+      json(github.other);
+      return;
+    }
+    const since = url.searchParams.get("since");
+    const updatedSince = (rows: Row[]) =>
+      rows.filter((row) => since === null || row.updated_at >= since);
     if (url.pathname === `/repos/${REPO}/issues/${PULL}/comments`) {
-      json(github.comments);
+      json(updatedSince(github.comments));
       return;
     }
     if (url.pathname === `/repos/${REPO}/pulls/${PULL}/comments`) {
-      json(github.lines);
+      json(updatedSince(github.lines));
       return;
     }
     if (url.pathname === `/repos/${REPO}/pulls/${PULL}/reviews`) {
@@ -183,18 +197,20 @@ async function setup() {
   });
   const store = new ScheduleStore(db);
   const inbox = new InboxStore(db);
-  const scheduler = new Scheduler({
-    store,
-    notify: (wake, origin) => inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin),
-    inbox,
-    broadcastEvent: (_event: FmEvent) => {},
-    now: () => now,
-    events: {
-      find: (integration, event) => integrations.listenable(integration, event),
-      look: (integration, event, cursor, filter, connection) =>
-        integrations.look(integration, event, cursor, filter, connection),
-    },
-  });
+  const startScheduler = () =>
+    new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin),
+      inbox,
+      broadcastEvent: (_event: FmEvent) => {},
+      now: () => now,
+      events: {
+        find: (integration, event) => integrations.listenable(integration, event),
+        look: (integration, event, cursor, filter, connection) =>
+          integrations.look(integration, event, cursor, filter, connection),
+      },
+    });
+  let scheduler = startScheduler();
   const tick = async () => {
     now += 60_000;
     scheduler.tick(now);
@@ -208,18 +224,21 @@ async function setup() {
       true,
       "Comments",
     );
-  return { github, sent, tick, served, rule, scheduler };
+  const restart = () => {
+    scheduler = startScheduler();
+  };
+  return { github, sent, tick, served, rule, scheduler, restart };
 }
 
-function thread(updated = WHEN, pull = PULL) {
+function thread(updated = WHEN, pull = PULL, kind = "PullRequest") {
   return {
     updated_at: updated,
     repository: { full_name: REPO },
     subject: {
       title: "Please fix these four things",
-      url: `https://api.github.com/repos/${REPO}/pulls/${pull}`,
+      url: `https://api.github.com/repos/${REPO}/${kind === "Issue" ? "issues" : "pulls"}/${pull}`,
       latest_comment_url: `https://api.github.com/repos/${REPO}/issues/comments/${BOT}`,
-      type: "PullRequest",
+      type: kind,
     },
   };
 }
@@ -233,7 +252,7 @@ describe("GitHub's comment event", () => {
     await tick();
     expect(served()).toEqual([]);
     const placed = scheduler.rule(record.id)?.cursor;
-    expect(placed).toBe(JSON.stringify({ since: "2026-12-29T14:31:00Z", seen: [] }));
+    expect(placed).toBeDefined();
     expect(sent.some((path) => path.includes("/notifications"))).toBe(false);
 
     github.notifications = [thread()];
@@ -273,24 +292,8 @@ describe("GitHub's comment event", () => {
     expect(wake).toContain(`on pull request ${REPO}#${PULL}`);
     expect(wake).not.toContain(`comment:${OLD}`);
     expect(wake).not.toContain(`comment:${OWN}`);
-    expect(wake).not.toContain(`comment:${STORY}`);
+    expect(wake).toContain(`id comment:${STORY}`);
     expect(wake).not.toContain(`review:${SHELL}`);
-    const cursor = JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}") as {
-      since: string;
-      seen: string[];
-    };
-    expect(cursor.since).toBe(WHEN);
-    expect(cursor.seen).toEqual(
-      [
-        `comment:${MAINTAINER}`,
-        `comment:${OWN}`,
-        `comment:${STORY}`,
-        `comment:${BOT}`,
-        `review:${REVIEW}`,
-        `line:${LINE}`,
-      ].sort(),
-    );
-
     github.comments.push(comment(LATE, "reviewer", "One more, in the same second"));
     await tick();
     expect(served()).toHaveLength(1);
@@ -300,16 +303,61 @@ describe("GitHub's comment event", () => {
     expect(served()).toHaveLength(1);
   });
 
-  it("tells a comment by the signed-in person when the rule asks for it", async () => {
+  it("uses submission time for lines written before the rule started", async () => {
     const { github, tick, served, rule } = await setup();
-    rule({ include_own: "true" });
+    rule();
     await tick();
     github.notifications = [thread()];
-    github.comments = [comment(OWN, "kunchenguid", "I will take this")];
+    github.comments = [comment(MAINTAINER, "reviewer", "Before the review was submitted")];
+    await tick();
+    const submitted = "2026-12-29T14:33:00Z";
+    github.notifications = [thread(submitted)];
+    github.reviews = [
+      { ...comment(SHELL, "reviewer", ""), state: "COMMENTED", submitted_at: submitted },
+    ];
+    github.lines = [
+      {
+        ...comment(LINE, "reviewer", "Drafted before the other comment", "2026-12-29T14:29:00Z"),
+        pull_request_review_id: SHELL,
+      },
+    ];
+    await tick();
+    expect(served()[0]).toContain(`id line:${LINE}`);
+    expect(served()[0]).toContain(`at ${submitted}`);
+    expect(served()[0]).not.toContain(`review:${SHELL}`);
+  });
+
+  it("delivers a late notification from another participating thread once", async () => {
+    const { github, sent, tick, served, rule, restart } = await setup();
+    rule();
+    await tick();
+    github.notifications = [thread("2026-12-29T14:32:40Z")];
+    github.comments = [comment(BOT, "github-actions[bot]", "CI passed", "2026-12-29T14:32:30Z")];
+    await tick();
+    restart();
+    github.notifications.push(thread("2026-12-29T14:32:15Z", 8, "Issue"));
+    github.other = [comment(LATE, "reviewer", "Earlier question", "2026-12-29T14:32:07Z")];
+    await tick();
     await tick();
     expect(served()).toHaveLength(1);
-    expect(served()[0]).toContain(`id comment:${OWN}`);
-    expect(served()[0]).toContain("by kunchenguid");
+    expect((served()[0] ?? "").match(new RegExp(`id comment:${LATE}`, "g")) ?? []).toHaveLength(1);
+    const paths = sent.filter((path) => path.startsWith("GET /notifications?"));
+    expect(new Set(paths).size).toBe(1);
+  });
+
+  it("waits for GitHub's notification poll interval", async () => {
+    const { github, sent, tick, rule } = await setup();
+    github.pollSeconds = 180;
+    rule();
+    await tick();
+    await tick();
+    const notifications = () => sent.filter((path) => path.startsWith("GET /notifications?"));
+    expect(notifications()).toHaveLength(1);
+    await tick();
+    await tick();
+    expect(notifications()).toHaveLength(1);
+    await tick();
+    expect(notifications()).toHaveLength(2);
   });
 
   it("follows a repository that moved and names the comment at its new address", async () => {
@@ -327,39 +375,32 @@ describe("GitHub's comment event", () => {
     expect(scheduler.lookingFails(scheduler.rule(record.id))).toBeUndefined();
   });
 
-  it("tells the other threads when one cannot be read, and does not move the cursor past it", async () => {
-    const { github, tick, served, rule, scheduler } = await setup();
-    const record = rule();
+  it("retries a missed thread without holding the others or retrying forever", async () => {
+    const { github, sent, tick, served, rule } = await setup();
+    rule();
     await tick();
-    const placed = "2026-12-29T14:31:00Z";
-    github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread("2026-12-29T14:45:00Z")];
-    github.comments = [
-      comment(MAINTAINER, "reviewer", "Please fix these four things", "2026-12-29T14:45:00Z"),
-    ];
+    github.notifications = [thread(WHEN, 8, "Issue"), thread()];
+    github.comments = [comment(MAINTAINER, "reviewer", "Please fix these four things")];
     await tick();
-    expect(served()).toHaveLength(1);
     expect(served()[0]).toContain(`id comment:${MAINTAINER}`);
-    const held = JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}") as {
-      since: string;
-      seen: string[];
-    };
-    expect(held.since).toBe(placed);
-    expect(held.seen).toContain(`comment:${MAINTAINER}`);
-
-    github.comments.push(comment(LATE, "reviewer", "Still going", "2026-12-29T14:46:00Z"));
-    github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread("2026-12-29T14:46:00Z")];
+    const attempts = () => sent.filter((path) => path.includes("/issues/8/comments")).length;
+    github.notifications = [thread("2026-12-29T14:44:00Z")];
+    github.comments.push(comment(LATE, "reviewer", "Still going", "2026-12-29T14:44:00Z"));
     await tick();
-    expect(served()).toHaveLength(1);
     expect(served()[0]).toContain(`id comment:${LATE}`);
-    expect(served()[0]).toContain(`id comment:${MAINTAINER}`);
-    const still = JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}") as { since: string };
-    expect(still.since).toBe(placed);
+    expect(attempts()).toBe(2);
+    for (let minute = 0; minute < 8; minute++) await tick();
+    expect(attempts()).toBe(10);
+    await tick();
+    await tick();
+    expect(attempts()).toBe(10);
   });
 
   it("does not tell an edited comment, or move the cursor for it", async () => {
     const { github, tick, served, rule, scheduler } = await setup();
     const record = rule();
     await tick();
+    const placed = scheduler.rule(record.id)?.cursor;
     github.notifications = [thread()];
     github.comments = [
       {
@@ -378,22 +419,19 @@ describe("GitHub's comment event", () => {
     ];
     await tick();
     expect(served()).toEqual([]);
-    expect(JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}").since).toBe(
-      "2026-12-29T14:31:00Z",
-    );
+    expect(scheduler.rule(record.id)?.cursor).toBe(placed);
   });
 
   it("keeps its place when GitHub asks the look to wait", async () => {
     const { github, tick, served, rule, scheduler } = await setup();
     const record = rule();
     await tick();
+    const placed = scheduler.rule(record.id)?.cursor;
     github.limitedPull = 8;
     github.notifications = [thread("2026-12-29T14:40:00Z", 8), thread()];
     github.comments = [comment(MAINTAINER, "reviewer", "Please fix these four things")];
     await tick();
     expect(served()).toEqual([]);
-    expect(JSON.parse(scheduler.rule(record.id)?.cursor ?? "{}").since).toBe(
-      "2026-12-29T14:31:00Z",
-    );
+    expect(scheduler.rule(record.id)?.cursor).toBe(placed);
   });
 });

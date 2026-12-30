@@ -84,9 +84,8 @@ const COMMENT_EVENT = {
   filters: [
     {
       name: "repository",
-      label: "Repository (owner/name, empty for every thread you take part in)",
+      label: "Repository (owner/name or blank for all; only threads you take part in)",
     },
-    { name: "include_own", label: "Include your own comments", defaultValue: "false" },
   ],
 };
 
@@ -97,12 +96,7 @@ describe("the When choice's comment event", () => {
     expect(event?.value).toBe(`${row.id}/comment_received`);
     expect(event?.label).toBe(`Ein Kommentar trifft ein in ${row.name}`);
     expect(event?.filters?.map((field) => field.label)).toEqual([
-      "Repository (Besitzer/Name, leer für jeden Thread, an dem du teilnimmst)",
-      "Eigene Kommentare einschließen",
-    ]);
-    expect(event?.filters?.find((field) => field.name === "include_own")?.choices).toEqual([
-      { value: "false", label: "Nein" },
-      { value: "true", label: "Ja" },
+      "Repository (Besitzer/Name oder leer für alle; nur Threads, an denen du teilnimmst)",
     ]);
   });
 });

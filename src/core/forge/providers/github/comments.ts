@@ -1,28 +1,11 @@
 import type { CommentRelation } from "@shared/pullComments";
 import type { ForgeComment, ForgePullComment } from "../../forge";
-import { BATCH_STORIES_MARKER } from "../../presentationText";
 
 /** The page size each list is read at: GitHub's largest. */
 const PAGE = 100;
 
 /** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
 const STORY_MARKER = "<!-- infinitary-story:";
-
-/** The mark at the end of an issue the app drafts (`feedbackMark`). */
-const FEEDBACK_MARKER = "<!-- infinitary-feedback";
-
-/**
- * A comment the app itself sent: its story, a batch's stories, or a drafted
- * issue. The words are read only to tell that, and never leave the reader.
- */
-export function isOwnMarker(body: string | null | undefined): boolean {
-  const text = body ?? "";
-  return (
-    text.includes(STORY_MARKER) ||
-    text.includes(BATCH_STORIES_MARKER) ||
-    text.includes(FEEDBACK_MARKER)
-  );
-}
 
 /**
  * A review submitted as COMMENTED with no words. GitHub still lists that
