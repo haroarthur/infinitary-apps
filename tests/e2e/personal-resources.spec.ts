@@ -161,7 +161,7 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
     await expect(bolts).toBeFocused();
     await pressKey(bolts, "Space");
     await expect(bolts).toHaveAttribute("data-offered", "false");
-    expect(hidden()).toEqual([TURNED_OFF]);
+    await expect.poll(hidden).toEqual([TURNED_OFF]);
     await focusOn(main);
     await pressKey(main, "Space");
     await expect(main).not.toBeChecked();
@@ -173,8 +173,12 @@ test("a person turns one personal skill off by keyboard and new crew is no longe
     await field.fill(`${SPAWN_PROMPT_MARKER} Skill switch example`);
     await pressKey(field, "Enter");
     await expect
-      .poll(() =>
-        crewRequests().some((body) => body.includes(PERSONAL_MARKER) && body.includes(SKILL_NAME)),
+      .poll(
+        () =>
+          crewRequests().some(
+            (body) => body.includes(PERSONAL_MARKER) && body.includes(SKILL_NAME),
+          ),
+        CREW_START_WAIT,
       )
       .toBe(true);
     expect(crewRequests().every((body) => !body.includes(TURNED_OFF))).toBe(true);
