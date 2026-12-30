@@ -25,6 +25,7 @@ import type {
 } from "../storage/scheduleStore";
 import { eventsFact, newItems } from "./automationEventItems";
 import { localTimeZone } from "./calendar";
+import { cardsOfRun, foundLine } from "./runFound";
 import { fileRuleRefusal } from "./fileRules";
 import type { HeartbeatBeat } from "./heartbeat";
 import { type LookHold, LookHolds } from "./lookHolds";
@@ -153,13 +154,9 @@ export type SchedulerOptions = {
    * (docs/automation.md, "Deliveries"). Absent, no task has one.
    */
   startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined;
-  /**
-   * The words History shows for a task or card a run led to, when a turn
-   * cannot keep its closing words as what the run found
-   * (docs/automation.md, "Deliveries"). Absent, the id is shown.
-   */
+  /** Words History shows for a task or card a built found line names. Absent, the id is shown. */
   workWords?: (kind: "task" | "card", id: string) => string | undefined;
-  /** The task a shown card was filed on, so that card stays with the run that led to the task. Absent, only a card noted for the run is linked. */
+  /** The task a shown card was filed on. Absent, only a card noted for the run is linked. */
   cardTask?: (cardId: string) => string | undefined;
   /**
    * The beat due now for the rule the Heartbeat runbook brings
@@ -279,20 +276,6 @@ export const automationWords = {
  * Settings → Automation and the first mate) takes them instead.
  */
 export type SaysChange = { say?: (text: string) => void };
-
-/** A line History can show when closing words are not this run's, built from its own tasks and cards. */
-function foundFromWork(
-  tasks: readonly string[],
-  cards: readonly string[],
-  words?: (kind: "task" | "card", id: string) => string | undefined,
-): string | undefined {
-  const label = (kind: "task" | "card", id: string) => (words?.(kind, id) ?? id).trim();
-  const lines = [
-    ...tasks.map((id) => label("task", id)),
-    ...cards.map((id) => label("card", id)),
-  ].filter((line) => line.length > 0);
-  return lines.length > 0 ? lines.join("\n") : undefined;
-}
 
 export class Scheduler {
   private unregister: (() => void) | undefined;
@@ -951,29 +934,35 @@ export class Scheduler {
       return run?.delivery === "waiting" ? [run] : [];
     });
     const touched = record.disposition.tasks.filter((task) => !about.has(task));
+    const heardMessage =
+      record.trigger !== "wake" ||
+      record.served.steers.length > 0 ||
+      segments.some((segment) => segment.kind === "user");
+    const sole = runs.length === 1 && !heardMessage;
     const tasksOf = (run: RecordedRun): string[] =>
       touched.filter((task) => {
         const started = this.options.startedBy?.(task);
         // A task that keeps its run belongs to that run alone, even in a
         // turn that served one run; one saved before runs were kept with
         // their origin names its rule alone, and is matched by when it began.
+        // A task with no run belongs to the one run only when the turn heard
+        // no message, so a message's work is not copied onto the run.
         if (started?.run !== undefined)
           return started.ruleId === run.scheduleId && started.run === run.id;
-        if (runs.length < 2) return true;
+        if (sole) return true;
         return started?.ruleId === run.scheduleId && started.at >= record.startedAt;
       });
-    const heardMessage =
-      record.trigger !== "wake" ||
-      record.served.steers.length > 0 ||
-      segments.some((segment) => segment.kind === "user");
-    const sole = runs.length === 1 && !heardMessage;
     for (const run of runs) {
       const tasks = tasksOf(run);
       const cards = sole
         ? record.disposition.cards
-        : this.cardsOf(run, tasks, record.disposition.cards);
-      const built = foundFromWork(tasks, cards, this.options.workWords);
-      const line = sole ? found || built : built;
+        : cardsOfRun(
+            this.runCards.get(run.id) ?? [],
+            tasks,
+            record.disposition.cards,
+            this.options.cardTask,
+          );
+      const line = foundLine(sole, found, tasks, cards, this.options.workWords);
       this.options.store.settle(run.id, {
         delivery: "handled",
         at: record.endedAt,
@@ -992,16 +981,6 @@ export class Scheduler {
     }
     this.runCards.clear();
     this.retire();
-  }
-
-  /** Cards this run's own work raised: one noted while answering it, or one filed on a task it led to. */
-  private cardsOf(run: RecordedRun, tasks: readonly string[], shown: readonly string[]): string[] {
-    const noted = this.runCards.get(run.id) ?? [];
-    const onTasks = shown.filter((cardId) => {
-      const taskId = this.options.cardTask?.(cardId);
-      return taskId !== undefined && tasks.includes(taskId);
-    });
-    return [...new Set([...noted, ...onTasks])];
   }
 
   /**

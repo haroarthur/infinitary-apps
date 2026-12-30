@@ -612,6 +612,7 @@ describe("Scheduler (R3)", () => {
       startedBy: (taskId) => tasks.capture.automationStart(taskId),
       workWords: (kind, id) =>
         kind === "task" && id === "audit-task" ? "INA-1 Audit last day's sessions" : undefined,
+      cardTask: (cardId) => (cardId === "card-message" ? "message-task" : undefined),
     });
     const rule = scheduler.create(
       { kind: "daily", hour: 3, minute: 0, timeZone: "America/Los_Angeles" },
@@ -624,11 +625,12 @@ describe("Scheduler (R3)", () => {
     const run = store.runByInbox(rows[0]?.id ?? 0);
     seedTask(tasks, { id: "audit-task", title: "Audit last day's sessions", status: "running" });
     tasks.capture.saveOrigin("audit-task", { kind: "automation", ruleId: rule.id, run: run?.id });
+    seedTask(tasks, { id: "message-task", title: "Answer the review", status: "running" });
     scheduler.noteDecision(
       handledTurn(
         Date.now(),
         rows.map((row) => row.id),
-        ["audit-task"],
+        ["audit-task", "message-task"],
         {
           cards: ["card-message"],
           message: true,
@@ -636,9 +638,9 @@ describe("Scheduler (R3)", () => {
       ),
       "The review is already in work.",
     );
-    expect(scheduler.history(rule.id).map((entry) => [entry.found, entry.cards])).toEqual([
-      ["INA-1 Audit last day's sessions", []],
-    ]);
+    expect(
+      scheduler.history(rule.id).map((entry) => [entry.found, entry.cards, entry.tasks]),
+    ).toEqual([["INA-1 Audit last day's sessions", [], ["audit-task"]]]);
   });
 
   it("builds a found line from the card when one run ends with no closing words", () => {

@@ -427,11 +427,13 @@ export class AskCapture {
   /**
    * The automation run the running action answers, when it answers one
    * (docs/automation.md, "Deliveries"): the run it named, or the one run
-   * the turn read. Several runs and none named leave none, so a card is
-   * not guessed onto every run.
+   * the turn read. A message the action answers leaves none, the same rule
+   * a started task uses, so that message's card is not put on the run.
+   * Several runs and none named leave none, so a card is not guessed onto
+   * every run.
    */
   actionRun(): AutomationOrigin | undefined {
-    const origin = this.actionOrigin();
+    const origin = this.startOrigin();
     return origin ? this.runOf(origin) : undefined;
   }
 
