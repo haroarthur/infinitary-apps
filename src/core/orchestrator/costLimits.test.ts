@@ -458,7 +458,7 @@ describe("CostLimits", () => {
       await tick();
       expect(h.cards().filter((card) => card.id === costId)).toHaveLength(1);
       expect(partCrewmate.promptCalls).toHaveLength(0);
-      expect(h.tasks.get(part.id)?.status).toBe("queued");
+      expect(h.tasks.get(part.id)?.status).toBe("open");
 
       // Stop here again, raise Settings limit past spend, then Start now: releases hold and starts the part.
       h.supervisor.cardActions.act(costId, "stop-here");
