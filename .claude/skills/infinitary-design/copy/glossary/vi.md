@@ -17,7 +17,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | account | tài khoản | |
 | action (an integration's) | thao tác | "Các thao tác của {name}"; kept apart from "tác vụ" (task). |
 | administrative template (Windows) | mẫu quản trị | The Group Policy editor's own folder names (Administrative Templates, Computer Configuration, Enabled) stay in English, as most administrators see them. |
-| administrator password | Mật khẩu quản trị viên | The account password for sudo, not a password to sign in over SSH. |
+| administrator password | Mật khẩu quản trị viên | The account password for that computer’s SSH sign-in and sudo. |
 | advice (on a review's findings) | tư vấn | The Advise button: "Tư vấn". |
 | adviser (the model an Advise press asks) | người tư vấn | On its finding card's Advice block. |
 | agent plugins | plugin tác nhân | Only the plugins turned on in the person's coding agent; a panel stays "bảng". |
@@ -71,6 +71,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | claim (a recorded relationship) | nhận định | "Đã ghi nhận nhận định". |
 | clipboard | bộ nhớ tạm | Where Copy value puts a secret's value. |
 | clone | sao chép kho (clone) | "đã clone", never "sao chép tệp". |
+| cloud sandbox (a provider's, where a task's commands run) | sandbox đám mây | "sandbox" alone once it is clear. |
 | code host (where a project's repositories live, such as GitHub) | máy chủ mã nguồn | Matches "máy chủ dự án". |
 | collector (an organization's OpenTelemetry collector) | bộ thu thập | "bộ thu thập OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
 | command search | tìm kiếm lệnh | |
@@ -318,7 +319,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Take back (a listing the person shared) | Rút lại | Ends the listing only; copies people added stay, so it never reads as deleting. |
 | Take control / Return control (browser) | Tiếp quản / Trả lại quyền điều khiển | |
 | task | tác vụ | |
-| task board / its lanes | bảng tác vụ / Đang chờ bạn, Kho chờ, Đang xếp hàng, Đang làm, Xong · 7 ng | |
+| task board / its lanes | bảng tác vụ / Đang chờ bạn, Kho chờ, Đang xếp hàng, Đang làm, Xong, 7 ngày qua | |
 | task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | Kho chờ / Đang xếp hàng / Đang khởi chạy / Đang làm / Đang nghỉ / Bị gián đoạn / Đang chờ bạn / Xong / Đã bỏ qua | The word beside a task's status mark, on the desktop and the phone alike. |
 | tenant (a Microsoft Entra tenant) | đối tượng thuê | Microsoft's own Vietnamese word ("hạn chế đối tượng thuê"); in the administrator guide's section on the crew's browser. |
 | terminal | cửa sổ dòng lệnh | "Terminal" stays as written when it names the macOS app. |

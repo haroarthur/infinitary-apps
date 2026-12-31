@@ -76,6 +76,10 @@ export type CrossingRow = {
   readonly where: StoreWhere;
 } & { readonly [P in MovePath]: Outcome };
 
+// i18n-exempt: an outcome for the build and its readers, never shown to a person
+const SECRET_PROJECT_CROSSES =
+  "the captain's yes names the task's project and no computer, so a run where the task lands needs no card (docs/secrets.md)";
+
 /**
  * What a move waits for, as the task's record says it ("Moves to Mac mini
  * once its crewmate's current turn ends"). Written out rather than built with
@@ -394,6 +398,13 @@ export const MOVE_CROSSING = {
       crosses: "the new conversation's first turn serves the task's current list and policies",
     },
   },
+  secretProjectYeses: {
+    store: "Secrets For this project",
+    where: { held: "the first mate's computer's project uses, each bound to a project" },
+    computer: { crosses: SECRET_PROJECT_CROSSES },
+    home: { crosses: SECRET_PROJECT_CROSSES },
+    away: { crosses: SECRET_PROJECT_CROSSES },
+  },
   secretAllowances: {
     store: "Secrets Allow for this task",
     where: {
@@ -579,6 +590,7 @@ export const NOT_ABOUT_A_STAY = {
   placement_wait: "a start's wait, read before the task starts",
   start_wait_since: "a start's wait, read before the task starts",
   start_at_approval: "a start's moment, read before the task starts",
+  start_after: "a start's moment, read before the task starts",
   needs_merge: "what the task waits on before it starts",
   side_effect: "a side-effect task acts where its parent's work ends, not where it ran",
   side_effect_moment: "a side-effect task acts where its parent's work ends, not where it ran",

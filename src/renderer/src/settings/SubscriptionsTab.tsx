@@ -1,5 +1,6 @@
 import type { AccountView } from "@shared/accounts";
 import { readerSheetAccount } from "@shared/allowanceReader";
+import { FACT_GAP } from "@shared/factGap";
 import * as m from "@shared/i18n/messages.generated";
 import type { AuthNotice, AuthPromptView, ProviderView } from "@shared/providers";
 import { catalogEntry, isOneActiveProvider } from "@shared/providers";
@@ -204,7 +205,7 @@ export function FirstmateAccountSelect({
       {choices.map((choice) => (
         <option key={choice.id} value={choice.id} disabled={choice.unavailable !== undefined}>
           {withStandIns(
-            choice.unavailable ? `${choice.label} · ${choice.unavailable}` : choice.label,
+            choice.unavailable ? `${choice.label}${FACT_GAP}${choice.unavailable}` : choice.label,
           )}
         </option>
       ))}
@@ -711,6 +712,12 @@ export function SubscriptionsTab() {
         rowAt(account.id, "pin"),
       );
     },
+    tryAgain: (account) =>
+      editAccount(
+        () => window.infinitary.accounts.tryAgain(account.id),
+        ACCOUNT_DRAWS.tryAgain(account.id),
+        rowAt(account.id, "try-again"),
+      ),
     keepGoing: (account) => {
       const on = !account.keepGoingOnCredits;
       return editAccount(
@@ -823,8 +830,8 @@ export function SubscriptionsTab() {
                 alignItems: "center",
                 gap: 10,
                 flexShrink: 0,
-                fontFamily: "var(--font-mono)",
-                fontSize: "var(--text-xs)",
+                fontFamily: "var(--font-ui)",
+                fontSize: "var(--text-sm)",
                 color: "var(--fg-3)",
                 whiteSpace: "nowrap",
               }}

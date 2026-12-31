@@ -1,4 +1,5 @@
 import { sentPicturesOf } from "@shared/attachments";
+import type { PressedBuildSettings } from "@shared/buildSettings";
 import { mergeEffectOf } from "@shared/cardActionEffects";
 import { withPictureSizes } from "@shared/cardPictureSizes";
 import {
@@ -37,6 +38,7 @@ import {
   ACTION_OBSERVATIONS,
   type CaptainCardInput,
   CardEvidenceStore,
+  type ChoiceNotes,
   closingAction,
   type ObservationRow,
   OFFER_OBSERVATION,
@@ -65,7 +67,7 @@ import { presentationRead } from "./presentationReads";
 import { QuietUpdates } from "./quietUpdates";
 import { prepared } from "./statements";
 
-export { type CaptainCardInput, updateSightingId } from "./cardEvidenceStore";
+export { type CaptainCardInput, type ChoiceNotes, updateSightingId } from "./cardEvidenceStore";
 export type { CardRevision } from "./cardRowReaders";
 export type { ThreadSummary } from "./cardThreadStore";
 
@@ -162,6 +164,8 @@ export type CardResolution = {
   answers?: CardAnswer[];
   /** What the captain sent with this closing press. */
   carried?: ChoiceCarriedRecord;
+  /** What their press set for the builds the approval files (docs/task-graph.md, "Settings picked at approval"). */
+  buildSettings?: PressedBuildSettings;
   /** Exact offer dispatched at the closing interaction, when capture exists. */
   offer?: CardObservationPayload<"offer">;
   /** The choice came from the captain's own command, `infinitary-axi`, or a call's voice, not the window. */
@@ -722,6 +726,7 @@ export class CardStore {
     );
     const offerId = closing?.offerId;
     const carried = closing?.actor === "captain" ? closing.payload.carried : undefined;
+    const buildSettings = closing?.actor === "captain" ? closing.payload.buildSettings : undefined;
     const offerRow = offerId
       ? (prepared(this.db, OFFER_OBSERVATION).get(offerId, card.id) as ObservationRow | undefined)
       : undefined;
@@ -734,6 +739,7 @@ export class CardStore {
       resolvedAt: row.resolved_at,
       ...(ending.how === "chose" && ending.by === "host" ? { by: "host" as const } : {}),
       ...(carried ? { carried } : {}),
+      ...(buildSettings ? { buildSettings } : {}),
       ...(offer?.kind === "offer" ? { offer: offer.payload } : {}),
       ...(answers?.success && answers.data.length > 0 ? { answers: answers.data } : {}),
       ...(through ? { through } : {}),
@@ -1344,6 +1350,11 @@ export class CardStore {
 
   observations(cardId: string): CardObservation[] {
     return this.evidence.observations(cardId);
+  }
+
+  /** The notes each of the captain's choices on a card sent (`CardEvidenceStore.choiceNotes`). */
+  choiceNotes(cardId: string): ChoiceNotes[] {
+    return this.evidence.choiceNotes(cardId);
   }
 
   observationsForTask(taskId: string, upTo = Number.MAX_SAFE_INTEGER): CardObservation[] {

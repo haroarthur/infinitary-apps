@@ -1,5 +1,7 @@
 import { type Card, cardAnswerer } from "./cards";
+import { gatewayRefusalText } from "./gatewayRefusal";
 import * as m from "./i18n/messages.generated.ts";
+import { ownMerge } from "./mergeHeld.ts";
 import { formatResetText } from "./quota";
 import type { AccountHold, WorkPosture } from "./workPosture";
 
@@ -12,7 +14,10 @@ import type { AccountHold, WorkPosture } from "./workPosture";
  * showing what it showed.
  */
 export type ThreadWait =
-  /** A typed cut-off stands on the task's account: the reply is kept, not sent. */
+  /**
+   * The task's account holds its work, by a typed cut-off, a pause or a used-up allowance: the
+   * reply is kept, not sent.
+   */
   | { on: "account"; hold?: AccountHold }
   | { on: "cost-limit"; next: NonNullable<WorkPosture["costWait"]> }
   /** The author waits for the checks on its change; their end wakes it. */
@@ -28,7 +33,21 @@ export type ThreadWait =
    * that version's checks end (`checks`), or once the author has updated it
    * (INF-6241; docs/card-threads.md, "A reworked merge card").
    */
-  | { on: "rework"; checks: boolean };
+  | { on: "rework"; checks: boolean }
+  /**
+   * The author answered, and neither its own work nor its checks hold its
+   * merge card now: a task the change waits on or a review of the new
+   * version does, so the card comes back once the captain can decide that
+   * version.
+   */
+  | { on: "rework-decision" };
+
+/** What the wait reads of the card; one read without its actions and body is no merge card. */
+export type ThreadWaitCard = Pick<
+  Card,
+  "author" | "awaiting" | "taskId" | "sentBackAt" | "replies" | "answeredBy"
+> &
+  Partial<Pick<Card, "actions" | "body">>;
 
 /**
  * The wait, or none: on a crewmate's card the captain replied under last,
@@ -37,7 +56,7 @@ export type ThreadWait =
  * answers.
  */
 export function threadWait(
-  card: Pick<Card, "author" | "awaiting" | "taskId" | "sentBackAt" | "replies" | "answeredBy">,
+  card: ThreadWaitCard,
   posture: WorkPosture | undefined,
 ): ThreadWait | undefined {
   if (cardAnswerer(card) !== "crewmate" || !card.taskId || !posture) return undefined;
@@ -46,9 +65,12 @@ export function threadWait(
   if (card.awaiting === "close-out" && card.sentBackAt !== undefined) {
     if (posture.reason === "checks" || posture.reason === "access")
       return { on: "rework", checks: true };
-    return posture.reason === "guidance" || posture.reason === "job"
-      ? { on: "rework", checks: false }
-      : undefined;
+    if (posture.reason === "guidance" || posture.reason === "job")
+      return { on: "rework", checks: false };
+    if (posture.reason === "turn" || posture.reason === "settlement") return undefined;
+    // Any other answered card waits here only for its author's close-out.
+    const { actions } = card;
+    return actions && ownMerge({ ...card, actions }) ? { on: "rework-decision" } : undefined;
   }
   if (card.awaiting !== "answer") return undefined;
   if (posture.costWait) return { on: "cost-limit", next: posture.costWait };
@@ -106,6 +128,8 @@ export function threadWaitWords(
       return wait.checks
         ? m.cardThreadWaitReworkChecks()
         : m.cardThreadWaitReworkAuthor({ who: Who });
+    case "rework-decision":
+      return m.cardThreadWaitReworkDecision();
   }
 }
 
@@ -117,6 +141,8 @@ function heldWords(hold: AccountHold | undefined, who: string, now: number): str
   // A task on another Mac waits on that Mac's own sign-in, which is where
   // the captain signs in again.
   const there = hold.where ? ` ${hold.where}` : "";
+  if (hold.paused)
+    return `${m.cardThreadWaitPaused({ provider: `${provider}${there}`, who })} ${SOONER}`;
   switch (hold.class) {
     case "no_headroom": {
       if (hold.model) return `${m.cardThreadWaitModelCredits({ provider, who })} ${SOONER}`;
@@ -126,6 +152,8 @@ function heldWords(hold: AccountHold | undefined, who: string, now: number): str
         : `Saved, not sent yet: your ${provider} plan's allowance${there} is used up. It goes to ${who} once it resets, on its own. ${SOONER}`;
     }
     case "signed_out":
+      if (hold.gateway)
+        return m.cardThreadWaitGateway({ who, refusal: gatewayRefusalText(hold.gateway) });
       return `Saved, not sent yet: ${provider} needs you to sign in again${there}. Sign in from Settings, under Intelligence, and it goes to ${who}.`;
     case "refused":
       return `Saved, not sent yet: ${provider} is refusing this sign-in${there}. It goes to ${who} once you sign in to another ${provider} account${there} or update ${provider}. ${SOONER}`;
