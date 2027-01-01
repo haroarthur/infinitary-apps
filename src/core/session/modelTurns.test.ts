@@ -7,6 +7,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseOfferingKey } from "@shared/modelSlots";
 import type { ModelTurnInput } from "@shared/modelTurn";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -32,6 +33,8 @@ const ASKED: ModelTurnInput = {
   instructions: "Answer with one SQL statement and nothing else.",
   prompt: "How many rows does the orders table hold?",
 };
+const BEDROCK = "amazon-bedrock/openai.gpt-oss-120b-1:0";
+const CUSTOM = "fm-custom-0123456789abcdef/house-model";
 const ANSWER: CodexAnswer = {
   text: "SELECT COUNT(*) FROM orders;",
   stop: "complete",
@@ -44,11 +47,20 @@ let service: CodexStandIn;
 let runtime: ModelRuntime;
 let answer: CodexAnswer;
 let used: Parameters<ModelTurnsOptions["recordUsage"]>[0][];
+/** What a turn wrote of its account pick. */
+let picked: string[];
+
+const pickOf = (accountId?: string) => async () => ({
+  ...(accountId ? { accountId } : {}),
+  record: () => void picked.push("decision"),
+  selected: () => void picked.push("mark"),
+});
 
 beforeEach(async () => {
   root = scratchDir("infinitary-model-turns-");
   answer = ANSWER;
   used = [];
+  picked = [];
   service = await startCodexStandIn(() => answer);
   runtime = await codexStandInRuntime(service.url, join(root, "store"), PROVIDER, MODEL.id);
 });
@@ -63,7 +75,7 @@ function turns(over: Partial<ModelTurnsOptions> = {}): ModelTurns {
     dirFor: (taskId) => join(root, taskId, "turns"),
     namedModels: () => [MODEL, { provider: "anthropic-claude", id: "claude-opus-5-6" }],
     premiumUnasked: () => false,
-    selectAccount: async () => ACCOUNT,
+    pickAccount: pickOf(ACCOUNT),
     runtimeFor: async () => runtime,
     open: createPiSessionFactory({ agentDir: join(root, "pi") }).open,
     recordUsage: (input) => used.push(input),
@@ -180,7 +192,7 @@ describe("one turn", () => {
     const failed = await turns().ask(TASK, ASKED);
     answer = ANSWER;
     const answered = await turns().ask(TASK, { ...ASKED, id: "arm-a-turn-2" });
-    const refused = await turns({ selectAccount: async () => undefined })
+    const refused = await turns({ pickAccount: pickOf() })
       .ask(TASK, { ...ASKED, id: "arm-a-turn-3" })
       .catch(String);
 
@@ -281,7 +293,25 @@ describe("a refusal before anything is sent", () => {
       { premiumUnasked: () => true },
       "sits at premium",
     ],
-    ["no account for this task", {}, { selectAccount: async () => undefined }, "for this task"],
+    [
+      "a connected Bedrock model",
+      { model: BEDROCK },
+      { namedModels: () => [parseOfferingKey(BEDROCK)] },
+      "cannot be held to one counted request",
+    ],
+    [
+      "a Bedrock model with no account connected",
+      { model: BEDROCK },
+      {},
+      "cannot be held to one counted request",
+    ],
+    [
+      "a connected custom connection's model",
+      { model: CUSTOM },
+      { namedModels: () => [parseOfferingKey(CUSTOM)] },
+      "cannot be held to one counted request",
+    ],
+    ["no account for this task", {}, { pickAccount: pickOf() }, "for this task"],
     [
       "an account that does not open",
       {},
@@ -289,11 +319,16 @@ describe("a refusal before anything is sent", () => {
       "could not be opened",
     ],
     ["an effort the model does not offer", { effort: "high" }, {}, "offers no choice of effort"],
-  ])("names %s, and the same id may be asked again", async (_what, over, options, words) => {
-    const asked = { ...ASKED, ...over };
-    await expect(turns(options).ask(TASK, asked)).rejects.toThrow(words);
-    await expect(turns(options).ask(TASK, asked)).rejects.toThrow("Nothing was sent.");
-    expect(service.requests).toEqual([]);
-    expect((await turns().ask(TASK, ASKED)).state).toBe("answered");
-  });
+  ])(
+    "names %s, picks no account, and the same id may be asked again",
+    async (_what, over, options, words) => {
+      const asked = { ...ASKED, ...over };
+      await expect(turns(options).ask(TASK, asked)).rejects.toThrow(words);
+      await expect(turns(options).ask(TASK, asked)).rejects.toThrow("Nothing was sent.");
+      expect(service.requests).toEqual([]);
+      expect(picked).toEqual([]);
+      expect((await turns().ask(TASK, ASKED)).state).toBe("answered");
+      expect(picked).toEqual(["decision", "mark"]);
+    },
+  );
 });

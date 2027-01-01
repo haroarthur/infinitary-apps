@@ -97,7 +97,7 @@ export const BRIDGED_APP_TOOL_NAMES: readonly BridgedAppToolName[] = APP_TOOL_CO
 );
 
 /**
- * The 20 snake_case bridged app tool names that never appear as ordinary
+ * The snake_case bridged app tool names, which never appear as ordinary
  * English words (`report`, `tasks`, `reply`, `knowledge` and `conversation` are
  * excluded because prose uses them as ordinary words too).
  */

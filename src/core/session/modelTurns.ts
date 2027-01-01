@@ -42,7 +42,11 @@ export type ModelTurnsOptions = {
   namedModels(): readonly ModelRef[];
   /** Whether the model sits at premium and the task has no ask for it. */
   premiumUnasked(taskId: string, model: ModelRef): boolean;
-  selectAccount(taskId: string, model: ModelRef): Promise<string | undefined>;
+  /** The account a crewmate on the model would get, its writes kept apart (`AccountSelector.pickForSpawn`). */
+  pickAccount(
+    taskId: string,
+    model: ModelRef,
+  ): Promise<{ accountId?: string; record(): void; selected(): void }>;
   runtimeFor(accountId: string): Promise<ModelRuntime>;
   open: SessionFactory["open"];
   recordUsage(input: {
@@ -151,6 +155,11 @@ export class ModelTurns {
     );
   }
 
+  private refuseUncounted(name: string): never {
+    // i18n-exempt: served to a crewmate in English
+    return refuse(`${name} is reached in a way that cannot be held to one counted request.`);
+  }
+
   /** The account, its runtime and the model, or a refusal; no other model ever stands in. */
   private async bind(taskId: string, input: ModelTurnInput) {
     const model = parseOfferingKey(input.model);
@@ -160,6 +169,7 @@ export class ModelTurns {
     if (backendForProvider(model.provider) !== "pi")
       // i18n-exempt: served to a crewmate in English
       refuse(`${name} runs through its own program, which cannot be held to one request.`);
+    if (!holdsToOneRequest(model)) this.refuseUncounted(name);
     const known = this.options
       .namedModels()
       .some((each) => each.provider === model.provider && each.id === model.id);
@@ -170,7 +180,7 @@ export class ModelTurns {
       refuse(
         `${name} sits at premium, and this task has no premium ask: ask the first mate for one, or name another model.`,
       );
-    const accountId = await this.options.selectAccount(taskId, model);
+    const { accountId, record, selected } = await this.options.pickAccount(taskId, model);
     // i18n-exempt: served to a crewmate in English
     if (!accountId) return refuse(`No connected account serves ${name} for this task.`);
     const runtime = await this.options.runtimeFor(accountId).catch(() => undefined);
@@ -178,9 +188,7 @@ export class ModelTurns {
     if (!runtime || !served)
       // i18n-exempt: served to a crewmate in English
       return refuse(`The account that serves ${name} could not be opened.`);
-    if (!holdsToOneRequest(served))
-      // i18n-exempt: served to a crewmate in English
-      refuse(`${name} is reached in a way that cannot be held to one counted request.`);
+    if (!holdsToOneRequest(served)) this.refuseUncounted(name);
     const offered = piReasoningCapabilities(served)?.levels ?? [];
     if (input.effort && !offered.includes(input.effort))
       // i18n-exempt: served to a crewmate in English
@@ -193,6 +201,9 @@ export class ModelTurns {
       input.effort ??
       openingReasoning(MODEL_TURN_EFFORTS, offered, "medium", false)?.level ??
       ("off" as const);
+    // After the last refusal, so a turn that never ran leaves no account decision and no selection mark.
+    record();
+    selected();
     return { accountId, model, runtime, level };
   }
 }

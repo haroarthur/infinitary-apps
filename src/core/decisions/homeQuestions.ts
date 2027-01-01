@@ -122,8 +122,8 @@ export function startHomeQuestions({
         ),
       );
     },
-    selectAccount: (taskId, model) =>
-      accounts.selectForSpawn(taskId, model.provider, { model: model.id }),
+    pickAccount: (taskId, model) =>
+      accounts.pickForSpawn(taskId, model.provider, { model: model.id }),
     runtimeFor: (accountId) => vault.runtimeFor(accountId),
     open: sessionFactories.pi.open,
     recordUsage,

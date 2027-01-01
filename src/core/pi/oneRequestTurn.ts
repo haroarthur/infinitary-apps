@@ -3,6 +3,7 @@ import { type CutOff, isAuthFailureMessage } from "@shared/authFailure";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { FmUsage } from "@shared/events";
 import type { ModelTurn, ModelTurnFailure, ModelTurnUsage } from "@shared/modelTurn";
+import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import type { ThinkingLevel } from "../session/session";
 import {
   type HostedToolSession,
@@ -29,13 +30,14 @@ export const ONE_REQUEST_TIMEOUT_MS = 10 * 60_000;
  * Whether a model's requests go through the `fetch` Pi is handed and their
  * raw token counts are read, which the count of one and the measured usage
  * rest on. Bedrock's adapter sends through the AWS client, and a custom
- * connection through its own pinned transport.
+ * connection through its own pinned transport. The `api` is known only once
+ * an account's runtime is open, so a model named without one is judged by
+ * its provider alone.
  */
-export function holdsToOneRequest(model: { provider: string; api: string }): boolean {
+export function holdsToOneRequest(model: { provider: string; api?: string }): boolean {
+  if (model.provider === BEDROCK_PROVIDER_ID || isCustomApiProvider(model.provider)) return false;
   return (
-    readsCounts(model.api) &&
-    model.api !== "bedrock-converse-stream" &&
-    !isCustomApiProvider(model.provider)
+    model.api === undefined || (readsCounts(model.api) && model.api !== "bedrock-converse-stream")
   );
 }
 

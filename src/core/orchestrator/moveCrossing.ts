@@ -243,6 +243,23 @@ export const MOVE_CROSSING = {
     },
     cloud: { crosses: "its files are on the first mate's computer already" },
   },
+  modelTurns: {
+    store: "Bounded model turns",
+    where: { taskFolder: ["turns"] },
+    computer: {
+      madeAgain:
+        "only the first mate's computer keeps them, so a task leaving another computer holds none there, and an id asked before the move still answers where the task lands (docs/model-turns.md)",
+    },
+    home: {
+      staysBehind:
+        "the first mate's computer keeps them whichever computer asks, so an id asked before the move still answers where the task lands (docs/model-turns.md)",
+    },
+    away: {
+      madeAgain:
+        "only the first mate's computer keeps them, so a computer out of reach holds none, and an id asked before the move still answers where the task lands (docs/model-turns.md)",
+    },
+    cloud: { crosses: "they are on the first mate's computer already" },
+  },
   conversation: {
     store: "Conversation",
     where: {

@@ -47,12 +47,13 @@ An account's sign-in renews as it does for every session, inside the account's r
 
 `ModelTurns` (`src/core/session/modelTurns.ts`) refuses,
 in words that end "Nothing was sent.",
+a model whose requests cannot be held to one (above),
 a model no connected account serves,
 a model at premium that the task has no ask for (the rule a program's parts follow,
 `namedPremiumUnasked`),
 an effort the model does not offer,
 and an account that does not open.
-The account is the one a crewmate on that model would get (`selectForSpawn`).
+The account is the one a crewmate on that model would get (`AccountSelector.pickForSpawn`), and its choice is recorded and its turn among the accounts taken only once nothing is left to refuse.
 The turn's tokens go on the usage ledger under the task, and a limit the provider answers with is noted on the account, as a crewmate's are.
 
 ## One id, one turn
@@ -86,11 +87,18 @@ done
 
 Every crewmate holds it as a command but an unsafe data reader, whose words anyone can write.
 A crewmate on a computer that runs work asks its home over `inf:work:model-turn`,
-so the turn runs on the home's account;
-an older home,
-or an older computer,
-does without it (`src/shared/contract-changes/model-turns.md`).
+so the turn runs on the home's account.
 The prompt does not name the verb, since few tasks need it (`inHelpAlone`): the command's help and the Programs guide do.
+
+Two setups stay out, for reasons `docs/principles.md`, "A new feature works in every setup", lists:
+
+- **A sign-in kept on a computer that runs work.**
+  A model only that sign-in serves is refused,
+  even for a task running there:
+  the sign-in never leaves its computer (owns),
+  and the record that makes an id send once is the first mate's computer's alone (one record).
+- **A home or a computer without the `model-turns` change.**
+  Its crewmates do without the command (older, `src/shared/contract-changes/model-turns.md`).
 
 ## Tests
 

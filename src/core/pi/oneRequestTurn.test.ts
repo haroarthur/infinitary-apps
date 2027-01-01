@@ -125,5 +125,7 @@ describe("a turn's one request", () => {
       holdsToOneRequest({ provider: "fm-custom-0123456789abcdef", api: "openai-completions" }),
     ).toBe(false);
     expect(holdsToOneRequest({ ...MODEL, api: "a-protocol-added-later" })).toBe(false);
+    for (const provider of ["amazon-bedrock", "fm-custom-0123456789abcdef"])
+      expect(holdsToOneRequest({ provider })).toBe(false);
   });
 });
