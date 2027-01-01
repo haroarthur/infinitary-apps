@@ -626,13 +626,19 @@ export function servedInstructions(body: string): string {
   const request = JSON.parse(body) as {
     system?: unknown;
     instructions?: unknown;
-    messages?: { role: string; content?: unknown }[];
+    messages?: Item[];
+    input?: Item[] | string;
   };
-  const roles = new Set(["system", "developer"]);
+  const items = [
+    ...(request.messages ?? []),
+    ...(Array.isArray(request.input) ? request.input : []),
+  ];
   return [
     request.system,
     request.instructions,
-    ...(request.messages ?? []).filter((m) => roles.has(m.role)).map((m) => m.content),
+    ...items
+      .filter(({ role }) => role === "system" || role === "developer")
+      .map(({ content }) => content),
   ]
     .map(messageText)
     .join("\n");

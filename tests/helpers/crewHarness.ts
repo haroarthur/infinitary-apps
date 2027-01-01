@@ -562,6 +562,8 @@ export type SetupExtras = {
   knowledge?: (repos: RepoRegistry) => KnowledgeService;
   /** The agents' query over the record's views (`sql`); absent, no crewmate holds it. */
   agentSql?: CrewSupervisorOptions["agentSql"];
+  /** The bounded model turns (`model_turn`); absent, no crewmate holds them. */
+  modelTurns?: CrewSupervisorOptions["modelTurns"];
   /** The kind classifier (S3); absent keeps S2's every-shape-unclear behaviour. */
   classifier?: import("@core/routing/kindClassifier").KindClassifier;
   /**
@@ -897,6 +899,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     paths,
     ...(extras.knowledge ? { knowledge: extras.knowledge(repos) } : {}),
     ...(extras.agentSql ? { agentSql: extras.agentSql } : {}),
+    ...(extras.modelTurns ? { modelTurns: extras.modelTurns } : {}),
     ...(extras.reviewerChooser ? { reviewerChooser: extras.reviewerChooser } : {}),
     ...(router ? { router: router as unknown as import("@core/routing/router").Router } : {}),
     ...(extras.automatic

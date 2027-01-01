@@ -1,3 +1,4 @@
+import { type ModelTurnInput, runningTurn } from "@shared/modelTurn";
 import type { SummaryPoint } from "@shared/summaryPoint";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -38,7 +39,7 @@ async function opened(
   summaryPoint?: () => SummaryPoint,
   crewmates: FakeCrewmate[] = [],
   channel = true,
-  extras: Pick<SetupExtras, "programProcess" | "agentSql"> = {},
+  extras: Pick<SetupExtras, "programProcess" | "agentSql" | "modelTurns"> = {},
   kind: "fix" | "research" = "fix",
 ) {
   const crewmate = fakeCrewmate();
@@ -509,5 +510,37 @@ describe("the record query", () => {
     expect(served(spec.appCommands ?? [])).not.toContain("sql");
     expect(served(spec.tools)).not.toContain("sql");
     expect(granted.flatMap((grant) => grant.tools)).not.toContain("sql");
+  });
+});
+
+// Intent: INA-150's goal: an isolated task runner asks the turn from its task's shell. An unsafe
+// data reader, which follows words anyone can write, spends no model on them.
+describe("the bounded model turn", () => {
+  const modelTurns = { ask: async (_taskId: string, input: ModelTurnInput) => runningTurn(input) };
+
+  it.each<Backend>(["pi", "claude", "antigravity"])(
+    "is a %s crewmate's command",
+    async (backend) => {
+      const { spec, granted } = await opened(
+        backend,
+        false,
+        undefined,
+        [],
+        true,
+        { modelTurns },
+        "research",
+      );
+      expect(served(spec.appCommands ?? [])).toContain("model_turn");
+      // The prompt's budget is every request's: the command's help names this one.
+      expect(spec.instructions.base).not.toContain("infinitary-task-axi turn");
+      expect(granted[0]?.tools).toContain("model_turn");
+    },
+  );
+
+  it("is held by no unsafe data reader", async () => {
+    const { spec, granted } = await opened("claude", true, undefined, [], true, { modelTurns });
+    expect(served(spec.appCommands ?? [])).not.toContain("model_turn");
+    expect(served(spec.tools)).not.toContain("model_turn");
+    expect(granted.flatMap((grant) => grant.tools)).not.toContain("model_turn");
   });
 });

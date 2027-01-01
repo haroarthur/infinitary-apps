@@ -7,6 +7,7 @@ import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
 import type { FmUsage } from "@shared/events";
 import type { ImageGenerationChoice } from "@shared/imageGeneration";
+import type { ModelTurn, ModelTurnInput } from "@shared/modelTurn";
 import type { SqlAnswer, SqlViewName } from "@shared/personal/contracts";
 import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
@@ -606,6 +607,13 @@ export type CrewmateToolDelegate = {
    * reader's, which reads none of the record. Reads only.
    */
   onSql?: (input: AgentSqlInput, signal?: AbortSignal) => Awaitable<SqlAnswer>;
+  /**
+   * One bounded model turn on the home's own accounts (`model_turn`,
+   * docs/model-turns.md), on this Mac or asked of the home
+   * (`inf:work:model-turn`). It answers `running` rather than hold a request
+   * open, and is never an unsafe data reader's, which has no program to ask it.
+   */
+  onModelTurn?: (input: ModelTurnInput, signal?: AbortSignal) => Awaitable<ModelTurn>;
   /**
    * The live-build checks (talk-to-personalize Step 4), handed only to a
    * crewmate on the personal workspace: the adherence lint over the extension's

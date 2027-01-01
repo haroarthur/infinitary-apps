@@ -1,6 +1,12 @@
 import { parse } from "node:path";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
-import type { ModelSession, SessionFactory, SessionImage, SessionSpec } from "../session/session";
+import type {
+  ModelSession,
+  SessionEvent,
+  SessionFactory,
+  SessionImage,
+  SessionSpec,
+} from "../session/session";
 import type { ModelRuntime } from "./types";
 
 /**
@@ -28,6 +34,22 @@ export type HostedCapture = {
   /** Each request's reply as it settles; awaited before the usage is read. */
   readonly replies: Promise<unknown>[];
 };
+
+/** `runtime` with every request sent through `stream` in place of its own. */
+export function streamingThrough(
+  runtime: ModelRuntime,
+  stream: ModelRuntime["streamSimple"],
+): ModelRuntime {
+  return new Proxy(runtime, {
+    get(target, property) {
+      if (property === "streamSimple") return stream;
+      if (property === "completeSimple")
+        return (...args: Parameters<typeof stream>) => stream(...args).result();
+      const value = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
 
 /**
  * A runtime whose requests are the hosted-tool session's: each body is
@@ -59,15 +81,7 @@ export function hostedToolRuntime(
     );
     return source;
   };
-  return new Proxy(runtime, {
-    get(target, property) {
-      if (property === "streamSimple") return stream;
-      if (property === "completeSimple")
-        return (...args: Parameters<typeof stream>) => stream(...args).result();
-      const value = Reflect.get(target, property, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
+  return streamingThrough(runtime, stream);
 }
 
 /** Every reply's usage added up, or undefined when none carried any. */
@@ -145,14 +159,18 @@ export type HostedRunEnd =
   | { error: string }
   | Record<string, never>;
 
-/** Opens the session, asks its one prompt and waits for every reply; never throws. */
+/**
+ * Opens the session, asks its one prompt and waits for every reply; never
+ * throws. `hear` is given each of the session's events as it comes.
+ */
 export async function runHostedTool(
   spec: SessionSpec,
   open: SessionFactory["open"],
-  capture: HostedCapture,
+  capture: Pick<HostedCapture, "replies">,
   prompt: { text: string; images?: SessionImage[] },
   timeoutMs: number,
   signal?: AbortSignal,
+  hear?: (event: SessionEvent) => void,
 ): Promise<HostedRunEnd> {
   if (signal?.aborted) return { stopped: "before" };
   let session: ModelSession | undefined;
@@ -170,6 +188,7 @@ export async function runHostedTool(
     if (ended) return { stopped: ended };
     session.subscribe((event) => {
       if (event.type === "turn_failed") failed ??= event.error;
+      hear?.(event);
     });
     await session.prompt(prompt.text, prompt.images);
     await Promise.all(capture.replies);

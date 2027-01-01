@@ -69,6 +69,7 @@ New migrations grow the same way (`src/core/storage/migration-steps/README.md`).
 - `task-tags-eval.md`: the tagging question and the eval that scores it.
 - `sequences.md`: how the first mate works an ask through opinionated steps without a workflow engine.
 - `programs.md`: programs, tasks whose steps a script decides.
+- `model-turns.md`: one bounded, tool-free model turn that a program in a crewmate's shell asks through the app's accounts.
 - `runbooks.md`: runbooks, the bundled guidance root, typed crew reach, skill precedence and switches.
 - `from-firstmate.md`: the Moving from kunchenguid/firstmate runbook, its read-only survey, landing rule and mapping into Infinitary.
 - `lessons.md`: the teach kind, the lessons guide, learner and progress files and the lesson card.

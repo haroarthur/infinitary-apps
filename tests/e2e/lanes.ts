@@ -69,6 +69,7 @@ export const APPLICATION_SUITES = [
   "integrations-discord-forum.spec.ts",
   "integrations-discord.spec.ts",
   "listed-adds.spec.ts",
+  "model-turn.spec.ts",
   "named-task-wake.spec.ts",
   "offer-new-version.spec.ts",
   "pi-crew-commands.spec.ts",

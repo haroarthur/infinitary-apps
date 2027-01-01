@@ -13,6 +13,7 @@ import { decode } from "@toon-format/toon";
 import { describe, expect, it, vi } from "vitest";
 import { BIN_DIR, channelFixture, shell } from "../../../tests/helpers/axiChannelFixture";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
+import { crewmateToolDelegate } from "../../../tests/helpers/crewmateToolDelegate";
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { BrowserControl } from "../browser/browserControl";
@@ -1190,7 +1191,7 @@ describe("the Secrets command's disposable operation proof", () => {
     expect(macChannel.grant("mac-task", {}).env[AXI_BASH_ENV]).toBeUndefined();
   });
 
-  it("runs all 24 bridged app-tool verbs a launcher runs through the real launchers, blocks forged keys, enforces exit codes, and parks slow verbs", async () => {
+  it("runs all 25 bridged app-tool verbs a launcher runs through the real launchers, blocks forged keys, enforces exit codes, and parks slow verbs", async () => {
     // Intent: INF-9584 part 1 (command-bridge) — every verb through the real launcher,
     // forged key reaches nothing, refusals exit 1, malformed calls exit 2, slow verbs park.
     const channel = await openChannel();
@@ -1285,6 +1286,27 @@ describe("the Secrets command's disposable operation proof", () => {
           query:
             "SELECT project_key, COUNT(*) AS merged FROM v_tasks_v1 WHERE closed_at > ? GROUP BY project_key",
           param: ["1797379200000"],
+        },
+      },
+      {
+        command: "infinitary-task-axi",
+        verb: "turn",
+        tool: "model_turn",
+        argv: [
+          "--id",
+          "arm-a-turn-1",
+          "--model",
+          "openai-codex/gpt-6.2-sol",
+          "--prompt",
+          "How many rows does the orders table hold?",
+          "--effort",
+          "low",
+        ],
+        expected: {
+          id: "arm-a-turn-1",
+          model: "openai-codex/gpt-6.2-sol",
+          prompt: "How many rows does the orders table hold?",
+          effort: "low",
         },
       },
       {
@@ -1502,7 +1524,7 @@ describe("the Secrets command's disposable operation proof", () => {
       },
     ];
 
-    expect(cases).toHaveLength(24);
+    expect(cases).toHaveLength(25);
 
     for (const c of cases) {
       calls.length = 0;

@@ -1,3 +1,4 @@
+import { runningTurn } from "@shared/modelTurn";
 import type { CrewmateToolDelegate } from "../../src/core/session/tools";
 
 /**
@@ -95,6 +96,10 @@ export function crewmateToolDelegate(): Required<
     onSql: (input) => {
       calls.push({ callback: "onSql", input });
       return { columns: ["n"], rows: [{ n: 1 }], truncated: false, elapsedMs: 1 };
+    },
+    onModelTurn: async (input) => {
+      calls.push({ callback: "onModelTurn", input });
+      return runningTurn(input);
     },
     onLintPanel: async (input) => answer("onLintPanel", "lint clean")(input),
     onPlacePanel: async (input) => {

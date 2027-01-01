@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import type { ModelTurn } from "@shared/modelTurn";
 import { PLACED_COPY_CHUNK_BYTES, workRequests } from "@shared/work";
 import { describe, expect, it } from "vitest";
 import { MAP_DATA } from "../../../tests/helpers/architectureMap";
@@ -398,6 +399,53 @@ describe("toolCallbacks", () => {
     ])[0];
     expect(sent.input).toEqual(input);
     expect(newer.tempDir).toBe(folders.temp);
+  });
+
+  // INA-150's goal reaches a task on any computer that runs work: it asks the home, whose account
+  // the turn runs on, over inf:work:model-turn, and an older home, which has no such request, is
+  // never asked.
+  it("asks a home that lists model-turns for a model turn, and refuses without asking an older one", async () => {
+    const tasks = new PlacedTasks(scratchDir("infinitary-tool-callbacks-"));
+    const folders = tasks.ensure(TASK);
+    const asked: { channel: string; fields: Record<string, unknown> }[] = [];
+    const answered: ModelTurn = {
+      id: "arm-a-turn-1",
+      state: "answered",
+      model: "openai-codex/gpt-6.2-sol",
+      effort: "medium",
+      text: "SELECT COUNT(*) FROM orders;",
+      stop: "end",
+      usage: { input: 42, cacheRead: 0, cacheWrite: null, output: 9, reasoning: 0 },
+      requests: 1,
+      reason: null,
+    };
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (channel, fields) => {
+        asked.push({ channel, fields: fields as Record<string, unknown> });
+        return answered;
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    const input = {
+      id: "arm-a-turn-1",
+      model: "openai-codex/gpt-6.2-sol",
+      prompt: "How many rows does the orders table hold?",
+    };
+    const older = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["agent-sql"] });
+    await expect(async () => older.onModelTurn?.(input)).rejects.toThrow(
+      "the computer where your first mate lives runs an older Infinitary that cannot ask a model yet. Nothing was sent.",
+    );
+    expect(asked).toEqual([]);
+
+    const newer = toolCallbacks(asks, folders, { tasks, homeChanges: () => ["model-turns"] });
+    expect(await newer.onModelTurn?.(input)).toEqual(answered);
+    expect(asked.map(({ channel }) => channel)).toEqual(["inf:work:model-turn"]);
+    const sent = workRequests["inf:work:model-turn"].request.parse([
+      { task: TASK, ...asked[0]?.fields },
+    ])[0];
+    expect(sent.input).toEqual(input);
   });
 
   // A reword sent to a home that cannot read it would be kept there as a

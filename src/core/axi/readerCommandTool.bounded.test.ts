@@ -150,9 +150,10 @@ describe("an unsafe data reader's command tool", () => {
         .filter((verb) => !READER_HOLDS.includes(verb.tool))
         .map((verb) => `${def.command} ${verb.verb} --text 'x' --id 'x' --name 'x'`),
     );
-    // Every bridged verb outside the reader's holds, the record query (sql) among them.
-    expect(others).toHaveLength(18);
-    expect(others.some((line) => line.startsWith("infinitary-task-axi sql "))).toBe(true);
+    // Every bridged verb outside the reader's holds, the record query and the model turn among them.
+    expect(others).toHaveLength(19);
+    for (const verb of ["sql", "turn"])
+      expect(others.some((line) => line.startsWith(`infinitary-task-axi ${verb} `))).toBe(true);
     for (const line of others) {
       const answer = await run(tool, line);
       expect(calls, `${line}: ${answer}`).toEqual([]);

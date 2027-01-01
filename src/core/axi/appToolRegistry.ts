@@ -58,8 +58,22 @@ export type AppToolVerbDef = {
    * it has no call template there; its help is served as every verb's is.
    */
   readonly namedInPrompt?: true;
-  /** Its answer is prose with quoted markup, printed as written: an encoded string would escape it. */
+  /**
+   * So few tasks call it that its template would cost every session's every request for nothing:
+   * only its command's help, and a guide for the work that needs it, name it.
+   */
+  readonly inHelpAlone?: true;
+  /**
+   * Its answer is printed as written: prose with quoted markup, which an encoded string would
+   * escape, or one line of JSON a program reads.
+   */
   readonly answersProse?: true;
+  /**
+   * It answers before its shell's time is up, whatever its work still does, and its work is read
+   * back by the id the call names. So its answer is never put by for another command, and it
+   * reads none back.
+   */
+  readonly answersInTime?: true;
   /**
    * Its tool's own rules that sit under its call template. Each keeps its one home in the tool;
    * this names it, and one the tool's version lacks is left out.
@@ -128,6 +142,14 @@ export const APP_TOOL_COMMANDS = [
         verb: "sql",
         tool: "sql",
         does: "count with SQL",
+      },
+      {
+        verb: "turn",
+        tool: "model_turn",
+        does: "ask a model once from a program",
+        inHelpAlone: true,
+        answersProse: true,
+        answersInTime: true,
       },
       {
         verb: "guide",
@@ -324,6 +346,11 @@ const BY_COMMAND_VERB = new Map<string, string>(
   [...BY_TOOL].map(([tool, { command, verb }]) => [`${command}:${verb}`, tool]),
 );
 
+/** Whether the prompt gives the verb a call template of its own, and its command's line its words. */
+export function inPromptLines(entry: AppToolVerbDef): boolean {
+  return !entry.namedInPrompt && !entry.inHelpAlone;
+}
+
 /**
  * The command's description for a seat that holds `verbs`: the whole description when it holds
  * every verb, otherwise only what the held verbs do, so the line never offers a verb the seat's
@@ -331,7 +358,7 @@ const BY_COMMAND_VERB = new Map<string, string>(
  */
 export function appCommandDescription(def: AppToolCommandDef, verbs: readonly string[]): string {
   const entries: readonly AppToolVerbDef[] = def.verbs;
-  const described = entries.filter((entry) => !entry.namedInPrompt);
+  const described = entries.filter(inPromptLines);
   const held = described.filter((entry) => verbs.includes(entry.verb));
   if (held.length === described.length) return def.description;
   const clauses = held.map((entry) => entry.does);

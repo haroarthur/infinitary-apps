@@ -104,6 +104,9 @@ const PLACED_REPLACES_REFUSAL =
 /** A crewmate's query over the record's views, asked of the home (`agent-sql.md`). */
 const AGENT_SQL = contractChange("agent-sql");
 
+/** A crewmate's bounded model turn, asked of the home (`model-turns.md`). */
+const MODEL_TURNS = contractChange("model-turns");
+
 /** A read of several runs together (`read-many-runs.md`). */
 const READ_MANY_RUNS = contractChange("read-many-runs");
 
@@ -570,6 +573,18 @@ export function toolCallbacks(
                   // i18n-exempt: served to the crewmate as a tool answer
                   `Refused: ${HOME.the} runs an older Infinitary that cannot run queries yet. Nothing was read.`,
                 ),
+        }
+      : {}),
+    ...(forwarded.onModelTurn
+      ? {
+          onModelTurn: (input: Parameters<NonNullable<typeof forwarded.onModelTurn>>[0]) => {
+            if (!listsChange(options.homeChanges?.() ?? null, MODEL_TURNS))
+              // i18n-exempt: served to the crewmate as a tool answer
+              throw new Error(
+                `${HOME.the} runs an older Infinitary that cannot ask a model yet. Nothing was sent.`,
+              );
+            return (forwarded.onModelTurn as NonNullable<typeof forwarded.onModelTurn>)(input);
+          },
         }
       : {}),
     ...(forwarded.onUseIntegration

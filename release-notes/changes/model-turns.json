@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "model-turns",
+      "kind": "feature",
+      "title": "A crewmate's program can ask one model one question",
+      "body": "A program a crewmate runs, such as an evaluation, can now ask a model you name one question through the accounts you already connected, and read the answer with the tokens it used. Each turn sends one request with no tools and no retry, the same turn is never sent twice, and no sign-in or key leaves the app. Claude, Antigravity, Amazon Bedrock and custom connections do not offer these turns.",
+      "area": "tasks",
+      "noPicture": "Nothing new on screen: a program in the crewmate's shell asks and reads the answer there.",
+      "noDocsSite": "No docs site page describes the crew's own commands.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

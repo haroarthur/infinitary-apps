@@ -60,6 +60,7 @@ import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { SessionBinder } from "../session/binding";
 import type { JobEnds } from "../session/conversationRules";
 import type { HomePersonalSet } from "../session/homePersonalSet";
+import type { ModelTurns } from "../session/modelTurns";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "../session/session";
 import type { AgentSql } from "../sql/agentSql";
 import type { CardStore } from "../storage/cardStore";
@@ -143,6 +144,7 @@ export function startHomeCrew({
   recordReader,
   noteCutOff,
   agentSql,
+  modelTurns,
   costLimitStore,
   recordUsage,
   usageStore,
@@ -240,6 +242,7 @@ export function startHomeCrew({
   cardStore: CardStore;
   knowledge: KnowledgeService;
   agentSql: AgentSql;
+  modelTurns: ModelTurns;
   inbox: InboxStore;
   router: HomeRouting["router"];
   auth: Pick<PiAuthService, "accountless">;
@@ -491,6 +494,7 @@ export function startHomeCrew({
     cardStore,
     knowledge,
     agentSql,
+    modelTurns,
     inbox,
     router,
     ...auth.accountless(),

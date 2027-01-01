@@ -82,6 +82,8 @@ import { deliverableOf } from "./workShape";
 
 /** A crewmate's query over the record's views, asked of the home there (`agent-sql.md`). */
 const AGENT_SQL = contractChange("agent-sql");
+/** A crewmate's bounded model turn, asked of the home there (`model-turns.md`). */
+const MODEL_TURNS = contractChange("model-turns");
 const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
 /** Allow for this task on a computer that runs work (`secret-task-yes-elsewhere.md`). */
 const SECRET_TASK_YES_ELSEWHERE = contractChange("secret-task-yes-elsewhere");
@@ -387,6 +389,7 @@ export class CrewToolHooks {
             onQueryTasks: (input: TaskQueryInput) => this.queryTasks(input),
             onReadConversation: (input: ConversationWindowInput) => this.readConversation(input),
             ...this.sqlHooks(machine),
+            ...this.modelTurnHooks(task.id, machine),
             ...this.knowledgeHooks(task, machine),
             ...this.panelToolHooks(task, personal),
             ...(machine === LOCAL_MACHINE_ID && (personal || !record?.repoId)
@@ -678,6 +681,21 @@ export class CrewToolHooks {
     )
       return {};
     return { onSql: (input) => sql.query(input) };
+  }
+
+  /**
+   * One bounded model turn on this home's accounts (docs/model-turns.md), for
+   * a crewmate here or on a computer that asks it of the home (`model-turns.md`).
+   */
+  private modelTurnHooks(taskId: string, machine: string): Pick<CrewmateSpec, "onModelTurn"> {
+    const turns = this.core.options.modelTurns;
+    if (!turns) return {};
+    if (
+      machine !== LOCAL_MACHINE_ID &&
+      !this.core.options.machines?.listsChange?.(machine, MODEL_TURNS)
+    )
+      return {};
+    return { onModelTurn: (input) => turns.ask(taskId, input) };
   }
 
   /**

@@ -719,7 +719,7 @@
     {
       "from": "decisions",
       "to": "session",
-      "why": "asks typed questions"
+      "why": "asks typed questions and sets up crewmates' bounded model turns"
     },
     {
       "from": "decisions",
@@ -1514,7 +1514,7 @@
     {
       "from": "session",
       "to": "storage",
-      "why": "follows session completions and reads a tool's plain name"
+      "why": "follows session completions, reads a tool's plain name and keeps each bounded model turn's record"
     },
     {
       "from": "session",
@@ -2439,7 +2439,7 @@
     {
       "from": "session",
       "to": "pi",
-      "why": "creates Pi's session factory"
+      "why": "creates Pi's session factory and sends a bounded model turn's one request"
     },
     {
       "from": "session",

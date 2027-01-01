@@ -67,7 +67,7 @@ import type { BoundTool } from "../session/tools";
 import type { TaskStopsAnswer, TaskStopsCommand } from "../tasks/taskStops";
 import { answerAppToolOp } from "./appToolCalls";
 import { type AppToolAnswer, type BridgeToolSpec, retiredFields } from "./appToolCommands";
-import { appToolCommandSpec, isAppToolCommand } from "./appToolRegistry";
+import { appToolCommandSpec, CREW_COMMAND_TABLE, isAppToolCommand } from "./appToolRegistry";
 import { answerTaskAxiCommand } from "./cli";
 import { CommandProcess } from "./commandProcess";
 import type { FeedbackOpInput } from "./feedbackCommands";
@@ -291,6 +291,15 @@ function stopsBrowser(message: AxiCallMessage): boolean {
   if (message.op !== "close") return false;
   const input = message.input as { page?: unknown; withdraw?: unknown } | undefined;
   return input?.page === undefined && !input?.withdraw;
+}
+
+/** Whether an app-tool call answers before its shell's time is up, by its verb's own entry. */
+function answersInTime(command: string, message: AxiCallMessage): boolean {
+  if (message.op !== "app.call") return false;
+  const { tool } = (message.input ?? {}) as { tool?: unknown };
+  return Boolean(
+    appToolCommandSpec(command)?.verbs.find((entry) => entry.tool === tool)?.answersInTime,
+  );
 }
 
 type Parked = {
@@ -881,7 +890,10 @@ export class AxiChannel {
         message.op === "load.own")
         ? `${tool}:${message.command}`
         : tool;
+    // A verb read back by its own id neither takes a kept answer nor leaves one.
+    const inTime = answersInTime(tool, message);
     for (;;) {
+      if (inTime) break;
       const parked = stopsBrowser(message)
         ? await this.owedBeforeStop(grant, parkedKey)
         : grant.parked.get(parkedKey)?.[0];
@@ -912,6 +924,18 @@ export class AxiChannel {
     const place = this.begun;
     // Aborts just before this command's process is stopped.
     const stops = () => AbortSignal.timeout(Math.max(0, stopsAt - CAP_MARGIN_MS - Date.now()));
+    // A copy or bridged app-tool verb may outlast its command: park it
+    // before the command's 60-second bound even on shells with no cap (such as
+    // Claude's) so a slow write never loses its answer while its effect lands.
+    const shellPutBy = startedDeadline(deadline);
+    const putBy =
+      tool === FILES_COMMAND || isAppToolCommand(tool)
+        ? Math.min(shellPutBy ?? Number.POSITIVE_INFINITY, stopsAt - CAP_MARGIN_MS)
+        : shellPutBy;
+    const inTimeBy =
+      inTime && putBy !== undefined
+        ? AbortSignal.timeout(Math.max(0, putBy - Date.now()))
+        : undefined;
     const work: Promise<OpAnswer> = (
       tool === LOAD_COMMAND
         ? this.load(grant, message, command.cwd, signal)
@@ -932,7 +956,7 @@ export class AxiChannel {
                     : tool === SHARE_COMMAND
                       ? this.share(grant, message)
                       : isAppToolCommand(tool)
-                        ? this.appTool(grant, tool, message)
+                        ? this.appTool(grant, tool, message, inTimeBy)
                         : this.operate(grant, message, command.cwd)
     ).then(async (answer) => {
       // An app tool's own answer waited already (`onceOnDisk`), and a refused
@@ -949,16 +973,7 @@ export class AxiChannel {
       }
       return answer;
     });
-    // A copy or bridged app-tool verb may outlast its command: park it
-    // before the command's 60-second bound even on shells with no cap (such as
-    // Claude's) so a slow write never loses its answer while its effect lands.
-    const putBy = startedDeadline(deadline);
-    const settled = await within(
-      work,
-      tool === FILES_COMMAND || isAppToolCommand(tool)
-        ? Math.min(putBy ?? Number.POSITIVE_INFINITY, stopsAt - CAP_MARGIN_MS)
-        : putBy,
-    );
+    const settled = await within(work, inTime ? undefined : putBy);
     if (settled === TIMEOUT) {
       const kept = grant.parked.get(parkedKey) ?? [];
       grant.parked.set(parkedKey, kept);
@@ -1571,13 +1586,21 @@ export class AxiChannel {
       }));
   }
 
-  /** One bridged app-tool operation, answered by the task's granted tools (`answerAppToolOp`). */
+  /** One bridged app-tool operation, answered by the task's granted tools (`answerAppToolOp`); `signal` ends the wait of a verb that answers in time. */
   private async appTool(
     grant: Grant,
     commandName: string,
     message: AxiCallMessage,
+    signal?: AbortSignal,
   ): Promise<AppToolAnswer> {
-    return answerAppToolOp(grant.tools, commandName, message.op, message.input);
+    return answerAppToolOp(
+      grant.tools,
+      commandName,
+      message.op,
+      message.input,
+      CREW_COMMAND_TABLE,
+      signal,
+    );
   }
 
   /** The browser's own operation, never its picture's bytes. */

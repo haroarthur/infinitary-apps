@@ -33,6 +33,7 @@ The script runs in a fresh realm with only these names beyond the language: no r
   Medium suits narrowed work; high suits open or final work.
   To the captain a level is how hard the part is: say high as Hard, medium as Normal, low as Simple and premium as On demand, since high, medium and low are also reasoning words.
 - `ask(prompt, schema)` is one tool-less typed question, answered as JSON that fits the schema, or `null`.
+  The app picks its model and may ask again; code your shell runs that must name its model, send once and read its token counts, such as an evaluation, calls `{{tool:model_turn}}` instead.
 - `log(text)` and `phase(name)` write a line on the program's own timeline; a phase also sets its plan dots.
 - `args` is the JSON you passed; a name `args` does not carry is not there.
 - Parallel parts are `Promise.all` over `task()` calls.

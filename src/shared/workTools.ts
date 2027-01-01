@@ -8,6 +8,7 @@ import { checkChangeInputSchema } from "./checkRepair";
 import { crewResponseSchema } from "./crewResponses";
 import { CREW_STOP_OWNERS } from "./crewStopOwners";
 import { keptValidationInputSchema } from "./liveValidation";
+import { modelTurnInputSchema, modelTurnSchema } from "./modelTurn";
 import { putOffUntilSchema } from "./putOff";
 import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema } from "./requiredActions";
@@ -328,6 +329,20 @@ export const WORK_TOOL_REQUESTS = {
       }),
     }),
     response: sqlAnswerSchema,
+  },
+  /**
+   * model_turn: the home sends a crewmate's one bounded model turn on its own
+   * account and keeps it by the id the call names, so a cut-off ask is asked
+   * again and nothing is sent twice (`model-turns.md`; docs/model-turns.md).
+   */
+  "inf:work:model-turn": {
+    tool: "model_turn",
+    slot: "onModelTurn",
+    carries: ["input"],
+    effect: "change",
+    repeats: "safe",
+    request: asked({ input: modelTurnInputSchema }),
+    response: modelTurnSchema,
   },
   "inf:work:read-workflow": {
     tool: "read_workflow",

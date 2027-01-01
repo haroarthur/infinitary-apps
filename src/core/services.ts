@@ -796,7 +796,7 @@ async function buildServices(
   });
   const { personal, panelMounts } = homePersonal;
   startTimings.mark("personal-workspace");
-  const { decisions, moveDecisionKeys, programQuestions, classifier } = startHomeQuestions({
+  const homeQuestions = startHomeQuestions({
     mergeUseOff: () => ledger.endMergeDecisions(ticker.now()),
     paths,
     standIns,
@@ -806,11 +806,13 @@ async function buildServices(
     auth,
     routing: homeRouting,
     quota,
+    tasks,
     sessionFactories,
     noteCutOff,
     recordUsage,
     broadcastEvent,
   });
+  const { decisions, moveDecisionKeys, programQuestions, classifier } = homeQuestions;
   const { browserData, readBrowsers, browserDisabled } = startHomeBrowsers({
     host,
     paths,
@@ -1001,6 +1003,7 @@ async function buildServices(
     recordReader,
     noteCutOff,
     agentSql,
+    modelTurns: homeQuestions.modelTurns,
     costLimitStore,
     recordUsage,
     usageStore,

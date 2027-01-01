@@ -101,7 +101,13 @@ The app keeps eight parts of it for itself, named by `APP_KEPT_PARTS` in `src/co
 They are `sessions/` (D2), `cards/`, `card-bodies/`, `source-cards/`, `placed/`, `captures/`, `leftovers.json` and `environment.json`.
 `cards/` holds the host's copies of every picture and recording a card showed, made when the card went up.
 `leftovers.json` says what its close could not stop (`docs/leftover-programs.md`), and `environment.json` is the record of a container that still stands (`docs/worker-environments.md`).
-Everything else there is the crewmate's: its evidence folder and whatever scratch it left beside it, such as project copies, scripts and logs.
+Everything else there goes as leftover files:
+the crewmate's evidence folder,
+whatever scratch it left beside it,
+such as project copies,
+scripts and logs,
+and `turns/`,
+the host's record of the model turns its programs asked (`docs/model-turns.md`).
 A temporary folder the app provisioned is not part of that week: it goes when the task closes, as the next section says.
 
 A week after a task closes (done or dropped), the app removes those leftover files (the captain's FI3-1199 answer).

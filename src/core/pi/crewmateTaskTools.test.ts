@@ -29,9 +29,10 @@ function normalized(schema: unknown, names = false): unknown {
   if (Array.isArray(schema)) return schema.map((member) => normalized(member));
   if (!schema || typeof schema !== "object") return schema;
   const entries = Object.entries(schema as Record<string, unknown>)
-    // A title is the label a command's template shows; Pi serves no schema's titles.
+    // A title is the label a command's template shows; Pi serves no schema's titles. An example is
+    // what a command's help writes; Claude's schema carries none.
     .filter(
-      ([key]) => names || (key !== "$schema" && key !== "additionalProperties" && key !== "title"),
+      ([key]) => names || !["$schema", "additionalProperties", "title", "examples"].includes(key),
     )
     .map(([key, value]) => [key, normalized(value, !names && key === "properties")] as const)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -147,6 +148,14 @@ const CALLS: Record<string, { params: Record<string, unknown>; callback: string 
   sql: {
     params: { query: "SELECT state, count(*) AS n FROM v_tasks_v1 GROUP BY state" },
     callback: "onSql",
+  },
+  model_turn: {
+    params: {
+      id: "arm-a-turn-1",
+      model: "openai-codex/gpt-6.2-sol",
+      prompt: "How many rows does the orders table hold?",
+    },
+    callback: "onModelTurn",
   },
   guide: { params: { name: "evidence" }, callback: null },
   knowledge: { params: { action: "search", query: "wake queue" }, callback: "knowledge.read" },

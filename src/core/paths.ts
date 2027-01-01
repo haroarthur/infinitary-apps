@@ -432,6 +432,16 @@ export function crewmateHandoverDir(paths: AppPaths, taskId: string): string {
 }
 
 /**
+ * The bounded model turns a task asked (docs/model-turns.md):
+ * `crewmates/<taskId>/turns/`, a file a turn named by its id, each with the
+ * answer the model gave. It stays on the home, the turns' one writer, and goes
+ * with the task's other leftover files (`tasks/closedTaskFiles.ts`).
+ */
+export function crewmateTurnsDir(paths: Pick<AppPaths, "crewmatesDir">, taskId: string): string {
+  return join(paths.crewmatesDir, taskId, "turns");
+}
+
+/**
  * What the home keeps about a crewmate's conversation held on a computer that
  * runs work (src/core/placed/): `crewmates/<taskId>/placed/`, with the answer
  * to every callback it asked (`calls.jsonl`), change ids synced before their

@@ -27,23 +27,28 @@ export type CodexRequest = {
 };
 
 /**
- * How the stand-in answers a request: `complete` ends it normally; `length`
+ * How the stand-in answers a request: `complete` ends it normally, reporting
+ * the cached and reasoning tokens it is given and leaving out the rest; `length`
  * stops it for length as the service does when it reaches the allowance,
  * reporting `output` tokens written; `silent` sends nothing at all, as a
  * service still reading a long request does, until the client gives up;
  * `refused` fails it with the service's HTTP status and error message;
- * `call` ends it with one call of the named tool, as the model asks for one.
+ * `call` ends it with one call of the named tool, as the model asks for one;
+ * `cut` starts the stream and drops the connection.
  */
 export type CodexAnswer =
-  | { text: string; stop: "complete" }
+  | { text: string; stop: "complete"; cached?: number; reasoning?: number }
   | { call: { name: string; arguments: object } }
   | { text: string; stop: "length"; output: number }
   | { silent: true }
+  | { cut: true }
   | { refused: { status: number; message: string } };
 
 export type CodexStandIn = {
   url: string;
   requests: CodexRequest[];
+  /** How many WebSockets Pi tried to open. */
+  readonly sockets: number;
   close(): Promise<void>;
 };
 
@@ -67,6 +72,12 @@ function frame(event: object): string {
 
 function writeAnswer(res: ServerResponse, answer: CodexAnswer, inputTokens: number): void {
   if ("silent" in answer) return;
+  if ("cut" in answer) {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const created = { type: "response.created", response: { id: "resp_1", status: "in_progress" } };
+    res.write(frame(created), () => res.destroy());
+    return;
+  }
   if ("call" in answer) {
     const call = {
       type: "function_call",
@@ -130,6 +141,10 @@ function writeAnswer(res: ServerResponse, answer: CodexAnswer, inputTokens: numb
           input_tokens: inputTokens,
           output_tokens: output,
           total_tokens: inputTokens + output,
+          ...("cached" in answer ? { input_tokens_details: { cached_tokens: answer.cached } } : {}),
+          ...("reasoning" in answer
+            ? { output_tokens_details: { reasoning_tokens: answer.reasoning } }
+            : {}),
         },
       },
     },
@@ -143,6 +158,7 @@ export async function startCodexStandIn(
   answer: (request: CodexRequest) => CodexAnswer,
 ): Promise<CodexStandIn> {
   const requests: CodexRequest[] = [];
+  let sockets = 0;
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -167,12 +183,18 @@ export async function startCodexStandIn(
     });
   });
   // No WebSocket: Pi falls back to server-sent events, as it does when a socket fails before its stream starts.
-  server.on("upgrade", (_req, socket) => socket.destroy());
+  server.on("upgrade", (_req, socket) => {
+    sockets += 1;
+    socket.destroy();
+  });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
     url,
     requests,
+    get sockets() {
+      return sockets;
+    },
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());
@@ -181,7 +203,7 @@ export async function startCodexStandIn(
   };
 }
 
-function madeUpToken(): string {
+export function madeUpToken(): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64");
   return `${part({ alg: "none" })}.${part({ "https://api.openai.com/auth": { chatgpt_account_id: "acct-standin" } })}.sig`;
 }

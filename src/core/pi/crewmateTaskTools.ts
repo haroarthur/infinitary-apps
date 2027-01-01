@@ -47,6 +47,7 @@ import {
 import { GENERATE_IMAGE_TOOL } from "./generateImageTool";
 import { GENERATE_VIDEO_TOOL } from "./generateVideoTool";
 import { READER_USE_INTEGRATION_TOOL, readerIntegrationsToolFor } from "./integrationTools";
+import { MODEL_TURN_TOOL } from "./modelTurnTool";
 import { capturePanelToolFor, LINT_PANEL_TOOL, placePanelToolFor } from "./panelTools";
 import { SQL_TOOL } from "./sqlTool";
 import { MARKERS_PARAM } from "./taskMarkerTools";
@@ -819,6 +820,7 @@ export const CREWMATE_TOOLS = [
   TASKS_QUERY_TOOL,
   CONVERSATION_TOOL,
   SQL_TOOL,
+  MODEL_TURN_TOOL,
   CREW_GUIDE_TOOL,
   KNOWLEDGE_TOOL,
   RECORD_KNOWLEDGE_TOOL,

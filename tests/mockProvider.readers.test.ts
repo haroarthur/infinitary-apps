@@ -543,6 +543,15 @@ describe("servedInstructions reads the instructions in any dialect", () => {
       { messages: [{ role: "developer", content: [{ type: "text", text: "Be brief." }] }] },
     ],
     ["Responses", { instructions: "Be brief.", input: [] }],
+    [
+      "Codex's leading item",
+      {
+        input: [
+          { role: "system", content: "Be brief." },
+          { role: "user", content: [{ type: "input_text", text: "hi" }] },
+        ],
+      },
+    ],
     ["Anthropic's", { system: [{ type: "text", text: "Be brief." }], messages: [] }],
   ])("%s", (_, request) => {
     expect(servedInstructions(JSON.stringify(request)).trim()).toBe("Be brief.");
