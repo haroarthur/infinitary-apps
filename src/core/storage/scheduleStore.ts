@@ -714,6 +714,7 @@ export class ScheduleStore {
   }
 
   runById(id: number): RecordedRun | undefined {
+    // i18n-exempt: a query, read by the database alone
     const row = this.db.prepare("SELECT * FROM schedule_runs WHERE id = ?").get(id) as
       | RunRow
       | undefined;
@@ -723,6 +724,7 @@ export class ScheduleStore {
   updateHandledWork(runId: number, tasks: readonly string[], found: string | undefined): void {
     this.db
       .prepare(
+        // i18n-exempt: a query, read by the database alone
         "UPDATE schedule_runs SET tasks = ?, found = ? WHERE id = ? AND delivery = 'handled'",
       )
       .run(JSON.stringify(tasks), found || null, runId);
