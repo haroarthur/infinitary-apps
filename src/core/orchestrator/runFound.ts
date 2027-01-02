@@ -148,3 +148,31 @@ export function foundLine(
   const built = foundFromWork(tasks, cards, words, cardTask);
   return sole ? said || built : built;
 }
+
+type TurnRunHost = {
+  decisions: { current(): unknown; noteCard(cardId: string): void };
+  asks: { actionRun(): { run?: number } | undefined };
+};
+
+export function noteTurnCard(
+  host: TurnRunHost,
+  scheduler: { noteRunCard(runId: number, cardId: string): void } | undefined,
+  cardId: string,
+  shown: boolean,
+): void {
+  if (!host.decisions.current()) return;
+  host.decisions.noteCard(cardId);
+  if (!shown) return;
+  const run = host.asks.actionRun();
+  if (run?.run !== undefined) scheduler?.noteRunCard(run.run, cardId);
+}
+
+export function noteTurnTask(
+  host: TurnRunHost,
+  scheduler: { noteRunTask(runId: number, taskId: string): void } | undefined,
+  taskId: string,
+): void {
+  if (!host.decisions.current()) return;
+  const run = host.asks.actionRun();
+  if (run?.run !== undefined) scheduler?.noteRunTask(run.run, taskId);
+}

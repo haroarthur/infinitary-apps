@@ -104,6 +104,7 @@ import { lostQuestionsText, questionsAtRisk, questionsLostBy } from "./lostQuest
 import { openWorkHost, readOpenWork } from "./openWork";
 import { servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
+import { noteTurnCard, noteTurnTask } from "./runFound";
 import type { SavedAsk } from "./savedAskRecord";
 import type { SavingSteps } from "./savedAsks";
 import { writeStartedLine } from "./startedFromCard";
@@ -294,10 +295,7 @@ export function buildFirstmateTools(
     asks: host.asks.actionAsks().map((ask) => ask.id),
   });
   const steered = (taskId: string) => {
-    if (host.decisions.current()) {
-      const run = host.asks.actionRun();
-      if (run?.run !== undefined) scheduler?.noteRunTask(run.run, taskId);
-    }
+    noteTurnTask(host, scheduler, taskId);
     host.turn.delivered = true;
     // A steer the app saved because the crewmate's account is held counts
     // too (the captain's call; paused accounts are FI3-592's).
@@ -1571,19 +1569,6 @@ function recordCardFiling(host: FirstmateToolHost, card: EmittedCard, cardId: st
   ].filter((id) => id !== card.taskId);
   const recordId = fileCard(host, card, cardId, named);
   linkRelated(host.options.tasks, recordId, refs);
-}
-
-function noteTurnCard(
-  host: FirstmateToolHost,
-  scheduler: { noteRunCard(runId: number, cardId: string): void } | undefined,
-  cardId: string,
-  shown: boolean,
-): void {
-  if (!host.decisions.current()) return;
-  host.decisions.noteCard(cardId);
-  if (!shown) return;
-  const run = host.asks.actionRun();
-  if (run?.run !== undefined) scheduler?.noteRunCard(run.run, cardId);
 }
 
 function fileCard(
