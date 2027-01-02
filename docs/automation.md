@@ -400,6 +400,7 @@ Each run is one delivery of the prompt to the first mate, followed through its i
   so only work for a captain message in it has none.
   A task with a saved run can also appear on a later run that works on it, without changing its saved origin.
   A later run that only touches that task does not list it, even in a turn that serves just that run.
+  A save-first command asked for in the run's own turn (such as closing a task or starting a review) records its task when it takes effect, adding it to the handled run and to a work-built Found line if the turn already settled; work in a later turn that only answers a report or notice never rewrites a handled run.
   It keeps what the run found (`found`, `schedule_runs.found`).
   When the turn served one run and no message from the captain,
   that is the turn's closing words;

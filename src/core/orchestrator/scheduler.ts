@@ -903,12 +903,13 @@ export class Scheduler {
     this.runNotes.noteCard(runId, cardId);
   }
 
-  noteRunTask(runId: number, taskId: string): void {
+  noteRunTask(runId: number, taskId: string, served = false): void {
     const run = this.options.store.runById(runId);
     if (run?.delivery !== "handled") {
       this.runNotes.noteTask(runId, taskId);
       return;
     }
+    if (!served) return;
     const next = settledRunWithTask(run, taskId, this.options.workWords, this.options.cardTask);
     if (next) this.options.store.updateHandledWork(runId, next.tasks, next.found);
   }

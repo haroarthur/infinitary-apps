@@ -100,7 +100,7 @@ export function askTitle(text: string, images: AskImage[] = []): string {
  * an action may declare it by: the automation's id, the card's id, the
  * reporting task's id and key.
  */
-export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[] };
+export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[]; delivered?: true };
 
 /** The source one action's call named, or left to its turn. */
 export type AskSource = {
@@ -126,7 +126,12 @@ export class AskCapture {
    */
   constructor(
     private readonly tasks: TaskService,
-    private readonly onAttach?: (taskId: string, tool: string, workedRunId?: number) => void,
+    private readonly onAttach?: (
+      taskId: string,
+      tool: string,
+      workedRunId?: number,
+      served?: boolean,
+    ) => void,
     /** The automation runs, card clicks and reports the running turn has read. */
     private readonly readOrigins: () => readonly TurnOrigin[] = () => [],
     /**
@@ -515,6 +520,13 @@ export class AskCapture {
     return ask?.hintTaskId ? this.tasks.get(ask.hintTaskId) : undefined;
   }
 
+  private servedRun(runId: number): boolean {
+    return this.readOrigins().some(
+      ({ origin, delivered }) =>
+        delivered === true && origin.kind === "automation" && origin.run === runId,
+    );
+  }
+
   /**
    * Attach the action's selected ask, not merely the latest message in its turn.
    * No-op for unrelated operational work or an unknown task - the tool's own error
@@ -524,7 +536,8 @@ export class AskCapture {
    */
   attach(taskId: string, tool: string, starts?: boolean, tie?: "tie", refused?: true): boolean {
     const task = this.tasks.get(taskId);
-    this.onAttach?.(taskId, tool, task && !tie && !refused ? this.actionRun()?.run : undefined);
+    const runId = task && !tie && !refused ? this.actionRun()?.run : undefined;
+    this.onAttach?.(taskId, tool, runId, runId !== undefined && this.servedRun(runId));
     if (!task) return false;
     const ask = this.current();
     if (!ask) {

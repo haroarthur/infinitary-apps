@@ -17,7 +17,7 @@ import { CAPTAIN_TURN_REF } from "./firstmateAgent";
 import { filedCardTask, runWorkWords } from "./runFound";
 import { Scheduler } from "./scheduler";
 import { SettingPressCards } from "./settingPressCards";
-import { captainTurn } from "./wakes";
+import { captainTurn, type TypedWake } from "./wakes";
 
 // This file is not about the utility-QoS clamp, so what the product spawns
 // runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -375,5 +375,59 @@ describe("a run's found line through the real tools", () => {
     expect(scheduler.history(audit.id)[0]?.found).toContain("Review the audit fix");
     expect(scheduler.history(audit.id)[0]?.found).not.toContain("Started review.");
     expect(scheduler.history(velocity.id)[0]?.tasks ?? []).not.toContain("rev1");
+  });
+
+  it("does not rewrite a handled run when a later turn answers its task's report", async () => {
+    const { agent, session, specs, scheduler, tasks, inbox } = wired();
+    const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
+    const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
+    scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
+    const auditRun = scheduler.history(audit.id)[0];
+    seedTask(tasks, { id: "reporter", title: "Audit last day's sessions", status: "idle" });
+    tasks.capture.saveOrigin("reporter", {
+      kind: "automation",
+      ruleId: audit.id,
+      run: auditRun?.id,
+    });
+    seedTask(tasks, { id: "followup", title: "Follow up on audit", status: "idle" });
+    agent.pokeInbox();
+    await tick();
+    await toolsOf(specs)
+      .get("update_task")
+      ?.execute("first-turn", {
+        task: "reporter",
+        title: "Audit last day's sessions now",
+        origin: `${audit.id}#${auditRun?.id}`,
+      });
+    session.emitTurnEnd("First turn done.");
+    session.resolveNextPrompt();
+    await tick();
+    const before = scheduler.history(audit.id)[0];
+    expect(before?.tasks).toEqual(["reporter"]);
+    expect(before?.found).toContain("Audit last day's sessions now");
+
+    const report = {
+      facts: {
+        kind: "report",
+        task: { id: "reporter", title: "Audit last day's sessions now" },
+        crewmate: "crewmate",
+        excerpt: "Found one follow-up.",
+        filed: [],
+        cards: [],
+      },
+    } as unknown as TypedWake;
+    inbox.enqueueWake(FIRSTMATE_RECIPIENT, report, "crewmate-report", "reporter");
+    agent.pokeInbox();
+    await drained(session, 2);
+    await toolsOf(specs).get("update_task")?.execute("later-turn", {
+      task: "followup",
+      title: "Follow up on audit from report",
+    });
+    session.emitTurnEnd("Later turn done.");
+    session.resolveNextPrompt();
+    await tick();
+    const after = scheduler.history(audit.id)[0];
+    expect(after?.tasks).toEqual(["reporter"]);
+    expect(after?.found).toBe(before?.found);
   });
 });
