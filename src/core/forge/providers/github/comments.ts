@@ -1,11 +1,9 @@
 import type { CommentRelation } from "@shared/pullComments";
 import type { ForgeComment, ForgePullComment } from "../../forge";
+import { isAppStoryComment } from "../../presentationText";
 
 /** The page size each list is read at: GitHub's largest. */
 const PAGE = 100;
-
-/** The marker the app's own story comment opens with (`presentationRegionMarkers`). */
-const STORY_MARKER = "<!-- infinitary-story:";
 
 /** The associations GitHub gives a person the project may let write to it. */
 const WRITERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
@@ -124,7 +122,7 @@ export function isEmptyCommentedShell(row: { state?: string; body?: string | nul
  * A pull request's conversation comments, line comments and reviews changed
  * at or after `since`, oldest first by id within each kind (docs/forge.md,
  * "Comments on a pull request"). The words are read only to tell the app's
- * own story comment and a review with none; they never leave this reader.
+ * own story comments and a review with none; they never leave this reader.
  */
 export async function readPullComments(
   get: (path: string) => Promise<unknown>,
@@ -150,7 +148,7 @@ export async function readPullComments(
     relation: relationOf(row.user, row.author_association, viewer, roles),
   });
   const story = (row: CommentJson) =>
-    (row.body ?? "").includes(STORY_MARKER) ? { story: true as const } : {};
+    isAppStoryComment(row.body ?? "") ? { story: true as const } : {};
   return [
     ...comments.map((row) => ({ ...author(row), kind: "comment" as const, ...story(row) })),
     ...lines.map((row) => {

@@ -3,7 +3,9 @@ import type { Card } from "@shared/cards";
 import { fillShownBodies } from "../cards/draftFill";
 import { changesOff, isView } from "../devices/viewWords";
 import { ReadRound, windowReads } from "../plugins/reads/oneTime";
+import { homeTakesBuildMenu } from "./buildSettings";
 import { type DraftBase, type DraftLocal, DraftSync, withDraftAnswers } from "./draftSync";
+import { FilesElsewhere, followFilesHere } from "./filesWaiting";
 import { homeCardsOf } from "./predictedCards";
 import { homeTakesReviewModels } from "./reviewModelPicks";
 import { withoutKey } from "./stack";
@@ -51,6 +53,9 @@ const localOf = (state: ShellState, cardId: string): DraftLocal => ({
   notes: state.replyNotes[cardId] ?? null,
   reviewModel: homeTakesReviewModels(state.thisMac)
     ? (state.reviewModelPicks[cardId] ?? null)
+    : undefined,
+  buildSettings: homeTakesBuildMenu(state.thisMac)
+    ? (state.buildSettings[cardId] ?? null)
     : undefined,
   allow: state.allowPicks[cardId] ?? null,
 });
@@ -101,6 +106,8 @@ export function startCardDrafts(
   const read = cards.drafts;
   const send = cards.draft;
   if (!read || !send || !cards.onDraft) return null;
+  followFilesHere(get, subscribe);
+  const elsewhere = new FilesElsewhere(set);
   // Another window's words that arrived while the card's field was being
   // typed in, with the words they arrived over; they show once typing stops,
   // unless the captain typed on since.
@@ -177,6 +184,13 @@ export function startCardDrafts(
                 : withoutKey(s.reviewModelPicks, cardId),
             }
           : {}),
+        ...(parts.buildSettings !== undefined && homeTakesBuildMenu(s.thisMac)
+          ? {
+              buildSettings: parts.buildSettings
+                ? { ...s.buildSettings, [cardId]: parts.buildSettings }
+                : withoutKey(s.buildSettings, cardId),
+            }
+          : {}),
         ...(parts.allow !== undefined
           ? {
               allowPicks: parts.allow
@@ -219,7 +233,8 @@ export function startCardDrafts(
     if (!get().cardsSnapshotLoaded) return;
     try {
       if (!(await homeKeepsDrafts())) return;
-      const drafts = await round.ask("inf:cards:drafts", [], read);
+      const answered = elsewhere.reading();
+      const drafts = answered(await round.ask("inf:cards:drafts", [], read));
       const s = get();
       sync.welcome(drafts, [
         ...homeCardsOf(s).map((card) => card.id),
@@ -227,6 +242,7 @@ export function startCardDrafts(
         ...Object.keys(s.replyDrafts),
         ...Object.keys(s.replyNotes),
         ...Object.keys(s.reviewModelPicks),
+        ...Object.keys(s.buildSettings),
         ...Object.keys(s.allowPicks),
       ]);
     } catch {
@@ -247,7 +263,9 @@ export function startCardDrafts(
     document.addEventListener("focusout", () => setTimeout(settleWords, 0));
     window.addEventListener("blur", settleWords);
   }
-  cards.onDraft((draft) => sync.heardLive(draft));
+  cards.onDraft((draft) => {
+    if (elsewhere.heard(draft)) sync.heardLive(draft);
+  });
   // The opening each card's draft here belongs to; a card seen before this
   // run reads it from what this window kept of its draft.
   const openings = new Map<string, string | null>();
@@ -271,6 +289,8 @@ export function startCardDrafts(
       ...Object.keys(previous.replyNotes),
       ...Object.keys(state.reviewModelPicks),
       ...Object.keys(previous.reviewModelPicks),
+      ...Object.keys(state.buildSettings),
+      ...Object.keys(previous.buildSettings),
       ...Object.keys(state.allowPicks),
       ...Object.keys(previous.allowPicks),
     ])) {
@@ -279,6 +299,7 @@ export function startCardDrafts(
         state.replyDrafts[cardId] === previous.replyDrafts[cardId] &&
         state.replyNotes[cardId] === previous.replyNotes[cardId] &&
         state.reviewModelPicks[cardId] === previous.reviewModelPicks[cardId] &&
+        state.buildSettings[cardId] === previous.buildSettings[cardId] &&
         state.allowPicks[cardId] === previous.allowPicks[cardId]
       )
         continue;
@@ -321,6 +342,7 @@ export function startCardDrafts(
           reviewModelPicks: anew.reduce((left, id) => withoutKey(left, id), s.reviewModelPicks),
           unsentPicks: anew.reduce((left, id) => withoutKey(left, id), s.unsentPicks),
           broughtOver: anew.reduce((left, id) => withoutKey(left, id), s.broughtOver),
+          buildSettings: anew.reduce((left, id) => withoutKey(left, id), s.buildSettings),
           allowPicks: anew.reduce((left, id) => withoutKey(left, id), s.allowPicks),
         }));
       // A card or opening the stack now holds may have a draft this window
