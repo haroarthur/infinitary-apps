@@ -308,7 +308,6 @@ describe("a run's found line through the real tools", () => {
       id: "older",
       title: "Audit last day's sessions",
       status: "idle",
-      kind: "research",
       outcome: "Audited.",
     });
     agent.pokeInbox();
@@ -351,9 +350,7 @@ describe("a run's found line through the real tools", () => {
     vi.spyOn(supervisor.intake, "commission").mockImplementation(async (input) => {
       seedTask(tasks, { id: "rev1", title: "Review the audit fix", status: "running" });
       if (input.origin) tasks.capture.saveOrigin("rev1", input.origin);
-      return { taskId: "rev1", status: "running" } as Awaited<
-        ReturnType<typeof supervisor.intake.commission>
-      >;
+      return { taskId: "rev1", crewmate: "crewmate" };
     });
     agent.pokeInbox();
     await tick();
