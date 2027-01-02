@@ -110,6 +110,7 @@ export function startHomeAutomation({
     waits: supervisor.waits,
     repos,
     capacity,
+    savedPlans: () => supervisor.cards.putOffs.savedTasks(),
   };
   const scheduler = new Scheduler({
     store: scheduleStore,
