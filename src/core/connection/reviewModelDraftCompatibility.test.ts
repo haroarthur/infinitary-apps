@@ -1,4 +1,5 @@
 import { ALLOW_MENU } from "@shared/allowMenu";
+import { BUILD_MENU } from "@shared/buildMenu";
 import {
   BROUGHT_OVER_PICKS,
   CARD_DRAFTS,
@@ -6,6 +7,7 @@ import {
   cardDraftSchema,
   ENDED_CARD_DRAFTS,
 } from "@shared/cardDrafts";
+import { FILES_WAITING, type WaitingElsewhere } from "@shared/filesWaiting";
 import { REVIEW_MODEL_MENU } from "@shared/reviewModels";
 import { expect, it } from "vitest";
 import { connectClient } from "../../../tests/helpers/connectionClient";
@@ -22,6 +24,7 @@ const olderDraft = cardDraftSchema.omit({
   reviewModel: true,
   unsentPicks: true,
   broughtOver: true,
+  waiting: true,
 });
 
 const draft: CardDraft = {
@@ -143,4 +146,78 @@ it("sends a window that reads the review pick but not the Allow menu's each draf
     draft: both,
     passed: { allow: true },
   });
+});
+
+// The settings picked on a plan's approval (`build-menu.md`), a part added later still.
+it("sends a window that reads the Allow menu's yes but not a plan's settings each draft without those settings", async () => {
+  const both: CardDraft = {
+    ...draft,
+    buildSettings: { actionId: "build", settings: { priority: "urgent", merging: "asks" } },
+  };
+  const at = await home({
+    dispatch: (async (channel) => {
+      if (channel === "inf:cards:drafts") return [both];
+      if (channel === "inf:cards:draft") return { draft: both, passed: { buildSettings: true } };
+      throw new Error("Unexpected request");
+    }) as CoreDispatch,
+  });
+  const changes = [CARD_DRAFTS, REVIEW_MODEL_MENU, ALLOW_MENU];
+  const older = await connectClient(await at.join(), { changes });
+  const current = await connectClient(await at.join(), { changes: [...changes, BUILD_MENU] });
+
+  expect(await older.invoke("inf:cards:drafts", [])).toEqual([draft]);
+  expect(await current.invoke("inf:cards:drafts", [])).toEqual([both]);
+
+  const change = { since: 1, buildSettings: both.buildSettings ?? null };
+  expect(await older.invoke("inf:cards:draft", ["card-1", change])).toEqual({ draft, passed: {} });
+  expect(await current.invoke("inf:cards:draft", ["card-1", change])).toEqual({
+    draft: both,
+    passed: { buildSettings: true },
+  });
+});
+
+// `files-waiting-elsewhere.md`, a rule for every case: a client that does not list the change never
+// gets what waits, and none of a draft that says nothing else. Every client, draft and answer.
+it("says what waits on another page only to a client listing its change, in every answer and live frame", async () => {
+  const one: WaitingElsewhere = {
+    page: "page-1",
+    device: "device-1",
+    name: "MacBook Pro",
+    pictures: 1,
+    files: 0,
+  };
+  const empty = { cardId: "card-1", revision: 0, answers: [], words: "", notes: [] };
+  let now: CardDraft = empty;
+  const at = await home({
+    dispatch: (async (channel) => {
+      if (channel === "inf:cards:drafts") return [now];
+      if (channel === "inf:cards:draft") return { draft: now, passed: {} };
+      throw new Error("Unexpected request");
+    }) as CoreDispatch,
+  });
+  const older = await connectClient(await at.join(), { changes: [CARD_DRAFTS] });
+  const current = await connectClient(await at.join(), { changes: [CARD_DRAFTS, FILES_WAITING] });
+  const first = await connectClient(await at.join());
+  const heard = { older: [] as unknown[], current: [] as unknown[] };
+  for (const held of [empty, withoutPick])
+    for (const waiting of [undefined, [], [one]] as const) {
+      now = { ...held, ...(waiting ? { waiting: [...waiting] } : {}) };
+      const says = held.revision > 0 || waiting === undefined;
+      expect(await older.invoke("inf:cards:drafts", [])).toEqual(says ? [held] : []);
+      expect(await current.invoke("inf:cards:drafts", [])).toEqual([now]);
+      const change = { since: 0, words: held.words };
+      expect(await older.invoke("inf:cards:draft", ["card-1", change])).toEqual({
+        draft: held,
+        passed: {},
+      });
+      at.events.emit("inf:cards:draft", now);
+      if (says) heard.older.push(held);
+      heard.current.push(now);
+    }
+  changed(at.events);
+  await first.push(() => true);
+  const cursor = first.cursor();
+  for (const view of [older, current]) await view.push((push) => push.seq === cursor.seq);
+  expect(older.lives.map(({ payload }) => payload)).toEqual(heard.older);
+  expect(current.lives.map(({ payload }) => payload)).toEqual(heard.current);
 });

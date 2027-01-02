@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { allowKindSchema } from "./allowMenu";
+import { storedBuildSettingsSchema } from "./buildSettings";
 import { cardNotesSchema } from "./cardNotes";
 import { CARD_MAX_ANSWERS, CARD_REPLY_MAX_CHARS } from "./cards";
+import { waitingElsewhereSchema } from "./filesWaiting";
 import { type FrameAnswer, frameAnswerSchema } from "./plugins/bridge";
 import { storedReviewModelPickSchema } from "./reviewModelPick";
 
@@ -10,10 +12,11 @@ import { storedReviewModelPickSchema } from "./reviewModelPick";
  * every window that shows the card (docs/card-authoring.md, "Unsent picks
  * follow you"): the picks in the card's body by question, the words in the
  * card's own field, the notes waiting to go with them, the model picked on
- * its review button and the yes picked on its Allow button. A draft lasts as
- * long as its card is open or, ended, still up until they close it, and is
- * never read by an agent; nothing it holds is sent until the captain presses
- * a button or sends a reply.
+ * its review button, the yes picked on its Allow button and the settings
+ * picked for the builds its approval files. A draft lasts as long as its card
+ * is open or, ended, still up until they close it, and is never read by an
+ * agent; nothing it holds is sent until the captain presses a button or sends
+ * a reply.
  */
 
 /** The contract change that adds drafts (`src/shared/contract-changes/card-drafts.md`). */
@@ -65,6 +68,20 @@ export const cardDraftSchema = z.strictObject({
    * hello lists that change.
    */
   allow: allowKindSchema.optional(),
+  /**
+   * The settings picked on the approval's menu for the builds it files,
+   * absent while they are the usual ones (`build-menu.md`); sent only to a
+   * window whose hello lists that change.
+   */
+  buildSettings: storedBuildSettingsSchema.optional(),
+  /**
+   * The pictures and files that wait in the card's field on each page that
+   * holds some (`files-waiting-elsewhere.md`): counts only. Empty in the one
+   * live frame that says none waits any more, else absent while none does. It
+   * counts no revision, so a card with nothing else drafted reads at revision
+   * 0. Sent only to a client whose hello lists that change.
+   */
+  waiting: z.array(waitingElsewhereSchema).max(1_000).optional(),
 });
 export type CardDraft = z.infer<typeof cardDraftSchema>;
 
@@ -87,13 +104,16 @@ export const cardDraftChangeSchema = z.strictObject({
   reviewModel: storedReviewModelPickSchema.nullable().optional(),
   /** The Allow button's pick, null when it went back to its start. */
   allow: allowKindSchema.nullable().optional(),
+  /** The approval's picks, whole, null when they went back to the usual settings. */
+  buildSettings: storedBuildSettingsSchema.nullable().optional(),
 });
 export type CardDraftChange = z.infer<typeof cardDraftChangeSchema>;
 
 /**
  * The parts of a change that another window's newer change kept the draft
  * from taking, named as the change named them: the questions by name, and
- * the words, the notes, the review button's pick or the Allow button's.
+ * the words, the notes, the review button's pick, the Allow button's or the
+ * approval's.
  */
 export const cardDraftPassedSchema = z.strictObject({
   answers: z.array(frameAnswerSchema.shape.name).max(CARD_MAX_ANSWERS).optional(),
@@ -101,6 +121,7 @@ export const cardDraftPassedSchema = z.strictObject({
   notes: z.literal(true).optional(),
   reviewModel: z.literal(true).optional(),
   allow: z.literal(true).optional(),
+  buildSettings: z.literal(true).optional(),
 });
 export type CardDraftPassed = z.infer<typeof cardDraftPassedSchema>;
 
@@ -115,6 +136,10 @@ export const cardDraftChangedSchema = z.union([
   z.strictObject({ refused: z.enum(["closed", "too-large"]) }),
 ]);
 export type CardDraftChanged = z.infer<typeof cardDraftChangedSchema>;
+
+/** Whether a draft says only what waits on other pages, so it holds no pick, word or note to take. */
+export const onlyWaiting = (draft: CardDraft) =>
+  draft.revision === 0 && draft.waiting !== undefined;
 
 export function emptyDraft(cardId: string): CardDraft {
   return { cardId, revision: 0, answers: [], words: "", notes: [] };

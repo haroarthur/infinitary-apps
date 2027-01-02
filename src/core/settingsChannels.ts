@@ -17,6 +17,7 @@ import {
 } from "@shared/personalSkills";
 import { projectPanelItemOf } from "@shared/projectPanels";
 import { projectRunbookOf } from "@shared/runbooks";
+import type { CopyChangeRequest } from "@shared/sharedCopies";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
 import type { VideoGenerationChoice } from "@shared/videoGeneration";
 import {
@@ -51,7 +52,7 @@ export function plainSettingsChannels(
     | "runbooks"
     | "removeRunbook"
     | "startShare"
-    | "madeItems"
+    | "sharedCopies"
     | "added"
     | "projectFiles"
     | "projectPanels"
@@ -68,6 +69,8 @@ export function plainSettingsChannels(
     | "videos"
     | "policy"
     | "hooks"
+    | "cloudSandboxes"
+    | "repos"
   > &
     Partial<Pick<CoreServices, "placed" | "policy">>,
 ) {
@@ -112,7 +115,10 @@ export function plainSettingsChannels(
       return services.projectPanels.views(services.runbooks.projectsAllowed());
     },
     "inf:settings:share": (item: ShareRequest) => services.startShare(item),
-    "inf:settings:listings:mine": () => services.madeItems(),
+    "inf:settings:listings:mine": () => services.sharedCopies.made(),
+    "inf:settings:listings:copies": (fresh: boolean) => services.sharedCopies.view(fresh),
+    "inf:settings:listings:link": (request: CopyChangeRequest) =>
+      services.sharedCopies.change(request),
     // The same removal as the first mate's, by the installer's queue (docs/runbooks.md, "Adding and removing").
     "inf:settings:runbooks:remove": async (id: string) => {
       await services.removeRunbook(id);
