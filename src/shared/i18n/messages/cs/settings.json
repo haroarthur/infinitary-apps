@@ -3372,6 +3372,7 @@
     "many": "{count} uloženého resetu\u2003uplatněte jeden na webu {site}",
     "other": "{count} uložených resetů\u2003uplatněte jeden na webu {site}"
   },
+  "settingsSubscriptionsScopeVerdict": "{scope}: {verdict}",
   "settingsSubscriptionsSentThrough": "odesláno přes {host}",
   "settingsSubscriptionsSignIn": "Přihlásit se",
   "settingsSubscriptionsSignInAgainState": "Znovu se přihlaste.",
