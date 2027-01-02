@@ -290,4 +290,90 @@ describe("a run's found line through the real tools", () => {
     expect(scheduler.history(velocity.id)[0]?.tasks).toEqual(["shared"]);
     expect(scheduler.history(velocity.id)[0]?.tasks).not.toContain("untouched");
   });
+
+  it("keeps an older task on the run when save-first settle_task finishes behind the answer", async () => {
+    let releaseDisk: (() => void) | undefined;
+    const diskReady = new Promise<void>((resolve) => {
+      releaseDisk = resolve;
+    });
+    let diskCalls = 0;
+    const { agent, session, specs, scheduler, tasks } = wired({
+      onDisk: () => (++diskCalls === 1 ? diskReady : Promise.resolve()),
+    });
+    const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
+    const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
+    scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
+    const auditRun = scheduler.history(audit.id)[0];
+    seedTask(tasks, {
+      id: "older",
+      title: "Audit last day's sessions",
+      status: "idle",
+      kind: "research",
+      outcome: "Audited.",
+    });
+    agent.pokeInbox();
+    await tick();
+    await toolsOf(specs)
+      .get("settle_task")
+      ?.execute("close-older", {
+        task_id: "older",
+        mode: "discard",
+        confirm: true,
+        closing_sentence: "Discarded the stale session audit.",
+        origin: `${audit.id}#${auditRun?.id}`,
+      });
+    session.emitTurnEnd("Settled.");
+    session.resolveNextPrompt();
+    await tick();
+    releaseDisk?.();
+    await tick();
+    expect(tasks.get("older")?.status).toBe("dropped");
+    expect(scheduler.history(audit.id)[0]?.tasks).toContain("older");
+    expect(scheduler.history(audit.id)[0]?.found).toContain("Audit last day's sessions");
+    expect(scheduler.history(audit.id)[0]?.found).not.toContain("Settled.");
+    expect(scheduler.history(velocity.id)[0]?.tasks ?? []).not.toContain("older");
+  });
+
+  it("keeps a save-first review_of start on the run that asked for it", async () => {
+    let releaseDisk: (() => void) | undefined;
+    const diskReady = new Promise<void>((resolve) => {
+      releaseDisk = resolve;
+    });
+    let diskCalls = 0;
+    const { agent, session, specs, scheduler, tasks, supervisor } = wired({
+      onDisk: () => (++diskCalls === 1 ? diskReady : Promise.resolve()),
+    });
+    const audit = due(scheduler, "Audit my sessions.", "Nightly session audit");
+    const velocity = due(scheduler, "Audit development velocity.", "Nightly velocity");
+    scheduler.tick(Math.max(audit.nextFire, velocity.nextFire) + 1);
+    const auditRun = scheduler.history(audit.id)[0];
+    seedTask(tasks, { id: "builder", title: "Ship the audit fix", status: "idle" });
+    vi.spyOn(supervisor.intake, "commission").mockImplementation(async (input) => {
+      seedTask(tasks, { id: "rev1", title: "Review the audit fix", status: "running" });
+      if (input.origin) tasks.capture.saveOrigin("rev1", input.origin);
+      return { taskId: "rev1", status: "running" } as Awaited<
+        ReturnType<typeof supervisor.intake.commission>
+      >;
+    });
+    agent.pokeInbox();
+    await tick();
+    await toolsOf(specs)
+      .get("spawn_crewmate")
+      ?.execute("start-review", {
+        title: "Review the audit fix",
+        short_title: "Review audit fix",
+        goal: "Review the audit fix.",
+        shape: { review_of: "builder" },
+        origin: `${audit.id}#${auditRun?.id}`,
+      });
+    session.emitTurnEnd("Started review.");
+    session.resolveNextPrompt();
+    await tick();
+    releaseDisk?.();
+    await tick();
+    expect(scheduler.history(audit.id)[0]?.tasks).toContain("rev1");
+    expect(scheduler.history(audit.id)[0]?.found).toContain("Review the audit fix");
+    expect(scheduler.history(audit.id)[0]?.found).not.toContain("Started review.");
+    expect(scheduler.history(velocity.id)[0]?.tasks ?? []).not.toContain("rev1");
+  });
 });

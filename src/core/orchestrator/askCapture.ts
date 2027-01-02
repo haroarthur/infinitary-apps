@@ -524,11 +524,7 @@ export class AskCapture {
    */
   attach(taskId: string, tool: string, starts?: boolean, tie?: "tie", refused?: true): boolean {
     const task = this.tasks.get(taskId);
-    this.onAttach?.(
-      taskId,
-      tool,
-      task && !starts && !tie && !refused ? this.actionRun()?.run : undefined,
-    );
+    this.onAttach?.(taskId, tool, task && !tie && !refused ? this.actionRun()?.run : undefined);
     if (!task) return false;
     const ask = this.current();
     if (!ask) {

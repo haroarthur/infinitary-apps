@@ -126,7 +126,7 @@ export function tasksOfRun(
   startedAt: number,
   startedBy?: (taskId: string) => { ruleId: string; run?: number; at: number } | undefined,
 ): string[] {
-  return touched.filter((task) => {
+  const kept = touched.filter((task) => {
     if (noted.includes(task)) return true;
     const started = startedBy?.(task);
     if (started?.run !== undefined)
@@ -134,6 +134,25 @@ export function tasksOfRun(
     if (sole) return true;
     return started?.ruleId === run.scheduleId && started.at >= startedAt;
   });
+  for (const task of noted) if (!kept.includes(task)) kept.push(task);
+  return kept;
+}
+
+/** Updated tasks and Found line when a late command's task lands on an already-handled run. */
+export function settledRunWithTask(
+  run: { tasks: readonly string[]; cards: readonly string[]; found?: string },
+  taskId: string,
+  words?: (kind: "task" | "card", id: string) => string | undefined,
+  cardTask?: (cardId: string) => string | undefined,
+): { tasks: string[]; found?: string } | undefined {
+  if (run.tasks.includes(taskId)) return undefined;
+  const tasks = [...run.tasks, taskId];
+  const prior = foundFromWork(run.tasks, run.cards, words, cardTask);
+  const found =
+    !run.found || run.found === prior
+      ? foundFromWork(tasks, run.cards, words, cardTask)
+      : run.found;
+  return { tasks, found };
 }
 
 /** The found line this run keeps: closing words only for one run and no message, else the built line. */

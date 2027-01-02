@@ -37,7 +37,7 @@ import {
   stopUnderUseOn,
 } from "./ruleUseOn";
 import { broughtRuleRefusal, RunbookRuleKeeper, type RunbookRuleSet } from "./runbookRuleKeeper";
-import { cardsOfRun, foundLine, RunTurnNotes, tasksOfRun } from "./runFound";
+import { cardsOfRun, foundLine, RunTurnNotes, settledRunWithTask, tasksOfRun } from "./runFound";
 import { type RunView, runView } from "./scheduleRunView";
 import type {
   EventFinder,
@@ -904,7 +904,13 @@ export class Scheduler {
   }
 
   noteRunTask(runId: number, taskId: string): void {
-    this.runNotes.noteTask(runId, taskId);
+    const run = this.options.store.runById(runId);
+    if (run?.delivery !== "handled") {
+      this.runNotes.noteTask(runId, taskId);
+      return;
+    }
+    const next = settledRunWithTask(run, taskId, this.options.workWords, this.options.cardTask);
+    if (next) this.options.store.updateHandledWork(runId, next.tasks, next.found);
   }
 
   /**
